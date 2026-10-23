@@ -1,0 +1,6 @@
+name=RZ Safe Login
+id=RZ_SafeLogin
+author=RefugioZ
+description=Login protection for Build 42: zombies cannot attack a player who just logged in, on foot or inside a vehicle, until the player moves/attacks/drives and a short grace timer ends. Replaces Safe User Login.
+modversion=1.0.0
+versionMin=42.0.0

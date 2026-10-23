@@ -1,0 +1,8 @@
+name=REFZ06 - KI5 Seat Fabric XP Patch
+id=REFZ06
+author=Refugio Z
+modversion=1.0.0
+versionMin=42.19.0
+require=damnlib
+category=misc
+description=Reduz o XP de Costura das receitas de tecido de banco do KI5 para 0.15 por craft.

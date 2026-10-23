@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    NPCZ: the same standing idle, for the network copy of the body.
+
+    In multiplayer only the client that drives a zombie animates it in
+    "idle"; every other client animates its copy in "idle-network". Without
+    this node the driver saw a person and everybody else saw the zombie sway.
+-->
+<animNode>
+	<m_Name>NPCZIdle</m_Name>
+	<m_AnimName>Bob_Idle</m_AnimName>
+	<m_Looped>true</m_Looped>
+	<m_BlendTime>0.3</m_BlendTime>
+	<m_Conditions>
+		<m_Name>NPCZBody</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+</animNode>

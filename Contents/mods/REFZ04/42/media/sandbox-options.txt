@@ -1,0 +1,41 @@
+VERSION = 1,
+
+option REFZ04.EnableWorldLoot
+{
+    type = boolean,
+    default = true,
+    page = REFZ04,
+    translation = REFZ04_EnableWorldLoot,
+}
+
+option REFZ04.UseVehicleAllowlist
+{
+    type = boolean,
+    default = false,
+    page = REFZ04,
+    translation = REFZ04_UseVehicleAllowlist,
+}
+
+option REFZ04.AllowedVehicleScripts
+{
+    type = string,
+    default = ,
+    page = REFZ04,
+    translation = REFZ04_AllowedVehicleScripts,
+}
+
+option REFZ04.PreventUninstall
+{
+    type = boolean,
+    default = true,
+    page = REFZ04,
+    translation = REFZ04_PreventUninstall,
+}
+
+option REFZ04.EnableNativeLight
+{
+    type = boolean,
+    default = true,
+    page = REFZ04,
+    translation = REFZ04_EnableNativeLight,
+}

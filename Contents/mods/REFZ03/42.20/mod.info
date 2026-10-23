@@ -1,0 +1,9 @@
+name=Refugio Z - AFK Kick
+id=REFZ03
+modversion=1.0.0
+description=Desconecta jogadores inativos apos um tempo configuravel, com aviso previo, isencao so para admins e log de kicks no servidor.
+author=Refugio Z
+versionMin=42.20
+category=misc
+poster=poster.png
+icon=poster.png

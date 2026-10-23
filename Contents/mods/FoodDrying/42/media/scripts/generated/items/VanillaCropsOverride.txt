@@ -1,0 +1,12 @@
+module Base
+{
+    item WheatSheaf
+    {
+        Tags = fooddrying:dryablecrops,
+    }
+
+    item SunflowerHead
+    {
+        Tags = fooddrying:dryablecrops,
+    }
+}

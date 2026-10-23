@@ -1,0 +1,330 @@
+module RZHalloween
+{
+    item RZHW_SkeletonSuit
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_SkeletonSuit,
+        ClothingItem = RZHW_SkeletonSuit,
+        DisplayCategory = Clothing,
+        BloodLocation = Trousers;Jumper,
+        BodyLocation = base:boilersuit,
+        FabricType = Cotton,
+        Insulation = 0.65,
+        RunSpeedModifier = 0.95,
+        ScratchDefense = 10,
+        WindResistance = 0.45,
+        WorldStaticModel = Base.BoilerSuit_Ground,
+        Tags = base:ripclothingcotton,
+    }
+
+    item RZHW_SkeletonShirt
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_SkeletonShirt,
+        ClothingItem = RZHW_SkeletonShirt,
+        DisplayCategory = Clothing,
+        BloodLocation = ShirtLongSleeves,
+        BodyLocation = base:tshirt,
+        FabricType = Cotton,
+        Insulation = 0.3,
+        WindResistance = 0.15,
+        WorldStaticModel = Base.Shirt_Ground,
+        Tags = base:ripclothingcotton,
+    }
+
+    item RZHW_PumpkinTee
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_PumpkinTee,
+        ClothingItem = RZHW_PumpkinTee,
+        DisplayCategory = Clothing,
+        BloodLocation = Shirt,
+        BodyLocation = base:tshirt,
+        FabricType = Cotton,
+        Insulation = 0.2,
+        WindResistance = 0.05,
+        WorldStaticModel = Base.TShirt_Ground,
+        Tags = base:ripclothingcotton,
+    }
+
+    item RZHW_MummyShirt
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_MummyShirt,
+        ClothingItem = RZHW_MummyShirt,
+        DisplayCategory = Clothing,
+        BloodLocation = ShirtLongSleeves,
+        BodyLocation = base:tshirt,
+        FabricType = Cotton,
+        Insulation = 0.3,
+        WindResistance = 0.1,
+        WorldStaticModel = Base.Shirt_Ground,
+        Tags = base:ripclothingcotton,
+    }
+
+    item RZHW_MummyPants
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_MummyPants,
+        ClothingItem = RZHW_MummyPants,
+        DisplayCategory = Clothing,
+        BloodLocation = Trousers,
+        BodyLocation = base:pants,
+        FabricType = Cotton,
+        Insulation = 0.5,
+        ScratchDefense = 8,
+        WindResistance = 0.25,
+        WorldStaticModel = Base.Trousers_Ground,
+        Tags = base:ripclothingcotton,
+    }
+
+    item RZHW_VampireCloak
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_VampireCloak,
+        ClothingItem = RZHW_VampireCloak,
+        DisplayCategory = Clothing,
+        BloodLocation = Trousers;Shirt,
+        BodyLocation = base:bathrobe,
+        FabricType = Cotton,
+        Insulation = 0.3,
+        RunSpeedModifier = 0.9,
+        WindResistance = 0.2,
+        WorldStaticModel = Base.Dress_Long_Ground,
+        Tags = base:ripclothingcotton;base:noragdoll,
+    }
+
+    item RZHW_HalloweenSweater
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_HalloweenSweater,
+        ClothingItem = RZHW_HalloweenSweater,
+        DisplayCategory = Clothing,
+        BloodLocation = Jumper,
+        BodyLocation = base:sweater,
+        FabricType = Cotton,
+        Insulation = 0.4,
+        ScratchDefense = 10,
+        WindResistance = 0.35,
+        WorldStaticModel = Base.Jumper_Ground,
+        Tags = base:ripclothingcotton,
+    }
+
+    item RZHW_ReaperRobe
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_ReaperRobe,
+        ClothingItem = RZHW_ReaperRobe,
+        DisplayCategory = Clothing,
+        BloodLocation = Trousers;Shirt,
+        BodyLocation = base:longdress,
+        FabricType = Cotton,
+        Insulation = 0.35,
+        RunSpeedModifier = 0.9,
+        WindResistance = 0.25,
+        WorldStaticModel = Base.Dress_Long_Ground,
+        Tags = base:ripclothingcotton;base:noragdoll,
+    }
+
+    item RZHW_WitchHat
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_WitchHat,
+        ClothingItem = RZHW_WitchHat,
+        DisplayCategory = Accessory,
+        BloodLocation = Head,
+        BodyLocation = base:hat,
+        CanHaveHoles = false,
+        ChanceToFall = 50,
+        Insulation = 0.15,
+        WindResistance = 0.1,
+        Tags = base:isfirefuel;base:isfiretinder;base:ignorezombiedensity,
+    }
+
+    item RZHW_WitchDress
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_WitchDress,
+        ClothingItem = RZHW_WitchDress,
+        DisplayCategory = Clothing,
+        BloodLocation = ShortsShort;Shirt,
+        BodyLocation = base:dress,
+        FabricType = Cotton,
+        Insulation = 0.15,
+        WindResistance = 0.1,
+        WorldStaticModel = Base.Dress_Small_Black_Straps_Ground,
+        Tags = base:ripclothingcotton;base:noragdoll,
+    }
+
+    item RZHW_WitchStockings
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_WitchStockings,
+        ClothingItem = RZHW_WitchStockings,
+        DisplayCategory = Clothing,
+        Weight = 0.1,
+        BodyLocation = base:socks,
+        FabricType = Cotton,
+        Insulation = 0.15,
+        WindResistance = 0.05,
+        WorldStaticModel = Base.StockingsWhite_Ground,
+        Tags = base:isfirefuel;base:isfiretinder,
+    }
+
+    item RZHW_SpiderwebTights
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_SpiderwebTights,
+        ClothingItem = RZHW_SpiderwebTights,
+        DisplayCategory = Accessory,
+        Weight = 0.1,
+        BodyLocation = base:underwearextra1,
+        WorldStaticModel = Base.TightsFishnet_Ground,
+        Tags = base:isfirefuel;base:isfiretinder,
+    }
+
+    item RZHW_BlackCatEars
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_BlackCatEars,
+        ClothingItem = RZHW_BlackCatEars,
+        DisplayCategory = Accessory,
+        Weight = 0.2,
+        BloodLocation = Head,
+        BodyLocation = base:hat,
+        CanHaveHoles = false,
+        ChanceToFall = 10,
+        WorldStaticModel = Base.FurryEars_Ground,
+        Tags = base:isfirefuel;base:isfiretinder;base:ignorezombiedensity,
+    }
+
+    item RZHW_VampireCorset
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_VampireCorset,
+        ClothingItem = RZHW_VampireCorset,
+        DisplayCategory = Clothing,
+        Weight = 0.2,
+        BodyLocation = base:underweartop,
+        CanHaveHoles = false,
+        WorldStaticModel = Base.Corset_Black_Ground,
+        Tags = base:isfirefuel;base:isfiretinder;base:ignorezombiedensity,
+    }
+
+    item RZHW_PumpkinSkirt
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_PumpkinSkirt,
+        ClothingItem = RZHW_PumpkinSkirt,
+        DisplayCategory = Clothing,
+        BloodLocation = ShortsShort,
+        BodyLocation = base:skirt,
+        FabricType = Cotton,
+        Insulation = 0.1,
+        WindResistance = 0.01,
+        WorldStaticModel = Base.Skirt_Short_Ground,
+        Tags = base:ripclothingcotton;base:noragdoll,
+    }
+
+    item RZHW_BatCropTop
+    {
+        ItemType = base:clothing,
+        Icon = RZHW_BatCropTop,
+        ClothingItem = RZHW_BatCropTop,
+        DisplayCategory = Clothing,
+        BloodLocation = Shirt,
+        BodyLocation = base:tanktop,
+        FabricType = Cotton,
+        WorldStaticModel = Base.CropTop_Ground,
+        Tags = base:ripclothingcotton,
+    }
+
+    item RZHW_PumpkinHead
+    {
+        ItemType = base:clothing,
+        Icon = Jackolantern,
+        ClothingItem = RZHW_PumpkinHead,
+        ClothingItemExtra = RZHalloween.RZHW_PumpkinHeadOff,
+        ClothingItemExtraOption = RZHW_TurnOffPumpkin,
+        DisplayCategory = Accessory,
+        Weight = 1.0,
+        BloodLocation = Head,
+        BodyLocation = base:maskeyes,
+        CanHaveHoles = false,
+        ChanceToFall = 30,
+        Insulation = 0.25,
+        WindResistance = 0.55,
+        VisionModifier = 0.6,
+        StaticModel = Base.Jackolantern_Ground,
+        WorldStaticModel = Base.Jackolantern_Ground,
+        Tags = base:isdisguise;base:isfirefuel;base:isfiretinder;base:ignorezombiedensity,
+    }
+
+    item RZHW_PumpkinHeadOff
+    {
+        ItemType = base:clothing,
+        Icon = Jackolantern,
+        ClothingItem = RZHW_PumpkinHeadOff,
+        ClothingItemExtra = RZHalloween.RZHW_PumpkinHead,
+        ClothingItemExtraOption = RZHW_TurnOnPumpkin,
+        DisplayCategory = Accessory,
+        Weight = 1.0,
+        BloodLocation = Head,
+        BodyLocation = base:maskeyes,
+        CanHaveHoles = false,
+        ChanceToFall = 30,
+        Insulation = 0.25,
+        WindResistance = 0.55,
+        VisionModifier = 0.6,
+        StaticModel = Base.Jackolantern_Ground,
+        WorldStaticModel = Base.Jackolantern_Ground,
+        Tags = base:isdisguise;base:isfirefuel;base:isfiretinder;base:ignorezombiedensity,
+    }
+
+
+    item RZHW_ButcherApron
+    {
+        ItemType = base:clothing,
+        Icon = ApronWhite,
+        ClothingItem = RZHW_ButcherApron,
+        DisplayCategory = Clothing,
+        BloodLocation = Apron,
+        BodyLocation = base:torsoextra,
+        FabricType = Cotton,
+        WorldStaticModel = Base.Apron_Ground,
+        Tags = base:ripclothingcotton;base:noragdoll,
+    }
+
+    item RZHW_HauntedPatientGown
+    {
+        ItemType = base:clothing,
+        Icon = HospitalGown,
+        ClothingItem = RZHW_HauntedPatientGown,
+        DisplayCategory = Clothing,
+        BloodLocation = Trousers;Shirt,
+        BodyLocation = base:longdress,
+        FabricType = Cotton,
+        Insulation = 0.1,
+        WindResistance = 0.05,
+        WorldStaticModel = Base.HospitalGown_Ground,
+        Tags = base:ripclothingcotton,
+    }
+
+    item RZHW_SlasherCoveralls
+    {
+        ItemType = base:clothing,
+        Icon = BoilerSuitBlue,
+        ClothingItem = RZHW_SlasherCoveralls,
+        DisplayCategory = Clothing,
+        BloodLocation = Trousers;Jumper,
+        BodyLocation = base:boilersuit,
+        FabricType = Cotton,
+        Insulation = 0.65,
+        RunSpeedModifier = 0.9,
+        ScratchDefense = 10,
+        WindResistance = 0.45,
+        WorldStaticModel = Base.BoilerSuit_Ground,
+        Tags = base:ripclothingcotton,
+    }
+
+}

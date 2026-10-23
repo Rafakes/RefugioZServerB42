@@ -1,0 +1,12 @@
+module Base
+{
+    xuiSkin default
+    {
+        entity ES_DryingRackFood
+        {
+            LuaWindowClass = ISEntityWindow,
+            DisplayName = Food Drying Rack,
+            Icon = build_dryingrack,
+        }
+    }
+}

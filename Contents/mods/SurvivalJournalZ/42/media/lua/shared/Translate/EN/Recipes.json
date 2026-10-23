@@ -1,0 +1,7 @@
+{
+  "CraftBasicJournal": "Craft Basic Journal",
+  "CraftAdvancedJournal": "Craft Advanced Journal",
+  "CraftExpertJournal": "Craft Expert Journal",
+  "UpgradeBasicToAdvancedJournal": "Upgrade Journal: Basic -> Advanced",
+  "UpgradeAdvancedToExpertJournal": "Upgrade Journal: Advanced -> Expert"
+}

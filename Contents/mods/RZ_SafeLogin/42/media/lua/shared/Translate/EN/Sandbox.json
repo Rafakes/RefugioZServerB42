@@ -1,0 +1,13 @@
+{
+  "Sandbox_RZSafeLogin": "RZ Safe Login",
+  "Sandbox_RZSafeLogin_GraceSeconds": "Grace period (seconds)",
+  "Sandbox_RZSafeLogin_GraceSeconds_tooltip": "How long protection lasts after the player first moves, attacks or drives.",
+  "Sandbox_RZSafeLogin_MaxSeconds": "Maximum protection (seconds)",
+  "Sandbox_RZSafeLogin_MaxSeconds_tooltip": "Hard limit counted from login, even if the player never moves. 0 = no limit (protection waits for the first action).",
+  "Sandbox_RZSafeLogin_VehicleProtection": "Protect players logging in inside a vehicle",
+  "Sandbox_RZSafeLogin_VehicleProtection_tooltip": "Also stops zombies that attack the vehicle the player is sitting in.",
+  "Sandbox_RZSafeLogin_DebugLog": "Diagnostic log",
+  "Sandbox_RZSafeLogin_DebugLog_tooltip": "Prints RZ_SafeLogin[dbg] lines to the client console (zombies frozen, damage taken while protected). Turn off once testing is done.",
+  "Sandbox_RZSafeLogin_ShowShield": "Show shield icon",
+  "Sandbox_RZSafeLogin_ShowShield_tooltip": "Shows a shield icon above the head of the protected player."
+}

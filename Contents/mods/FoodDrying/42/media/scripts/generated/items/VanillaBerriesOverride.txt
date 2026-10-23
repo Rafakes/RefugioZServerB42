@@ -1,0 +1,62 @@
+module Base
+{
+    item BerryBlack
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryableberries,
+    }
+
+    item BerryBlue
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryableberries,
+    }
+
+    item WinterBerry
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryableberries,
+    }
+
+    item HollyBerry
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryableberries,
+    }
+
+    item BeautyBerry
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryableberries,
+    }
+
+    item BerryGeneric1
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryableberries,
+    }
+
+    item BerryGeneric2
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryableberries,
+    }
+
+    item BerryGeneric3
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryableberries,
+    }
+
+    item BerryGeneric4
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryableberries,
+    }
+
+    item BerryGeneric5
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryableberries,
+    }
+
+    item BerryPoisonIvy
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryableberries,
+    }
+    item Strewberrie
+    {
+        HungerChange = -10.0,
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryableberries,
+    }
+}

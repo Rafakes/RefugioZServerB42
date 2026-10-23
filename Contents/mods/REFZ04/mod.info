@@ -1,0 +1,9 @@
+name=Kit Neon
+id=REFZ04
+modversion=3.2.0
+description=Kit Neon universal para veiculos, com instalacao controlada pelo servidor, barras luminosas adaptativas, nove cores e sincronizacao multiplayer.
+author=REFZ04
+versionMin=42.13.0
+category=vehicle
+poster=poster.png
+icon=poster.png

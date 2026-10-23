@@ -1,0 +1,137 @@
+module HM
+{
+
+	item cqnmBackpack
+	{
+		DisplayName = cqnmBackpack,
+		DisplayCategory = Bag,
+		ItemType = Container,
+		Weight = 1,
+		Icon = cqnmBackpack,
+		AttachmentReplacement = Bag,
+		BloodLocation = Bag,
+		CanBeEquipped = Back,
+		CanHaveHoles = FALSE,
+		Capacity = 63,
+		CloseSound = CloseBag,
+		EquipSound = EquipBackpackLarge,
+		OpenSound = OpenBag,
+		PutInSound = PutItemInBag,
+		AttachmentsProvided = WebbingLeft;WebbingRight;BedrollBottomALICE,
+		ClothingItem = cqnmBackpack,
+		ReplaceInPrimaryHand = cqnmBackpack_RHand holdingbagright,
+		ReplaceInSecondHand = cqnmBackpack_LHand holdingbagleft,
+		RunSpeedModifier = 0.99,
+		WeightReduction = 95,
+		WorldStaticModel = HM.cqnmBackpack,
+		Tags = Backup,
+		component FluidContainer
+		{
+			ContainerName = cqnmBackpack,
+			capacity = 3,
+			InitialPercentMin = 0.0,
+			InitialPercentMax = 1.0,
+			Fluids
+			{
+				fluid = Water:1.0,
+			}
+		}
+	}
+
+	item WB_Backpack
+	{
+		DisplayName = WB_Backpack,
+		DisplayCategory = Bag,
+		ItemType = Container,
+		Weight = 3.0,
+		Icon = WB_Backpack,
+		AttachmentReplacement = Bag,
+		CanBeEquipped = base:back,
+		BloodLocation = Bag,
+		CanHaveHoles = FALSE,
+		Capacity = 49,
+		WeightReduction = 95,
+		OpenSound = OpenBag,
+		CloseSound = CloseBag,
+		PutInSound = PutItemInBag,
+		EquipSound = EquipBackpackLarge,
+		ClothingItem = WB_Backpack,
+		RunSpeedModifier = 0.95,
+		ReplaceInPrimaryHand = WB_Backpack_RHand holdingbagright,
+		ReplaceInSecondHand = WB_Backpack_LHand holdingbagleft,
+		WorldStaticModel = HM.WB_Backpack_Ground,
+		AttachmentsProvided = WebbingLeft;WebbingRight;BedrollBottomALICE,	}
+
+	item WB_Backpack_Desert
+	{
+		DisplayName = WB_Backpack_Desert,
+		DisplayCategory = Bag,
+		ItemType = Container,
+		Weight = 3.0,
+		Icon = WB_Backpack_Desert,
+		AttachmentReplacement = Bag,
+		CanBeEquipped = base:back,
+		BloodLocation = Bag,
+		CanHaveHoles = FALSE,
+		Capacity = 49,
+		WeightReduction = 95,
+		OpenSound = OpenBag,
+		CloseSound = CloseBag,
+		PutInSound = PutItemInBag,
+		EquipSound = EquipBackpackLarge,
+		ClothingItem = WB_Backpack_Desert,
+		RunSpeedModifier = 0.95,
+		ReplaceInPrimaryHand = WB_Backpack_Desert_RHand holdingbagright,
+		ReplaceInSecondHand = WB_Backpack_Desert_LHand holdingbagleft,
+		WorldStaticModel = HM.WB_Backpack_Ground_Desert,
+		AttachmentsProvided = WebbingLeft;WebbingRight;BedrollBottomALICE,	}
+
+	item WB_Backpack_Snow
+	{
+		DisplayName = WB_Backpack_Snow,
+		DisplayCategory = Bag,
+		ItemType = Container,
+		Weight = 3.0,
+		Icon = WB_Backpack_Snow,
+		AttachmentReplacement = Bag,
+		CanBeEquipped = base:back,
+		BloodLocation = Bag,
+		CanHaveHoles = FALSE,
+		Capacity = 49,
+		WeightReduction = 95,
+		OpenSound = OpenBag,
+		CloseSound = CloseBag,
+		PutInSound = PutItemInBag,
+		EquipSound = EquipBackpackLarge,
+		ClothingItem = WB_Backpack_Snow,
+		RunSpeedModifier = 0.95,
+		ReplaceInPrimaryHand = WB_Backpack_Snow_RHand holdingbagright,
+		ReplaceInSecondHand = WB_Backpack_Snow_LHand holdingbagleft,
+		WorldStaticModel = HM.WB_Backpack_Ground_Snow,
+		AttachmentsProvided = WebbingLeft;WebbingRight;BedrollBottomALICE,	}
+
+	item WB_Backpack_Black
+	{
+		DisplayName = WB_Backpack_Black,
+		DisplayCategory = Bag,
+		ItemType = Container,
+		Weight = 3.0,
+		Icon = WB_Backpack_Black,
+		AttachmentReplacement = Bag,
+		CanBeEquipped = base:back,
+		BloodLocation = Bag,
+		CanHaveHoles = FALSE,
+		Capacity = 49,
+		WeightReduction = 95,
+		OpenSound = OpenBag,
+		CloseSound = CloseBag,
+		PutInSound = PutItemInBag,
+		EquipSound = EquipBackpackLarge,
+		ClothingItem = WB_Backpack_Black,
+		RunSpeedModifier = 0.95,
+		ReplaceInPrimaryHand = WB_Backpack_Black_RHand holdingbagright,
+		ReplaceInSecondHand = WB_Backpack_Black_LHand holdingbagleft,
+		WorldStaticModel = HM.WB_Backpack_Ground_Black,
+		AttachmentsProvided = WebbingLeft;WebbingRight;BedrollBottomALICE,	}
+
+}

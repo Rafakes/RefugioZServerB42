@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<clothingItem>
+	<m_MaleModel>static\Clothes\M_WB_TacticalCap</m_MaleModel>
+	<m_FemaleModel>static\Clothes\F_WB_TacticalCap</m_FemaleModel>
+	<m_GUID>71384175-5ea8-4c66-8427-0b3964a48316</m_GUID>
+	<m_Static>true</m_Static>
+	<m_AllowRandomHue>false</m_AllowRandomHue>
+	<m_AllowRandomTint>false</m_AllowRandomTint>
+	<m_AttachBone>Bip01_Head</m_AttachBone>
+	<m_HatCategory>nohair</m_HatCategory>
+	<m_MasksFolder>media/textures/Clothes/Hat/Masks</m_MasksFolder>
+	<textureChoices>Clothes\Items\WB_TacticalCap_Desert</textureChoices>
+</clothingItem>

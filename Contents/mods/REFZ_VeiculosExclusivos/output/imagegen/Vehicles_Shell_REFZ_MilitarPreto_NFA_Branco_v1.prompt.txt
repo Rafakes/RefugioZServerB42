@@ -1,0 +1,24 @@
+Mode: built-in image_gen; style-transfer with graffiti lettering.
+Target: codex-clipboard-f7daa8a3-99c1-4105-892c-291d7cbe4707.png
+Orientation reference: Vehicles_Shell_REFZ_Cacador_NFA_v2.png
+Paint reference: Vehicles_92amgeneralM998_Shell_REFZ_MilitarPreto_v1.png
+
+Use case: style-transfer with precise graffiti text.
+Asset: Project Zomboid rounded camper trailer diffuse UV skin.
+Image 1: original gray trailer atlas, the mandatory EDIT TARGET and exact UV geometry.
+Image 2: this SAME trailer's previous camouflage texture, used ONLY as a proven reference for the TWO NFA graffiti locations and opposite orientations. In image 2 the TOP NFA is upside down intentionally and the LOWER NFA is upright; keep that exact arrangement.
+Image 3: BLACK MILITARY CAMOUFLAGE color/style reference only. Do not copy its Humvee geometry or animal emblem.
+
+Repaint image 1's exterior gray-metal body surfaces with image 3's matte black and dark graphite military woodland camouflage: near-black, charcoal and dark graphite large irregular organic patches with low contrast, faint dust, scratches and lightly scuffed edges. Overall finish BLACK tactical paint, with panel details and subtle highlights still readable. Camouflage on all exterior shell and painted-metal pieces, clipped exactly to their original silhouettes. No tan, green, brown or bright colors in the new camouflage.
+
+Add exactly TWO graffiti words, both spelling "NFA", in WHITE spray paint. Same locations, proportions, angular hand-drawn pixação/pichação style and orientations as image 2. Rough uneven white sprayed edges, tall narrow angular letters, a few small paint drips. No black outline, no background box. Text must be visibly white against black camouflage. No extra words or symbols.
+
+Orientation is crucial for in-game UV mapping:
+- FRONT corresponds to TOP ROW metal panel. Tag around normalized x=0.321..0.427, y=0.025..0.119 (original 512 coords approximately x=164..219,y=13..61), beside the original black inset, MUST BE ROTATED 180 DEGREES on the texture page, as in image 2. On the atlas it visibly reads UPSIDE DOWN: inverted A on LEFT, inverted F in MIDDLE, inverted N on RIGHT. Drips point upward on page. Rotating the sheet 180 degrees would make this tag read upright NFA. This intentional upside-down atlas tag shows upright on the trailer front. Do NOT replace it with upright letters on the page and do not merely mirror.
+- REAR corresponds to LOWER-MIDDLE row metal panel. Tag around normalized x=0.463..0.558,y=0.622..0.709 (original 512 approx x=237..286,y=319..363), BETWEEN the two round red lights, MUST STAY normal upright NFA, as in image 2. Drips point downward on the page.
+Keep graffiti within these panels with margins, avoiding windows, lamps and hinges. No tags elsewhere.
+
+STRICT: original image 1 square layout must be preserved exactly. Every part stays at its original position, scale, rotation and shape: rivets, seams, vents, doors, handles, interior, rubber, lights, metal chassis, tow hitch, glass and chrome unchanged. No rearrangement, new parts, duplication, extra windows or invented details. Keep original unused neutral-gray background. Only exterior camouflage paint and two white NFA tags change. Do not add the reference Humvee bear decal. Output just the square flat UV texture; no rendered trailer, labels, grids, margins, title or watermark. Prefer original 512x512 if supported, otherwise exact square proportional scaling.
+
+Validation: visually reviewed black/graphite camouflage, white NFA tags, upper/front tag rotated 180 degrees and lower/rear tag upright. Not tested in-game.
+

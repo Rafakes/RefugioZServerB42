@@ -1,0 +1,14 @@
+Mode: built-in image_gen; localized military color variant.
+Target: Vehicles_92amgeneralM998_Shell_AlekMilitar.png
+
+Use case: precise-object-edit / style-transfer.
+Asset: Project Zomboid AM General M998/Humvee military diffuse UV body skin.
+Edit the provided original texture into a BLACK MILITARY variant of the same design.
+
+Repaint exterior body metal in deep matte tactical black with a restrained low-contrast military woodland camouflage made of near-black, charcoal and dark graphite patches. Preserve the original organic camouflage shapes and scale, but darken the lighter gray patches significantly so the overall vehicle reads BLACK. Keep enough subtle tonal separation and small highlights to read panels and rivets; do not crush all detail to featureless black. Match the original worn military look with light dusty scuffs, edge wear and fine scratches, no new bright colors or excessive rust. Retain the existing central animal/bear-head emblem in the SAME position and size, subtly darkened with the rest of the paint and still discernible.
+
+The exact square original UV atlas is mandatory. Preserve EVERY part's original silhouette, outline, position, size, rotation, seams and geometry. Change exterior paint only. Keep windows, black openings, tires/rubber if present, mechanical components, dashboard, seats, red and amber lamps, headlight lenses, gray/chrome hardware, grille, hinges, bolts and all original relief unchanged. Keep all non-body pieces and unused background areas unchanged. Do not add new parts, new decals, new words, letters, numbers, graffiti, insignias or a render.
+Output only the corrected flat square UV texture, with no title, annotation, grid, margins or watermark. Aim for original 512x512 dimensions if supported; otherwise exact proportional square scaling.
+
+Validation: visually reviewed dark black/graphite military camouflage and retention of the central emblem. Not tested in-game or on the 3D model.
+

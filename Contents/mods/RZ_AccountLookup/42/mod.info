@@ -1,0 +1,5 @@
+name=RZ Account Lookup
+id=RZ_AccountLookup
+description=Admin panel tool for Build 42: find every account (whitelist user) linked to a SteamID, spot multi-accounts, bulk delete extras and reset the main account password.
+poster=
+version=0.2.0

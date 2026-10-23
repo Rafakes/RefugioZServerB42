@@ -1,0 +1,10 @@
+{
+  "Tooltip_SurvivalJournalZ_Journal": "Registra XP legitimo obtido apos a criacao e receitas aprendidas. A recuperacao e recalculada pelo servidor usando a profissao e os traits atuais do leitor.",
+  "Tooltip_SurvivalJournalZ_SkillFormula": "A recuperacao usa o XP-base neutro salvo, o multiplicador atual, o tier, o desgaste e o limite do XP efetivo original do diario.",
+  "Tooltip_SurvivalJournalZ_SavedXP": "XP salvo",
+  "Tooltip_SurvivalJournalZ_SkillBreakdown": "XP por habilidade",
+  "Tooltip_SurvivalJournalZ_LastSaved": "Ultimo salvamento",
+  "Tooltip_SurvivalJournalZ_TraitWarning": "Se voce alterar sua profissao ou traits perdera XP do bonus de cada um.",
+  "Tooltip_SurvivalJournalZ_VHSDisabled": "A opcao de XP de TV/VHS esta desativada no sandbox.",
+  "Tooltip_SurvivalJournalZ_ConsumedOnRead": "O diario vai ser consumido ao ler."
+}

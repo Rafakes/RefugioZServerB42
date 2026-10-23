@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<clothingItem>
+	<m_MaleModel>skinned\clothes\bob_apron</m_MaleModel>
+	<m_FemaleModel>skinned\clothes\kate_apron</m_FemaleModel>
+	<m_GUID>19b92960-8e43-464b-a245-d29858126e68</m_GUID>
+	<m_Static>false</m_Static>
+	<m_AllowRandomTint>false</m_AllowRandomTint>
+	<m_AttachBone></m_AttachBone>
+	<textureChoices>Clothes\RZHalloween\RZHW_ButcherApron</textureChoices>
+</clothingItem>

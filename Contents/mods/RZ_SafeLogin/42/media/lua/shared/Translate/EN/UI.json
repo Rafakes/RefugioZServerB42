@@ -1,0 +1,6 @@
+{
+  "UI_RZSL_On": "Login protection enabled",
+  "UI_RZSL_Off": "Login protection disabled",
+  "UI_RZSL_Waiting": "Login protection: move to start the timer",
+  "UI_RZSL_Countdown": "Login protection: %1s"
+}

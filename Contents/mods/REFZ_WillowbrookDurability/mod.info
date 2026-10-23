@@ -1,0 +1,6 @@
+name=Willowbrook Durability Patch
+id=REFZ_WillowbrookDurability
+author=RefugioZ
+description=Reduz a durabilidade das armas quase indestrutiveis do Willowbrook Bastion! (Ashbringer, Maiduo's Spear, Epoxy Fiberglass Stick, Hanjian, Jingubang, Jiuchidingpa, Xiangmozhang, WB_SaltyFish).
+modversion=1.0.0
+require=\Willowbrook Bastion!

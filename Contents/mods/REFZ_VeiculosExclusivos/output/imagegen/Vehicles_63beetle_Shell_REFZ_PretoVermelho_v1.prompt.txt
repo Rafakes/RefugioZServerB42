@@ -1,0 +1,23 @@
+Mode: built-in image_gen; style-transfer.
+Paint reference: codex-clipboard-fa1ceac0-8f43-42a6-b9c1-8cedbc99382c.png
+UV target: Vehicles_63beetle_Shell_rust_red.png
+
+Use case: style-transfer.
+Asset type: original 1963 Volkswagen Beetle/Fusca Project Zomboid UV diffuse body skin.
+Input image 1 is the EXACT paint design reference to faithfully reproduce. Input image 2 is the ORIGINAL edit target and exact mandatory UV atlas geometry. Output only the edited image 2 square texture, not the reference's presentation layout or renders.
+
+Faithfully reproduce this BLACK AND VIVID RED custom livery:
+- Near-black charcoal painted body, black roof, hood and engine cover.
+- TWO parallel broad bright red longitudinal racing stripes, separated by a narrow black gap, with the fine red outer pinstripes visible in the reference. They run along the CAR center from nose across hood, across roof, to rear engine cover; interrupt at actual glass and retain metal vents and chrome trim.
+- All four rounded fenders painted bright red, with original relief, subtle surface wear and shadows.
+- Black side doors and rear quarter panels bearing the reference's elongated sharp red slashes/flame-like zigzag graphic flowing from the FRONT toward the BACK just below the window beltline. Several tapered angular red streaks, matched symmetrically to the two sides. Red thin lower rocker trim, red accents around the painted roof/window-frame edges, chrome window surrounds preserved.
+- Match the reference's clean but slightly worn satin/gloss game-asset finish; no heavy brown rust, no cream paint, no military symbols, no skulls, no shark faces. Do not invent additional graphics, letters or logos.
+
+Precise layout and orientation instructions for image 2:
+The car FRONT is to the LEFT and REAR to the RIGHT in this target UV atlas. The car's long central top-facing body islands are laid HORIZONTALLY across the lower-middle atlas, approximately x=0.01..0.745 and y=0.675..0.837. Therefore the pair of longitudinal red racing stripes MUST run HORIZONTALLY LEFT TO RIGHT in this atlas, centered around y=0.755; NOT vertical on the page. Paint two broad horizontal red bands centered on the actual car midline, separated by a thin black line, consistently aligned across the left hood, middle roof and right engine cover. Limit them to those painted metal islands. Preserve the original chrome hood center molding, engine ventilation and relief.
+The upper side strip is inverted vertically, the lower side strip upright. Painted upper door is around x=0.268..0.391, y=0.518..0.604; lower door around x=0.268..0.391, y=0.911..0.990. Put the red side streaks INSIDE these actual black painted side door/quarter panel regions, immediately beneath the actual car window beltline; vertically invert the upper side design to match its upside-down UV. Point the streak flow from LEFT FRONT to RIGHT REAR. Never paint glass, blank spaces between islands or internal upholstery.
+Preserve the EXACT original positions, silhouettes, rotations, relative size, outline seams, shape and packing of EVERY UV island in image 2. No new islands. All original headlights, turn signals, seats, dashboard, engine parts, mirrors, black rubber, glass and mechanical components stay in place and keep original detail. Keep original dark red unused background. This body atlas contains no wheel-rim island, so do not add wheels or paint rims onto unrelated parts. Do not add the reference's license plate lettering to any invented UV area.
+Keep diffuse texture flat shading. No car renders, no grid, no headings, no labels, no margins or cropping. Aim for 512x512 original dimensions if supported, otherwise exact square proportional scaling.
+
+Validation: visually inspected generated flat atlas. No in-game or 3D validation. Wheel rims are not part of this supplied shell atlas.
+

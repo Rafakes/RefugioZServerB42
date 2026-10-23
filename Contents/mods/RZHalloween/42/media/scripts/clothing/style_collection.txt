@@ -1,0 +1,249 @@
+module RZHalloween
+{
+    item RZHW_GothicSocks
+    {
+        DisplayCategory = Clothing,
+        ItemType = base:clothing,
+        Weight = 0.1,
+        Icon = RZHW_GothicSocks,
+        BloodLocation = Shoes;LowerLegs,
+        BodyLocation = base:socks,
+        ClothingItem = RZHW_GothicSocks,
+        FabricType = Cotton,
+        Insulation = 0.35,
+        WindResistance = 0.3,
+        WorldStaticModel = Base.Socks_Long_Ground,
+        Tags = base:norope,
+        ColorRed = 255,
+        ColorGreen = 255,
+        ColorBlue = 255,
+
+    }
+
+    item RZHW_StreetLegWarmers
+    {
+        DisplayCategory = Clothing,
+        ItemType = base:clothing,
+        Weight = 0.2,
+        Icon = RZHW_StreetLegWarmers,
+        BloodLocation = LowerLegs,
+        BodyLocation = base:legs1,
+        ClothingItem = RZHW_StreetLegWarmers,
+        FabricType = Cotton,
+        Insulation = 0.55,
+        WindResistance = 0.65,
+        WorldStaticModel = Base.Socks_Long_Ground,
+        Tags = base:norope,
+        ScratchDefense = 5,
+        ColorRed = 255,
+        ColorGreen = 255,
+        ColorBlue = 255,
+
+    }
+
+    item RZHW_TrailSocks
+    {
+        DisplayCategory = Clothing,
+        ItemType = base:clothing,
+        Weight = 0.2,
+        Icon = RZHW_TrailSocks,
+        BloodLocation = Shoes;LowerLegs,
+        BodyLocation = base:socks,
+        ClothingItem = RZHW_TrailSocks,
+        FabricType = Cotton,
+        Insulation = 0.55,
+        WindResistance = 0.65,
+        WorldStaticModel = Base.Socks_Long_Ground,
+        Tags = base:norope,
+        ColorRed = 255,
+        ColorGreen = 255,
+        ColorBlue = 255,
+
+    }
+
+    item RZHW_GothicCoat
+    {
+        DisplayCategory = Clothing,
+        ItemType = base:clothing,
+        Weight = 2.0,
+        Icon = RZHW_GothicCoat,
+        BiteDefense = 10,
+        BloodLocation = Jacket,
+        BodyLocation = base:jacket,
+        ClothingItem = RZHW_GothicCoat,
+        FabricType = Cotton,
+        Insulation = 0.5,
+        NeckProtectionModifier = 0.5,
+        RunSpeedModifier = 0.95,
+        ScratchDefense = 25,
+        WindResistance = 0.35,
+        WorldStaticModel = Base.Jacket_Ground,
+        Tags = base:canbedyed;base:ripclothingcotton,
+        ColorRed = 255,
+        ColorGreen = 255,
+        ColorBlue = 255,
+
+    }
+
+    item RZHW_StreetJacket
+    {
+        DisplayCategory = Clothing,
+        ItemType = base:clothing,
+        Weight = 1.0,
+        Icon = RZHW_StreetJacket,
+        BloodLocation = Jumper,
+        BodyLocation = base:jacket_bulky,
+        ClothingItem = RZHW_StreetJacket,
+        Insulation = 0.45,
+        ScratchDefense = 5,
+        WindResistance = 0.4,
+        WorldStaticModel = Base.Jacket_Shellsuit_Ground,
+        Tags = base:canbedyed;base:isfirefuel;base:isfiretinder,
+        ColorRed = 255,
+        ColorGreen = 255,
+        ColorBlue = 255,
+
+    }
+
+    item RZHW_TrailCoat
+    {
+        DisplayCategory = Clothing,
+        ItemType = base:clothing,
+        Weight = 3.0,
+        Icon = RZHW_TrailCoat,
+        BiteDefense = 10,
+        BloodLocation = Jacket,
+        BodyLocation = base:jacket_bulky,
+        ClothingExtraSubmenu = DownHoodie,
+        ClothingItem = RZHW_TrailCoat,
+        ClothingItemExtra = RZHalloween.RZHW_TrailCoatHoodUp,
+        ClothingItemExtraOption = UpHoodie,
+        CombatSpeedModifier = 0.96,
+        Insulation = 1.0,
+        NeckProtectionModifier = 0.5,
+        RunSpeedModifier = 0.89,
+        ScratchDefense = 20,
+        WaterResistance = 0.6,
+        WindResistance = 1.0,
+        WorldStaticModel = Base.Hoodie_Ground,
+        ColorRed = 255,
+        ColorGreen = 255,
+        ColorBlue = 255,
+
+    }
+
+    item RZHW_GothicBackpack
+    {
+        DisplayCategory = Bag,
+        ItemType = base:container,
+        Weight = 1.2,
+        AttachmentReplacement = Bag,
+        BloodLocation = Bag,
+        CanBeEquipped = base:back,
+        CanHaveHoles = false,
+        Capacity = 20,
+        CloseSound = CloseBag,
+        ClothingItem = RZHW_GothicBackpack,
+        EquipSound = EquipBackpackLarge,
+        OpenSound = OpenBag,
+        PutInSound = PutItemInBag,
+        ReplaceInPrimaryHand = RZHW_GothicBackpack_RHand holdingbagright,
+        ReplaceInSecondHand = RZHW_GothicBackpack_LHand holdingbagleft,
+        RunSpeedModifier = 0.96,
+        SoundParameter = EquippedBaggageContainer HikingBag,
+        WeightReduction = 75,
+        WorldStaticModel = Base.HikingBag_Ground,
+        AttachmentsProvided = BedrollBottom,
+        Tags = base:isfirefuel;base:isfiretinder,
+        Icon = RZHW_GothicBackpack,
+        ColorRed = 255,
+        ColorGreen = 255,
+        ColorBlue = 255,
+
+    }
+
+    item RZHW_StreetBackpack
+    {
+        DisplayCategory = Bag,
+        ItemType = base:container,
+        Weight = 1.0,
+        AttachmentReplacement = Bag,
+        BloodLocation = Bag,
+        CanBeEquipped = base:back,
+        CanHaveHoles = false,
+        Capacity = 15,
+        CloseSound = CloseBag,
+        ClothingItem = RZHW_StreetBackpack,
+        EquipSound = EquipBackpackSmall,
+        OpenSound = OpenBag,
+        PutInSound = PutItemInBag,
+        ReplaceInPrimaryHand = RZHW_StreetBackpack_RHand holdingbagright,
+        ReplaceInSecondHand = RZHW_StreetBackpack_LHand holdingbagleft,
+        RunSpeedModifier = 0.97,
+        SoundParameter = EquippedBaggageContainer SchoolBag,
+        WeightReduction = 70,
+        WorldStaticModel = Base.SchoolBag_Ground,
+        Tags = base:ignorezombiedensity;base:isfirefuel;base:isfiretinder;base:ismemento,
+        Icon = RZHW_StreetBackpack,
+        ColorRed = 255,
+        ColorGreen = 255,
+        ColorBlue = 255,
+
+    }
+
+    item RZHW_TrailBackpack
+    {
+        DisplayCategory = Bag,
+        ItemType = base:container,
+        Weight = 1.2,
+        AttachmentReplacement = Bag,
+        BloodLocation = Bag,
+        CanBeEquipped = base:back,
+        CanHaveHoles = false,
+        Capacity = 20,
+        CloseSound = CloseBag,
+        ClothingItem = RZHW_TrailBackpack,
+        EquipSound = EquipBackpackLarge,
+        OpenSound = OpenBag,
+        PutInSound = PutItemInBag,
+        ReplaceInPrimaryHand = RZHW_TrailBackpack_RHand holdingbagright,
+        ReplaceInSecondHand = RZHW_TrailBackpack_LHand holdingbagleft,
+        RunSpeedModifier = 0.96,
+        SoundParameter = EquippedBaggageContainer HikingBag,
+        WeightReduction = 75,
+        WorldStaticModel = Base.HikingBag_Ground,
+        AttachmentsProvided = BedrollBottom,
+        Tags = base:isfirefuel;base:isfiretinder,
+        Icon = RZHW_TrailBackpack,
+        ColorRed = 255,
+        ColorGreen = 255,
+        ColorBlue = 255,
+
+    }
+
+    item RZHW_TrailCoatHoodUp
+    {
+        DisplayCategory = Clothing,
+        ItemType = base:clothing,
+        Weight = 3.0,
+        Icon = RZHW_TrailCoatHoodUp,
+        BiteDefense = 10,
+        BloodLocation = Jumper;FullHelmet;Neck,
+        BodyLocation = base:jackethat_bulky,
+        ClothingExtraSubmenu = UpHoodie,
+        ClothingItem = RZHW_TrailCoatHoodUp,
+        ClothingItemExtra = RZHalloween.RZHW_TrailCoat,
+        ClothingItemExtraOption = DownHoodie,
+        CombatSpeedModifier = 0.96,
+        Insulation = 0.95,
+        RunSpeedModifier = 0.89,
+        ScratchDefense = 20,
+        WaterResistance = 0.6,
+        WindResistance = 0.95,
+        WorldStaticModel = Base.Hoodie_Ground,
+        ColorRed = 255,
+        ColorGreen = 255,
+        ColorBlue = 255,
+
+    }
+}

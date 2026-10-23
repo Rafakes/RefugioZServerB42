@@ -1,0 +1,504 @@
+module Base
+{
+    /* ---- 尾音层已删除（2026-10-17 用户定案）-----------------------------
+       以前这里有三条 sound：NP4292G_echo / QBZ192_echo / W2ARP_echo，
+       文件名就是【最早那版枪声素材】，当年被 client/WB_GunEcho.lua 当成
+       "合成尾音"在每发子弹之后再 playSound 一次。
+
+       问题：主枪声后来升级成了強音效版，这三个早期素材没跟着更新 ⇒ 每一枪
+       都是「新枪声 + 旧枪声」叠在一起，听感上就是"又变回最早的版本了"。
+       既然主枪声文件本身已经够完整，尾音层纯属重复，整体删除：
+         · media/sound/{NP4292G,QBZ192,W2ARP}_echo.ogg
+         · client/WB_GunEcho.lua
+       注意：删了 sound 声明就必须同时删 .ogg，否则 ScriptsLoaded 会对每条
+             缺文件的 sound 打 "couldn't find an FMOD event or .ogg or .wav"。
+       ------------------------------------------------------------------- */
+
+    /* ---- 四把「强音效」枪的【主枪声】（2026-10-17 补声明）---------------
+       以前这三条故意不声明，靠 GameSounds.getOrCreateSound 在第一次
+       playSound 时按名字去 media/sound/<名字>.ogg 探测。
+       ★★ 那条路有个致命缺陷（B42 GameSounds.getOrCreateSound 反编译实证）：
+          探测只做一次，结果永久缓存在 soundByName 里 ——
+          如果那一次文件不在（例如被残留扫描删掉的那个版本），
+          GameSound 就被建成"无 clip"的空壳并缓存，之后即使把 .ogg 放回去，
+          也得重启游戏、而且还要保证这次探测能命中，否则永远哑掉。
+          显式声明后走 GameSounds.ScriptsLoaded 的正规通道，行为稳定，
+          文件真缺的时候还会打 "couldn't find an FMOD event or .ogg" 的 WARN。
+       注意：这三个文件名与武器脚本的 SwingSound 完全一致（含空格那个），
+             改名就得两边一起改。
+       ------------------------------------------------------------------- */
+    sound NP4292G
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+        }
+    }
+
+    sound QBZ192
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+        }
+    }
+
+    sound West2Asnape Rifle
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+        }
+    }
+
+    sound NP4292G_sup
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+        }
+    }
+
+    sound QBZ192_sup
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+        }
+    }
+
+    sound W2ARP
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+        }
+    }
+
+    sound W2ARP_sup
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+        }
+    }
+
+    sound WB_West2Sup
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+        }
+    }
+
+    sound WB_ChickenSqueak
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_ChickenSqueak.ogg,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Meow01
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Meow01.wav,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Meow02
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Meow02.wav,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Meow03
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Meow03.wav,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Meow04
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Meow04.wav,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Meow05
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Meow05.wav,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Meow06
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Meow06.wav,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Meow07
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Meow07.wav,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Chicken01
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Chicken01.wav,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Chicken02
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Chicken02.wav,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Chicken03
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Chicken03.wav,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Chicken04
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Chicken04.wav,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Chicken05
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Chicken05.wav,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Chicken06
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Chicken06.wav,
+            distanceMax = 60,
+        }
+    }
+
+    sound WB_Slap01
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Slap01.wav,
+            distanceMax = 40,
+        }
+    }
+
+    sound WB_Slap02
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Slap02.wav,
+            distanceMax = 40,
+        }
+    }
+
+    sound WB_Slap03
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Slap03.wav,
+            distanceMax = 40,
+        }
+    }
+
+    sound WB_Slap04
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Slap04.wav,
+            distanceMax = 40,
+        }
+    }
+
+    sound WB_Silent
+    {
+        category = Item,
+        maxInstancesPerEmitter = 3,
+        clip
+        {
+            file = media/sound/WB_Silent.wav,
+            distanceMax = 10,
+        }
+    }
+
+    sound WB_LegendaryDrop
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_LegendaryDrop.wav,
+            distanceMax = 150,
+        }
+    }
+
+    sound WB_LegendaryDropUber
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_LegendaryDropUber.wav,
+            distanceMax = 150,
+        }
+    }
+
+    /* ---- 沙盒「试听」专用变体 ----------------------------------------
+       GameSound.is3d 默认为 true（反编译 GameSound.<init> 实证）。
+       沙盒设置界面在主菜单里打开时没有世界/玩家，只能用
+       getSoundManager():getUIEmitter() 播放（playUISound 会把发射器 setPos(0,0,0)），
+       3D 音效在那个位置会被距离衰减掉 ⇒ 完全听不见。
+       所以试听单独用 is3D = false 的 2D 变体，音量由 setVolume 控制。
+       游戏内掉落音效仍然走原来的 3D 版本（每格 3D 定位），不受影响。
+       ------------------------------------------------------------- */
+    sound WB_LegendaryDropPreview
+    {
+        category = Item,
+        is3D = false,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_LegendaryDrop.wav,
+            distanceMax = 150,
+        }
+    }
+
+    sound WB_LegendaryDropUberPreview
+    {
+        category = Item,
+        is3D = false,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_LegendaryDropUber.wav,
+            distanceMax = 150,
+        }
+    }
+
+    /* ---- 四把「强音效」枪的枪声 + 消音枪声：沙盒试听专用 2D 变体 --------
+       游戏内开枪走的是【武器脚本 SwingSound = 名字 ⇒ 引擎按名字解析】
+       这条路，名字必须先在脚本里声明过；试听想复用同一个音频文件，
+       就必须另开一条 is3D = false 的声明（主菜单的沙盒界面没有世界，
+       3D 音效会被距离衰减吃干净）。
+       ★ 2026-10-17 第十轮t：主枪声与消音枪声的音量档位（<根名>_v<档位>）
+         统一放在 Willowbrook Bastion!GunVolumeLevels.txt（自动生成），
+         那边每档都显式引用了同一个 .ogg/.wav。
+
+       ★★ 2026-10-17 事故：NP4292G.ogg / QBZ192.ogg / West2Asnape Rifle.ogg
+          被「残留扫描」当成孤儿文件删掉了（扫描器只认脚本里的显式路径引用，
+          认不出引擎按文件名解析的这批）⇒ 192 的枪声退回最早版本。
+          现在这些文件已在 Sound.txt 里被显式引用（本段 + 下方注释），
+          并在 tools/mod_residue_scan.py 里加了白名单，不会再被误删。
+       ------------------------------------------------------------------- */
+    sound WB_PrevNP42
+    {
+        category = Item,
+        is3D = false,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+        }
+    }
+
+    sound WB_PrevQBZ
+    {
+        category = Item,
+        is3D = false,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+        }
+    }
+
+    sound WB_Prev971
+    {
+        category = Item,
+        is3D = false,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 200,
+        }
+    }
+
+    sound WB_PrevWest2
+    {
+        category = Item,
+        is3D = false,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Shot.ogg,
+            distanceMax = 170,
+        }
+    }
+
+    sound WB_PrevNP42Sup
+    {
+        category = Item,
+        is3D = false,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 40,
+        }
+    }
+
+    sound WB_PrevQBZSup
+    {
+        category = Item,
+        is3D = false,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 40,
+        }
+    }
+
+    sound WB_Prev971Sup
+    {
+        category = Item,
+        is3D = false,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 40,
+        }
+    }
+
+    sound WB_PrevWest2Sup
+    {
+        category = Item,
+        is3D = false,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 40,
+        }
+    }
+
+    /* ---- 引擎按文件名解析、【不许当残留删掉】的枪声（2026-10-17）----------
+       下面这些文件没有对应的 sound 块，靠武器脚本的
+           SwingSound = <名字>
+       让引擎去 media/sound/<名字>.ogg|wav 找文件：
+           media/sound/NP4292G.ogg              （NP4292G 手枪）
+           media/sound/QBZ192.ogg               （QBZ192 突击步枪）
+           media/sound/West2Asnape Rifle.ogg    （West2Asnape Rifle，名字带空格）
+       带空格的那条没法写成 sound 块名（也没法写成 file = 路径，会被空格截断），
+       所以在 tools/mod_residue_scan.py 的 ENGINE_RESOLVED_SOUNDS 白名单里放行。
+       前两条顺便在下面的试听变体里被显式引用，扫描器自然认得。
+       ------------------------------------------------------------------- */
+
+}

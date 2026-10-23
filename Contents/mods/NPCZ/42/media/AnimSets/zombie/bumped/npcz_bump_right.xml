@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    NPCZ: bumped (right): somebody walked into them, or a hit shoved them.
+    Vanilla plays a zombie stagger here; a person just stays standing, and the
+    state is let go at once (BumpAnimFinished at the start).
+    Condition priority 5: beats vanilla's left/leftFromBehind; our aim clips
+    use their own BumpType, so they never meet this one.
+-->
+<animNode>
+	<m_Name>NPCZBumpRight</m_Name>
+	<m_AnimName>Bob_Idle</m_AnimName>
+	<m_ConditionPriority>5</m_ConditionPriority>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.2</m_BlendTime>
+	<m_Conditions>
+		<m_Name>NPCZBody</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>BumpType</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>right</m_Value>
+	</m_Conditions>
+	<m_Events>
+		<m_EventName>SetVariable</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>BumpAnimFinished=true</m_ParameterValue>
+	</m_Events>
+</animNode>

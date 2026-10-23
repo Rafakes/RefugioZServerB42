@@ -1,0 +1,5 @@
+{
+    "Sandbox_REFZ08": "REFZ08 - Loot reduzido",
+    "Sandbox_REFZ08_MaxRolls": "REFZ08: Máximo de rolls de loot por distribuição",
+    "Sandbox_REFZ08_MaxRolls_tooltip": "Limita cada distribuição de loot a esta quantidade de rolls. Padrão: 1. Containers já preenchidos não são alterados."
+}

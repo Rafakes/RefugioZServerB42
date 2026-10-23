@@ -1,0 +1,8 @@
+name=REFZ09 - Fix Performance KI5
+id=REFZ09_FixKI5
+author=rafa_
+modversion=1.1.0
+versionMin=42.0.0
+require=damnlib;69charger;78lamboCountach;87fordB700;95impreza
+description=Patches server-side para os mods KI5/damnlib: throttling do OnPlayerUpdate dos farois pop-up/venezianas (69charger, 78lamboCountach, 87fordB700, 95impreza), filtro de distancia no broadcast de sync de animacao de porta e correcao da moldagem em gesso do damnCraft (peca original que so aparecia apos relogar e peca nova que se perdia ao tirar do molde depois do fogao). Nao altera a logica original nem os arquivos dos mods.
+poster=

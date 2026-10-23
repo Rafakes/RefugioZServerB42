@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<clothingItem>
+	<m_MaleModel>Skinned\Backpacks\WB_Backpack_RHand</m_MaleModel>
+	<m_FemaleModel>Skinned\Backpacks\WB_Backpack_RHand</m_FemaleModel>
+	<m_GUID>119476f4-79dc-4c90-ba42-394a7d42f79f</m_GUID>
+	<m_Static>false</m_Static>
+	<m_AllowRandomHue>false</m_AllowRandomHue>
+	<m_AllowRandomTint>false</m_AllowRandomTint>
+	<m_AttachBone></m_AttachBone>
+	<textureChoices>Clothes\Items\WB_Backpack_Desert</textureChoices>
+</clothingItem>

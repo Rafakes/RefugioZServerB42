@@ -1,0 +1,1621 @@
+module Base
+{
+    item Tangdao
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 2.0,
+        Icon = Tangdao,
+        AttachmentType = Sword,
+        BaseSpeed = 1.0,
+        BreakSound = CrudeSwordBreak,
+        Categories = base:longblade,
+        ConditionLowerChanceOneIn = 20,
+        ConditionMax = 10,
+        CritDmgMultiplier = 5.0,
+        CriticalChance = 20,
+        DamageCategory = Slash,
+        DamageMakeHole = true,
+        DoorDamage = 8,
+        DoorHitSound = CrudeSwordHit,
+        DropSound = CrudeSwordDrop,
+        HitAngleMod = -30.0,
+        HitFloorSound = CrudeSwordHit,
+        HitSound = CrudeSwordHit,
+        ImpactSound = CrudeSwordHit,
+        KnockBackOnNoDeath = true,
+        KnockdownMod = 0.0,
+        MaxDamage = 3,
+        MaxHitCount = 2,
+        MaxRange = 1.8,
+        MinAngle = 0.8,
+        MinDamage = 2.3,
+        MinRange = 0.25,
+        MinimumSwingtime = 3.0,
+        PushBackMod = 0.5,
+        RunAnim = Run_Weapon2,
+        SubCategory = Swinging,
+        SwingAmountBeforeImpact = 0.02,
+        SwingAnim = Bat,
+        SwingSound = CrudeSwordSwing,
+        Swingtime = 3.0,
+        Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+        TreeDamage = 5,
+        TwoHandWeapon = true,
+        WeaponLength = 0.4,
+        WeaponSprite = Tangdao_mesh,
+        Sharpness = 1.0,
+        Tooltip = Tooltip_ta,
+    }
+	model Tangdao_mesh
+	{
+		mesh = weapons/Tangdao,
+		texture = Tangdao,
+        attachment world
+        {
+            offset = 0.0158 0.1660 0.0000,
+            rotate = -180.0000 1.0000 -180.0000,
+        }
+	}
+
+    item Liuyedao
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 1.6,
+        Icon = Liuyedao,
+        AttachmentType = Sword,
+        BaseSpeed = 1.0,
+        BreakSound = CrudeShortSwordBreak,
+        Categories = base:longblade,
+        ConditionLowerChanceOneIn = 28,
+        ConditionMax = 11,
+        CritDmgMultiplier = 3.0,
+        CriticalChance = 20,
+        DamageCategory = Slash,
+        DamageMakeHole = true,
+        DoorDamage = 5,
+        DoorHitSound = CrudeShortSwordHit,
+        DropSound = CrudeShortSwordDrop,
+        HitAngleMod = -30.0,
+        HitFloorSound = CrudeShortSwordHit,
+        HitSound = CrudeShortSwordHit,
+        ImpactSound = CrudeShortSwordHit,
+        KnockBackOnNoDeath = true,
+        KnockdownMod = 0.0,
+        MaxDamage = 2.6,
+        MaxHitCount = 2,
+        MaxRange = 1.1,
+        MinAngle = 0.8,
+        MinDamage = 1.6,
+        MinRange = 0.22,
+        MinimumSwingtime = 3.0,
+        PushBackMod = 0.5,
+        RunAnim = Run_Weapon2,
+        SubCategory = Swinging,
+        SwingAmountBeforeImpact = 0.02,
+        SwingAnim = Bat,
+        SwingSound = CrudeShortSwordSwing,
+        Swingtime = 3.0,
+        Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+        TreeDamage = 5,
+        WeaponLength = 0.3,
+        WeaponSprite = Liuyedao_mesh,
+        Sharpness = 1.0,
+        Tooltip = Tooltip_li,
+        }
+	model Liuyedao_mesh
+	{
+		mesh = weapons/Liuyedao,
+		texture = Liuyedao,
+        attachment world
+        {
+            offset = 0.0158 0.1660 0.0000,
+            rotate = -180.0000 1.0000 -180.0000,
+        }
+	}
+
+
+    item Miaodao
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 2.5,
+        Icon = Miaodao,
+        AttachmentType = Sword,
+        BaseSpeed = 1.0,
+        BreakSound = CrudeSwordBreak,
+        Categories = base:longblade,
+        ConditionLowerChanceOneIn = 30,
+        ConditionMax = 12,
+        CritDmgMultiplier = 5.0,
+        CriticalChance = 30,
+        DamageCategory = Slash,
+        DamageMakeHole = true,
+        DoorDamage = 8,
+        DoorHitSound = CrudeSwordHit,
+        DropSound = CrudeSwordDrop,
+        HitAngleMod = -30.0,
+        HitFloorSound = CrudeSwordHit,
+        HitSound = CrudeSwordHit,
+        ImpactSound = CrudeSwordHit,
+        KnockBackOnNoDeath = true,
+        KnockdownMod = 0.0,
+        MaxDamage = 3,
+        MaxHitCount = 3,
+        MaxRange = 1.6,
+        MinAngle = 0.8,
+        MinDamage = 2.2,
+        MinRange = 0.25,
+        MinimumSwingtime = 3.0,
+        PushBackMod = 0.5,
+        RunAnim = Run_Weapon2,
+        SubCategory = Swinging,
+        SwingAmountBeforeImpact = 0.02,
+        SwingAnim = Bat,
+        SwingSound = CrudeSwordSwing,
+        Swingtime = 3.0,
+        Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+        TreeDamage = 5,
+        TwoHandWeapon = true,
+        WeaponLength = 0.4,
+        WeaponSprite = Miaodao_mesh,
+        Sharpness = 1.0,
+        Tooltip = Tooltip_mi,
+    }
+	model Miaodao_mesh
+	{
+		mesh = weapons/Miaodao,
+		texture = Miaodao,
+        attachment world
+        {
+            offset = 0.0158 0.1660 0.0000,
+            rotate = -180.0000 1.0000 -180.0000,
+        }
+	}
+
+    item Daxialongque
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 2.8,
+        Icon = Daxialongque,
+        AttachmentType = Sword,
+        BaseSpeed = 1.0,
+        BreakSound = CrudeSwordBreak,
+        Categories = base:longblade,
+        ConditionLowerChanceOneIn = 30,
+        ConditionMax = 15,
+        CritDmgMultiplier = 5.0,
+        CriticalChance = 30,
+        DamageCategory = Slash,
+        DamageMakeHole = true,
+        DoorDamage = 12,
+        DoorHitSound = CrudeSwordHit,
+        DropSound = CrudeSwordDrop,
+        HitAngleMod = -30.0,
+        HitFloorSound = CrudeSwordHit,
+        HitSound = CrudeSwordHit,
+        ImpactSound = CrudeSwordHit,
+        KnockBackOnNoDeath = true,
+        KnockdownMod = 0.0,
+        MaxDamage = 3.2,
+        MaxHitCount = 3,
+        MaxRange = 1.7,
+        MinAngle = 0.8,
+        MinDamage = 2.6,
+        MinRange = 0.22,
+        MinimumSwingtime = 3.0,
+        PushBackMod = 0.5,
+        RunAnim = Run_Weapon2,
+        SubCategory = Swinging,
+        SwingAmountBeforeImpact = 0.02,
+        SwingAnim = Bat,
+        SwingSound = CrudeSwordSwing,
+        Swingtime = 3.0,
+        Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+        TreeDamage = 8,
+        TwoHandWeapon = true,
+        WeaponLength = 0.4,
+        WeaponSprite = Daxialongque_mesh,
+        Sharpness = 1.0,
+        Tooltip = Tooltip_da,
+    }
+	model Daxialongque_mesh
+	{
+		mesh = weapons/Daxialongque,
+		texture = Daxialongque,
+        attachment world
+        {
+            offset = 0.0158 0.1660 0.0000,
+            rotate = -180.0000 1.0000 -180.0000,
+        }
+	}
+
+    item HanHuanshoudao
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 1.4,
+        Icon = HanHuanshoudao,
+        AttachmentType = Sword,
+        BaseSpeed = 1.0,
+        BreakSound = CrudeShortSwordBreak,
+        Categories = base:longblade,
+        ConditionLowerChanceOneIn = 25,
+        ConditionMax = 9,
+        CritDmgMultiplier = 3.0,
+        CriticalChance = 20,
+        DamageCategory = Slash,
+        DamageMakeHole = true,
+        DoorDamage = 5,
+        DoorHitSound = CrudeShortSwordHit,
+        DropSound = CrudeShortSwordDrop,
+        HitAngleMod = -30.0,
+        HitFloorSound = CrudeShortSwordHit,
+        HitSound = CrudeShortSwordHit,
+        ImpactSound = CrudeShortSwordHit,
+        KnockBackOnNoDeath = true,
+        KnockdownMod = 0.0,
+        MaxDamage = 2.6,
+        MaxHitCount = 2,
+        MaxRange = 1.1,
+        MinAngle = 0.8,
+        MinDamage = 1.2,
+        MinRange = 0.25,
+        MinimumSwingtime = 3.0,
+        PushBackMod = 0.5,
+        RunAnim = Run_Weapon2,
+        SubCategory = Swinging,
+        SwingAmountBeforeImpact = 0.02,
+        SwingAnim = Bat,
+        SwingSound = CrudeShortSwordSwing,
+        Swingtime = 3.0,
+        Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+        TreeDamage = 5,
+        WeaponLength = 0.3,
+        WeaponSprite = HanHuanshoudao_mesh,
+        Sharpness = 1.0,
+        Tooltip = Tooltip_hhs,
+        }
+	model HanHuanshoudao_mesh
+	{
+		mesh = weapons/HanHuanshoudao,
+		texture = HanHuanshoudao,
+        attachment world
+        {
+            offset = 0.0158 0.1660 0.0000,
+            rotate = -180.0000 1.0000 -180.0000,
+        }
+	}
+
+    item Yuchangjian
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 1.2,
+        Icon = Yuchangjian,
+        AttachmentType = Sword,
+        BaseSpeed = 1.0,
+        BreakSound = CrudeShortSwordBreak,
+        Categories = base:longblade,
+        ConditionLowerChanceOneIn = 28,
+        ConditionMax = 12,
+        CritDmgMultiplier = 3.0,
+        CriticalChance = 30,
+        DamageCategory = Slash,
+        DamageMakeHole = true,
+        DoorDamage = 5,
+        DoorHitSound = CrudeShortSwordHit,
+        DropSound = CrudeShortSwordDrop,
+        HitAngleMod = -30.0,
+        HitFloorSound = CrudeShortSwordHit,
+        HitSound = CrudeShortSwordHit,
+        ImpactSound = CrudeShortSwordHit,
+        KnockBackOnNoDeath = true,
+        KnockdownMod = 0.0,
+        MaxDamage = 2.8,
+        MaxHitCount = 2,
+        MaxRange = 1,
+        MinAngle = 0.8,
+        MinDamage = 2,
+        MinRange = 0.22,
+        MinimumSwingtime = 3.0,
+        PushBackMod = 0.5,
+        RunAnim = Run_Weapon2,
+        SubCategory = Swinging,
+        SwingAmountBeforeImpact = 0.02,
+        SwingAnim = Bat,
+        SwingSound = CrudeShortSwordSwing,
+        Swingtime = 3.0,
+        Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+        TreeDamage = 5,
+        WeaponLength = 0.3,
+        WeaponSprite = Yuchangjian_mesh,
+        Sharpness = 1.0,
+        Tooltip = Tooltip_yu,
+        }
+	model Yuchangjian_mesh
+	{
+		mesh = weapons/Yuchangjian,
+		texture = Yuchangjian,
+        attachment world
+        {
+            offset = 0.0158 0.1660 0.0000,
+            rotate = -180.0000 1.0000 -180.0000,
+        }
+	}
+
+    item Taishanbaohuan
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 1.8,
+        Icon = Taishanbaohuan,
+        AttachmentType = Sword,
+        BaseSpeed = 1.0,
+        BreakSound = CrudeShortSwordBreak,
+        Categories = base:longblade,
+        ConditionLowerChanceOneIn = 28,
+        ConditionMax = 14,
+        CritDmgMultiplier = 3.0,
+        CriticalChance = 20,
+        DamageCategory = Slash,
+        DamageMakeHole = true,
+        DoorDamage = 5,
+        DoorHitSound = CrudeShortSwordHit,
+        DropSound = CrudeShortSwordDrop,
+        HitAngleMod = -30.0,
+        HitFloorSound = CrudeShortSwordHit,
+        HitSound = CrudeShortSwordHit,
+        ImpactSound = CrudeShortSwordHit,
+        KnockBackOnNoDeath = true,
+        KnockdownMod = 0.0,
+        MaxDamage = 3.2,
+        MaxHitCount = 2,
+        MaxRange = 1.2,
+        MinAngle = 0.8,
+        MinDamage = 2.8,
+        MinRange = 0.22,
+        MinimumSwingtime = 3.0,
+        PushBackMod = 0.5,
+        RunAnim = Run_Weapon2,
+        SubCategory = Swinging,
+        SwingAmountBeforeImpact = 0.02,
+        SwingAnim = Bat,
+        SwingSound = CrudeShortSwordSwing,
+        Swingtime = 3.0,
+        Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+        TreeDamage = 5,
+        WeaponLength = 0.3,
+        WeaponSprite = Taishanbaohuan_mesh,
+        Sharpness = 1.0,
+        Tooltip = Tooltip_tai,
+        }
+	model Taishanbaohuan_mesh
+	{
+		mesh = weapons/Taishanbaohuan,
+		texture = Taishanbaohuan,
+        attachment world
+        {
+            offset = 0.0158 0.1660 0.0000,
+            rotate = -180.0000 1.0000 -180.0000,
+        }
+	}
+
+    item Modao
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 2.6,
+        Icon = Modao,
+        AttachmentType = Sword,
+        BaseSpeed = 1.0,
+        BreakSound = CrudeSwordBreak,
+        Categories = base:longblade,
+        ConditionLowerChanceOneIn = 30,
+        ConditionMax = 12,
+        CritDmgMultiplier = 5.0,
+        CriticalChance = 30,
+        DamageCategory = Slash,
+        DamageMakeHole = true,
+        DoorDamage = 12,
+        DoorHitSound = CrudeSwordHit,
+        DropSound = CrudeSwordDrop,
+        HitAngleMod = -30.0,
+        HitFloorSound = CrudeSwordHit,
+        HitSound = CrudeSwordHit,
+        ImpactSound = CrudeSwordHit,
+        KnockBackOnNoDeath = true,
+        KnockdownMod = 0.0,
+        MaxDamage = 3.5,
+        MaxHitCount = 3,
+        MaxRange = 1.8,
+        MinAngle = 0.8,
+        MinDamage = 2.8,
+        MinRange = 0.22,
+        MinimumSwingtime = 3.0,
+        PushBackMod = 0.5,
+        RunAnim = Run_Weapon2,
+        SubCategory = Swinging,
+        SwingAmountBeforeImpact = 0.02,
+        SwingAnim = Bat,
+        SwingSound = CrudeSwordSwing,
+        Swingtime = 3.0,
+        Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+        TreeDamage = 8,
+        TwoHandWeapon = true,
+        WeaponLength = 0.4,
+        WeaponSprite = Modao_mesh,
+        Sharpness = 1.0,
+        Tooltip = Tooltip_mo,
+    }
+	model Modao_mesh
+	{
+		mesh = weapons/Modao,
+		texture = Modao,
+        attachment world
+        {
+            offset = 0.0158 0.1660 0.0000,
+            rotate = -180.0000 1.0000 -180.0000,
+        }
+	}
+
+    item Zhanmadao
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 2.6,
+        Icon = Zhanmadao,
+        AttachmentType = Sword,
+        BaseSpeed = 1.0,
+        BreakSound = CrudeSwordBreak,
+        Categories = base:longblade,
+        ConditionLowerChanceOneIn = 40,
+        ConditionMax = 15,
+        CritDmgMultiplier = 5.0,
+        CriticalChance = 30,
+        DamageCategory = Slash,
+        DamageMakeHole = true,
+        DoorDamage = 12,
+        DoorHitSound = CrudeSwordHit,
+        DropSound = CrudeSwordDrop,
+        HitAngleMod = -30.0,
+        HitFloorSound = CrudeSwordHit,
+        HitSound = CrudeSwordHit,
+        ImpactSound = CrudeSwordHit,
+        KnockBackOnNoDeath = true,
+        KnockdownMod = 0.0,
+        MaxDamage = 3.5,
+        MaxHitCount = 3,
+        MaxRange = 1.8,
+        MinAngle = 0.8,
+        MinDamage = 2.8,
+        MinRange = 0.22,
+        MinimumSwingtime = 3.0,
+        PushBackMod = 0.5,
+        RunAnim = Run_Weapon2,
+        SubCategory = Swinging,
+        SwingAmountBeforeImpact = 0.02,
+        SwingAnim = Bat,
+        SwingSound = CrudeSwordSwing,
+        Swingtime = 3.0,
+        Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+        TreeDamage = 8,
+        TwoHandWeapon = true,
+        WeaponLength = 0.4,
+        WeaponSprite = Zhanmadao_mesh,
+        Sharpness = 1.0,
+        Tooltip = Tooltip_zmd,
+    }
+
+	model Zhanmadao_mesh
+	{
+		mesh = weapons/Zhanmadao,
+		texture = Zhanmadao,
+        attachment world
+        {
+            offset = 0.0158 0.1660 0.0000,
+            rotate = -180.0000 1.0000 -180.0000,
+        }
+	}
+
+    item WB_SaltyFish
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 1.0,
+        Icon = WB_SaltyFish,
+        AttachmentType = Sword,
+        BaseSpeed = 1.0,
+        BreakSound = WB_Silent,
+        Categories = base:longblade,
+        ConditionLowerChanceOneIn = 100000,
+        ConditionMax = 12,
+        CritDmgMultiplier = 5.0,
+        CriticalChance = 30,
+        DamageCategory = Slash,
+        DamageMakeHole = true,
+        DoorDamage = 12,
+        DoorHitSound = WB_Silent,
+        DropSound = WB_Silent,
+        HitAngleMod = -30.0,
+        HitFloorSound = WB_Silent,
+        HitSound = WB_Silent,
+        ImpactSound = WB_Silent,
+        KnockBackOnNoDeath = true,
+        KnockdownMod = 0.0,
+        MaxDamage = 0.01,
+        MaxHitCount = 3,
+        MaxRange = 1.8,
+        MinAngle = 0.8,
+        MinDamage = 0.01,
+        MinRange = 0.22,
+        MinimumSwingtime = 3.0,
+        PushBackMod = 0.5,
+        RunAnim = Run_Weapon2,
+        SubCategory = Swinging,
+        SwingAmountBeforeImpact = 0.02,
+        SwingAnim = Bat,
+        SwingSound = WB_Silent,
+        Swingtime = 3.0,
+        Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+        TreeDamage = 8,
+        TwoHandWeapon = false,
+        WeaponLength = 0.4,
+        WeaponSprite = WB_SaltyFish_mesh,
+        Sharpness = 1.0,
+        Tooltip = Tooltip_WB_SaltyFish,
+    }
+
+	model WB_SaltyFish_mesh
+	{
+		mesh = weapons/WB_SaltyFish,
+		texture = WB_SaltyFish,
+        attachment world
+        {
+            offset = 0.0158 0.1660 0.0000,
+            rotate = -180.0000 1.0000 -180.0000,
+        }
+	}
+
+    item Zilongchangqiang
+    {
+        DisplayCategory = WeaponCrafted,
+        ItemType = base:weapon,
+        Weight = 3.2,
+        Icon =  Zilongchangqiang,
+        AttachmentType = Shovel,
+        BreakSound = LongCrudeSpearBreak,
+        Categories = base:spear,
+        ConditionLowerChanceOneIn = 30,
+        ConditionMax = 13,
+        CritDmgMultiplier = 5.0,
+        CriticalChance = 30,
+        DamageCategory = Slash,
+        DamageMakeHole = true,
+        DoorDamage = 20,
+        DoorHitSound = LongCrudeSpearHit,
+        HitFloorSound = LongCrudeSpearHit,
+        HitSound = LongCrudeSpearHit,
+        IdleAnim = Idle_Weapon2,
+        ImpactSound = LongCrudeSpearHit,
+        KnockBackOnNoDeath = false,
+        KnockdownMod = 0.0,
+        MaxDamage = 3,
+        MaxHitCount = 3,
+        MaxRange = 2,
+        MinAngle = 0.8,
+        MinDamage = 3,
+        MinRange = 0.45,
+        MinimumSwingtime = 2.0,
+        PushBackMod = 0.3,
+        RunAnim = Run_Weapon2,
+        SoundMap = SpearStab LongCrudeSpearStab,
+        SplatBloodOnNoDeath = false,
+        SplatNumber = 1,
+        SubCategory = Spear,
+        SwingAmountBeforeImpact = 0.02,
+        SwingAnim = Spear,
+        SwingSound = LongCrudeSpearSwing,
+        Swingtime = 2.0,
+        TreeDamage = 0,
+        TwoHandWeapon = true,
+        WeaponSpritesByIndex = Zilongchangqiang_mesh,
+        Sharpness = 1.0,
+        Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+        Tooltip = Tooltip_zi,
+    }
+	model Zilongchangqiang_mesh
+	{
+		mesh = weapons/Zilongchangqiang,
+		texture = Zilongchangqiang,
+        attachment world
+        {
+            offset = 0.0158 0.1660 0.0000,
+            rotate = -180.0000 1.0000 -180.0000,
+        }
+	}
+
+    item Mashuo
+    {
+        DisplayCategory = WeaponCrafted,
+        ItemType = base:weapon,
+        Weight = 3.4,
+        Icon =  Mashuo,
+        AttachmentType = Shovel,
+        BreakSound = LongCrudeSpearBreak,
+        Categories = base:spear,
+        ConditionLowerChanceOneIn = 30,
+        ConditionMax = 15,
+        CritDmgMultiplier = 5.0,
+        CriticalChance = 30,
+        DamageCategory = Slash,
+        DamageMakeHole = true,
+        DoorDamage = 25,
+        DoorHitSound = LongCrudeSpearHit,
+        HitFloorSound = LongCrudeSpearHit,
+        HitSound = LongCrudeSpearHit,
+        IdleAnim = Idle_Weapon2,
+        ImpactSound = LongCrudeSpearHit,
+        KnockBackOnNoDeath = false,
+        KnockdownMod = 0.0,
+        MaxDamage = 3.5,
+        MaxHitCount = 3,
+        MaxRange = 2.2,
+        MinAngle = 0.8,
+        MinDamage = 3,
+        MinRange = 0.45,
+        MinimumSwingtime = 2.0,
+        PushBackMod = 0.3,
+        RunAnim = Run_Weapon2,
+        SoundMap = SpearStab LongCrudeSpearStab,
+        SplatBloodOnNoDeath = false,
+        SplatNumber = 1,
+        SubCategory = Spear,
+        SwingAmountBeforeImpact = 0.02,
+        SwingAnim = Spear,
+        SwingSound = LongCrudeSpearSwing,
+        Swingtime = 2.0,
+        TreeDamage = 0,
+        TwoHandWeapon = true,
+        WeaponSpritesByIndex = Mashuo_mesh,
+        Sharpness = 1.0,
+        Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+        Tooltip = Tooltip_mas,
+    }
+	model Mashuo_mesh
+	{
+		mesh = weapons/Mashuo,
+		texture = Mashuo,
+        attachment world
+        {
+            offset = 0.0158 0.1660 0.0000,
+            rotate = -180.0000 1.0000 -180.0000,
+        }
+	}
+
+
+ 
+
+item West2Asnape Rifle
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 3.0,
+        Icon = West2Asnape Rifle,
+        AimingPerkCritModifier = 6,
+        AimingPerkHitChanceModifier = 4,
+        AimingPerkMinAngleModifier = 0.01,
+        AimingPerkRangeModifier = 0,
+        AimReleaseSound = M14AimRelease,
+        Aimingtime = 20,
+        AmmoBox = Base.308Box,
+        AmmoType = base:bullets_308,
+        AttachmentType = Rifle,
+        BreakSound = M14Break,
+        BringToBearSound = M14BringToBear,
+        ClickSound = M14Jam,
+        ClipSize = 20,
+        ConditionLowerChanceOneIn = 100000,
+        ConditionMax = 12,
+        CritDmgMultiplier = 4.0,
+        CriticalChance = 30.0,
+        DoorDamage = 5,
+        DropSound = M14Drop,
+        EjectAmmoSound = M14EjectAmmo,
+        EjectAmmoStartSound = M14EjectAmmoStart,
+        EjectAmmoStopSound = M14EjectAmmoStop,
+        EquipSound = M14Equip,
+        FireMode = Single,
+        FireModePossibilities = Single,
+        CyclicRateMultiplier = 1.0,
+        HitChance = 99,
+        HitSound = BulletImpact,
+        IdleAnim = Idle_Weapon2,
+        ImpactSound = null,
+        InsertAmmoSound = M14InsertAmmo,
+        InsertAmmoStartSound = M14InsertAmmoStart,
+        InsertAmmoStopSound = M14InsertAmmoStop,
+        IsAimedFirearm = true,
+        /* 永不卡壳 (2026-10-10): JamGunChance=0 */
+        JamGunChance = 0,
+        KnockBackOnNoDeath = true,
+        KnockdownMod = 2.0,
+        MagazineType = Base.M14Clip,
+        MaxAmmo = 20,
+        MaxDamage = 3.0,
+        MaxRange = 55.0,
+        MinSightRange = 2,
+        MaxSightRange = 15.0,
+        MetalValue = 45.0,
+        MinAngle = 0.05,
+        MinDamage = 2.0,
+        MinRange = 0.61,
+        MinimumSwingtime = 0.5,
+        ModelWeaponPart = TritiumSights IronSight scope2 scope2,
+        ModelWeaponPart = Laser Laser laser laser,
+        ModelWeaponPart = RecoilPad RecoilPad recoilpad recoilpad,
+        ModelWeaponPart = RedDot RedDot reddot reddot,
+        ModelWeaponPart = WB_Scope8x WB_Scope8x scope scope,
+        ModelWeaponPart = WB_SuppressorCloth WB_SuppressorCloth WB_Suppressor WB_Suppressor,
+        MultipleHitConditionAffected = false,
+        MuzzleFlashModelKey = muzzle_flash_assault_rifle02,
+        NPCSoundBoost = 1.5,
+        PiercingBullets = true,
+        Projectilecount = 1,
+        PushBackMod = 0.3,
+        RackSound = M14Rack,
+        Ranged = true,
+        RecoilDelay = 1,
+        MaxHitCount = 2,
+        Reloadtime = 25,
+        RequiresEquippedBothHands = true,
+        RunAnim = Run_Weapon2,
+        ShellFallSound = M14CartridgeFall,
+        SoundGain = 1.0,
+        SoundRadius = 170,
+        SoundVolume = 15,
+        SplatBloodOnNoDeath = true,
+        SplatNumber = 3,
+        SplatSize = 3,
+        StopPower = 2.0,
+        SubCategory = Firearm,
+        SwingAmountBeforeImpact = 0.0,
+        SwingAnim = Rifle,
+        SwingSound = West2Asnape Rifle,
+        Swingtime = 0.2,
+        ToHitModifier = 1.5,
+        TwoHandWeapon = true,
+        UnequipSound = M14UnEquip,
+        UseEndurance = false,
+        WeaponReloadType = boltaction,
+        WeaponSprite = West2Asnape Rifle_mesh,
+        Tags = base:hasmetal;base:firearm;ShowDamage,
+        Tooltip = Tooltip_xi,
+    }
+	model West2Asnape Rifle_mesh
+	{
+		mesh = weapons/firearms/West2Asnape Rifle,
+		texture = weapons/firearms/West2Asnape Rifle,
+		attachment muzzle
+		{
+			offset = 0.0000 0.5200 0.0350,
+			rotate = -90.0000 0.0000 180.0000,
+		}
+
+		attachment WB_Suppressor
+		{
+			offset = 0.0000 0.5200 0.0350,
+			rotate = -90.0000 0.0000 180.0000,
+		}
+
+		attachment scope
+		{
+			offset = 0.0000 0.1800 0.0800,
+			rotate = -90.0000 0.0000 180.0000,
+		}
+
+		attachment world
+		{
+			offset = 0.0158 0.1660 0.0000,
+			rotate = -180.0000 1.0000 -180.0000,
+		}
+
+		attachment Bip01_Prop2
+		{
+			offset = 0.0000 0.0000 0.0000,
+			rotate = 180.0000 0.0 180.0000,
+		}
+    }
+
+   item Type 97-1 Pump Shotgun
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 3.5,
+        Icon = W2AP,
+        AimingPerkCritModifier = 6,
+        AimingPerkHitChanceModifier = 4,
+        AimingPerkMinAngleModifier = 0.01,
+        AimingPerkRangeModifier = 0,
+        AimReleaseSound = M14AimRelease,
+        Aimingtime = 8,
+        AmmoBox = Base.ShotgunShellsBox,
+        AmmoType = base:shotgun_shells,
+        AttachmentType = Rifle,
+        BreakSound = M14Break,
+        BringToBearSound = M14BringToBear,
+        ClickSound = M14Jam,
+        ConditionLowerChanceOneIn = 100000,
+        ConditionMax = 15,
+        CritDmgMultiplier = 12.0,
+        CriticalChance = 70.0,
+        DoorDamage = 30,
+        DropSound = M14Drop,
+        EjectAmmoSound = M14EjectAmmo,
+        EjectAmmoStartSound = M14EjectAmmoStart,
+        EjectAmmoStopSound = M14EjectAmmoStop,
+        EquipSound = M14Equip,
+        FireMode = Single,
+        FireModePossibilities = Single,
+        CyclicRateMultiplier = 1.0,
+        HitChance = 70,
+        HitSound = BulletImpact,
+        IdleAnim = Idle_Weapon2,
+        ImpactSound = null,
+        InsertAmmoSound = M14InsertAmmo,
+        InsertAmmoStartSound = M14InsertAmmoStart,
+        InsertAmmoStopSound = M14InsertAmmoStop,
+        IsAimedFirearm = true,
+        /* 永不卡壳 (2026-10-10): JamGunChance=0 */
+        JamGunChance = 0,
+        KnockBackOnNoDeath = true,
+        KnockdownMod = 8.0,
+        MaxAmmo = 7,
+        MaxDamage = 2.4,
+        MaxHitCount = 9,
+        MaxRange = 12.0,
+        MinSightRange = 2,
+        MaxSightRange = 8.0,
+        MetalValue = 45.0,
+        MinAngle = 0.7,
+        MinDamage = 1.5,
+        MinRange = 0.61,
+        MinimumSwingtime = 1.2,
+        MultipleHitConditionAffected = false,
+        ModelWeaponPart = WB_SuppressorShotgun WB_Suppressor192 WB_Suppressor WB_Suppressor,
+        MuzzleFlashModelKey = muzzle_flash_shotgun,
+        NPCSoundBoost = 1.5,
+        ProjectileCount = 9,
+        /* 2026-10-16 ★ 9 颗弹丸必须「铺开」才可能同时打到多只僵尸。
+           Item.projectileSpread 的 Java 默认值是 0 —— 这一项缺失时 9 颗弹丸
+           全部落在同一点，引擎算出来的命中列表永远只有 1 只僵尸，
+           这就是「霰弹枪不能打多目标」的根因（近战/枪械命中都走同一套
+           PlayerHitZombie → WeaponHit.process → IsoZombie.Hit）。
+           原版泵动霰弹枪 = 1.0，锯短型 1.5~2.0（数字越大扇形越宽）。 */
+        ProjectileSpread = 1.0,
+        ProjectileWeightCenter = 1.0,
+        AngleFalloff = false,
+        PushBackMod = 0.8,
+        RackAfterShoot = true,
+        RackSound = M14Rack,
+        Ranged = true,
+        RangeFalloff = true,
+        RecoilDelay = 15,
+        Reloadtime = 25,
+        RequiresEquippedBothHands = true,
+        RunAnim = Run_Weapon2,
+        ShellFallSound = M14CartridgeFall,
+        SoundGain = 1.0,
+        SoundRadius = 200,
+        SoundVolume = 20,
+        SplatBloodOnNoDeath = true,
+        SplatNumber = 5,
+        SplatSize = 3,
+        StopPower = 20.0,
+        SubCategory = Firearm,
+        SwingAmountBeforeImpact = 0.0,
+        SwingAnim = Rifle,
+        SwingSound = W2ARP,
+        Swingtime = 1.2,
+        ToHitModifier = 1.5,
+        TwoHandWeapon = true,
+        UnequipSound = M14UnEquip,
+        UseEndurance = false,
+        WeaponReloadType = shotgun,
+        WeaponSprite = Type97Shotgun_mesh,
+        Tags = base:hasmetal;base:firearm;ShowDamage,
+        Tooltip = Tooltip_xip,
+    }
+	model Type97Shotgun_mesh
+	{
+		mesh = weapons/firearms/W2AP,
+		texture = weapons/firearms/W2AP,
+		attachment muzzle
+		{
+			offset = 0.0000 0.4700 0.0300,
+			rotate = -90.0000 0.0000 180.0000,
+		}
+
+		attachment WB_Suppressor
+		{
+			offset = 0.0000 0.4700 0.0300,
+			rotate = -90.0000 0.0000 180.0000,
+		}
+
+		attachment world
+		{
+			offset = 0.0158 0.1660 0.0000,
+			rotate = -180.0000 1.0000 -180.0000,
+		}
+
+		attachment Bip01_Prop2
+		{
+			offset = 0.0000 0.0000 0.0000,
+			rotate = 180.0000 0.0 180.0000,
+		}
+    }
+
+item NP4292G
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 1.2,
+        Icon = NP4292G,
+        AimingPerkCritModifier = 6,
+        AimingPerkHitChanceModifier = 4,
+        AimingPerkMinAngleModifier = 0.05,
+        AimingPerkRangeModifier = 0,
+        AimReleaseSound = M9AimRelease,
+        Aimingtime = 15,
+        AmmoBox = Base.Bullets9mmBox,
+        AmmoType = base:bullets_9mm,
+        AttachmentType = Holster,
+        BreakSound = M9Break,
+        BringToBearSound = M9BringToBear,
+        ClickSound = M9Jam,
+        ClipSize = 15,
+        ConditionLowerChanceOneIn = 100000,
+        ConditionMax = 12,
+        CritDmgMultiplier = 4.0,
+        CriticalChance = 35.0,
+        DoorDamage = 5,
+        DropSound = M9Drop,
+        EjectAmmoSound = M9EjectAmmo,
+        EjectAmmoStartSound = M9EjectAmmoStart,
+        EjectAmmoStopSound = M9EjectAmmoStop,
+        EquipSound = M9Equip,
+        FireMode = Single,
+        FireModePossibilities = Single,
+        CyclicRateMultiplier = 3.0,
+        HitChance = 95,
+        HitSound = BulletImpact,
+        ImpactSound = null,
+        InsertAmmoSound = M9InsertAmmo,
+        InsertAmmoStartSound = M9InsertAmmoStart,
+        InsertAmmoStopSound = M9InsertAmmoStop,
+        IsAimedFirearm = true,
+        /* 永不卡壳 (2026-10-10): JamGunChance=0 */
+        JamGunChance = 0,
+        KnockBackOnNoDeath = true,
+        KnockdownMod = 2.0,
+        MagazineType = Base.9mmClip,
+        MaxAmmo = 15,
+        MaxDamage = 2.0,
+        MaxRange = 15.0,
+        MinSightRange = 2,
+        MaxSightRange = 6.0,
+        MetalValue = 30.0,
+        MinAngle = 0.08,
+        MinDamage = 1.5,
+        MinRange = 0.61,
+        MinimumSwingtime = 0.1,
+        ModelWeaponPart = GunLight GunLight gunlight gunlight,
+        ModelWeaponPart = Laser Laser laser laser,
+        ModelWeaponPart = WB_Suppressor92 WB_Suppressor92 WB_Suppressor WB_Suppressor,
+        MultipleHitConditionAffected = false,
+        MuzzleFlashModelKey = muzzle_flash_handgun,
+        NPCSoundBoost = 1.5,
+        Projectilecount = 1,
+        PushBackMod = 0.3,
+        RackSound = M9Rack,
+        Ranged = true,
+        RecoilDelay = 1,
+        MaxHitCount = 1,
+        Reloadtime = 25,
+        RunAnim = Run_Weapon2,
+        ShellFallSound = M9CartridgeFall,
+        SoundGain = 0.75,
+        SoundRadius = 100,
+        SoundVolume = 15,
+        SplatBloodOnNoDeath = true,
+        SplatNumber = 3,
+        SplatSize = 3,
+        StopPower = 5.0,
+        SubCategory = Firearm,
+        SwingAmountBeforeImpact = 0.0,
+        SwingAnim = Handgun,
+        SwingSound = NP4292G,
+        Swingtime = 0.1,
+        ToHitModifier = 1.5,
+        UnequipSound = M9UnEquip,
+        UseEndurance = false,
+        WeaponReloadType = handgun,
+        WeaponSprite = NP4292G_mesh,
+        Tags = base:hasmetal;base:firearm;ShowDamage,
+        Tooltip = Tooltip_92g,
+    }
+	model NP4292G_mesh
+	{
+		mesh = weapons/firearms/NP4292G,
+		texture = weapons/firearms/NP4292G,
+		attachment muzzle
+		{
+			offset = 0.0000 0.2200 0.0150,
+			rotate = -90.0000 0.0000 180.0000,
+		}
+
+		attachment WB_Suppressor
+		{
+			offset = 0.0000 0.2200 0.0150,
+			rotate = -90.0000 0.0000 180.0000,
+		}
+
+		attachment world
+		{
+			offset = 0.0120 0.0950 0.0000,
+			rotate = -180.0000 0.0000 -180.0000,
+		}
+
+		attachment Bip01_Prop2
+		{
+			offset = 0.0000 0.0000 0.0000,
+			rotate = 180.0000 0.0 180.0000,
+		}
+    }
+
+item QBZ192
+	{
+		DisplayCategory = Weapon,
+		ItemType = base:weapon,
+		Weight = 3.0,
+		Icon = QBZ192,
+		AimingPerkCritModifier = 6,
+		AimingPerkHitChanceModifier = 4,
+		AimingPerkMinAngleModifier = 0.01,
+		AimingPerkRangeModifier = 0,
+		AimReleaseSound = M16AimRelease,
+		Aimingtime = 40,
+		AmmoBox = Base.556Box,
+		AmmoType = base:bullets_556,
+		AttachmentType = Rifle,
+		BreakSound = M16Break,
+		BringToBearSound = M16BringToBear,
+		ClickSound = M16Jam,
+		ConditionLowerChanceOneIn = 100000,
+		ConditionMax = 10,
+		CritDmgMultiplier = 4.0,
+		CriticalChance = 20.0,
+		DoorDamage = 5,
+		DropSound = M16Drop,
+		EjectAmmoSound = M16EjectAmmo,
+		EjectAmmoStartSound = M16EjectAmmoStart,
+		EjectAmmoStopSound = M16EjectAmmoStop,
+		EquipSound = M16Equip,
+		FireMode = Auto,
+		FireModePossibilities = Auto/Single,
+		CyclicRateMultiplier = 1.0,
+		HitChance = 95,
+		HitSound = BulletImpact,
+		IdleAnim = Idle_Weapon2,
+		ImpactSound = null,
+		InsertAmmoSound = M16InsertAmmo,
+		InsertAmmoStartSound = M16InsertAmmoStart,
+		InsertAmmoStopSound = M16InsertAmmoStop,
+		IsAimedFirearm = true,
+		/* 永不卡壳 (2026-10-10): JamGunChance=0 */
+		JamGunChance = 0,
+		KnockBackOnNoDeath = true,
+		KnockdownMod = 4.0,
+		MagazineType = Base.556Clip,
+		MaxAmmo = 30,
+		MaxDamage = 2.6,
+		MaxRange = 30.0,
+		MinSightRange = 2,
+		MaxSightRange = 10.0,
+		MetalValue = 45.0,
+		MinAngle = 0.05,
+		MinDamage = 1.5,
+		MinRange = 0.61,
+		MinimumSwingtime = 0.5,
+		ModelWeaponPart = TritiumSights IronSight scope2 scope2,
+		ModelWeaponPart = Laser Laser laser laser,
+		ModelWeaponPart = RecoilPad RecoilPad recoilpad recoilpad,
+		ModelWeaponPart = RedDot RedDot reddot reddot,
+        ModelWeaponPart = WB_Suppressor192 WB_SuppressorSocom WB_Suppressor WB_Suppressor,
+		MultipleHitConditionAffected = false,
+		NPCSoundBoost = 1.5,
+		PiercingBullets = true,
+		Projectilecount = 1,
+		PushBackMod = 0.3,
+		RackSound = M16Rack,
+		Ranged = true,
+		RecoilDelay = 15,
+		MaxHitCount = 2,
+		Reloadtime = 25,
+		RequiresEquippedBothHands = true,
+		RunAnim = Run_Weapon2,
+		ShellFallSound = M16CartridgeFall,
+		SoundGain = 1.0,
+		SoundRadius = 150,
+		SoundVolume = 17,
+		SplatBloodOnNoDeath = true,
+		SplatNumber = 3,
+		SplatSize = 3,
+		StopPower = 2.0,
+		SubCategory = Firearm,
+		SwingAmountBeforeImpact = 0.0,
+		SwingAnim = Rifle,
+		SwingSound = QBZ192,
+		Swingtime = 0.5,
+		ToHitModifier = 1.5,
+		TwoHandWeapon = true,
+		UnequipSound = M16UnEquip,
+		UseEndurance = false,
+		WeaponReloadType = boltaction,
+		WeaponSprite = QBZ192_mesh,
+		Tags = base:hasmetal;base:firearm;ShowDamage,
+                Tooltip = Tooltip_192q,
+	}
+	model QBZ192_mesh
+	{
+		mesh = weapons/firearms/QBZ192,
+		texture = weapons/firearms/QBZ192,
+		attachment muzzle
+		{
+			offset = 0.0000 0.4700 0.0080,
+			rotate = -90.0000 0.0000 180.0000,
+		}
+
+		attachment WB_Suppressor
+		{
+			offset = 0.0000 0.4700 0.0080,
+			rotate = -90.0000 0.0000 180.0000,
+		}
+
+		attachment scope
+		{
+			offset = 0.0000 0.1500 0.0750,
+			rotate = -90.0000 0.0000 180.0000,
+		}
+
+		attachment world
+		{
+			offset = 0.0158 0.1660 0.0000,
+			rotate = -180.0000 1.0000 -180.0000,
+		}
+	}
+
+	model WB_Suppressor92
+	{
+		mesh = weapons/parts/WB_Suppressor92,
+		texture = weapons/parts/WB_Suppressor92,
+		attachment world
+		{
+			offset = 0.0 0.0 0.0,
+			rotate = 0.0 0.0 0.0,
+		}
+	}
+
+	model WB_Suppressor92_Ground
+	{
+		mesh = weapons/parts/WB_Suppressor92_Ground,
+		texture = weapons/parts/WB_Suppressor92,
+		attachment world
+		{
+			offset = 0.0 0.0 0.0,
+			rotate = 0.0 0.0 0.0,
+		}
+	}
+
+	model WB_Suppressor192
+	{
+		mesh = weapons/parts/WB_Suppressor192,
+		texture = weapons/parts/WB_Suppressor192,
+		attachment world
+		{
+			offset = 0.0 0.0 0.0,
+			rotate = 0.0 0.0 0.0,
+		}
+	}
+
+	model WB_Suppressor192_Ground
+	{
+		mesh = weapons/parts/WB_Suppressor192_Ground,
+		texture = weapons/parts/WB_Suppressor192,
+		attachment world
+		{
+			offset = 0.0 0.0 0.0,
+			rotate = 0.0 0.0 0.0,
+		}
+	}
+
+	model WB_SuppressorRifle
+	{
+		mesh = weapons/parts/WB_SuppressorRifle,
+		texture = weapons/parts/WB_SuppressorRifle,
+		attachment world
+		{
+			offset = 0.0 0.0 0.0,
+			rotate = 0.0 0.0 0.0,
+		}
+	}
+
+	model WB_SuppressorRifle_Ground
+	{
+		mesh = weapons/parts/WB_SuppressorRifle_Ground,
+		texture = weapons/parts/WB_SuppressorRifle,
+		attachment world
+		{
+			offset = 0.0 0.0 0.0,
+			rotate = 0.0 0.0 0.0,
+		}
+	}
+
+	model WB_SuppressorCloth
+	{
+		mesh = weapons/parts/WB_SuppressorCloth,
+		texture = weapons/parts/WB_SuppressorCloth,
+		attachment world
+		{
+			offset = 0.0 0.0 0.0,
+			rotate = 0.0 0.0 0.0,
+		}
+	}
+
+	model WB_SuppressorCloth_Ground
+	{
+		mesh = weapons/parts/WB_SuppressorCloth_Ground,
+		texture = weapons/parts/WB_SuppressorCloth,
+		attachment world
+		{
+			offset = 0.0 0.0 0.0,
+			rotate = 0.0 0.0 0.0,
+		}
+	}
+
+	model WB_Scope8x
+	{
+		mesh = weapons/parts/WB_Scope8x,
+		texture = weapons/parts/WB_Scope8x,
+		attachment world
+		{
+			offset = 0.0 0.0 0.0,
+			rotate = 0.0 0.0 0.0,
+		}
+	}
+
+	model WB_Scope8x_Ground
+	{
+		mesh = weapons/parts/WB_Scope8x_Ground,
+		texture = weapons/parts/WB_Scope8x,
+		attachment world
+		{
+			offset = 0.0 0.0 0.0,
+			rotate = 0.0 0.0 0.0,
+		}
+	}
+
+	model WB_SuppressorSocom
+	{
+		mesh = weapons/parts/WB_SuppressorSocom,
+		texture = weapons/parts/WB_SuppressorSocom,
+		attachment world
+		{
+			offset = 0.0 0.0 0.0,
+			rotate = 0.0 0.0 0.0,
+		}
+	}
+
+	model WB_SuppressorSocom_Ground
+	{
+		mesh = weapons/parts/WB_SuppressorSocom_Ground,
+		texture = weapons/parts/WB_SuppressorSocom,
+		attachment world
+		{
+			offset = 0.0 0.0 0.0,
+			rotate = 0.0 0.0 0.0,
+		}
+	}
+
+    item WB_Suppressor92
+    {
+        DisplayCategory = WeaponPart,
+        ItemType = base:weaponpart,
+        Icon = WB_Suppressor92,
+        Weight = 0.5,
+        WeightModifier = 0.5,
+        MountOn = Base.NP4292G,
+        PartType = WB_Suppressor,
+        StaticModel = WB_Suppressor92,
+        OnAttach = WB.SuppressorOnAttach,
+        OnDetach = WB.SuppressorOnDetach,
+        Tooltip = Tooltip_WB_Suppressor,
+        WorldStaticModel = WB_Suppressor92_Ground,
+        MetalValue = 25,
+    }
+
+    item WB_Suppressor192
+    {
+        DisplayCategory = WeaponPart,
+        ItemType = base:weaponpart,
+        Icon = WB_SuppressorSocom,
+        Weight = 0.7,
+        WeightModifier = 0.7,
+        MountOn = Base.QBZ192,
+        PartType = WB_Suppressor,
+        StaticModel = WB_SuppressorSocom,
+        OnAttach = WB.SuppressorOnAttach,
+        OnDetach = WB.SuppressorOnDetach,
+        Tooltip = Tooltip_WB_Suppressor,
+        WorldStaticModel = WB_SuppressorSocom_Ground,
+        MetalValue = 35,
+    }
+
+    item WB_SuppressorShotgun
+    {
+        DisplayCategory = WeaponPart,
+        ItemType = base:weaponpart,
+        Icon = WB_Suppressor192,
+        Weight = 0.7,
+        WeightModifier = 0.7,
+        MountOn = Base.Type 97-1 Pump Shotgun,
+        PartType = WB_Suppressor,
+        StaticModel = WB_Suppressor192,
+        OnAttach = WB.SuppressorOnAttach,
+        OnDetach = WB.SuppressorOnDetach,
+        Tooltip = Tooltip_WB_Suppressor,
+        WorldStaticModel = WB_Suppressor192_Ground,
+        MetalValue = 35,
+    }
+
+    item WB_SuppressorCloth
+    {
+        DisplayCategory = WeaponPart,
+        ItemType = base:weaponpart,
+        Icon = WB_SuppressorCloth,
+        Weight = 0.5,
+        WeightModifier = 0.5,
+        MountOn = Base.West2Asnape Rifle,
+        PartType = WB_Suppressor,
+        StaticModel = WB_SuppressorCloth,
+        OnAttach = WB.SuppressorOnAttach,
+        OnDetach = WB.SuppressorOnDetach,
+        Tooltip = Tooltip_WB_Suppressor,
+        WorldStaticModel = WB_SuppressorCloth_Ground,
+        MetalValue = 25,
+    }
+
+    item WB_Scope8x
+    {
+        DisplayCategory = WeaponPart,
+        ItemType = base:weaponpart,
+        Icon = WB_Scope8x,
+        Weight = 0.8,
+        WeightModifier = 0.8,
+        AimingTimeModifier = 20,
+        MaxSightRange = 22,
+        MinSightRange = 15,
+        MountOn = Base.West2Asnape Rifle,
+        PartType = scope,
+        Tooltip = Tooltip_WB_Scope8x,
+        StaticModel = WB_Scope8x,
+        WorldStaticModel = WB_Scope8x_Ground,
+        MetalValue = 30,
+    }
+
+    item WB_LaserGun
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 2.0,
+        Icon = WB_LaserGun,
+        AimingPerkCritModifier = 6,
+        AimingPerkHitChanceModifier = 4,
+        AimingPerkMinAngleModifier = 0.05,
+        AimingPerkRangeModifier = 0,
+        AimReleaseSound = M9AimRelease,
+        Aimingtime = 15,
+        AmmoType = base:cap_gun_cap,
+        AttachmentType = Holster,
+        BreakSound = M9Break,
+        BringToBearSound = M9BringToBear,
+        ClickSound = M9Jam,
+        ClipSize = 99,
+        ConditionLowerChanceOneIn = 100000,
+        ConditionMax = 1,
+        CritDmgMultiplier = 1,
+        CriticalChance = 0,
+        DoorDamage = 0,
+        DropSound = M9Drop,
+        EjectAmmoSound = M9EjectAmmo,
+        EjectAmmoStartSound = M9EjectAmmoStart,
+        EjectAmmoStopSound = M9EjectAmmoStop,
+        EquipSound = M9Equip,
+        FireMode = Single,
+        FireModePossibilities = Single,
+        CyclicRateMultiplier = 1.05,
+        HitChance = 95,
+        HitSound = BulletImpact,
+        ImpactSound = null,
+        InsertAmmoSound = M9InsertAmmo,
+        InsertAmmoStartSound = M9InsertAmmoStart,
+        InsertAmmoStopSound = M9InsertAmmoStop,
+        IsAimedFirearm = true,
+        JamGunChance = 0,
+        KnockBackOnNoDeath = false,
+        KnockdownMod = 0,
+        MaxAmmo = 99,
+        MaxDamage = 0.01,
+        MaxRange = 20.0,
+        MinSightRange = 2,
+        MaxSightRange = 8.0,
+        MetalValue = 30.0,
+        MinAngle = 0.08,
+        MinDamage = 0.001,
+        MinRange = 0.61,
+        MinimumSwingtime = 0.33,
+        MultipleHitConditionAffected = false,
+        MuzzleFlashModelKey = muzzle_flash_handgun,
+        NPCSoundBoost = 1.5,
+        Projectilecount = 1,
+        PushBackMod = 0,
+        RackSound = M9Rack,
+        Ranged = true,
+        RecoilDelay = 1,
+        MaxHitCount = 1,
+        Reloadtime = 25,
+        RunAnim = Run_Weapon2,
+        RequiresEquippedBothHands = true,
+        ShellFallSound = M9CartridgeFall,
+        SoundGain = 0.75,
+        SoundRadius = 40,
+        SoundVolume = 10,
+        SplatBloodOnNoDeath = true,
+        SplatNumber = 1,
+        SplatSize = 1,
+        StopPower = 0,
+        SubCategory = Firearm,
+        SwingAmountBeforeImpact = 0.0,
+        SwingAnim = Handgun,
+        SwingSound = WB_Meow01,
+        Swingtime = 0.33,
+        ToHitModifier = 1.5,
+        TwoHandWeapon = true,
+        UnequipSound = M9UnEquip,
+        UseEndurance = false,
+        WeaponReloadType = handgun,
+        WeaponSprite = WB_LaserGun_mesh,
+        Tags = base:hasmetal;base:firearm,
+        Tooltip = Tooltip_WB_LaserGun,
+    }
+        model WB_LaserGun_mesh
+        {
+            mesh = weapons/firearms/WB_LaserGun,
+            texture = weapons/firearms/WB_LaserGun,
+            attachment muzzle
+            {
+                offset = 0.0000 0.4700 0.0300,
+                rotate = -90.0000 0.0000 180.0000,
+            }
+
+            attachment world
+            {
+                offset = 0.0158 0.1660 0.0000,
+                rotate = -180.0000 1.0000 -180.0000,
+            }
+        }
+    item WB_ChickenGun
+    {
+        DisplayCategory = Weapon,
+        ItemType = base:weapon,
+        Weight = 0.5,
+        Icon = WB_ChickenGun,
+        AimingPerkCritModifier = 6,
+        AimingPerkHitChanceModifier = 4,
+        AimingPerkMinAngleModifier = 0.05,
+        AimingPerkRangeModifier = 0,
+        AimReleaseSound = M9AimRelease,
+        Aimingtime = 10,
+        AmmoType = base:cap_gun_cap,
+        AttachmentType = Holster,
+        BreakSound = M9Break,
+        BringToBearSound = M9BringToBear,
+        ClickSound = M9Jam,
+        ClipSize = 99,
+        ConditionLowerChanceOneIn = 100000,
+        ConditionMax = 1,
+        CritDmgMultiplier = 1,
+        CriticalChance = 0,
+        DoorDamage = 0,
+        DropSound = M9Drop,
+        EjectAmmoSound = M9EjectAmmo,
+        EjectAmmoStartSound = M9EjectAmmoStart,
+        EjectAmmoStopSound = M9EjectAmmoStop,
+        EquipSound = M9Equip,
+        FireMode = Auto,
+        FireModePossibilities = Auto,
+        CyclicRateMultiplier = 0.5,
+        HitChance = 95,
+        HitSound = BulletImpact,
+        ImpactSound = null,
+        InsertAmmoSound = M9InsertAmmo,
+        InsertAmmoStartSound = M9InsertAmmoStart,
+        InsertAmmoStopSound = M9InsertAmmoStop,
+        IsAimedFirearm = true,
+        JamGunChance = 0,
+        KnockBackOnNoDeath = false,
+        KnockdownMod = 0,
+        MaxAmmo = 99,
+        MaxDamage = 0.01,
+        MaxRange = 20.0,
+        MinSightRange = 2,
+        MaxSightRange = 8.0,
+        MetalValue = 10.0,
+        MinAngle = 0.08,
+        MinDamage = 0.001,
+        MinRange = 0.61,
+        MinimumSwingtime = 0.5,
+        MultipleHitConditionAffected = false,
+        MuzzleFlashModelKey = muzzle_flash_handgun,
+        NPCSoundBoost = 1.5,
+        Projectilecount = 1,
+        PushBackMod = 0,
+        RackSound = M9Rack,
+        Ranged = true,
+        RecoilDelay = 14,
+        MaxHitCount = 1,
+        Reloadtime = 25,
+        RunAnim = Run_Weapon2,
+        RequiresEquippedBothHands = false,
+        ShellFallSound = M9CartridgeFall,
+        SoundGain = 0.75,
+        SoundRadius = 40,
+        SoundVolume = 10,
+        SplatBloodOnNoDeath = true,
+        SplatNumber = 1,
+        SplatSize = 1,
+        StopPower = 0,
+        SubCategory = Firearm,
+        SwingAmountBeforeImpact = 0.0,
+        SwingAnim = Handgun,
+        SwingSound = WB_Chicken01,
+        Swingtime = 0.5,
+        ToHitModifier = 1.5,
+        TwoHandWeapon = false,
+        UnequipSound = M9UnEquip,
+        UseEndurance = false,
+        WeaponReloadType = handgun,
+        WeaponSprite = WB_ChickenGun_mesh,
+        Tags = base:hasmetal;base:firearm,
+        Tooltip = Tooltip_WB_ChickenGun,
+    }
+        model WB_ChickenGun_mesh
+        {
+            mesh = weapons/firearms/WB_ChickenGun,
+            texture = weapons/firearms/WB_ChickenGun,
+            attachment muzzle
+            {
+                offset = 0.0000 0.4700 0.0300,
+                rotate = -90.0000 0.0000 180.0000,
+            }
+
+            attachment world
+            {
+                offset = 0.0158 0.1660 0.0000,
+                rotate = -180.0000 1.0000 -180.0000,
+            }
+        }
+
+}

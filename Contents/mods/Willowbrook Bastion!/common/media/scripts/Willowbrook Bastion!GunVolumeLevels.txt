@@ -1,0 +1,1977 @@
+module Base
+{
+    /* =====================================================================
+       ★★★ 本文件由 tools/gen_gun_volume_sounds.py 自动生成，请勿手改 ★★★
+
+       枪声音量档位表（2026-10-17 第十轮t）。
+
+       ── 为什么需要这个文件 ──────────────────────────────────────────────
+       引擎里【唯一】能改单条音效响度的运行时接口是
+           GameSound:setUserVolume(F)
+       但它的读取端被一个永远为 false 的开关短路了（反编译实证）：
+
+           zombie/audio/GameSound.getUserVolume():
+               if (!SystemDisabler.getEnableAdvancedSoundOptions()) return 1.0F;
+               return this.userVolume;
+
+       enableAdvancedSoundOptions 全 jar 只有一个 setter，且没有任何调用方
+       ⇒ 零售版恒为 false ⇒ setUserVolume 写了也白写（第十轮q/s 两版都栽在这）。
+
+       能改的只剩 Sound.txt 里的 clip.volume：
+           GameSoundClip.getEffectiveVolume() = clip.volume * getUserVolume()(=1)
+           FMODSoundEmitter$Sound.getVolume() = Sound.volume * getEffectiveVolume()
+       ⇒ 想让"沙盒滑块"真的响，只能把音量档位【预烘焙】成多个 sound 名，
+         运行时按滑块值改武器的 SwingSound 去切档（client/WB_GunVolume.lua）。
+
+       ── 命名规则 ────────────────────────────────────────────────────────
+           <根名>_v<档位>        例：QBZ192_v80 = QBZ192.ogg 的 80% 音量
+       档位 100 不生成（直接用根名，保证默认配置下与原版行为完全一致）。
+       根名那几条声明仍在 Willowbrook Bastion!Sound.txt 里。
+
+       ── 切档时机 ────────────────────────────────────────────────────────
+       枪声是在动画事件里读 weapon:getSwingSound() 现取的，所以改名字当帧生效；
+       WB_GunVolume 在 OnWeaponSwing（开火结算前）和滑块变化时写。
+       SoundRadius 完全不动 ⇒ 引怪范围一个格都不受影响。
+
+       ── 距离衰减 ────────────────────────────────────────────────────────
+       每档都复制根名的 category / maxInstancesPerEmitter / distanceMax，
+       切档只改响度，不改 3D 衰减。
+       ===================================================================== */
+
+    /* ---- NP4292G : 20 档（100% 用根名，不在此处）---- */
+    sound NP4292G_v0
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 0.00,
+        }
+    }
+
+    sound NP4292G_v10
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 0.10,
+        }
+    }
+
+    sound NP4292G_v20
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 0.20,
+        }
+    }
+
+    sound NP4292G_v30
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 0.30,
+        }
+    }
+
+    sound NP4292G_v40
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 0.40,
+        }
+    }
+
+    sound NP4292G_v50
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 0.50,
+        }
+    }
+
+    sound NP4292G_v60
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 0.60,
+        }
+    }
+
+    sound NP4292G_v70
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 0.70,
+        }
+    }
+
+    sound NP4292G_v80
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 0.80,
+        }
+    }
+
+    sound NP4292G_v90
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 0.90,
+        }
+    }
+
+    sound NP4292G_v110
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 1.10,
+        }
+    }
+
+    sound NP4292G_v120
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 1.20,
+        }
+    }
+
+    sound NP4292G_v130
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 1.30,
+        }
+    }
+
+    sound NP4292G_v140
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 1.40,
+        }
+    }
+
+    sound NP4292G_v150
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 1.50,
+        }
+    }
+
+    sound NP4292G_v160
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 1.60,
+        }
+    }
+
+    sound NP4292G_v170
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 1.70,
+        }
+    }
+
+    sound NP4292G_v180
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 1.80,
+        }
+    }
+
+    sound NP4292G_v190
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 1.90,
+        }
+    }
+
+    sound NP4292G_v200
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G.ogg,
+            distanceMax = 100,
+            volume = 2.00,
+        }
+    }
+
+
+    /* ---- QBZ192 : 20 档（100% 用根名，不在此处）---- */
+    sound QBZ192_v0
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 0.00,
+        }
+    }
+
+    sound QBZ192_v10
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 0.10,
+        }
+    }
+
+    sound QBZ192_v20
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 0.20,
+        }
+    }
+
+    sound QBZ192_v30
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 0.30,
+        }
+    }
+
+    sound QBZ192_v40
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 0.40,
+        }
+    }
+
+    sound QBZ192_v50
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 0.50,
+        }
+    }
+
+    sound QBZ192_v60
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 0.60,
+        }
+    }
+
+    sound QBZ192_v70
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 0.70,
+        }
+    }
+
+    sound QBZ192_v80
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 0.80,
+        }
+    }
+
+    sound QBZ192_v90
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 0.90,
+        }
+    }
+
+    sound QBZ192_v110
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 1.10,
+        }
+    }
+
+    sound QBZ192_v120
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 1.20,
+        }
+    }
+
+    sound QBZ192_v130
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 1.30,
+        }
+    }
+
+    sound QBZ192_v140
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 1.40,
+        }
+    }
+
+    sound QBZ192_v150
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 1.50,
+        }
+    }
+
+    sound QBZ192_v160
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 1.60,
+        }
+    }
+
+    sound QBZ192_v170
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 1.70,
+        }
+    }
+
+    sound QBZ192_v180
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 1.80,
+        }
+    }
+
+    sound QBZ192_v190
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 1.90,
+        }
+    }
+
+    sound QBZ192_v200
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192.ogg,
+            distanceMax = 150,
+            volume = 2.00,
+        }
+    }
+
+
+    /* ---- West2Asnape Rifle : 20 档（100% 用根名，不在此处）---- */
+    sound West2Asnape Rifle_v0
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 0.00,
+        }
+    }
+
+    sound West2Asnape Rifle_v10
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 0.10,
+        }
+    }
+
+    sound West2Asnape Rifle_v20
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 0.20,
+        }
+    }
+
+    sound West2Asnape Rifle_v30
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 0.30,
+        }
+    }
+
+    sound West2Asnape Rifle_v40
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 0.40,
+        }
+    }
+
+    sound West2Asnape Rifle_v50
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 0.50,
+        }
+    }
+
+    sound West2Asnape Rifle_v60
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 0.60,
+        }
+    }
+
+    sound West2Asnape Rifle_v70
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 0.70,
+        }
+    }
+
+    sound West2Asnape Rifle_v80
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 0.80,
+        }
+    }
+
+    sound West2Asnape Rifle_v90
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 0.90,
+        }
+    }
+
+    sound West2Asnape Rifle_v110
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 1.10,
+        }
+    }
+
+    sound West2Asnape Rifle_v120
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 1.20,
+        }
+    }
+
+    sound West2Asnape Rifle_v130
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 1.30,
+        }
+    }
+
+    sound West2Asnape Rifle_v140
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 1.40,
+        }
+    }
+
+    sound West2Asnape Rifle_v150
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 1.50,
+        }
+    }
+
+    sound West2Asnape Rifle_v160
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 1.60,
+        }
+    }
+
+    sound West2Asnape Rifle_v170
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 1.70,
+        }
+    }
+
+    sound West2Asnape Rifle_v180
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 1.80,
+        }
+    }
+
+    sound West2Asnape Rifle_v190
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 1.90,
+        }
+    }
+
+    sound West2Asnape Rifle_v200
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/West2Asnape Rifle.ogg,
+            distanceMax = 170,
+            volume = 2.00,
+        }
+    }
+
+
+    /* ---- W2ARP : 20 档（100% 用根名，不在此处）---- */
+    sound W2ARP_v0
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 0.00,
+        }
+    }
+
+    sound W2ARP_v10
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 0.10,
+        }
+    }
+
+    sound W2ARP_v20
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 0.20,
+        }
+    }
+
+    sound W2ARP_v30
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 0.30,
+        }
+    }
+
+    sound W2ARP_v40
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 0.40,
+        }
+    }
+
+    sound W2ARP_v50
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 0.50,
+        }
+    }
+
+    sound W2ARP_v60
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 0.60,
+        }
+    }
+
+    sound W2ARP_v70
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 0.70,
+        }
+    }
+
+    sound W2ARP_v80
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 0.80,
+        }
+    }
+
+    sound W2ARP_v90
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 0.90,
+        }
+    }
+
+    sound W2ARP_v110
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 1.10,
+        }
+    }
+
+    sound W2ARP_v120
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 1.20,
+        }
+    }
+
+    sound W2ARP_v130
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 1.30,
+        }
+    }
+
+    sound W2ARP_v140
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 1.40,
+        }
+    }
+
+    sound W2ARP_v150
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 1.50,
+        }
+    }
+
+    sound W2ARP_v160
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 1.60,
+        }
+    }
+
+    sound W2ARP_v170
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 1.70,
+        }
+    }
+
+    sound W2ARP_v180
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 1.80,
+        }
+    }
+
+    sound W2ARP_v190
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 1.90,
+        }
+    }
+
+    sound W2ARP_v200
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP.ogg,
+            distanceMax = 150,
+            volume = 2.00,
+        }
+    }
+
+
+    /* ---- NP4292G_sup : 20 档（100% 用根名，不在此处）---- */
+    sound NP4292G_sup_v0
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 0.00,
+        }
+    }
+
+    sound NP4292G_sup_v10
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 0.10,
+        }
+    }
+
+    sound NP4292G_sup_v20
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 0.20,
+        }
+    }
+
+    sound NP4292G_sup_v30
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 0.30,
+        }
+    }
+
+    sound NP4292G_sup_v40
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 0.40,
+        }
+    }
+
+    sound NP4292G_sup_v50
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 0.50,
+        }
+    }
+
+    sound NP4292G_sup_v60
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 0.60,
+        }
+    }
+
+    sound NP4292G_sup_v70
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 0.70,
+        }
+    }
+
+    sound NP4292G_sup_v80
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 0.80,
+        }
+    }
+
+    sound NP4292G_sup_v90
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 0.90,
+        }
+    }
+
+    sound NP4292G_sup_v110
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 1.10,
+        }
+    }
+
+    sound NP4292G_sup_v120
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 1.20,
+        }
+    }
+
+    sound NP4292G_sup_v130
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 1.30,
+        }
+    }
+
+    sound NP4292G_sup_v140
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 1.40,
+        }
+    }
+
+    sound NP4292G_sup_v150
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 1.50,
+        }
+    }
+
+    sound NP4292G_sup_v160
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 1.60,
+        }
+    }
+
+    sound NP4292G_sup_v170
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 1.70,
+        }
+    }
+
+    sound NP4292G_sup_v180
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 1.80,
+        }
+    }
+
+    sound NP4292G_sup_v190
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 1.90,
+        }
+    }
+
+    sound NP4292G_sup_v200
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/NP4292G_sup.wav,
+            distanceMax = 5,
+            volume = 2.00,
+        }
+    }
+
+
+    /* ---- QBZ192_sup : 20 档（100% 用根名，不在此处）---- */
+    sound QBZ192_sup_v0
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 0.00,
+        }
+    }
+
+    sound QBZ192_sup_v10
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 0.10,
+        }
+    }
+
+    sound QBZ192_sup_v20
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 0.20,
+        }
+    }
+
+    sound QBZ192_sup_v30
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 0.30,
+        }
+    }
+
+    sound QBZ192_sup_v40
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 0.40,
+        }
+    }
+
+    sound QBZ192_sup_v50
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 0.50,
+        }
+    }
+
+    sound QBZ192_sup_v60
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 0.60,
+        }
+    }
+
+    sound QBZ192_sup_v70
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 0.70,
+        }
+    }
+
+    sound QBZ192_sup_v80
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 0.80,
+        }
+    }
+
+    sound QBZ192_sup_v90
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 0.90,
+        }
+    }
+
+    sound QBZ192_sup_v110
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 1.10,
+        }
+    }
+
+    sound QBZ192_sup_v120
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 1.20,
+        }
+    }
+
+    sound QBZ192_sup_v130
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 1.30,
+        }
+    }
+
+    sound QBZ192_sup_v140
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 1.40,
+        }
+    }
+
+    sound QBZ192_sup_v150
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 1.50,
+        }
+    }
+
+    sound QBZ192_sup_v160
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 1.60,
+        }
+    }
+
+    sound QBZ192_sup_v170
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 1.70,
+        }
+    }
+
+    sound QBZ192_sup_v180
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 1.80,
+        }
+    }
+
+    sound QBZ192_sup_v190
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 1.90,
+        }
+    }
+
+    sound QBZ192_sup_v200
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/QBZ192_sup.wav,
+            distanceMax = 5,
+            volume = 2.00,
+        }
+    }
+
+
+    /* ---- W2ARP_sup : 20 档（100% 用根名，不在此处）---- */
+    sound W2ARP_sup_v0
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 0.00,
+        }
+    }
+
+    sound W2ARP_sup_v10
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 0.10,
+        }
+    }
+
+    sound W2ARP_sup_v20
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 0.20,
+        }
+    }
+
+    sound W2ARP_sup_v30
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 0.30,
+        }
+    }
+
+    sound W2ARP_sup_v40
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 0.40,
+        }
+    }
+
+    sound W2ARP_sup_v50
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 0.50,
+        }
+    }
+
+    sound W2ARP_sup_v60
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 0.60,
+        }
+    }
+
+    sound W2ARP_sup_v70
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 0.70,
+        }
+    }
+
+    sound W2ARP_sup_v80
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 0.80,
+        }
+    }
+
+    sound W2ARP_sup_v90
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 0.90,
+        }
+    }
+
+    sound W2ARP_sup_v110
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 1.10,
+        }
+    }
+
+    sound W2ARP_sup_v120
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 1.20,
+        }
+    }
+
+    sound W2ARP_sup_v130
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 1.30,
+        }
+    }
+
+    sound W2ARP_sup_v140
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 1.40,
+        }
+    }
+
+    sound W2ARP_sup_v150
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 1.50,
+        }
+    }
+
+    sound W2ARP_sup_v160
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 1.60,
+        }
+    }
+
+    sound W2ARP_sup_v170
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 1.70,
+        }
+    }
+
+    sound W2ARP_sup_v180
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 1.80,
+        }
+    }
+
+    sound W2ARP_sup_v190
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 1.90,
+        }
+    }
+
+    sound W2ARP_sup_v200
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/W2ARP_sup.wav,
+            distanceMax = 5,
+            volume = 2.00,
+        }
+    }
+
+
+    /* ---- WB_West2Sup : 20 档（100% 用根名，不在此处）---- */
+    sound WB_West2Sup_v0
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 0.00,
+        }
+    }
+
+    sound WB_West2Sup_v10
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 0.10,
+        }
+    }
+
+    sound WB_West2Sup_v20
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 0.20,
+        }
+    }
+
+    sound WB_West2Sup_v30
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 0.30,
+        }
+    }
+
+    sound WB_West2Sup_v40
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 0.40,
+        }
+    }
+
+    sound WB_West2Sup_v50
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 0.50,
+        }
+    }
+
+    sound WB_West2Sup_v60
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 0.60,
+        }
+    }
+
+    sound WB_West2Sup_v70
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 0.70,
+        }
+    }
+
+    sound WB_West2Sup_v80
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 0.80,
+        }
+    }
+
+    sound WB_West2Sup_v90
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 0.90,
+        }
+    }
+
+    sound WB_West2Sup_v110
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 1.10,
+        }
+    }
+
+    sound WB_West2Sup_v120
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 1.20,
+        }
+    }
+
+    sound WB_West2Sup_v130
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 1.30,
+        }
+    }
+
+    sound WB_West2Sup_v140
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 1.40,
+        }
+    }
+
+    sound WB_West2Sup_v150
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 1.50,
+        }
+    }
+
+    sound WB_West2Sup_v160
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 1.60,
+        }
+    }
+
+    sound WB_West2Sup_v170
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 1.70,
+        }
+    }
+
+    sound WB_West2Sup_v180
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 1.80,
+        }
+    }
+
+    sound WB_West2Sup_v190
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 1.90,
+        }
+    }
+
+    sound WB_West2Sup_v200
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/WB_West2Sup.wav,
+            distanceMax = 5,
+            volume = 2.00,
+        }
+    }
+
+
+}

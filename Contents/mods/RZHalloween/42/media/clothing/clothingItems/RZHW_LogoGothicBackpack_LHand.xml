@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<clothingItem>
+	<m_MaleModel>media\models_X\Skinned\BackPacks\HikingBag_LHand.X</m_MaleModel>
+	<m_FemaleModel>media\models_X\Skinned\BackPacks\HikingBag_LHand.X</m_FemaleModel>
+	<m_GUID>b5ef36c6-26fe-4b82-a83f-265be09c7c9e</m_GUID>
+	<m_Static>false</m_Static>
+	<m_AllowRandomHue>false</m_AllowRandomHue>
+	<m_AllowRandomTint>false</m_AllowRandomTint>
+	<m_AttachBone></m_AttachBone>
+	<textureChoices>Clothes\RZHalloween\RZHW_LogoGothicBackpack</textureChoices>
+	
+	
+	
+</clothingItem>

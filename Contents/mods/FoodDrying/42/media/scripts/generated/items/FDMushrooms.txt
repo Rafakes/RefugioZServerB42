@@ -1,0 +1,71 @@
+module FoodDrying
+{
+    item DriedMushroomsA
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = DriedMushrooms,
+        EvolvedRecipe = Pizza:13;Burger:13;Hotdog:13;Omelette:13;Stir fry:13;Stew:13;Pie:13;Soup:13;Sandwich:13;Salad:13;Rice:13;Pasta:13;HotDrink:6,
+        FoodType = Mushroom,
+        OnEat = RecipeCodeOnEat.consumeWildFoodGeneric,
+        HungerChange = -13.0,
+        Calories = 30.0,
+        Carbohydrates = 2.12,
+        Lipids = 0.24,
+        Proteins = 2.04,
+        StaticModel = FoodDrying.DriedMushrooms,
+        WorldStaticModel = FoodDrying.DriedMushrooms,
+        EvolvedRecipeName = Mushroom,
+        Tags = base:hideuncooked;base:hidecooked;fooddrying:driedmushrooms,
+        HerbalistType = DriedMushroom,
+    }
+
+    item DriedMushroomsB
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = DriedMushrooms,
+        EvolvedRecipe = Pizza:15;Burger:15;Hotdog:15;Omelette:15;Stir fry:15;Stew:15;Pie:15;Soup:15;Sandwich:15;Salad:15;Rice:15;Pasta:15;HotDrink:5,
+        FoodType = Mushroom,
+        OnEat = RecipeCodeOnEat.consumeWildFoodGeneric,
+        HungerChange = -15.0,
+        Calories = 32.0,
+        Carbohydrates = 2.56,
+        Lipids = 0.32,
+        Proteins = 2.36,
+        StaticModel = FoodDrying.DriedMushrooms,
+        WorldStaticModel = FoodDrying.DriedMushrooms,
+        EvolvedRecipeName = Mushroom,
+        Tags = base:hideuncooked;base:hidecooked;fooddrying:driedmushrooms,
+        HerbalistType = DriedMushroom,
+    }
+
+    item MushroomsButtonDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = DriedMushrooms,
+        EvolvedRecipe = Pizza:7;Burger:4;Omelette:7;Stir fry:7;Stew:13;Pie:7;Soup:7;Sandwich:4;Salad:4;Rice:7;Pasta:7,
+        FoodType = Mushroom,
+        OnEat = RecipeCodeOnEat.consumeWildFoodGeneric,
+        HungerChange = -7.0,
+        Calories = 15.0,
+        Carbohydrates = 1.06,
+        Lipids = 0.12,
+        Proteins = 1.02,
+        StaticModel = FoodDrying.DriedMushrooms,
+        WorldStaticModel = FoodDrying.DriedMushrooms,
+        EvolvedRecipeName = Mushroom,
+        Tags = base:hideuncooked;base:hidecooked;fooddrying:driedmushrooms,
+        HerbalistType = DriedMushroom,
+    }
+}

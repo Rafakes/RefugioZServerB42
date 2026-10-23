@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NPCZ: aiming, NPCZAimHandgun (state bumped) -->
+<animNode>
+	<m_Name>NPCZAimHandgun</m_Name>
+	<m_AnimName>Bob_IdleAimHandgun</m_AnimName>
+	<m_Priority>10</m_Priority>
+	<m_Looped>true</m_Looped>
+	<m_BlendTime>0.1</m_BlendTime>
+	<m_BlendOutTime>0.2</m_BlendOutTime>
+	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions>
+		<m_Name>NPCZBody</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>NPCZClip</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>NPCZAimHandgun</m_Value>
+	</m_Conditions>
+	<m_Events>
+		<m_EventName>BlockMovement</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue></m_ParameterValue>
+	</m_Events>
+</animNode>

@@ -1,0 +1,325 @@
+VERSION = 1,
+
+option NPCZ.Enabled
+{
+    type = boolean,
+    default = true,
+    page = NPCZ,
+    translation = NPCZ_Enabled,
+}
+
+option NPCZ.MaxNPCs
+{
+    type = integer,
+    min = 1,
+    max = 512,
+    default = 64,
+    page = NPCZ,
+    translation = NPCZ_MaxNPCs,
+}
+
+option NPCZ.SpawnRange
+{
+    type = integer,
+    min = 5,
+    max = 200,
+    default = 26,
+    page = NPCZ,
+    translation = NPCZ_SpawnRange,
+}
+
+option NPCZ.DespawnRange
+{
+    type = integer,
+    min = 6,
+    max = 300,
+    default = 40,
+    page = NPCZ,
+    translation = NPCZ_DespawnRange,
+}
+
+option NPCZ.SyncRange
+{
+    type = integer,
+    min = 20,
+    max = 400,
+    default = 90,
+    page = NPCZ,
+    translation = NPCZ_SyncRange,
+}
+
+option NPCZ.InteractRange
+{
+    type = double,
+    min = 1.0,
+    max = 20.0,
+    default = 3.0,
+    page = NPCZ,
+    translation = NPCZ_InteractRange,
+}
+
+option NPCZ.ShowNameTags
+{
+    type = boolean,
+    default = true,
+    page = NPCZ,
+    translation = NPCZ_ShowNameTags,
+}
+
+option NPCZ.NameTagRange
+{
+    type = integer,
+    min = 2,
+    max = 60,
+    default = 18,
+    page = NPCZ,
+    translation = NPCZ_NameTagRange,
+}
+
+option NPCZ.HungerPerRealHour
+{
+    type = double,
+    min = 0.0,
+    max = 50.0,
+    default = 3.0,
+    page = NPCZ,
+    translation = NPCZ_HungerPerRealHour,
+}
+
+option NPCZ.ThirstPerRealHour
+{
+    type = double,
+    min = 0.0,
+    max = 50.0,
+    default = 4.0,
+    page = NPCZ,
+    translation = NPCZ_ThirstPerRealHour,
+}
+
+option NPCZ.StarvingGraceRealHours
+{
+    type = integer,
+    min = 1,
+    max = 720,
+    default = 24,
+    page = NPCZ,
+    translation = NPCZ_StarvingGraceRealHours,
+}
+
+option NPCZ.RecordRetentionRealHours
+{
+    type = integer,
+    min = 1,
+    max = 720,
+    default = 48,
+    page = NPCZ,
+    translation = NPCZ_RecordRetentionRealHours,
+}
+
+option NPCZ.NPCHealth
+{
+    type = double,
+    min = 1.0,
+    max = 50.0,
+    default = 3.0,
+    page = NPCZ,
+    translation = NPCZ_NPCHealth,
+}
+
+option NPCZ.GrudgeMinutes
+{
+    type = integer,
+    min = 1,
+    max = 240,
+    default = 10,
+    page = NPCZ,
+    translation = NPCZ_GrudgeMinutes,
+}
+
+option NPCZ.AttackZombies
+{
+    type = boolean,
+    default = false,
+    page = NPCZ,
+    translation = NPCZ_AttackZombies,
+}
+
+option NPCZ.NPCsUseAmmo
+{
+    type = boolean,
+    default = true,
+    page = NPCZ,
+    translation = NPCZ_NPCsUseAmmo,
+}
+
+option NPCZ.StarterAmmo
+{
+    type = integer,
+    min = 0,
+    max = 500,
+    default = 30,
+    page = NPCZ,
+    translation = NPCZ_StarterAmmo,
+}
+
+option NPCZ.InventoryWeight
+{
+    type = double,
+    min = 5.0,
+    max = 200.0,
+    default = 25.0,
+    page = NPCZ,
+    translation = NPCZ_InventoryWeight,
+}
+
+option NPCZ.DailyWage
+{
+    type = integer,
+    min = 0,
+    max = 10000,
+    default = 0,
+    page = NPCZ,
+    translation = NPCZ_DailyWage,
+}
+
+option NPCZ.UnpaidGraceRealHours
+{
+    type = integer,
+    min = 1,
+    max = 720,
+    default = 24,
+    page = NPCZ,
+    translation = NPCZ_UnpaidGraceRealHours,
+}
+
+option NPCZ.TrustRealDaysToMax
+{
+    type = integer,
+    min = 1,
+    max = 365,
+    default = 10,
+    page = NPCZ,
+    translation = NPCZ_TrustRealDaysToMax,
+}
+
+option NPCZ.TrustMaxSaving
+{
+    type = integer,
+    min = 0,
+    max = 90,
+    default = 50,
+    page = NPCZ,
+    translation = NPCZ_TrustMaxSaving,
+}
+
+option NPCZ.TrustGraceBonus
+{
+    type = integer,
+    min = 0,
+    max = 400,
+    default = 100,
+    page = NPCZ,
+    translation = NPCZ_TrustGraceBonus,
+}
+
+option NPCZ.TrustVeteranAt
+{
+    type = integer,
+    min = 1,
+    max = 100,
+    default = 75,
+    page = NPCZ,
+    translation = NPCZ_TrustVeteranAt,
+}
+
+option NPCZ.Invulnerable
+{
+    type = boolean,
+    default = false,
+    page = NPCZ,
+    translation = NPCZ_Invulnerable,
+}
+
+option NPCZ.NPCShotsDamageVehicles
+{
+    type = boolean,
+    default = true,
+    page = NPCZ,
+    translation = NPCZ_NPCShotsDamageVehicles,
+}
+
+option NPCZ.EventsEnabled
+{
+    type = boolean,
+    default = true,
+    page = NPCZEvents,
+    translation = NPCZ_EventsEnabled,
+}
+
+option NPCZ.EventDurationHours
+{
+    type = integer,
+    min = 1,
+    max = 168,
+    default = 12,
+    page = NPCZEvents,
+    translation = NPCZ_EventDurationHours,
+}
+
+option NPCZ.EventAutoEnabled
+{
+    type = boolean,
+    default = true,
+    page = NPCZEvents,
+    translation = NPCZ_EventAutoEnabled,
+}
+
+option NPCZ.EventCooldownMinutes
+{
+    type = integer,
+    min = 1,
+    max = 10080,
+    default = 60,
+    page = NPCZEvents,
+    translation = NPCZ_EventCooldownMinutes,
+}
+
+option NPCZ.EventChaseRadius
+{
+    type = integer,
+    min = 10,
+    max = 200,
+    default = 50,
+    page = NPCZEvents,
+    translation = NPCZ_EventChaseRadius,
+}
+
+option NPCZ.EventMaxActive
+{
+    type = integer,
+    min = 1,
+    max = 20,
+    default = 3,
+    page = NPCZEvents,
+    translation = NPCZ_EventMaxActive,
+}
+
+option NPCZ.EventMapRadius
+{
+    type = integer,
+    min = 20,
+    max = 400,
+    default = 80,
+    page = NPCZEvents,
+    translation = NPCZ_EventMapRadius,
+}
+
+option NPCZ.EventLootMultiplier
+{
+    type = double,
+    min = 0.25,
+    max = 5.0,
+    default = 1.0,
+    page = NPCZEvents,
+    translation = NPCZ_EventLootMultiplier,
+}

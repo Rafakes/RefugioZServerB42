@@ -1,0 +1,13 @@
+version=1
+id=3774612039
+title=Refugio Z Test mods - INSTÁVEL
+description=Alguns mods aqui são teste e podem quebrar saves se implementados de forma incorreta.
+description=Eu to fazendo diversos mods e eles são testados em larga escala aqui, por isso, se tem interesse em algum mod entre em contato comigo e podemos conversar caso queira apoiar no desenvolvimento de algum mod.
+description=
+description=Não roube trabalho dos outros, apoia!
+description=
+description=Alguns mods exigem modulos server side.
+description=
+description=[url=http://theindiestone.com/forums/index.php/topic/2530-mod-permissions/?p=36479][img]https://i.imgur.com/wvUG1BB.png[/img][/url]
+tags=Build 42;Multiplayer
+visibility=unlisted

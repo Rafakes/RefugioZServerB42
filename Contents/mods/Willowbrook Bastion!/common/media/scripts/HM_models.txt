@@ -1,0 +1,148 @@
+module HM
+{
+	model cqnmBackpack
+	{
+		mesh = WorldItems/Clothing/cqnmBackpack,
+	}
+	model WB_Vest21
+	{
+		mesh = WorldItems/Clothing/WB_Vest21,
+		texture = Clothes/Items/WB_Vest21,
+		scale = 0.005,
+	}
+
+	model WB_Vest21_Ground_Desert
+	{
+		mesh = WorldItems/Clothing/WB_Vest21,
+		texture = Clothes/Items/WB_Vest21_Desert,
+		scale = 0.005,
+	}
+
+	model WB_Vest21_Ground_Snow
+	{
+		mesh = WorldItems/Clothing/WB_Vest21,
+		texture = Clothes/Items/WB_Vest21_Snow,
+		scale = 0.005,
+	}
+
+	model WB_Vest21_Ground_Black
+	{
+		mesh = WorldItems/Clothing/WB_Vest21,
+		texture = Clothes/Items/WB_Vest21_Black,
+		scale = 0.005,
+	}
+
+	model WB_Backpack_Ground
+	{
+		mesh = WorldItems/Clothing/WB_Backpack,
+		texture = Clothes/Items/WB_Backpack,
+		scale = 0.007,
+	}
+
+	model WB_Backpack_Ground_Desert
+	{
+		mesh = WorldItems/Clothing/WB_Backpack,
+		texture = Clothes/Items/WB_Backpack_Desert,
+		scale = 0.007,
+	}
+
+	model WB_Backpack_Ground_Snow
+	{
+		mesh = WorldItems/Clothing/WB_Backpack,
+		texture = Clothes/Items/WB_Backpack_Snow,
+		scale = 0.007,
+	}
+
+	model WB_Backpack_Ground_Black
+	{
+		mesh = WorldItems/Clothing/WB_Backpack,
+		texture = Clothes/Items/WB_Backpack_Black,
+		scale = 0.007,
+	}
+	model WB_Boots21_Ground
+	{
+		mesh = WorldItems/Clothing/WB_Boots,
+		texture = Clothes/Items/WB_Boots21,
+		scale = 0.0113,
+	}
+	model WB_Boots21_Ground_Desert
+	{
+		mesh = WorldItems/Clothing/WB_Boots,
+		texture = Clothes/Items/WB_Boots21_Desert,
+		scale = 0.0113,
+	}
+	model WB_Boots21_Ground_Snow
+	{
+		mesh = WorldItems/Clothing/WB_Boots,
+		texture = Clothes/Items/WB_Boots21_Snow,
+		scale = 0.0113,
+	}
+	model WB_Boots21_Ground_Black
+	{
+		mesh = WorldItems/Clothing/WB_Boots,
+		texture = Clothes/Items/WB_Boots21_Black,
+		scale = 0.0113,
+	}
+
+
+	model WB_TacticalCap_Ground
+	{
+		mesh = WorldItems/Clothing/WB_TacticalCap,
+		texture = Clothes/Items/WB_TacticalCap,
+		scale = 0.01,
+	}
+
+	
+	model WB_Helmet15_Ground
+	{
+		mesh = WorldItems/Clothing/WB_Helmet15,
+		texture = Clothes/Items/WB_Helmet15,
+		scale = 0.01,
+	}
+
+
+	model WB_TacticalCap_Ground_Desert
+	{
+		mesh = WorldItems/Clothing/WB_TacticalCap,
+		texture = Clothes/Items/WB_TacticalCap_Desert,
+		scale = 0.01,
+	}
+
+	model WB_TacticalCap_Ground_Snow
+	{
+		mesh = WorldItems/Clothing/WB_TacticalCap,
+		texture = Clothes/Items/WB_TacticalCap_Snow,
+		scale = 0.01,
+	}
+
+	model WB_TacticalCap_Ground_Black
+	{
+		mesh = WorldItems/Clothing/WB_TacticalCap,
+		texture = Clothes/Items/WB_TacticalCap_Black,
+		scale = 0.01,
+	}
+
+	
+	
+	
+	model WB_Helmet15_Ground_Desert
+	{
+		mesh = WorldItems/Clothing/WB_Helmet15,
+		texture = Clothes/Items/WB_Helmet15_Desert,
+		scale = 0.01,
+	}
+
+	model WB_Helmet15_Ground_Snow
+	{
+		mesh = WorldItems/Clothing/WB_Helmet15,
+		texture = Clothes/Items/WB_Helmet15_Snow,
+		scale = 0.01,
+	}
+
+	model WB_Helmet15_Ground_Black
+	{
+		mesh = WorldItems/Clothing/WB_Helmet15,
+		texture = Clothes/Items/WB_Helmet15_Black,
+		scale = 0.01,
+	}
+}

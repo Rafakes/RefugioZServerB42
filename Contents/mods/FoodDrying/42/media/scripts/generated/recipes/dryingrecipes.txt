@@ -1,0 +1,348 @@
+module FoodDrying
+{
+    craftRecipe carveSkewer
+    {
+        time = 100,
+        Tags = InHandCraft,
+        timedAction = SharpenStakeWood,
+        xpAward = Carving:10,
+        category = Carving,
+        inputs
+        {
+            item 1 tags[base:sharpknife;base:meatcleaver;base:saw] mode:keep flags[MayDegradeLight;Prop1;IsNotDull],
+            item 1 [Base.Plank;Base.TreeBranch2;Base.LongStick_Broken;Base.FieldHockeyStick_Broken;Base.LongHandle_Broken] flags[Prop2],
+        }
+        outputs
+        {
+            item 1 FoodDrying.Skewer,
+        }
+    }
+
+    craftRecipe PrepareForDryingMushrooms
+    {
+        time = 10,
+        category = Cooking,
+        Tags = AnySurfaceCraft;Cooking,
+        OnCreate = OvenDrying.onContainerFilled,
+        OnTest = FoodDrying.OvenDryingTest,
+        inputs
+        {
+            item 1 [Base.BakingTray] mode:destroy flags[IsEmpty],
+            item variable[1:25] tags[fooddrying:dryablemushroom] flags[ItemCount] mode:destroy,
+        }
+        outputs
+        {
+            item 1 FoodDrying.BakingTrayMushrooms,
+        }
+    }
+    craftRecipe SkewerMushrooms
+    {
+        time = 10,
+        category = Cooking,
+        Tags = InHandCraft;Cooking,
+        OnCreate = OvenDrying.onContainerFilled,
+        OnTest = FoodDrying.OvenDryingTest,
+        inputs
+        {
+            item 1 [FoodDrying.Skewer] mode:destroy flags[IsEmpty],
+            item variable[1:13] tags[fooddrying:dryablemushroom] flags[ItemCount] mode:destroy,
+        }
+        outputs
+        {
+            item 1 FoodDrying.SkewerMushrooms,
+        }
+    }
+
+    craftRecipe PrepareForDryingBerries
+    {
+        time = 10,
+        category = Cooking,
+        Tags = AnySurfaceCraft;Cooking,
+        OnCreate = OvenDrying.onContainerFilled,
+        OnTest = FoodDrying.OvenDryingTest,
+        inputs
+        {
+            item 1 [Base.BakingTray] mode:destroy flags[IsEmpty],
+            item variable[1:30] tags[fooddrying:dryableberries] flags[ItemCount] mode:destroy,
+        }
+        outputs
+        {
+            item 1 FoodDrying.BakingTrayBerries,
+        }
+    }
+    craftRecipe SkewerBerries
+    {
+        time = 10,
+        category = Cooking,
+        Tags = InHandCraft;Cooking,
+        OnCreate = OvenDrying.onContainerFilled,
+        OnTest = FoodDrying.OvenDryingTest,
+        inputs
+        {
+            item 1 [FoodDrying.Skewer] mode:destroy flags[IsEmpty],
+            item variable[1:15] tags[fooddrying:dryableberries] flags[ItemCount] mode:destroy,
+        }
+        outputs
+        {
+            item 1 FoodDrying.SkewerBerries,
+        }
+    }
+
+    craftRecipe PrepareForDryingFruit
+    {
+        time = 10,
+        category = Cooking,
+        Tags = AnySurfaceCraft;Cooking,
+        OnCreate = OvenDrying.onContainerFilled,
+        OnTest = FoodDrying.OvenDryingTest,
+        inputs
+        {
+            item 1 [Base.BakingTray] mode:destroy flags[IsEmpty],
+            item variable[1:20] tags[fooddrying:dryablefruit] flags[ItemCount] mode:destroy,
+        }
+        outputs
+        {
+            item 1 FoodDrying.BakingTrayFruit,
+        }
+    }
+
+    craftRecipe SkewerFruit
+    {
+        time = 10,
+        category = Cooking,
+        Tags = InHandCraft;Cooking,
+        OnCreate = OvenDrying.onContainerFilled,
+        OnTest = FoodDrying.OvenDryingTest,
+        inputs
+        {
+            item 1 [FoodDrying.Skewer] mode:destroy flags[IsEmpty],
+            item variable[1:10] tags[fooddrying:dryablefruit] flags[ItemCount] mode:destroy,
+        }
+        outputs
+        {
+            item 1 FoodDrying.SkewerFruit,
+        }
+    }
+
+    craftRecipe PrepareForDryingVegetables
+    {
+        time = 10,
+        category = Cooking,
+        Tags = AnySurfaceCraft;Cooking,
+        OnCreate = OvenDrying.onContainerFilled,
+        OnTest = FoodDrying.OvenDryingTest,
+        inputs
+        {
+            item 1 [Base.BakingTray] mode:destroy flags[IsEmpty],
+            item variable[1:18] tags[fooddrying:dryablevegetable] flags[ItemCount] mode:destroy,
+        }
+        outputs
+        {
+            item 1 FoodDrying.BakingTrayVegetables,
+        }
+    }
+
+    craftRecipe PrepareForDryingCrops
+    {
+        time = 10,
+        category = Cooking,
+        Tags = AnySurfaceCraft;Cooking,
+        OnCreate = OvenDrying.onContainerFilled,
+        OnTest = FoodDrying.OvenDryingTest,
+        inputs
+        {
+            item 1 [Base.BakingTray] mode:destroy flags[IsEmpty],
+            item variable[1:20] tags[fooddrying:dryablecrops] mappers[crops] flags[ItemCount] mode:destroy,
+        }
+        outputs
+        {
+            item 1 mapper:crops,
+        }
+        itemMapper crops
+        {
+            FoodDrying.BakingTrayWheat = Base.WheatSheaf,
+            FoodDrying.BakingTraySunflower = Base.SunflowerHead,
+        }
+    }
+
+    craftRecipe SkewerVegetables
+    {
+        time = 10,
+        category = Cooking,
+        Tags = InHandCraft;Cooking,
+        OnCreate = OvenDrying.onContainerFilled,
+        OnTest = FoodDrying.OvenDryingTest,
+        inputs
+        {
+            item 1 [FoodDrying.Skewer] mode:destroy flags[IsEmpty],
+            item variable[1:9] tags[fooddrying:dryablevegetable] flags[ItemCount] mode:destroy,
+        }
+        outputs
+        {
+            item 1 FoodDrying.SkewerVegetables,
+        }
+    }
+
+    craftRecipe SaltMeatAndFish
+    {
+        time = 10,
+        category = Cooking,
+        Tags = AnySurfaceCraft;Cooking,
+        inputs
+        {
+            item 1 tags[fooddrying:dryablemeat;fooddrying:dryablefish] mode:destroy flags[InheritFood] mappers[salted],
+            item 5 [Base.Salt;Base.SeasoningSalt],
+        }
+        outputs
+        {
+            item 1 mapper:salted,
+        }
+        itemMapper salted
+        {
+            FoodDrying.BaconSalted = Base.Bacon,
+            FoodDrying.BaconRashersSalted = Base.BaconRashers,
+            FoodDrying.BaconBitsSalted = Base.BaconBits,
+            FoodDrying.ChickenFilletSalted = Base.ChickenFillet,
+            FoodDrying.ChickenWingsSalted = Base.ChickenWings,
+            FoodDrying.ChickenSalted = Base.Chicken,
+            FoodDrying.TurkeyFilletSalted = Base.TurkeyFillet,
+            FoodDrying.TurkeyLegsSalted = Base.TurkeyLegs,
+            FoodDrying.TurkeyWingsSalted = Base.TurkeyWings,
+            FoodDrying.MuttonChopSalted = Base.MuttonChop,
+            FoodDrying.PorkChopSalted = Base.PorkChop,
+            FoodDrying.PorkSalted = Base.Pork,
+            FoodDrying.VenisonSalted = Base.Venison,
+            FoodDrying.BeefSalted = Base.Beef,
+            FoodDrying.SteakSalted = Base.Steak,
+            FoodDrying.FrogMeatSalted = Base.FrogMeat,
+            FoodDrying.RabbitmeatSalted = Base.Rabbitmeat,
+            FoodDrying.SmallanimalmeatSalted = Base.Smallanimalmeat,
+            FoodDrying.SmallbirdmeatSalted = Base.Smallbirdmeat,
+            FoodDrying.FishFilletSalted = Base.FishFillet,
+            FoodDrying.SalmonSalted = Base.Salmon,
+            FoodDrying.LargemouthBassSalted = Base.LargemouthBass,
+            FoodDrying.SmallmouthBassSalted = Base.SmallmouthBass,
+            FoodDrying.SpottedBassSalted = Base.SpottedBass,
+            FoodDrying.StripedBassSalted = Base.StripedBass,
+            FoodDrying.WalleyeSalted = Base.Walleye,
+            FoodDrying.SaugerSalted = Base.Sauger,
+            FoodDrying.BlackCrappieSalted = Base.BlackCrappie,
+            FoodDrying.WhiteCrappieSalted = Base.WhiteCrappie,
+            FoodDrying.BluegillSalted = Base.Bluegill,
+            FoodDrying.RedearSunfishSalted = Base.RedearSunfish,
+            FoodDrying.GreenSunfishSalted = Base.GreenSunfish,
+            FoodDrying.BlueCatfishSalted = Base.BlueCatfish,
+            FoodDrying.ChannelCatfishSalted = Base.ChannelCatfish,
+            FoodDrying.FlatheadCatfishSalted = Base.FlatheadCatfish,
+            FoodDrying.MuskellungeSalted = Base.Muskellunge,
+            FoodDrying.WhiteBassSalted = Base.WhiteBass,
+            FoodDrying.YellowPerchSalted = Base.YellowPerch,
+            FoodDrying.FreshwaterDrumSalted = Base.FreshwaterDrum,
+            FoodDrying.AligatorGarSalted = Base.AligatorGar,
+            FoodDrying.PaddlefishSalted = Base.Paddlefish,
+        }
+    }
+
+    craftRecipe HarvestSaltLick
+    {
+        time = 500,
+        category = Farming,
+        timedAction = HammerStoneStanding,
+        Tags = InHandCraft;CanBeDoneFromFloor,
+        OnTest = FoodDrying.SaltLickTest,
+        inputs
+        {
+            item 1 tags[base:hammer;base:sledgehammer;base:stonemaul;base:pickaxe] mode:keep flags[MayDegradeLight;Prop1],
+            item 1 [Base.Mov_SaltLick] mode:destroy,
+        }
+        outputs
+        {
+            item 1 FoodDrying.SaltLickShavings,
+        }
+    }
+
+    craftRecipe MakeBrine
+    {
+        time = 100,
+        category = Farming,
+        Tags = InHandCraft,
+        timedAction = MixingBucket,
+        inputs
+        {
+            item 1 [Base.Pot] mode:destroy,
+            -fluid 1.0 [Water],
+            item 1 [FoodDrying.SaltLickShavings] mode:destroy,
+        }
+        outputs
+        {
+            item 1 FoodDrying.PotOfBrine,
+        }
+    }
+
+    craftRecipe filterBrineThroughCheesecloth
+    {
+        time = 100,
+        timedAction = EmptyPan,
+        Tags = AnySurfaceCraft,
+        category = Farming,
+        inputs
+        {
+            item 1 [FoodDrying.PotOfBrineCooked] flags[Prop1],
+            item 1 [Base.CheeseCloth] mode:keep,
+        }
+        outputs
+        {
+            item 1 Base.Pot,
+            item 5 Base.Salt,
+        }
+    }
+
+    craftRecipe filterBrineThroughFilters
+    {
+        time = 100,
+        timedAction = EmptyPan,
+        Tags = AnySurfaceCraft,
+        category = Farming,
+        inputs
+        {
+            item 1 [FoodDrying.PotOfBrineCooked] flags[Prop1],
+            item 1 [Base.RespiratorFilters],
+        }
+        outputs
+        {
+            item 1 Base.Pot,
+            item 10 Base.Salt,
+        }
+    }
+
+    craftRecipe RemoveFromContainer
+    {
+        timedAction = EmptyPan,
+        time = 10,
+        Tags = InHandCraft;Cooking,
+        category = Cooking,
+        OnCreate = OvenDrying.onContainerEmptied,
+        inputs
+        {
+            item 1 [FoodDrying.BakingTrayMushrooms;FoodDrying.BakingTrayBerries;FoodDrying.BakingTrayFruit;FoodDrying.BakingTrayVegetables;FoodDrying.BakingTrayWheat;FoodDrying.BakingTraySunflower;FoodDrying.SkewerFruit;FoodDrying.SkewerMushrooms;FoodDrying.SkewerBerries;FoodDrying.SkewerVegetables] flags[AllowRottenItem] mode:destroy mappers[containerType],
+        }
+        outputs
+        {
+            item 1 mapper:containerType,
+        }
+        itemMapper containerType
+        {
+            FoodDrying.Skewer = FoodDrying.SkewerFruit,
+            FoodDrying.Skewer = FoodDrying.SkewerBerries,
+            FoodDrying.Skewer = FoodDrying.SkewerMushrooms,
+            FoodDrying.Skewer = FoodDrying.SkewerVegetables,
+            Base.BakingTray = FoodDrying.BakingTrayFruit,
+            Base.BakingTray = FoodDrying.BakingTrayBerries,
+            Base.BakingTray = FoodDrying.BakingTrayMushrooms,
+            Base.BakingTray = FoodDrying.BakingTrayVegetables,
+            Base.BakingTray = FoodDrying.BakingTrayWheat,
+            Base.BakingTray = FoodDrying.BakingTraySunflower,
+        }
+    }
+
+}

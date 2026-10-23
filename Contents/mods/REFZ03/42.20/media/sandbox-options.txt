@@ -1,0 +1,69 @@
+VERSION = 1,
+
+option REFZ03.Enabled
+{
+    type = boolean,
+    default = true,
+    page = REFZ03,
+    translation = REFZ03_Enabled,
+}
+
+option REFZ03.TimeoutMinutes
+{
+    type = integer,
+    min = 5,
+    max = 240,
+    default = 10,
+    page = REFZ03,
+    translation = REFZ03_TimeoutMinutes,
+}
+
+option REFZ03.WarningMinutes
+{
+    type = integer,
+    min = 0,
+    max = 30,
+    default = 5,
+    page = REFZ03,
+    translation = REFZ03_WarningMinutes,
+}
+
+option REFZ03.ExemptAdmins
+{
+    type = boolean,
+    default = true,
+    page = REFZ03,
+    translation = REFZ03_ExemptAdmins,
+}
+
+option REFZ03.ExemptUsers
+{
+    type = string,
+    default = ,
+    page = REFZ03,
+    translation = REFZ03_ExemptUsers,
+}
+
+option REFZ03.CountMouseMove
+{
+    type = boolean,
+    default = true,
+    page = REFZ03,
+    translation = REFZ03_CountMouseMove,
+}
+
+option REFZ03.SleepingCountsAsActive
+{
+    type = boolean,
+    default = true,
+    page = REFZ03,
+    translation = REFZ03_SleepingCountsAsActive,
+}
+
+option REFZ03.LogToFile
+{
+    type = boolean,
+    default = true,
+    page = REFZ03,
+    translation = REFZ03_LogToFile,
+}

@@ -1,0 +1,7 @@
+name=Refugio Z - Loot Reduzido 75%
+id=REFZ08
+modversion=1.0.0
+description=Reduz o loot dos containers em 75%, limitando o numero de rolls de distribuicao de itens.
+author=Refugio Z
+versionMin=42.19
+category=misc

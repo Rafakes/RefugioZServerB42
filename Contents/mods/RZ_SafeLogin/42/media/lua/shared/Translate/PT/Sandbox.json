@@ -1,0 +1,13 @@
+{
+  "Sandbox_RZSafeLogin": "RZ Safe Login",
+  "Sandbox_RZSafeLogin_GraceSeconds": "Tempo de protecao (segundos)",
+  "Sandbox_RZSafeLogin_GraceSeconds_tooltip": "Quanto tempo a protecao dura depois que o jogador se mexe, ataca ou dirige pela primeira vez.",
+  "Sandbox_RZSafeLogin_MaxSeconds": "Protecao maxima (segundos)",
+  "Sandbox_RZSafeLogin_MaxSeconds_tooltip": "Limite total contado a partir do login, mesmo que o jogador nunca se mexa. 0 = sem limite (a protecao espera a primeira acao).",
+  "Sandbox_RZSafeLogin_VehicleProtection": "Proteger jogador que loga dentro de veiculo",
+  "Sandbox_RZSafeLogin_VehicleProtection_tooltip": "Tambem impede que zumbis que atacam o veiculo onde o jogador esta sentado causem dano.",
+  "Sandbox_RZSafeLogin_DebugLog": "Log de diagnostico",
+  "Sandbox_RZSafeLogin_DebugLog_tooltip": "Escreve linhas RZ_SafeLogin[dbg] no console do cliente (zumbis congelados, dano sofrido durante a protecao). Desligue depois dos testes.",
+  "Sandbox_RZSafeLogin_ShowShield": "Mostrar icone de escudo",
+  "Sandbox_RZSafeLogin_ShowShield_tooltip": "Mostra um icone de escudo em cima da cabeca do jogador protegido."
+}

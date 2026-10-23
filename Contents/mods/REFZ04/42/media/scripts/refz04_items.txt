@@ -1,0 +1,61 @@
+module REFZ04
+{
+    item NeonLightTube
+    {
+        DisplayCategory = VehicleMaintenance,
+        ItemType = base:normal,
+        DisplayName = White Neon Light,
+        Icon = REFZ04_NeonLightTube,
+        Weight = 0.2,
+    }
+
+    item UnderglowKit
+    {
+        DisplayCategory = VehicleMaintenance,
+        ItemType = base:normal,
+        DisplayName = Kit Neon,
+        Icon = REFZ04_UnderglowKit,
+        Weight = 0.8,
+        ConditionMax = 100,
+    }
+
+    item NeonInstallationMagazine
+    {
+        DisplayCategory = RecipeResource,
+        ItemType = base:literature,
+        DisplayName = Neon Kit Installation Manual,
+        Weight = 0.5,
+        Icon = MagazineMechanic3,
+        BoredomChange = -15,
+        StressChange = -10,
+        LearnedRecipes = MakeUnderglowKit,
+        StaticModel = Magazine,
+        WorldStaticModel = MagazineMec3Ground,
+        Tags = base:magazine,
+        OnCreate = ItemCodeOnCreate.onCreateRecipeMagazine,
+    }
+
+    craftRecipe MakeUnderglowKit
+    {
+        timedAction = MakingElectrical,
+        time = 300,
+        NeedToBeLearn = true,
+        SkillRequired = Electricity:2;Mechanics:2,
+        Tags = AnySurfaceCraft;Electrical,
+        category = Electrical,
+        xpAward = Electricity:10;Mechanics:5,
+        inputs
+        {
+            item 1 tags[base:screwdriver] mode:keep flags[Prop1],
+            item 4 [Base.ElectricWire],
+            item 4 [Base.Screws],
+            item 2 [Base.DuctTape],
+            item 4 [REFZ04.NeonLightTube],
+            item 2 [Base.ElectronicsScrap],
+        }
+        outputs
+        {
+            item 1 REFZ04.UnderglowKit,
+        }
+    }
+}

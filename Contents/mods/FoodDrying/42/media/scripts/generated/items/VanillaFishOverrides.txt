@@ -1,0 +1,91 @@
+module Base
+{
+    item FishFillet
+    {
+        Tags = base:fishmeat;fooddrying:dryablefish,
+    }
+    item Salmon
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item LargemouthBass
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item SmallmouthBass
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item SpottedBass
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item StripedBass
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item Walleye
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item Sauger
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item BlackCrappie
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item WhiteCrappie
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item Bluegill
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item RedearSunfish
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item GreenSunfish
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item BlueCatfish
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item ChannelCatfish
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item FlatheadCatfish
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item Muskellunge
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item WhiteBass
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item YellowPerch
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item FreshwaterDrum
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item AligatorGar
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+    item Paddlefish
+    {
+        Tags = base:fishmeat;base:uncutfish;fooddrying:dryablefish,
+    }
+}

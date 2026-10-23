@@ -1,0 +1,104 @@
+module HM
+{
+
+	item WB_LegBag
+	{
+		DisplayName = WB_LegBag,
+		DisplayCategory = Bag,
+		ItemType = Container,
+		Weight = 0.5,
+		Icon = WB_LegBag,
+		CanBeEquipped = HM:WB_LegBag,
+		CanHaveHoles = FALSE,
+		Capacity = 6,
+		WeightReduction = 92,
+		OpenSound = OpenBag,
+		CloseSound = CloseBag,
+		PutInSound = PutItemInBag,
+		ClothingItem = WB_LegBag,
+		WorldStaticModel = HM.WB_LegBag_Ground,
+	}
+
+	item WB_LegBag_Desert
+	{
+		DisplayName = WB_LegBag_Desert,
+		DisplayCategory = Bag,
+		ItemType = Container,
+		Weight = 0.5,
+		Icon = WB_LegBag_Desert,
+		CanBeEquipped = HM:WB_LegBag,
+		CanHaveHoles = FALSE,
+		Capacity = 6,
+		WeightReduction = 92,
+		OpenSound = OpenBag,
+		CloseSound = CloseBag,
+		PutInSound = PutItemInBag,
+		ClothingItem = WB_LegBag_Desert,
+		WorldStaticModel = HM.WB_LegBag_Ground_Desert,
+	}
+
+	item WB_LegBag_Snow
+	{
+		DisplayName = WB_LegBag_Snow,
+		DisplayCategory = Bag,
+		ItemType = Container,
+		Weight = 0.5,
+		Icon = WB_LegBag_Snow,
+		CanBeEquipped = HM:WB_LegBag,
+		CanHaveHoles = FALSE,
+		Capacity = 6,
+		WeightReduction = 92,
+		OpenSound = OpenBag,
+		CloseSound = CloseBag,
+		PutInSound = PutItemInBag,
+		ClothingItem = WB_LegBag_Snow,
+		WorldStaticModel = HM.WB_LegBag_Ground_Snow,
+	}
+
+	item WB_LegBag_Black
+	{
+		DisplayName = WB_LegBag_Black,
+		DisplayCategory = Bag,
+		ItemType = Container,
+		Weight = 0.5,
+		Icon = WB_LegBag_Black,
+		CanBeEquipped = HM:WB_LegBag,
+		CanHaveHoles = FALSE,
+		Capacity = 6,
+		WeightReduction = 92,
+		OpenSound = OpenBag,
+		CloseSound = CloseBag,
+		PutInSound = PutItemInBag,
+		ClothingItem = WB_LegBag_Black,
+		WorldStaticModel = HM.WB_LegBag_Ground_Black,
+	}
+
+	model WB_LegBag_Ground
+	{
+		mesh = WorldItems/Clothing/WB_LegBag_Ground,
+		texture = Clothes/Items/WB_LegBag,
+		scale = 0.006,
+	}
+
+	model WB_LegBag_Ground_Desert
+	{
+		mesh = WorldItems/Clothing/WB_LegBag_Ground,
+		texture = Clothes/Items/WB_LegBag_Desert,
+		scale = 0.006,
+	}
+
+	model WB_LegBag_Ground_Snow
+	{
+		mesh = WorldItems/Clothing/WB_LegBag_Ground,
+		texture = Clothes/Items/WB_LegBag_Snow,
+		scale = 0.006,
+	}
+
+	model WB_LegBag_Ground_Black
+	{
+		mesh = WorldItems/Clothing/WB_LegBag_Ground,
+		texture = Clothes/Items/WB_LegBag_Black,
+		scale = 0.006,
+	}
+
+}

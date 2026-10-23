@@ -1,0 +1,12 @@
+name=REFZ Veiculos Exclusivos
+id=REFZ_VeiculosExclusivos
+description=Exclusive vehicle variants for the Refugio Z server. Each exclusive vehicle is a
+description=separate vehicle ID (a full vehicle definition, not a runtime skin add-on) carrying its
+description=own reserved skin, so it never appears in the shop's catalog or in random world spawns,
+description=which only know about the original vehicle's own ID. No model/texture files from the
+description=original vehicle mod are copied -- only referenced by name -- but that mod must stay
+description=installed as a dependency. Spawn the exclusive ID directly (admin/event) to get it.
+author=Rafa
+versionMin=42.0
+modversion=1.0.0
+require=KI5campers,damnlib,91geoMetro,73nissanGTR,84merc,70fordEscort,92nissanGTR,89trooper,87fordB700,84gageV300,62daimlerFerret,88chevyS10,92amgeneralM998,63Type2Van,63beetle,69fordMustang,93fordF350,69mini,93chevySuburban

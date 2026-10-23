@@ -1,0 +1,65 @@
+[
+  {
+    "id": "GothicSocks",
+    "texture": "clothes\\shoes_socks_textres\\whitesocks_long",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\shoes_socks_textres\\whitesocks_long.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "id": "StreetLegWarmers",
+    "texture": "clothes\\shoes_socks_textres\\m_legwarmers_white",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\shoes_socks_textres\\m_legwarmers_white.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "id": "TrailSocks",
+    "texture": "clothes\\shoes_socks_textres\\whitesocks_long",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\shoes_socks_textres\\whitesocks_long.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "id": "GothicCoat",
+    "texture": "clothes\\jacket\\jacket_white",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\jacket\\jacket_white.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "id": "StreetJacket",
+    "texture": "clothes\\jacket\\jacket_shellsuit_white",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\jacket\\jacket_shellsuit_white.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "id": "TrailCoat",
+    "texture": "clothes\\jacketpadded\\paddedjacket",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\jacketpadded\\paddedjacket.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "id": "GothicBackpack",
+    "texture": "clothes\\bag\\hikingbagred",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\bag\\hikingbagred.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "id": "StreetBackpack",
+    "texture": "clothes\\bag\\Schoolbag_Blue_Patches",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\bag\\Schoolbag_Blue_Patches.png",
+    "width": 128,
+    "height": 128
+  },
+  {
+    "id": "TrailBackpack",
+    "texture": "clothes\\bag\\hikingbaggreen",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\bag\\hikingbaggreen.png",
+    "width": 256,
+    "height": 256
+  }
+]

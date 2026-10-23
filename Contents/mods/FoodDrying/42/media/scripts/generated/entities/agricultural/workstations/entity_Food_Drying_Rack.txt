@@ -1,0 +1,417 @@
+module FoodDrying
+{
+    entity Food_Drying_Rack
+    {
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_DryingRackFood,
+            uiEnabled = true,
+        }
+        component Resources
+        {
+            group craft_inputs
+            {
+                Item@Input@20,
+            }
+            group craft_outputs
+            {
+                Item@Output@20@StackAny,
+            }
+        }
+        component DryingCraftLogic
+        {
+            Recipes = DryingRackFood,
+            StartMode = Manual,
+            inputGroup = craft_inputs,
+            outputGroup = craft_outputs,
+            actionAnim = Untie_Low,
+        }
+        component SpriteConfig
+        {
+            face S
+            {
+                layer
+                {
+                    row = fooddrying_rack_01_0,
+                }
+            }
+            face E
+            {
+                layer
+                {
+                    row = fooddrying_rack_01_1,
+                }
+            }
+        }
+
+        component SpriteOverlayConfig
+        {
+            style Mushroom
+            {
+                progress 0
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_2,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_3,
+                        }
+                    }
+                }
+                progress 50
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_4,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_5,
+                        }
+                    }
+                }
+                progress 100
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_6,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_7,
+                        }
+                    }
+                }
+            }
+        }
+        component SpriteOverlayConfig
+        {
+            style Fish
+            {
+                progress 0
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_8,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_9,
+                        }
+                    }
+                }
+                progress 50
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_10,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_11,
+                        }
+                    }
+                }
+                progress 100
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_12,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_13,
+                        }
+                    }
+                }
+            }
+        }
+        component SpriteOverlayConfig
+        {
+            style Meat
+            {
+                progress 0
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_14,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_15,
+                        }
+                    }
+                }
+                progress 50
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_16,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_17,
+                        }
+                    }
+                }
+                progress 100
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_18,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_19,
+                        }
+                    }
+                }
+            }
+        }
+        component SpriteOverlayConfig
+        {
+            style Berries
+            {
+                progress 0
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_20,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_21,
+                        }
+                    }
+                }
+                progress 50
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_22,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_23,
+                        }
+                    }
+                }
+                progress 100
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_24,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_25,
+                        }
+                    }
+                }
+            }
+        }
+        component SpriteOverlayConfig
+        {
+            style Fruit
+            {
+                progress 0
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_26,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_27,
+                        }
+                    }
+                }
+                progress 50
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_28,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_29,
+                        }
+                    }
+                }
+                progress 100
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_30,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_31,
+                        }
+                    }
+                }
+            }
+        }
+        component SpriteOverlayConfig
+        {
+            style Vegetables
+            {
+                progress 0
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_32,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_33,
+                        }
+                    }
+                }
+                progress 50
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_34,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_35,
+                        }
+                    }
+                }
+                progress 100
+                {
+                    face S
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_36,
+                        }
+                    }
+                    face E
+                    {
+                        layer
+                        {
+                            row = fooddrying_rack_01_37,
+                        }
+                    }
+                }
+            }
+        }
+
+        component CraftRecipe
+        {
+            timedAction = BuildByTyingHigh,
+            time = 150,
+            SkillRequired = Woodwork:1,
+            xpAward = Woodwork:10,
+            category = Farming,
+            Tags = Farming,
+            Tooltip = Tooltip_craft_dryFoodRackDesc,
+            inputs
+            {
+                item 4 [Base.LongStick],
+                item 6 [Base.Plank],
+                item 1 tags[base:hammer] mode:keep flags[MayDegradeVeryLight],
+                item 1 tags[base:crudesaw;base:saw] mode:keep flags[MayDegradeLight],
+                item 1 tags[base:drillwood;base:drillmetal;base:drillwoodpoor] mode:keep flags[MayDegradeLight],
+                item 24 [Base.Nails],
+            }
+        }
+        component CraftBenchSounds
+        {
+            AddInput = DryingRackPlantsInsert,
+            RemoveInput = DryingRackPlantsRemove,
+            StartCraft = DryingRackPlantsCraft,
+        }
+    }
+}

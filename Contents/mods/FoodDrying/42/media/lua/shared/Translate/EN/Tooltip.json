@@ -1,0 +1,6 @@
+{
+  "Tooltip_SaltLickShavings": "Coarse, mineral-rich shavings scraped from a salt lick. Not safe to eat directly - dissolve in water and boil it down before filtering out the trace metals.",
+  "Tooltip_PotOfBrine": "Salt lick shavings dissolved in water. Needs to be boiled before the brine can be filtered into usable salt.",
+  "Tooltip_PotOfBrineCooked": "Boiled salt brine. Filter it through cheesecloth or a respirator filter to extract usable salt.",
+  "Tooltip_FD_HarvestSaltLick_NoTool": "Requires a hammer, sledgehammer, stone maul or pickaxe."
+}

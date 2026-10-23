@@ -1,0 +1,53 @@
+-- =============================================================================
+-- REFZ_GERAL - Loading Screen Branding  (CLIENT)
+--
+-- Pure asset override, no logic needed. The vanilla "world loading" screen
+-- (zombie.gameStates.GameLoadingState, shown after connecting while the
+-- save/world data streams in) animates a walking-character silhouette using
+-- three textures at a fixed path:
+--
+--   media/ui/Progress/MaleDoor.png
+--   media/ui/Progress/MaleWalk2.png
+--   media/ui/Progress/MaleSprint06.png
+--
+-- Any mod that ships files at those same relative paths overrides the vanilla
+-- ones (last-loaded mod wins). IMPORTANT: each of those three files is not a
+-- plain PNG -- it's an Animated PNG (APNG). Vanilla's MaleWalk2.png alone is
+-- a 31-frame walk cycle; a plain single-frame PNG here silently fails to load
+-- and the engine falls back to the red/grey "missing texture" checkerboard
+-- (confirmed by testing -- this bit us once already). So this mod ships all
+-- three files as the SAME 32-frame APNG (196x196 RGBA, already-transparent
+-- source art, a subtle looping scale "breathe" on the Refugio Z wordmark
+-- logo, 40ms/frame to match vanilla's own per-frame timing) instead of three
+-- different walk/sprint/door poses -- the three slots show the same
+-- breathing logo rather than a walking silhouette. Swap in three different
+-- animations later if distinct poses per state are ever wanted.
+--
+-- Nothing in this file is required for the swap to work (the engine finds the
+-- textures by path automatically); it only exists to document the mechanism
+-- and to give this Core mod a place to grow future Refugio Z features from.
+--
+-- LOADING-SCREEN QUICK TIPS
+-- -------------------------
+-- The same GameLoadingState screen also cycles through a "quick tip" line of
+-- text under the badge (zombie.gameStates.GameLoadingState.loadQuickTipList,
+-- confirmed by disassembling the compiled class). At load it walks EVERY
+-- entry in Translator.getUI() -- i.e. every UI translation key from vanilla
+-- AND every loaded mod, already merged -- and pulls any key that starts with
+-- "UI_quick_tip" into the tip pool (a key starting with "UI_quick_tip_joke"
+-- goes into a separate, rarer "joke" pool instead, picked ~1/13 of the time).
+--
+-- So this is a translation-only override, same idea as the texture swap
+-- above: no Lua required. The tips themselves live in
+--   media/lua/shared/Translate/EN/UI.json
+--   media/lua/shared/Translate/PTBR/UI.json
+-- under keys "UI_quick_tip_RefugioZ_01".."_15", duplicated in both language
+-- folders so the tips show up whether a client's game language is English or
+-- Portuguese (the engine only loads the ACTIVE language's file; it does not
+-- merge across languages). They ADD to vanilla's own ~59 tips rather than
+-- replacing them, since the keys don't collide.
+-- =============================================================================
+
+REFZ_GERAL = REFZ_GERAL or {}
+
+print("[REFZ_GERAL] loaded (loading-screen branding + quick tips active).")

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<clothingItem>
+	<m_MaleModel>Skinned\Pouches\M_WB_LegBag</m_MaleModel>
+	<m_FemaleModel>Skinned\Pouches\M_WB_LegBag</m_FemaleModel>
+	<m_GUID>c6f7aa72-ba94-43cc-8277-a007bdf386b5</m_GUID>
+	<m_Static>false</m_Static>
+	<m_AllowRandomHue>false</m_AllowRandomHue>
+	<m_AllowRandomTint>false</m_AllowRandomTint>
+	<m_AttachBone></m_AttachBone>
+	<textureChoices>Clothes\Items\WB_LegBag_Desert</textureChoices>
+</clothingItem>

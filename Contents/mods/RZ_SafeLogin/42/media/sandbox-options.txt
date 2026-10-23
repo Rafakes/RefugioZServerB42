@@ -1,0 +1,45 @@
+VERSION = 1,
+
+option RZSafeLogin.GraceSeconds
+{
+    type = integer,
+    min = 1,
+    max = 60,
+    default = 5,
+    page = RZSafeLogin,
+    translation = RZSafeLogin_GraceSeconds,
+}
+
+option RZSafeLogin.MaxSeconds
+{
+    type = integer,
+    min = 0,
+    max = 3600,
+    default = 0,
+    page = RZSafeLogin,
+    translation = RZSafeLogin_MaxSeconds,
+}
+
+option RZSafeLogin.VehicleProtection
+{
+    type = boolean,
+    default = true,
+    page = RZSafeLogin,
+    translation = RZSafeLogin_VehicleProtection,
+}
+
+option RZSafeLogin.DebugLog
+{
+    type = boolean,
+    default = true,
+    page = RZSafeLogin,
+    translation = RZSafeLogin_DebugLog,
+}
+
+option RZSafeLogin.ShowShield
+{
+    type = boolean,
+    default = true,
+    page = RZSafeLogin,
+    translation = RZSafeLogin_ShowShield,
+}

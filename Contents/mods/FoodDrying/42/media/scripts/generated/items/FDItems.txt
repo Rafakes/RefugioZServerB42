@@ -1,0 +1,245 @@
+module FoodDrying
+{
+    item BakingTrayMushrooms
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.5,
+        Icon = BakingTrayMushrooms,
+        IsCookable = true,
+        CantEat = true,
+        OnCooked = OvenDrying.onItemDried,
+        MinutesToCook = 60,
+        MinutesToBurn = 180,
+        HungerChange = 0.0,
+        StaticModel = FoodDrying.BakingTrayMushrooms,
+        WorldStaticModel = FoodDrying.BakingTrayMushrooms,
+        CookingSound = FryingFood,
+        Tags = base:hidecooked;base:hideuncooked;base:hasmetal;base:spawncooked,
+    }
+
+    item BakingTrayBerries
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.5,
+        Icon = BakingTrayBerries,
+        IsCookable = true,
+        CantEat = true,
+        OnCooked = OvenDrying.onItemDried,
+        MinutesToCook = 60,
+        MinutesToBurn = 180,
+        HungerChange = 0.0,
+        StaticModel = FoodDrying.BakingTrayBerries,
+        WorldStaticModel = FoodDrying.BakingTrayBerries,
+        CookingSound = FryingFood,
+        Tags = base:hidecooked;base:hideuncooked;base:hasmetal;base:spawncooked,
+    }
+
+    item BakingTrayFruit
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.5,
+        Icon = BakingTrayFruit,
+        IsCookable = true,
+        CantEat = true,
+        OnCooked = OvenDrying.onItemDried,
+        MinutesToCook = 60,
+        MinutesToBurn = 180,
+        HungerChange = 0.0,
+        StaticModel = FoodDrying.BakingTrayFruit,
+        WorldStaticModel = FoodDrying.BakingTrayFruit,
+        CookingSound = FryingFood,
+        Tags = base:hidecooked;base:hideuncooked;base:hasmetal;base:spawncooked,
+    }
+
+    item BakingTrayVegetables
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.5,
+        Icon = BakingTrayFruit,
+        IsCookable = true,
+        CantEat = true,
+        OnCooked = OvenDrying.onItemDried,
+        MinutesToCook = 60,
+        MinutesToBurn = 180,
+        HungerChange = 0.0,
+        StaticModel = FoodDrying.BakingTrayVegetables,
+        WorldStaticModel = FoodDrying.BakingTrayVegetables,
+        CookingSound = FryingFood,
+        Tags = base:hidecooked;base:hideuncooked;base:hasmetal;base:spawncooked,
+    }
+
+    item BakingTrayWheat
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.5,
+        Icon = BakingTrayWheat,
+        IsCookable = true,
+        CantEat = true,
+        OnCooked = OvenDrying.onItemDried,
+        MinutesToCook = 60,
+        MinutesToBurn = 180,
+        HungerChange = 0.0,
+        StaticModel = FoodDrying.BakingTrayWheat,
+        WorldStaticModel = FoodDrying.BakingTrayWheat,
+        CookingSound = FryingFood,
+        Tags = base:hidecooked;base:hideuncooked;base:hasmetal;base:spawncooked,
+    }
+
+    item BakingTraySunflower
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.5,
+        Icon = BakingTraySunflower,
+        IsCookable = true,
+        CantEat = true,
+        OnCooked = OvenDrying.onItemDried,
+        MinutesToCook = 60,
+        MinutesToBurn = 180,
+        HungerChange = 0.0,
+        StaticModel = FoodDrying.BakingTraySunflower,
+        WorldStaticModel = FoodDrying.BakingTraySunflower,
+        CookingSound = FryingFood,
+        Tags = base:hidecooked;base:hideuncooked;base:hasmetal;base:spawncooked,
+    }
+
+    item Skewer
+    {
+        DisplayCategory = Cooking,
+        ItemType = base:normal,
+        Weight = 0.3,
+        Icon = Skewer,
+        StaticModel = FoodDrying.Skewer,
+        WorldStaticModel = FoodDrying.Skewer,
+        Tags = base:hidecooked;base:hideuncooked,
+    }
+
+    item SkewerMushrooms
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 1.0,
+        Icon = SkewerMushrooms,
+        IsCookable = true,
+        CantEat = true,
+        OnCooked = OvenDrying.onItemDried,
+        MinutesToCook = 30,
+        MinutesToBurn = 180,
+        HungerChange = 0.0,
+        StaticModel = FoodDrying.SkewerMushrooms,
+        WorldStaticModel = FoodDrying.SkewerMushrooms,
+        CookingSound = FryingFood,
+        Tags = base:hidecooked;base:hideuncooked;base:spawncooked,
+    }
+    item SkewerBerries
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 1.0,
+        Icon = SkewerBerries,
+        IsCookable = true,
+        CantEat = true,
+        OnCooked = OvenDrying.onItemDried,
+        MinutesToCook = 30,
+        MinutesToBurn = 180,
+        HungerChange = 0.0,
+        StaticModel = FoodDrying.SkewerBerries,
+        WorldStaticModel = FoodDrying.SkewerBerries,
+        CookingSound = FryingFood,
+        Tags = base:hidecooked;base:hideuncooked;base:spawncooked,
+    }
+    item SkewerFruit
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 1.0,
+        Icon = SkewerFruit,
+        IsCookable = true,
+        CantEat = true,
+        OnCooked = OvenDrying.onItemDried,
+        MinutesToCook = 30,
+        MinutesToBurn = 180,
+        HungerChange = 0.0,
+        StaticModel = FoodDrying.SkewerFruit,
+        WorldStaticModel = FoodDrying.SkewerFruit,
+        CookingSound = FryingFood,
+        Tags = base:hidecooked;base:hideuncooked;base:spawncooked,
+    }
+    item SkewerVegetables
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 1.0,
+        Icon = SkewerFruit,
+        IsCookable = true,
+        CantEat = true,
+        OnCooked = OvenDrying.onItemDried,
+        MinutesToCook = 30,
+        MinutesToBurn = 180,
+        HungerChange = 0.0,
+        StaticModel = FoodDrying.SkewerVegetables,
+        WorldStaticModel = FoodDrying.SkewerVegetables,
+        CookingSound = FryingFood,
+        Tags = base:hidecooked;base:hideuncooked;base:spawncooked,
+    }
+
+    item SaltLickShavings
+    {
+        DisplayCategory = Food,
+        ItemType = base:normal,
+        Weight = 1.0,
+        Icon = DryingSalt,
+        WorldStaticModel = DryingSalt,
+        Tooltip = Tooltip_SaltLickShavings,
+    }
+
+    item PotOfBrine
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 2.0,
+        Icon = PotFull,
+        CookingSound = BoilingFood,
+        EatType = Pot,
+        PourType = Pot,
+        IsCookable = true,
+        ReplaceOnUse = Base.Pot,
+        ReplaceOnCooked = FoodDrying.PotOfBrineCooked ,
+        MinutesToCook = 50,
+        MinutesToBurn = 100,
+        ThirstChange = 40.0,
+        UnhappyChange = 20,
+        CustomEatSound = EatingSoup,
+        StaticModel = CookingPotSoup_Ground,
+        WorldStaticModel = CookingPotSoup_Ground,
+        Tags = base:hasmetal,
+        SoundMap = DumpContents EmptyPot,
+        Tooltip = Tooltip_PotOfBrine,
+    }
+
+    item PotOfBrineCooked
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 1.0,
+        Icon = PotFull,
+        CookingSound = BoilingFood,
+        EatType = Pot,
+        PourType = Pot,
+        IsCookable = false,
+        ReplaceOnUse = Base.Pot,
+        ThirstChange = 40.0,
+        UnhappyChange = 20,
+        CustomEatSound = EatingSoup,
+        StaticModel = CookingPotSoup_Ground,
+        WorldStaticModel = CookingPotSoup_Ground,
+        Tags = base:hasmetal,
+        SoundMap = DumpContents EmptyPot,
+        Tooltip = Tooltip_PotOfBrineCooked,
+    }
+}

@@ -1,0 +1,170 @@
+VERSION = 1,
+
+option NoCheat.Enabled
+{
+    type = boolean,
+    default = true,
+    page = NoCheat,
+    translation = NoCheat_Enabled,
+}
+
+option NoCheat.InsertWarnCount
+{
+    type = integer,
+    min = 1,
+    max = 10,
+    default = 3,
+    page = NoCheat,
+    translation = NoCheat_InsertWarnCount,
+}
+
+option NoCheat.TeleportWarnDistance
+{
+    type = integer,
+    min = 50,
+    max = 1000,
+    default = 180,
+    page = NoCheat,
+    translation = NoCheat_TeleportWarnDistance,
+}
+
+option NoCheat.SkillHighTotalDelta
+{
+    type = integer,
+    min = 2,
+    max = 20,
+    default = 6,
+    page = NoCheat,
+    translation = NoCheat_SkillHighTotalDelta,
+}
+
+
+option NoCheat.SkillProfileMaxedCount
+{
+    type = integer,
+    min = 5,
+    max = 60,
+    default = 20,
+    page = NoCheat,
+    translation = NoCheat_SkillProfileMaxedCount,
+}
+
+option NoCheat.SkillProfileTotalLevels
+{
+    type = integer,
+    min = 50,
+    max = 600,
+    default = 300,
+    page = NoCheat,
+    translation = NoCheat_SkillProfileTotalLevels,
+}
+
+option NoCheat.CarryAlertPercent
+{
+    type = integer,
+    min = 100,
+    max = 1000,
+    default = 130,
+    page = NoCheat,
+    translation = NoCheat_CarryAlertPercent,
+}
+
+option NoCheat.CarryJumpKg
+{
+    type = integer,
+    min = 10,
+    max = 200,
+    default = 30,
+    page = NoCheat,
+    translation = NoCheat_CarryJumpKg,
+}
+
+option NoCheat.OriginWeightKg
+{
+    type = integer,
+    min = 10,
+    max = 1000,
+    default = 80,
+    page = NoCheat,
+    translation = NoCheat_OriginWeightKg,
+}
+
+option NoCheat.OriginUnexplainedKg
+{
+    type = integer,
+    min = 1,
+    max = 500,
+    default = 15,
+    page = NoCheat,
+    translation = NoCheat_OriginUnexplainedKg,
+}
+
+option NoCheat.KickNonSteam
+{
+    type = boolean,
+    default = true,
+    page = NoCheat,
+    translation = NoCheat_KickNonSteam,
+}
+
+option NoCheat.DiscordBridge
+{
+    type = boolean,
+    default = true,
+    page = NoCheat,
+    translation = NoCheat_DiscordBridge,
+}
+
+option NoCheat.DiscordMinSeverity
+{
+    type = enum,
+    numValues = 5,
+    default = 3,
+    page = NoCheat,
+    translation = NoCheat_DiscordMinSeverity,
+    valueTranslation = NoCheat_DiscordSeverity,
+}
+
+option NoCheat.LogLevel
+{
+    type = enum,
+    numValues = 5,
+    default = 2,
+    page = NoCheat,
+    translation = NoCheat_LogLevel,
+    valueTranslation = NoCheat_DiscordSeverity,
+}
+
+option NoCheat.RuntimeSignatures
+{
+    type = boolean,
+    default = true,
+    page = NoCheat,
+    translation = NoCheat_RuntimeSignatures,
+}
+
+option NoCheat.RuntimeAutoBan
+{
+    type = boolean,
+    default = true,
+    page = NoCheat,
+    translation = NoCheat_RuntimeAutoBan,
+}
+
+option NoCheat.RuntimeBehavior
+{
+    type = boolean,
+    default = true,
+    page = NoCheat,
+    translation = NoCheat_RuntimeBehavior,
+}
+
+option NoCheat.ZombieBurstCount
+{
+    type = integer,
+    min = 5,
+    max = 300,
+    default = 25,
+    page = NoCheat,
+    translation = NoCheat_ZombieBurstCount,
+}

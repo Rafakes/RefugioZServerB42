@@ -1,0 +1,114 @@
+module SurvivalJournalZ
+{
+    craftRecipe CraftBasicJournal
+    {
+        time = 180,
+        Tags = AnySurfaceCraft,
+        timedAction = Making,
+        category = Tailoring,
+        SkillRequired = Tailoring:1,
+        OnTest = SurvivalJournalZ.Crafting.canCraft,
+        inputs
+        {
+            item 1 [Base.Notebook],
+            item 4 [Base.RippedSheets],
+            item 1 [Base.Thread],
+            item 1 [Base.Glue],
+            item 1 tags[base:sewingneedle] mode:keep flags[MayDegradeLight],
+        }
+        outputs
+        {
+            item 1 SurvivalJournalZ.BasicJournal,
+        }
+    }
+
+    craftRecipe CraftAdvancedJournal
+    {
+        time = 260,
+        Tags = AnySurfaceCraft,
+        timedAction = Making,
+        category = Tailoring,
+        SkillRequired = Tailoring:6,
+        OnTest = SurvivalJournalZ.Crafting.canCraft,
+        inputs
+        {
+            item 1 [Base.Notebook],
+            item 4 [Base.DenimStrips],
+            item 2 [Base.Leather_Crude_Small_Tan],
+            item 2 [Base.Thread],
+            item 1 [Base.Glue],
+            item 1 tags[base:sewingneedle] mode:keep flags[MayDegradeLight],
+        }
+        outputs
+        {
+            item 1 SurvivalJournalZ.AdvancedJournal,
+        }
+    }
+
+    craftRecipe CraftExpertJournal
+    {
+        time = 360,
+        Tags = AnySurfaceCraft,
+        timedAction = Making,
+        category = Tailoring,
+        SkillRequired = Tailoring:10,
+        OnTest = SurvivalJournalZ.Crafting.canCraft,
+        inputs
+        {
+            item 1 [Base.Notebook],
+            item 1 [Base.Leather_Crude_Medium_Tan],
+            item 3 [Base.Leather_Crude_Small_Tan],
+            item 1 [Base.Stapler] mode:keep,
+            item 8 [Base.Staples] flags[ItemCount],
+        }
+        outputs
+        {
+            item 1 SurvivalJournalZ.ExpertJournal,
+        }
+    }
+
+    craftRecipe UpgradeBasicToAdvancedJournal
+    {
+        time = 220,
+        Tags = AnySurfaceCraft,
+        timedAction = Making,
+        category = Tailoring,
+        SkillRequired = Tailoring:4,
+        OnTest = SurvivalJournalZ.Crafting.canCraft,
+        OnCreate = SurvivalJournalZ.Crafting.onUpgrade,
+        inputs
+        {
+            item 1 [SurvivalJournalZ.BasicJournal],
+            item 2 [Base.Leather_Crude_Small_Tan],
+            item 1 [Base.Thread],
+            item 1 tags[base:sewingneedle] mode:keep flags[MayDegradeLight],
+        }
+        outputs
+        {
+            item 1 SurvivalJournalZ.AdvancedJournal,
+        }
+    }
+
+    craftRecipe UpgradeAdvancedToExpertJournal
+    {
+        time = 300,
+        Tags = AnySurfaceCraft,
+        timedAction = Making,
+        category = Tailoring,
+        SkillRequired = Tailoring:7,
+        OnTest = SurvivalJournalZ.Crafting.canCraft,
+        OnCreate = SurvivalJournalZ.Crafting.onUpgrade,
+        inputs
+        {
+            item 1 [SurvivalJournalZ.AdvancedJournal],
+            item 1 [Base.Leather_Crude_Medium_Tan],
+            item 1 [Base.Leather_Crude_Small_Tan],
+            item 2 [Base.Thread],
+            item 1 tags[base:sewingneedle] mode:keep flags[MayDegradeLight],
+        }
+        outputs
+        {
+            item 1 SurvivalJournalZ.ExpertJournal,
+        }
+    }
+}

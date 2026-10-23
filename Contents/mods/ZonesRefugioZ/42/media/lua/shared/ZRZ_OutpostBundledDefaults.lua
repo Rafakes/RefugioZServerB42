@@ -1,0 +1,572 @@
+local ZRZ = ZonesRefugioZ
+if ZRZ._outpostBundledDefaultsLoaded then return ZRZ.BUNDLED_OUTPOST_DEFINITIONS or {} end
+ZRZ._outpostBundledDefaultsLoaded = true
+-- Zones Refugio Z outposts
+-- Imported from Claimable Outposts via tools/Import-ClaimableOutposts.ps1
+local definitions = {
+    ["brandenburg_ammo_01"] = {
+        name = "Brandenburg Ammo Outpost",
+        type = "ammo",
+        center = { x = 2041, y = 5832, z = 0 },
+        captureRadius = 14,
+        generatorRadius = 14,
+        areas = {
+            { x1 = 2027, y1 = 5818, x2 = 2055, y2 = 5846, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["brandenburg_food_01"] = {
+        name = "Brandenburg Food Outpost",
+        type = "food",
+        center = { x = 2070, y = 6317, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 2045, y1 = 6292, x2 = 2095, y2 = 6342, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["brandenburg_fuel_01"] = {
+        name = "Brandenburg Fuel Outpost",
+        type = "fuel",
+        center = { x = 2066, y = 6425, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 2041, y1 = 6400, x2 = 2091, y2 = 6450, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["brandenburg_medical_01"] = {
+        name = "Brandenburg Medical Outpost",
+        type = "medical",
+        center = { x = 1723, y = 5755, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 1698, y1 = 5730, x2 = 1748, y2 = 5780, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["echo_fuel_01"] = {
+        name = "Echo Creek Fuel Outpost",
+        type = "fuel",
+        center = { x = 3572, y = 10899, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 3547, y1 = 10874, x2 = 3597, y2 = 10924, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["ekron_ammo_01"] = {
+        name = "Ekron Ammo Outpost",
+        type = "ammo",
+        center = { x = 434, y = 9863, z = 0 },
+        captureRadius = 10,
+        generatorRadius = 12,
+        areas = {
+            { x1 = 424, y1 = 9853, x2 = 444, y2 = 9873, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["ekron_food_01"] = {
+        name = "Ekron Food Outpost",
+        type = "food",
+        center = { x = 461, y = 9788, z = 0 },
+        captureRadius = 15,
+        generatorRadius = 15,
+        areas = {
+            { x1 = 446, y1 = 9773, x2 = 476, y2 = 9803, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["ekron_fuel_01"] = {
+        name = "Ekron Fuel Outpost",
+        type = "fuel",
+        center = { x = 664, y = 9924, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 639, y1 = 9899, x2 = 689, y2 = 9949, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["ekron_medical_01"] = {
+        name = "Ekron Medical Outpost",
+        type = "medical",
+        center = { x = 404, y = 9863, z = 0 },
+        captureRadius = 10,
+        generatorRadius = 12,
+        areas = {
+            { x1 = 394, y1 = 9853, x2 = 414, y2 = 9873, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["fallas_ammo_01"] = {
+        name = "Fallas Lake Ammo Outpost",
+        type = "ammo",
+        center = { x = 7254, y = 8378, z = 0 },
+        captureRadius = 14,
+        generatorRadius = 14,
+        areas = {
+            { x1 = 7240, y1 = 8364, x2 = 7268, y2 = 8392, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["fallas_food_01"] = {
+        name = "Fallas Lake Food Outpost",
+        type = "food",
+        center = { x = 7240, y = 8201, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 7215, y1 = 8176, x2 = 7265, y2 = 8226, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["fallas_fuel_01"] = {
+        name = "Fallas Lake Fuel Outpost",
+        type = "fuel",
+        center = { x = 7313, y = 8187, z = 0 },
+        captureRadius = 18,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 7296, y1 = 8172, x2 = 7331, y2 = 8202, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["fallas_medical_01"] = {
+        name = "Fallas Lake Medical Outpost",
+        type = "medical",
+        center = { x = 7295, y = 8394, z = 0 },
+        captureRadius = 11,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 7284, y1 = 8388, x2 = 7306, y2 = 8400, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["irvington_ammo_01"] = {
+        name = "Irvington Ammo Outpost",
+        type = "ammo",
+        center = { x = 1854, y = 14163, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 1829, y1 = 14138, x2 = 1879, y2 = 14188, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["irvington_food_01"] = {
+        name = "Irvington Food Outpost",
+        type = "food",
+        center = { x = 2230, y = 14460, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 2205, y1 = 14435, x2 = 2255, y2 = 14485, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["irvington_fuel_01"] = {
+        name = "Irvington Fuel Outpost",
+        type = "fuel",
+        center = { x = 2314, y = 14479, z = 0 },
+        captureRadius = 20,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 2294, y1 = 14459, x2 = 2334, y2 = 14499, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["irvington_medical_01"] = {
+        name = "Irvington Medical Outpost",
+        type = "medical",
+        center = { x = 2475, y = 14466, z = 0 },
+        captureRadius = 20,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 2455, y1 = 14446, x2 = 2495, y2 = 14486, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["louisville_ammo_01"] = {
+        name = "Louisville Ammo Outpost",
+        type = "ammo",
+        center = { x = 13218, y = 3089, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 13193, y1 = 3064, x2 = 13243, y2 = 3114, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["louisville_ammo_02"] = {
+        name = "Louisville Ammo Outpost",
+        type = "ammo",
+        center = { x = 12363, y = 1718, z = 0 },
+        captureRadius = 14,
+        generatorRadius = 14,
+        areas = {
+            { x1 = 12349, y1 = 1704, x2 = 12377, y2 = 1732, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["louisville_food_01"] = {
+        name = "Louisville Food Outpost",
+        type = "food",
+        center = { x = 13569, y = 3024, z = 0 },
+        captureRadius = 19,
+        generatorRadius = 19,
+        areas = {
+            { x1 = 13550, y1 = 3005, x2 = 13588, y2 = 3043, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["louisville_food_02"] = {
+        name = "Louisville Food Outpost",
+        type = "food",
+        center = { x = 12648, y = 2292, z = 0 },
+        captureRadius = 19,
+        generatorRadius = 19,
+        areas = {
+            { x1 = 12629, y1 = 2273, x2 = 12667, y2 = 2311, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["louisville_food_03"] = {
+        name = "Louisville Food Outpost",
+        type = "food",
+        center = { x = 13961, y = 3212, z = 0 },
+        captureRadius = 14,
+        generatorRadius = 14,
+        areas = {
+            { x1 = 13947, y1 = 3198, x2 = 13975, y2 = 3226, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["louisville_fuel_01"] = {
+        name = "Louisville Fuel Outpost",
+        type = "fuel",
+        center = { x = 13385, y = 2965, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 13360, y1 = 2940, x2 = 13410, y2 = 2990, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["louisville_fuel_02"] = {
+        name = "Louisville Fuel Outpost",
+        type = "fuel",
+        center = { x = 12709, y = 2225, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 12684, y1 = 2200, x2 = 12734, y2 = 2250, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["louisville_fuel_03"] = {
+        name = "Louisville Fuel Outpost",
+        type = "fuel",
+        center = { x = 13959, y = 3262, z = 0 },
+        captureRadius = 14,
+        generatorRadius = 14,
+        areas = {
+            { x1 = 13945, y1 = 3248, x2 = 13973, y2 = 3276, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["louisville_medical_01"] = {
+        name = "Louisville Medical Outpost",
+        type = "medical",
+        center = { x = 13228, y = 2972, z = 0 },
+        captureRadius = 19,
+        generatorRadius = 19,
+        areas = {
+            { x1 = 13209, y1 = 2953, x2 = 13247, y2 = 2991, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["marchridge_food_01"] = {
+        name = "March Ridge Food Outpost",
+        type = "food",
+        center = { x = 10075, y = 12802, z = 0 },
+        captureRadius = 15,
+        generatorRadius = 15,
+        areas = {
+            { x1 = 10060, y1 = 12787, x2 = 10090, y2 = 12817, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["marchridge_fuel_01"] = {
+        name = "March Ridge Fuel Outpost",
+        type = "fuel",
+        center = { x = 10144, y = 12788, z = 0 },
+        captureRadius = 14,
+        generatorRadius = 14,
+        areas = {
+            { x1 = 10130, y1 = 12774, x2 = 10158, y2 = 12802, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["marchridge_medical_01"] = {
+        name = "March Ridge Medical Outpost",
+        type = "medical",
+        center = { x = 10143, y = 12755, z = 0 },
+        captureRadius = 15,
+        generatorRadius = 15,
+        areas = {
+            { x1 = 10128, y1 = 12740, x2 = 10158, y2 = 12770, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["muldraugh_ammo_01"] = {
+        name = "Muldraugh Ammo Outpost",
+        type = "ammo",
+        center = { x = 10646, y = 10412, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 10621, y1 = 10387, x2 = 10671, y2 = 10437, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["muldraugh_food_01"] = {
+        name = "Muldraugh Food Outpost",
+        type = "food",
+        center = { x = 10622, y = 10045, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 10597, y1 = 10020, x2 = 10647, y2 = 10070, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["muldraugh_fuel_01"] = {
+        name = "Muldraugh Fuel Outpost",
+        type = "fuel",
+        center = { x = 10631, y = 9763, z = 0 },
+        captureRadius = 14,
+        generatorRadius = 14,
+        areas = {
+            { x1 = 10617, y1 = 9749, x2 = 10645, y2 = 9777, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["muldraugh_medical_01"] = {
+        name = "Muldraugh Medical Outpost",
+        type = "medical",
+        center = { x = 10878, y = 10026, z = 0 },
+        captureRadius = 14,
+        generatorRadius = 14,
+        areas = {
+            { x1 = 10864, y1 = 10012, x2 = 10892, y2 = 10040, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["riverside_food_01"] = {
+        name = "Riverside Food Outpost",
+        type = "food",
+        center = { x = 6506, y = 5351, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 6481, y1 = 5326, x2 = 6531, y2 = 5376, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["riverside_fuel_01"] = {
+        name = "Riverside Fuel Outpost",
+        type = "fuel",
+        center = { x = 6061, y = 5306, z = 0 },
+        captureRadius = 31,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 6030, y1 = 5275, x2 = 6092, y2 = 5337, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["riverside_medical_01"] = {
+        name = "Riverside Medical Outpost",
+        type = "medical",
+        center = { x = 6471, y = 5265, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 6446, y1 = 5240, x2 = 6496, y2 = 5290, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["rosewood_ammo_01"] = {
+        name = "Rosewood Ammo Outpost",
+        type = "ammo",
+        center = { x = 8070, y = 11732, z = 0 },
+        captureRadius = 36,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 8034, y1 = 11696, x2 = 8106, y2 = 11768, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["rosewood_food_01"] = {
+        name = "Rosewood Food Outpost",
+        type = "food",
+        center = { x = 8089, y = 11563, z = 0 },
+        captureRadius = 14,
+        generatorRadius = 14,
+        areas = {
+            { x1 = 8075, y1 = 11549, x2 = 8103, y2 = 11577, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["rosewood_fuel_01"] = {
+        name = "Rosewood Fuel Outpost",
+        type = "fuel",
+        center = { x = 8051, y = 11147, z = 0 },
+        captureRadius = 36,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 8015, y1 = 11111, x2 = 8087, y2 = 11183, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["rosewood_medical_01"] = {
+        name = "Rosewood Medical Outpost",
+        type = "medical",
+        center = { x = 8090, y = 11527, z = 0 },
+        captureRadius = 15,
+        generatorRadius = 15,
+        areas = {
+            { x1 = 8075, y1 = 11512, x2 = 8105, y2 = 11542, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["valley_ammo_01"] = {
+        name = "Valley Station Ammo Outpost",
+        type = "ammo",
+        center = { x = 13261, y = 5440, z = 0 },
+        captureRadius = 20,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 13241, y1 = 5420, x2 = 13281, y2 = 5460, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["valley_food_01"] = {
+        name = "Valley Station Food Outpost",
+        type = "food",
+        center = { x = 13936, y = 4864, z = 0 },
+        captureRadius = 14,
+        generatorRadius = 14,
+        areas = {
+            { x1 = 13922, y1 = 4850, x2 = 13950, y2 = 4878, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["valley_fuel_01"] = {
+        name = "Valley Station Fuel Outpost",
+        type = "fuel",
+        center = { x = 12742, y = 5044, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 12717, y1 = 5019, x2 = 12767, y2 = 5069, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["westpoint_ammo_01"] = {
+        name = "Westpoint Ammo Outpost",
+        type = "ammo",
+        center = { x = 12090, y = 6787, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 12065, y1 = 6762, x2 = 12115, y2 = 6812, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["westpoint_food_01"] = {
+        name = "Westpoint Food Outpost",
+        type = "food",
+        center = { x = 12030, y = 6859, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 12005, y1 = 6834, x2 = 12055, y2 = 6884, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["westpoint_fuel_01"] = {
+        name = "Westpoint Fuel Outpost",
+        type = "fuel",
+        center = { x = 12071, y = 7143, z = 0 },
+        captureRadius = 25,
+        generatorRadius = 20,
+        areas = {
+            { x1 = 12046, y1 = 7118, x2 = 12096, y2 = 7168, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["westpoint_medical_01"] = {
+        name = "Westpoint Medical Outpost",
+        type = "medical",
+        center = { x = 11934, y = 6804, z = 0 },
+        captureRadius = 14,
+        generatorRadius = 14,
+        areas = {
+            { x1 = 11920, y1 = 6790, x2 = 11948, y2 = 6818, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "claimable_outposts_import", createdBy = "phase8_import" },
+    },
+    ["constown_fuel_01"] = {
+        name = "Constown Fuel Outpost",
+        type = "fuel",
+        center = { x = 6121, y = 11157, z = 0 },
+        captureRadius = 28,
+        generatorRadius = 24,
+        areas = {
+            { x1 = 6096, y1 = 11132, x2 = 6146, y2 = 11182, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "manual", createdBy = "admin" },
+    },
+    ["willowbrook_fuel_01"] = {
+        name = "Willowbrook Fuel Outpost",
+        type = "fuel",
+        center = { x = 9040, y = 9853, z = 0 },
+        captureRadius = 24,
+        generatorRadius = 22,
+        areas = {
+            { x1 = 9018, y1 = 9831, x2 = 9062, y2 = 9875, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "manual", createdBy = "admin" },
+    },
+    ["willowbrook_food_01"] = {
+        name = "Willowbrook Restaurant Outpost",
+        type = "food",
+        center = { x = 9219, y = 9772, z = 0 },
+        captureRadius = 24,
+        generatorRadius = 22,
+        areas = {
+            { x1 = 9194, y1 = 9747, x2 = 9244, y2 = 9797, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "manual", createdBy = "admin" },
+    },
+    ["willowbrook_tools_01"] = {
+        name = "Willowbrook Tools Outpost",
+        type = "tools",
+        center = { x = 8732, y = 9632, z = 0 },
+        captureRadius = 34,
+        generatorRadius = 28,
+        areas = {
+            { x1 = 8707, y1 = 9607, x2 = 8757, y2 = 9657, minZ = 0, maxZ = 0 },
+        },
+        ownership = { source = "manual", createdBy = "admin" },
+    },
+}
+
+ZRZ.BUNDLED_OUTPOST_DEFINITIONS = definitions
+return definitions
+

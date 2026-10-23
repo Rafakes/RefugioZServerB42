@@ -1,0 +1,100 @@
+module HM
+{
+
+	item WB_Vest21
+	{
+		DisplayName = WB_Vest21,
+		DisplayCategory = Bag,
+		ItemType = Container,
+		Weight = 2.0,
+		Icon = WB_Vest21,
+		AttachmentReplacement = Bag,
+		BodyLocation = Webbing,
+		CanBeEquipped = Webbing,
+		CanHaveHoles = FALSE,
+		Capacity = 9,
+		CloseSound = CloseCargoVest,
+		EquipSound = EquipAliceBelt,
+		OpenSound = OpenCargoVest,
+		PutInSound = StoreItemCargoVest,
+		AttachmentsProvided = SmallBeltLeft;SmallBeltRight;WebbingRight;WebbingLeft,
+		ClothingItem = WB_Vest21,
+		RunSpeedModifier = 0.97,
+		WeightReduction = 90,
+		CombatSpeedModifier = 0.98,
+		WorldStaticModel = HM.WB_Vest21,
+	}
+
+	item WB_Vest21_Desert
+	{
+		DisplayName = WB_Vest21_Desert,
+		DisplayCategory = Bag,
+		ItemType = Container,
+		Weight = 2.0,
+		Icon = WB_Vest21_Desert,
+		AttachmentReplacement = Bag,
+		BodyLocation = Webbing,
+		CanBeEquipped = Webbing,
+		CanHaveHoles = FALSE,
+		Capacity = 9,
+		CloseSound = CloseCargoVest,
+		EquipSound = EquipAliceBelt,
+		OpenSound = OpenCargoVest,
+		PutInSound = StoreItemCargoVest,
+		AttachmentsProvided = SmallBeltLeft;SmallBeltRight;WebbingRight;WebbingLeft,
+		ClothingItem = WB_Vest21_Desert,
+		RunSpeedModifier = 0.97,
+		WeightReduction = 90,
+		CombatSpeedModifier = 0.98,
+		WorldStaticModel = HM.WB_Vest21_Ground_Desert,
+	}
+
+	item WB_Vest21_Snow
+	{
+		DisplayName = WB_Vest21_Snow,
+		DisplayCategory = Bag,
+		ItemType = Container,
+		Weight = 2.0,
+		Icon = WB_Vest21_Snow,
+		AttachmentReplacement = Bag,
+		BodyLocation = Webbing,
+		CanBeEquipped = Webbing,
+		CanHaveHoles = FALSE,
+		Capacity = 9,
+		CloseSound = CloseCargoVest,
+		EquipSound = EquipAliceBelt,
+		OpenSound = OpenCargoVest,
+		PutInSound = StoreItemCargoVest,
+		AttachmentsProvided = SmallBeltLeft;SmallBeltRight;WebbingRight;WebbingLeft,
+		ClothingItem = WB_Vest21_Snow,
+		RunSpeedModifier = 0.97,
+		WeightReduction = 90,
+		CombatSpeedModifier = 0.98,
+		WorldStaticModel = HM.WB_Vest21_Ground_Snow,
+	}
+
+	item WB_Vest21_Black
+	{
+		DisplayName = WB_Vest21_Black,
+		DisplayCategory = Bag,
+		ItemType = Container,
+		Weight = 2.0,
+		Icon = WB_Vest21_Black,
+		AttachmentReplacement = Bag,
+		BodyLocation = Webbing,
+		CanBeEquipped = Webbing,
+		CanHaveHoles = FALSE,
+		Capacity = 9,
+		CloseSound = CloseCargoVest,
+		EquipSound = EquipAliceBelt,
+		OpenSound = OpenCargoVest,
+		PutInSound = StoreItemCargoVest,
+		AttachmentsProvided = SmallBeltLeft;SmallBeltRight;WebbingRight;WebbingLeft,
+		ClothingItem = WB_Vest21_Black,
+		RunSpeedModifier = 0.97,
+		WeightReduction = 90,
+		CombatSpeedModifier = 0.98,
+		WorldStaticModel = HM.WB_Vest21_Ground_Black,
+	}
+
+}

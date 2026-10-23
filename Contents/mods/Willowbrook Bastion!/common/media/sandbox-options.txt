@@ -1,0 +1,279 @@
+VERSION = 1,
+
+/* ============================================================
+   Willowbrook Bastion! — 沙盒选项（11 项）
+   page = WillowbrookEffects → 词条键 Sandbox_WillowbrookEffects[_XXX]
+   沙盒值只能在 OnInitGlobalModData / OnGameStart 后的回调里读取。
+   默认值（用户指定）：特效关 / 容器掉落关 / 特定房间掉落开 /
+                        僵尸掉落 0.001（十万分之一）/ 军警套装穿戴 10%
+   ★ VestDropChance / UniformDropChance = 「僵尸生成时穿在身上」的几率
+     （军人三色 / 警察黑色），装备随尸体可拾取；不再是死亡瞬间掉进尸体。
+   ============================================================ */
+
+option WillowbrookEffects.EnableEffects
+{
+    type = boolean,
+    default = false,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_EnableEffects,
+}
+
+option WillowbrookEffects.EnableMapSpawns
+{
+    type = boolean,
+    default = true,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_EnableMapSpawns,
+}
+
+option WillowbrookEffects.EnableContainerLoot
+{
+    type = boolean,
+    default = false,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_EnableContainerLoot,
+}
+
+option WillowbrookEffects.EnableGunLoot
+{
+    type = boolean,
+    default = false,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_EnableGunLoot,
+}
+
+/* ★ 暗金掉落音效 = 音量（0~100），0 = 静音关闭。
+   2026-10-13：由 boolean 改为 double。旧存档里存的是 "true"/"false"，
+   DoubleConfigOption.parse 内部有 try/catch（反编译实证），解析失败只会打一条
+   DebugLog 并保留默认值，不会崩档。
+   2026-10-16：默认 100 → 10（用户要求：默认音量改小）。 */
+option WillowbrookEffects.EnableLegendaryDropSound
+{
+    type = double,
+    default = 10,
+    min = 0,
+    max = 100,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_EnableLegendaryDropSound,
+}
+
+option WillowbrookEffects.ZombieDropChance
+{
+    type = double,
+    default = 0.001,
+    min = 0,
+    max = 100,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_ZombieDropChance,
+}
+
+/* ★ 彩蛋武器掉落几率（百分比）—— 2026-10-16 用户要求：彩蛋武器全部并入沙盒。
+   柳溪镇内僵尸死亡时按此几率从彩蛋池掉 1 件
+   （喵喵激光枪 / 七宝狩猎 / 咸鱼大剑 / 西游四件套）。
+   0.2 = 原 1/500（默认，与旧版手感一致）；0 = 完全关闭。 */
+option WillowbrookEffects.EasterEggDropChance
+{
+    type = double,
+    default = 0.2,
+    min = 0,
+    max = 100,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_EasterEggDropChance,
+}
+
+option WillowbrookEffects.VestDropChance
+{
+    type = double,
+    default = 10.0,
+    min = 0,
+    max = 100,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_VestDropChance,
+}
+
+option WillowbrookEffects.UniformDropChance
+{
+    type = double,
+    default = 10.0,
+    min = 0,
+    max = 100,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_UniformDropChance,
+}
+
+option WillowbrookEffects.EnableRecipes
+{
+    type = boolean,
+    default = true,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_EnableRecipes,
+}
+
+option WillowbrookEffects.BackpackCapacity
+{
+    type = integer,
+    default = 49,
+    min = 0,
+    max = 1000,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_BackpackCapacity,
+}
+
+option WillowbrookEffects.VestCapacity
+{
+    type = integer,
+    default = 9,
+    min = 0,
+    max = 1000,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_VestCapacity,
+}
+
+option WillowbrookEffects.LegBagCapacity
+{
+    type = integer,
+    default = 6,
+    min = 0,
+    max = 1000,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_LegBagCapacity,
+}
+
+option WillowbrookEffects.NiumaCapacity
+{
+    type = integer,
+    default = 63,
+    min = 0,
+    max = 1000,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_NiumaCapacity,
+}
+
+/* ★ 2026-10-16 用户要求：「牛马包减重率」紧跟在「牛马包容量」后面，
+   不要被三个战术装备的减重率隔开。 */
+option WillowbrookEffects.NiumaWeightReduction
+{
+    type = double,
+    default = 95,
+    min = 0,
+    max = 100,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_NiumaWeightReduction,
+}
+
+option WillowbrookEffects.BackpackWeightReduction
+{
+    type = double,
+    default = 95,
+    min = 0,
+    max = 100,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_BackpackWeightReduction,
+}
+
+option WillowbrookEffects.VestWeightReduction
+{
+    type = double,
+    default = 90,
+    min = 0,
+    max = 100,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_VestWeightReduction,
+}
+
+option WillowbrookEffects.LegBagWeightReduction
+{
+    type = double,
+    default = 92,
+    min = 0,
+    max = 100,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_LegBagWeightReduction,
+}
+
+/* ★★ 四把「强音效」枪的枪声音量 + 消音枪声音量（2026-10-17 用户要求）
+   单位 %：100 = 武器脚本里的原始 SoundVolume（不改动），
+   0 = 完全静音，200 = 加倍。只改【本地听到的音量】；
+   SoundRadius 一个字都不动 ⇒ 僵尸吸引范围不受影响（半径才是引怪开关，
+   见 client/WB_Suppressor.lua 顶部注释）。
+   ★ 装了消音器时由「消音器音量」接管，不叠加。
+   ★ 面板上每一项右侧都有「试听」按钮（client/WB_SandboxVolumeUI.lua）。 */
+option WillowbrookEffects.GunVolumeNP4292G
+{
+    type = double,
+    default = 100,
+    min = 0,
+    max = 200,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_GunVolumeNP4292G,
+}
+
+option WillowbrookEffects.GunVolumeQBZ192
+{
+    type = double,
+    default = 100,
+    min = 0,
+    max = 200,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_GunVolumeQBZ192,
+}
+
+option WillowbrookEffects.GunVolumeWest2
+{
+    type = double,
+    default = 100,
+    min = 0,
+    max = 200,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_GunVolumeWest2,
+}
+
+option WillowbrookEffects.GunVolumeType97
+{
+    type = double,
+    default = 100,
+    min = 0,
+    max = 200,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_GunVolumeType97,
+}
+
+option WillowbrookEffects.SuppressorVolume
+{
+    type = double,
+    default = 100,
+    min = 0,
+    max = 200,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_SuppressorVolume,
+}
+
+/* ★ 兼容逃生门一（2026-10-17）：禁用 tooltip 上色接管。
+   我们会接管 ISToolTipInv.render 给武器 tooltip 上色（整体替换式），
+   与「显示武器详情」类 mod 的同类接管存在结构性互斥 —— 双方叠装时后渲染者被架空。
+   开启本项后我们不再接管 ⇒ 详情类 mod 恢复正常，代价是武器 tooltip 变回原版（无上色、
+   品阶/词条文本仍按原版 tooltip 方式显示）。 */
+option WillowbrookEffects.DisableTooltipHook
+{
+    type = boolean,
+    default = false,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_DisableTooltipHook,
+}
+
+/* ★ 兼容逃生门二（2026-10-17）：禁用负重修正。
+   我们每帧写 maxWeight（对抗引擎在力量>10 时按 ×0.8 重算负重的查表落空），
+   与其它同样写 maxWeight 的负重类 mod（如 ETW）互踩。
+   开启本项后我们【完全不干预负重】——直写不做，装了 UCWF 时也不再注册
+   力量>10 的 maxModifier。负重完全交还给引擎 / 其它 mod。
+   注意：力量>10 时负重会退回引擎的 ×0.8 错误值（本修正本来就是为了治它）。
+   ★ 2026-10-17 二修：上一版为了不让「力量>10 掉到 9」复现，把 UCWF 分支放到
+     开关判断之前 ⇒ 装了 UCWF 的玩家开关完全失效（用户反馈「禁用和开启没啥变化」）。
+     现在两条路都受本开关控制。 */
+option WillowbrookEffects.DisableWeightFix
+{
+    type = boolean,
+    default = false,
+    page = WillowbrookEffects,
+    translation = WillowbrookEffects_DisableWeightFix,
+}

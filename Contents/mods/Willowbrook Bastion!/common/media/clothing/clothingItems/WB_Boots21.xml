@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<clothingItem>
+	<m_MaleModel>Skinned\Boots\M_WB_Boots</m_MaleModel>
+	<m_FemaleModel>Skinned\Boots\F_WB_Boots</m_FemaleModel>
+	<m_GUID>10255326-27c2-4359-8f6f-bf266a5597bf</m_GUID>
+	<m_Static>false</m_Static>
+	<m_AllowRandomHue>false</m_AllowRandomHue>
+	<m_AllowRandomTint>false</m_AllowRandomTint>
+	<m_Masks>8</m_Masks>
+	<m_Masks>10</m_Masks>
+	<m_AttachBone></m_AttachBone>
+	<m_MasksFolder></m_MasksFolder>
+	<textureChoices>Clothes\Items\WB_Boots21</textureChoices>
+</clothingItem>

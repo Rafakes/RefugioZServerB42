@@ -1,0 +1,19 @@
+{
+  "Sandbox_REFZ03": "Refugio Z - AFK Kick",
+  "Sandbox_REFZ03_Enabled": "Enable AFK kick",
+  "Sandbox_REFZ03_Enabled_tooltip": "Automatically disconnects inactive players.",
+  "Sandbox_REFZ03_TimeoutMinutes": "Time until kick (real minutes)",
+  "Sandbox_REFZ03_TimeoutMinutes_tooltip": "A player is disconnected after this long without keyboard input, clicks, movement, facing changes or an ongoing action.",
+  "Sandbox_REFZ03_WarningMinutes": "Warning before kick (minutes)",
+  "Sandbox_REFZ03_WarningMinutes_tooltip": "Warns the player this long before the kick, repeating every minute. 0 disables the warning.",
+  "Sandbox_REFZ03_ExemptAdmins": "Exempt admins",
+  "Sandbox_REFZ03_ExemptAdmins_tooltip": "Roles with admin power are never kicked. Regular custom roles are NOT exempt.",
+  "Sandbox_REFZ03_ExemptUsers": "Exempt usernames",
+  "Sandbox_REFZ03_ExemptUsers_tooltip": "Usernames that are never kicked, separated by commas. Example: ADM, Moderator1",
+  "Sandbox_REFZ03_CountMouseMove": "Mouse movement counts as activity",
+  "Sandbox_REFZ03_CountMouseMove_tooltip": "Disabling makes mouse-jiggler bypasses harder, but players who only move the camera without clicking may be kicked.",
+  "Sandbox_REFZ03_SleepingCountsAsActive": "Sleeping counts as activity",
+  "Sandbox_REFZ03_SleepingCountsAsActive_tooltip": "Sleeping players are not kicked.",
+  "Sandbox_REFZ03_LogToFile": "Write kick log",
+  "Sandbox_REFZ03_LogToFile_tooltip": "Writes warnings and kicks to Zomboid/Lua/RefugioZ/REFZ03_afk.log on the server."
+}

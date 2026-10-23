@@ -1,0 +1,74 @@
+[
+  {
+    "id": "GothicSocks",
+    "file": "42/media/textures/Clothes/RZHalloween/RZHW_GothicSocks.png",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\shoes_socks_textres\\whitesocks_long.png",
+    "width": 512,
+    "height": 512,
+    "style": "gothic"
+  },
+  {
+    "id": "StreetLegWarmers",
+    "file": "42/media/textures/Clothes/RZHalloween/RZHW_StreetLegWarmers.png",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\shoes_socks_textres\\m_legwarmers_white.png",
+    "width": 512,
+    "height": 512,
+    "style": "street"
+  },
+  {
+    "id": "TrailSocks",
+    "file": "42/media/textures/Clothes/RZHalloween/RZHW_TrailSocks.png",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\shoes_socks_textres\\whitesocks_long.png",
+    "width": 512,
+    "height": 512,
+    "style": "trail"
+  },
+  {
+    "id": "GothicCoat",
+    "file": "42/media/textures/Clothes/RZHalloween/RZHW_GothicCoat.png",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\jacket\\jacket_white.png",
+    "width": 512,
+    "height": 512,
+    "style": "gothic"
+  },
+  {
+    "id": "StreetJacket",
+    "file": "42/media/textures/Clothes/RZHalloween/RZHW_StreetJacket.png",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\jacket\\jacket_shellsuit_white.png",
+    "width": 512,
+    "height": 512,
+    "style": "street"
+  },
+  {
+    "id": "TrailCoat",
+    "file": "42/media/textures/Clothes/RZHalloween/RZHW_TrailCoat.png",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\jacketpadded\\paddedjacket.png",
+    "width": 512,
+    "height": 512,
+    "style": "trail"
+  },
+  {
+    "id": "GothicBackpack",
+    "file": "42/media/textures/Clothes/RZHalloween/RZHW_GothicBackpack.png",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\bag\\hikingbagred.png",
+    "width": 512,
+    "height": 512,
+    "style": "gothic"
+  },
+  {
+    "id": "StreetBackpack",
+    "file": "42/media/textures/Clothes/RZHalloween/RZHW_StreetBackpack.png",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\Clothes\\Bag\\Schoolbag_Blue.png",
+    "width": 512,
+    "height": 512,
+    "style": "street"
+  },
+  {
+    "id": "TrailBackpack",
+    "file": "42/media/textures/Clothes/RZHalloween/RZHW_TrailBackpack.png",
+    "source": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ProjectZomboid\\media\\textures\\clothes\\bag\\hikingbaggreen.png",
+    "width": 512,
+    "height": 512,
+    "style": "trail"
+  }
+]

@@ -1,0 +1,42 @@
+module Base
+{
+    item MushroomGeneric1
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablemushroom,
+    }
+
+    item MushroomGeneric2
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablemushroom,
+    }
+
+    item MushroomGeneric3
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablemushroom,
+    }
+
+    item MushroomGeneric4
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablemushroom,
+    }
+
+    item MushroomGeneric5
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablemushroom,
+    }
+
+    item MushroomGeneric6
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablemushroom,
+    }
+
+    item MushroomGeneric7
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablemushroom,
+    }
+
+    item MushroomsButton
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablemushroom,
+    }
+}

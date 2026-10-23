@@ -1,0 +1,5 @@
+name=RZ Server Pulse
+id=RZ_ServerPulse
+description=Temporary dedicated-server diagnostics for Build 42. Tracks tick gaps, Lua traffic, and sampled callback cost with an admin-only panel and slow-callback log.
+poster=
+version=0.2.1

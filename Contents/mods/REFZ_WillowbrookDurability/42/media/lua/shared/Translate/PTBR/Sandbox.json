@@ -1,0 +1,7 @@
+{
+  "Sandbox_REFZWillowbrook": "Willowbrook Durability Patch",
+  "Sandbox_REFZWillowbrook_BlockWeaponSpawn": "Bloquear spawn das armas especiais",
+  "Sandbox_REFZWillowbrook_BlockWeaponSpawn_tooltip": "Quando ligado, Ashbringer, Maiduo's Spear, Epoxy Fiberglass Stick, Hanjian, Salty Fish, Laser Gun e Chicken Gun nunca aparecem em loot de salas, loot de containers, reposicao garantida das salas, drops de zumbi ou drops de easter egg. Armas que ja existem no mundo ou em inventarios nao sao removidas. Padrao: ligado.",
+  "Sandbox_REFZWillowbrook_BlockAllModLoot": "Bloquear TODO o loot do mod Willowbrook",
+  "Sandbox_REFZWillowbrook_BlockAllModLoot_tooltip": "Quando ligado, nada do mod Willowbrook Bastion! aparece: todas as salas especiais ficam vazias (inclusive itens vanilla colocados nelas) e qualquer arma, arma de fogo, silenciador, mira, colete, bota, capacete, bone, mochila tatica, leg rig ou bolsa Niuma e removido de containers e zumbis. Zumbis tambem param de nascer com os conjuntos do mod. Itens que ja existem no mundo ou em inventarios sao mantidos. Padrao: ligado."
+}

@@ -1,0 +1,13 @@
+{
+  "Sandbox_REFZ04": "Kit Neon",
+  "Sandbox_REFZ04_EnableWorldLoot": "Permitir loot no mundo",
+  "Sandbox_REFZ04_EnableWorldLoot_tooltip": "Quando ativada, permite que o Kit Neon, a Revista de Instalação e a Lâmpada Neon Branca apareçam no loot do mundo. Quando desativada, impede o spawn dos três itens.",
+  "Sandbox_REFZ04_UseVehicleAllowlist": "Restringir instalação a uma lista de veículos",
+  "Sandbox_REFZ04_UseVehicleAllowlist_tooltip": "Apenas os IDs de scripts de veículos informados abaixo podem aceitar a instalação do Kit Neon. Uma lista vazia não permite veículos enquanto esta opção estiver ativa.",
+  "Sandbox_REFZ04_AllowedVehicleScripts": "IDs de scripts de veículos permitidos",
+  "Sandbox_REFZ04_AllowedVehicleScripts_tooltip": "Separe os IDs completos por vírgulas, ponto e vírgula ou espaços. Exemplo: Base.CarNormal, Base.87fordB700school",
+  "Sandbox_REFZ04_PreventUninstall": "Impedir remoção do Kit Neon",
+  "Sandbox_REFZ04_PreventUninstall_tooltip": "Quando ativada, os jogadores não conseguem desinstalar um Kit Neon depois de instalado no veículo. Administradores e o cheat de mecânica ainda conseguem removê-lo.",
+  "Sandbox_REFZ04_EnableNativeLight": "Neon ilumina os arredores",
+  "Sandbox_REFZ04_EnableNativeLight_tooltip": "Quando ativada, um Kit Neon ligado também adiciona uma luz colorida do próprio jogo debaixo do veículo, que ilumina o chão, os jogadores e os zumbis próximos. Desative se o servidor precisar economizar desempenho."
+}

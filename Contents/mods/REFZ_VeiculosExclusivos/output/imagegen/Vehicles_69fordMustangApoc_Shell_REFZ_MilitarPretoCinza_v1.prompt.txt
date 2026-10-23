@@ -1,0 +1,22 @@
+Mode: built-in image_gen; military paint edit.
+Target: codex-clipboard-c99e96d7-2438-41a7-a775-05e436803506.png
+
+Use case: precise-object-edit / paint style-transfer.
+Asset: Project Zomboid 1969 Ford Mustang Apocalypse body-shell UV texture.
+
+Edit this EXACT original square UV atlas IN PLACE. Repaint ONLY its exterior body metal with matte BLACK AND GRAY MILITARY WOODLAND CAMOUFLAGE: large irregular organic near-black patches on dark neutral gray/graphite, with a little charcoal tonal variation. Clearly visible black/gray camo, overall dark military appearance, lightly dusty, fine scratches and subtly worn panel edges. Preserve the original body shading, rivets, seams, dents, vents and armored hardware.
+NO WRITING whatsoever: no NFA, no letters, numbers, graffiti, slogans, new symbols, insignias, emblems or decals.
+
+UV layout is LOCKED. The result must have the SAME exact square packing as the provided image, every original part remaining at its original position, orientation, outline, scale and proportions.
+Repaint only these ORIGINAL body islands in original 512x512 coordinates:
+- Upper lateral side body strip around x=96..398,y=269..335.
+- Hood around x=48..175,y=338..444.
+- Roof/trunk/body metal around x=223..422,y=340..450.
+- Lower lateral body strip around x=95..398,y=462..511.
+Preserve their original wheel-arch holes, door seams, vent openings, cutouts, trim and small red lamps.
+Do not camouflage glass, windshield at x=174..224,y=342..442, headlights, red lens equipment, black recesses, tires/rubber, chrome, grille, chassis, mechanical tubes or upholstery.
+All other original islands are UNCHANGED. Especially retain the entire top mechanical portion, the metal armor plate at upper-right and the ONE detached black interior door panel at lower-right. Do not invent, enlarge, move, omit or duplicate ANY components. Exactly TWO side body strips, not three. All unused brown-gray background stays identical, no camouflage bleeding into gaps.
+This is a surface-paint edit only. No new UV atlas, no rendered car, no presentation views, no labels/grid/margins/watermark. Output only the original flat square texture recolored. Prefer 512x512 original dimensions if supported; otherwise exact square proportional scaling.
+
+Validation: visually reviewed black/gray body camouflage, two original side strips and no added writing. Not validated in-game or on the 3D model.
+

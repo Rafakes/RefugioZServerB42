@@ -1,0 +1,278 @@
+module FoodDrying
+{
+    model Skewer
+    {
+        mesh = Skewer,
+        texture = SkewerMushroomsTexture,
+        attachment Bip01_Prop2
+        {
+            offset = -0.008 0.008 0.0002,
+            rotate = 121.5758 87.4217 -121.6017,
+        }
+    } 
+
+    model SkewerMushrooms
+    {
+        mesh = SkewerMushrooms,
+        texture = SkewerMushroomsTexture,
+        attachment Bip01_Prop2
+        {
+            offset = -0.008 0.008 0.0002,
+            rotate = 121.5758 87.4217 -121.6017,
+        }
+    }
+    model SkewerMushroomsDried
+    {
+        mesh = SkewerMushroomsDried,
+        texture = SkewerMushroomsDriedTexture,
+        attachment Bip01_Prop2
+        {
+            offset = -0.008 0.008 0.0002,
+            rotate = 121.5758 87.4217 -121.6017,
+        }
+    }
+    model SkewerFruit
+    {
+        mesh = SkewerFruit,
+        texture = SkewerFruitTexture,
+        attachment Bip01_Prop2
+        {
+            offset = -0.008 0.008 0.0002,
+            rotate = 121.5758 87.4217 -121.6017,
+        }
+    }
+    model SkewerFruitDried
+    {
+        mesh = SkewerFruitDried,
+        texture = SkewerFruitDriedTexture,
+        attachment Bip01_Prop2
+        {
+            offset = -0.008 0.008 0.0002,
+            rotate = 121.5758 87.4217 -121.6017,
+        }
+    } 
+    model SkewerBerries
+    {
+        mesh = SkewerBerries,
+        texture = SkewerFruitTexture,
+        attachment Bip01_Prop2
+        {
+            offset = -0.008 0.008 0.0002,
+            rotate = 121.5758 87.4217 -121.6017,
+        }
+    }
+    model SkewerBerriesDried
+    {
+        mesh = SkewerBerriesDried,
+        texture = SkewerBerriesDriedTexture,
+        attachment Bip01_Prop2
+        {
+            offset = -0.008 0.008 0.0002,
+            rotate = 121.5758 87.4217 -121.6017,
+        }
+    }
+
+    model BakingTrayMushrooms
+    {
+        mesh = BakingTrayMushrooms,
+        texture = BakingTrayMushrooms,
+        scale = 0.4,
+        attachment Bip01_Prop2
+        {
+            offset = 0.0173 0.0598 -0.0047,
+            rotate = 12.2198 54.0177 12.1139,
+            scale = 0.5424,
+        }
+    }
+
+    model BakingTrayMushroomsDried
+    {
+        mesh = BakingTrayMushrooms,
+        texture = BakingTrayMushroomsDried,
+        scale = 0.4,
+        attachment Bip01_Prop2
+        {
+            offset = 0.0173 0.0598 -0.0047,
+            rotate = 12.2198 54.0177 12.1139,
+            scale = 0.5424,
+        }
+    }
+
+    model BakingTrayFruit
+    {
+        mesh = BakingTrayMushrooms,
+        texture = BakingTrayFruit,
+        scale = 0.4,
+        attachment Bip01_Prop2
+        {
+            offset = 0.0173 0.0598 -0.0047,
+            rotate = 12.2198 54.0177 12.1139,
+            scale = 0.5424,
+        }
+    }
+
+    model BakingTrayFruitDried
+    {
+        mesh = BakingTrayMushrooms,
+        texture = BakingTrayFruitDried,
+        scale = 0.4,
+        attachment Bip01_Prop2
+        {
+            offset = 0.0173 0.0598 -0.0047,
+            rotate = 12.2198 54.0177 12.1139,
+            scale = 0.5424,
+        }
+    }
+
+    model BakingTrayBerries
+    {
+        mesh = BakingTrayMushrooms,
+        texture = BakingTrayBerries,
+        scale = 0.4,
+        attachment Bip01_Prop2
+        {
+            offset = 0.0173 0.0598 -0.0047,
+            rotate = 12.2198 54.0177 12.1139,
+            scale = 0.5424,
+        }
+    }
+
+    model BakingTrayBerriesDried
+    {
+        mesh = BakingTrayMushrooms,
+        texture = BakingTrayBerriesDried,
+        scale = 0.4,
+        attachment Bip01_Prop2
+        {
+            offset = 0.0173 0.0598 -0.0047,
+            rotate = 12.2198 54.0177 12.1139,
+            scale = 0.5424,
+        }
+    }
+
+    model SkewerVegetables
+    {
+        mesh = SkewerFruit,
+        texture = SkewerFruitTexture,
+        attachment Bip01_Prop2
+        {
+            offset = -0.008 0.008 0.0002,
+            rotate = 121.5758 87.4217 -121.6017,
+        }
+    }
+    model SkewerVegetablesDried
+    {
+        mesh = SkewerFruitDried,
+        texture = SkewerFruitDriedTexture,
+        attachment Bip01_Prop2
+        {
+            offset = -0.008 0.008 0.0002,
+            rotate = 121.5758 87.4217 -121.6017,
+        }
+    }
+
+    model BakingTrayVegetables
+    {
+        mesh = BakingTrayMushrooms,
+        texture = BakingTrayFruit,
+        scale = 0.4,
+        attachment Bip01_Prop2
+        {
+            offset = 0.0173 0.0598 -0.0047,
+            rotate = 12.2198 54.0177 12.1139,
+            scale = 0.5424,
+        }
+    }
+
+    model BakingTrayVegetablesDried
+    {
+        mesh = BakingTrayMushrooms,
+        texture = BakingTrayFruitDried,
+        scale = 0.4,
+        attachment Bip01_Prop2
+        {
+            offset = 0.0173 0.0598 -0.0047,
+            rotate = 12.2198 54.0177 12.1139,
+            scale = 0.5424,
+        }
+    }
+
+    model BakingTrayWheat
+    {
+        mesh = BakingTrayMushrooms,
+        texture = BakingTrayWheat,
+        scale = 0.4,
+        attachment Bip01_Prop2
+        {
+            offset = 0.0173 0.0598 -0.0047,
+            rotate = 12.2198 54.0177 12.1139,
+            scale = 0.5424,
+        }
+    }
+
+    model BakingTrayWheatDried
+    {
+        mesh = BakingTrayMushrooms,
+        texture = BakingTrayWheatDried,
+        scale = 0.4,
+        attachment Bip01_Prop2
+        {
+            offset = 0.0173 0.0598 -0.0047,
+            rotate = 12.2198 54.0177 12.1139,
+            scale = 0.5424,
+        }
+    }
+
+    model BakingTraySunflower
+    {
+        mesh = BakingTrayMushrooms,
+        texture = BakingTraySunflower,
+        scale = 0.4,
+        attachment Bip01_Prop2
+        {
+            offset = 0.0173 0.0598 -0.0047,
+            rotate = 12.2198 54.0177 12.1139,
+            scale = 0.5424,
+        }
+    }
+
+    model BakingTraySunflowerDried
+    {
+        mesh = BakingTrayMushrooms,
+        texture = BakingTraySunflowerDried,
+        scale = 0.4,
+        attachment Bip01_Prop2
+        {
+            offset = 0.0173 0.0598 -0.0047,
+            rotate = 12.2198 54.0177 12.1139,
+            scale = 0.5424,
+        }
+    }
+
+
+    model DriedBerries
+    {
+        mesh = DriedBerries,
+        texture = DriedBerries,
+        scale = 0.3,
+        attachment Bip01_Prop2
+        {
+            offset = -0.0149 0.0671 -0.0012,
+            rotate = -82.4567 -7.6586 -40.2686,
+            scale = 0.3862,
+        }
+    }
+
+    model DriedMushrooms
+    {
+        mesh = DriedMushrooms,
+        texture = DriedMushrooms,
+        scale = 0.5,
+    }
+
+    model DryingSalt
+    {
+        mesh = DryingSalt,
+        texture = DryingSalt,
+    }
+}

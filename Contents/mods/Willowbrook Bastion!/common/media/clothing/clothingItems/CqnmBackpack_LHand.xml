@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<clothingItem>
+	<m_MaleModel>Skinned\Backpacks\cqnmBackpack_LHand</m_MaleModel>
+	<m_FemaleModel>Skinned\Backpacks\cqnmBackpack_LHand</m_FemaleModel>
+	<m_GUID>dba6e753-51f6-4dbf-cb8e-08c00d41fbf0</m_GUID>
+	<m_Static>false</m_Static>
+	<m_AllowRandomHue>false</m_AllowRandomHue>
+	<m_AllowRandomTint>false</m_AllowRandomTint>
+	<m_AttachBone></m_AttachBone>
+	<textureChoices>Clothes\Items\cqnmBackpack</textureChoices>
+</clothingItem>

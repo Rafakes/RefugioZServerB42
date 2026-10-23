@@ -1,0 +1,77 @@
+module Base
+{
+    item Tomato
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablevegetable,
+    }
+
+    item BellPepper
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablevegetable,
+    }
+
+    item Carrots
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablevegetable,
+    }
+
+    item Onion
+    {
+        Tags = base:hidecooked;base:hideuncooked;base:isseed;fooddrying:dryablevegetable,
+    }
+
+    item Corn
+    {
+        Tags = base:hidecooked;base:hideuncooked;base:isseed;fooddrying:dryablevegetable,
+    }
+
+    item RedRadish
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablevegetable,
+    }
+
+    item Broccoli
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablevegetable,
+    }
+
+    item Cauliflower
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablevegetable,
+    }
+
+    item Kale
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablevegetable,
+    }
+
+    item Leek
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablevegetable,
+    }
+
+    item Eggplant
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablevegetable,
+    }
+
+    item Greenpeas
+    {
+        Tags = base:hidecooked;base:hideuncooked;base:isseed;fooddrying:dryablevegetable,
+    }
+
+    item Daikon
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablevegetable,
+    }
+
+    item Edamame
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablevegetable,
+    }
+
+    item Spinach
+    {
+        Tags = base:hidecooked;base:hideuncooked;fooddrying:dryablevegetable,
+    }
+}

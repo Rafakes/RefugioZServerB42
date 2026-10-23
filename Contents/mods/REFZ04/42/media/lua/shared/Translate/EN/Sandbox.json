@@ -1,0 +1,13 @@
+{
+  "Sandbox_REFZ04": "Neon Kit",
+  "Sandbox_REFZ04_EnableWorldLoot": "Enable world loot",
+  "Sandbox_REFZ04_EnableWorldLoot_tooltip": "When enabled, allows the Neon Kit, Installation Magazine and White Neon Light to appear in world loot. When disabled, prevents all three items from spawning.",
+  "Sandbox_REFZ04_UseVehicleAllowlist": "Restrict installation to a vehicle allowlist",
+  "Sandbox_REFZ04_UseVehicleAllowlist_tooltip": "Only vehicle script IDs listed below can accept Neon Kit installation. An empty list allows no vehicles while this option is enabled.",
+  "Sandbox_REFZ04_AllowedVehicleScripts": "Allowed vehicle script IDs",
+  "Sandbox_REFZ04_AllowedVehicleScripts_tooltip": "Separate full script IDs with commas, semicolons or spaces. Example: Base.CarNormal, Base.87fordB700school",
+  "Sandbox_REFZ04_PreventUninstall": "Prevent Neon Kit removal",
+  "Sandbox_REFZ04_PreventUninstall_tooltip": "When enabled, players cannot uninstall a Neon Kit once it is installed on a vehicle. Admins and the mechanics cheat can still remove it.",
+  "Sandbox_REFZ04_EnableNativeLight": "Neon lights the surroundings",
+  "Sandbox_REFZ04_EnableNativeLight_tooltip": "When enabled, an active Neon Kit also adds a colored game light under the vehicle that lights the ground, players and zombies nearby. Disable it if the server needs to save performance."
+}

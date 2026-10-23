@@ -1,0 +1,10 @@
+name=Survival Journal Z
+id=SurvivalJournalZ
+description=Server-authoritative survival journals with normalized skill recovery, recipe restoration, wear, ownership and anti-duplication protections.
+author=rafa_ / Survival Journal Z
+tags=Build 42,Multiplayer,Literature,Skills,QoL
+pzversion=42
+versionMin=42.19
+modversion=1.0.0
+icon=icon.png
+poster=poster.png

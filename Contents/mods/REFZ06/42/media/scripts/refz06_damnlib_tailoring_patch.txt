@@ -1,0 +1,46 @@
+module Base
+{
+    craftRecipe damnCraftMakeSeatFabricFromFabricRoll
+    {
+        timedAction = Sew,
+        time = 150,
+        Tags = AnySurfaceCraft,
+        category = Tailoring,
+        xpAward = Tailoring:0,
+        SkillRequired = Tailoring:1,
+        OnCreate = REFZ06.Crafting.AddSeatFabricTailoringXP,
+
+        inputs
+        {
+            item 1 [Base.FabricRoll_Cotton;Base.FabricRoll_DenimBlack;Base.FabricRoll_DenimBlue],
+            item 2 [Base.Thread],
+            item 1 tags[SewingNeedle] mode:keep,
+        }
+        outputs
+        {
+            item 1 damnCraft.SeatFabric,
+        }
+    }
+
+    craftRecipe damnCraftMakeSeatFabricFromBurlapTowel
+    {
+        timedAction = Sew,
+        time = 250,
+        Tags = AnySurfaceCraft,
+        category = Tailoring,
+        xpAward = Tailoring:0,
+        SkillRequired = Tailoring:1,
+        OnCreate = REFZ06.Crafting.AddSeatFabricTailoringXP,
+
+        inputs
+        {
+            item 5 [Base.BurlapPiece;Base.BathTowel;Base.DishCloth],
+            item 2 [Base.Thread],
+            item 1 tags[SewingNeedle] mode:keep,
+        }
+        outputs
+        {
+            item 1 damnCraft.SeatFabric,
+        }
+    }
+}

@@ -1,0 +1,10 @@
+name=RZ Halloween
+id=RZHalloween
+author=Refugio Z
+description=Roupas e fantasias do Refugio Z: Halloween, estilos gotico, urbano e trilha, com meias, casacos e mochilas.
+poster=poster.png
+icon=icon.png
+modversion=1.7.1
+javaJarFile=media/java/client/RZHWViewpoint.jar
+javaPkgName=rzhw.viewpoint
+versionMin=42.0

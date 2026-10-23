@@ -1,0 +1,254 @@
+module FoodDrying
+{
+    item BeautyBerryDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Tags = fooddrying:driedberries,
+        Icon = DriedBerries,
+        EvolvedRecipe = Cake:10;FruitSalad:10;Pancakes:10;Muffin:10;ConeIcecream:5;PieSweet:10;Oatmeal:5,
+        FoodType = Berry,
+        HungerChange = -10.0,
+        Calories = 23.0,
+        Carbohydrates = 5.0,
+        Lipids = 0.0,
+        Proteins = 4.0,
+        CustomEatSound = EatingFruit,
+        StaticModel = FoodDrying.DriedBerries,
+        WorldStaticModel = FoodDrying.DriedBerries,
+    }
+
+    item BerryBlackDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Tags = fooddrying:driedberries,
+        Icon = DriedBerries,
+        EvolvedRecipe = Cake:10;FruitSalad:10;Pancakes:10;Muffin:10;ConeIcecream:5;PieSweet:10;Oatmeal:5,
+        FoodType = Berry,
+        HungerChange = -10.0,
+        Calories = 23.0,
+        Carbohydrates = 5.0,
+        Lipids = 0.0,
+        Proteins = 4.0,
+        CustomEatSound = EatingFruit,
+        StaticModel = FoodDrying.DriedBerries,
+        WorldStaticModel = FoodDrying.DriedBerries,
+    }
+
+    item BerryBlueDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Tags = fooddrying:driedberries,
+        Icon = DriedBerries,
+        EvolvedRecipe = Cake:10;FruitSalad:10;Pancakes:10;Muffin:10;ConeIcecream:5;PieSweet:10;Oatmeal:5,
+        FoodType = Berry,
+        HungerChange = -10.0,
+        Calories = 23.0,
+        Carbohydrates = 5.0,
+        Lipids = 0.0,
+        Proteins = 4.0,
+        CustomEatSound = EatingFruit,
+        StaticModel = FoodDrying.DriedBerries,
+        WorldStaticModel = FoodDrying.DriedBerries,
+    }
+
+    item WinterBerryDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Tags = fooddrying:driedberries,
+        Icon = DriedBerries,
+        EvolvedRecipe = Cake:10;FruitSalad:10;Pancakes:10;Muffin:10;ConeIcecream:5;PieSweet:10;Oatmeal:5,
+        FoodType = Berry,
+        HungerChange = -10.0,
+        Calories = 23.0,
+        Carbohydrates = 5.0,
+        Lipids = 0.0,
+        Proteins = 4.0,
+        CustomEatSound = EatingFruit,
+        StaticModel = FoodDrying.DriedBerries,
+        WorldStaticModel = FoodDrying.DriedBerries,
+    }
+
+    item HollyBerryDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Tags = fooddrying:driedberries,
+        Icon = DriedBerries,
+        EvolvedRecipe = Cake:10;FruitSalad:10;Pancakes:10;Muffin:10;ConeIcecream:5;PieSweet:10;Oatmeal:5,
+        FoodType = Berry,
+        HungerChange = -10.0,
+        Calories = 23.0,
+        Carbohydrates = 5.0,
+        Lipids = 0.0,
+        Proteins = 4.0,
+        CustomEatSound = EatingFruit,
+        StaticModel = FoodDrying.DriedBerries,
+        WorldStaticModel = FoodDrying.DriedBerries,
+    }
+
+    item BerryGeneric1Dried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Tags = fooddrying:driedberries,
+        Icon = DriedBerries,
+        EvolvedRecipe = Cake:10;FruitSalad:10;Pancakes:10;Muffin:10;ConeIcecream:5;PieSweet:10;Oatmeal:5,
+        FoodType = Berry,
+        HungerChange = -5.0,
+        Calories = 12.0,
+        Carbohydrates = 3.0,
+        Lipids = 0.0,
+        Proteins = 2.0,
+        CustomEatSound = EatingFruit,
+        StaticModel = FoodDrying.DriedBerries,
+        WorldStaticModel = FoodDrying.DriedBerries,
+    }
+
+    item BerryGeneric2Dried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Tags = fooddrying:driedberries,
+        Icon = DriedBerries,
+        EvolvedRecipe = Cake:10;FruitSalad:10;Pancakes:10;Muffin:10;ConeIcecream:5;PieSweet:10;Oatmeal:5,
+        FoodType = Berry,
+        HungerChange = -10.0,
+        Calories = 23.0,
+        Carbohydrates = 5.0,
+        Lipids = 0.0,
+        Proteins = 4.0,
+        CustomEatSound = EatingFruit,
+        StaticModel = FoodDrying.DriedBerries,
+        WorldStaticModel = FoodDrying.DriedBerries,
+    }
+
+    item BerryGeneric3Dried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Tags = fooddrying:driedberries,
+        Icon = DriedBerries,
+        EvolvedRecipe = Cake:10;FruitSalad:10;Pancakes:10;Muffin:10;ConeIcecream:5;PieSweet:10;Oatmeal:5,
+        FoodType = Berry,
+        HungerChange = -5.0,
+        Calories = 8.0,
+        Carbohydrates = 3.0,
+        Lipids = 0.0,
+        Proteins = 2.0,
+        CustomEatSound = EatingFruit,
+        StaticModel = FoodDrying.DriedBerries,
+        WorldStaticModel = FoodDrying.DriedBerries,
+    }
+
+    item BerryGeneric4Dried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Tags = fooddrying:driedberries,
+        Icon = DriedBerries,
+        EvolvedRecipe = Cake:10;FruitSalad:10;Pancakes:10;Muffin:10;ConeIcecream:5;PieSweet:10;Oatmeal:5,
+        FoodType = Berry,
+        HungerChange = -10.0,
+        Calories = 23.0,
+        Carbohydrates = 5.0,
+        Lipids = 0.0,
+        Proteins = 4.0,
+        CustomEatSound = EatingFruit,
+        StaticModel = FoodDrying.DriedBerries,
+        WorldStaticModel = FoodDrying.DriedBerries,
+    }
+
+    item BerryGeneric5Dried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Tags = fooddrying:driedberries,
+        Icon = DriedBerries,
+        EvolvedRecipe = Cake:10;FruitSalad:10;Pancakes:10;Muffin:10;ConeIcecream:5;PieSweet:10;Oatmeal:5,
+        FoodType = Berry,
+        HungerChange = -10.0,
+        Calories = 23.0,
+        Carbohydrates = 5.0,
+        Lipids = 0.0,
+        Proteins = 4.0,
+        CustomEatSound = EatingFruit,
+        StaticModel = FoodDrying.DriedBerries,
+        WorldStaticModel = FoodDrying.DriedBerries,
+    }
+
+    item BerryPoisonIvyDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Tags = fooddrying:driedberries,
+        Icon = DriedBerries,
+        EvolvedRecipe = Cake:10;FruitSalad:10;Pancakes:10;Muffin:10;ConeIcecream:5;PieSweet:10;Oatmeal:5,
+        FoodType = Berry,
+        HungerChange = -5.0,
+        Calories = 23.0,
+        Carbohydrates = 5.0,
+        Lipids = 0.0,
+        Proteins = 4.0,
+        CustomEatSound = EatingFruit,
+        StaticModel = FoodDrying.DriedBerries,
+        WorldStaticModel = FoodDrying.DriedBerries,
+    }
+
+    item StrewberrieDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Tags = fooddrying:driedberries,
+        Icon = DriedBerries,
+        EvolvedRecipe = Cake:10;FruitSalad:10;Pancakes:10;Muffin:10;ConeIcecream:5;PieSweet:10;Oatmeal:5,
+        FoodType = Berry,
+        HungerChange = -10.0,
+        Calories = 4.0,
+        Carbohydrates = 0.92,
+        Lipids = 0.04,
+        Proteins = 0.08,
+        CustomEatSound = EatingFruit,
+        StaticModel = FoodDrying.DriedBerries,
+        WorldStaticModel = FoodDrying.DriedBerries,
+    }
+}

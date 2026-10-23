@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NPCZ: a person's walk, heavy: heavy two-handed melee, Bob_*2H_Heavy clips (state pathfind-network) -->
+<animNode>
+	<m_Name>NPCZWalkHeavy</m_Name>
+	<m_AnimName>Bob_Walk2H_Heavy</m_AnimName>
+	<m_SpeedScale>0.85</m_SpeedScale>
+	<m_BlendTime>0.2</m_BlendTime>
+	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
+	<m_Conditions>
+		<m_Name>NPCZBody</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>NPCZGait</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Walk</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>NPCZHands</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>heavy</m_Value>
+	</m_Conditions>
+	<m_Events>
+		<m_EventName>Footstep</m_EventName>
+		<m_TimePc>0.2</m_TimePc>
+		<m_ParameterValue>walk</m_ParameterValue>
+	</m_Events>
+	<m_Events>
+		<m_EventName>Footstep</m_EventName>
+		<m_TimePc>0.65</m_TimePc>
+		<m_ParameterValue>walk</m_ParameterValue>
+	</m_Events>
+</animNode>

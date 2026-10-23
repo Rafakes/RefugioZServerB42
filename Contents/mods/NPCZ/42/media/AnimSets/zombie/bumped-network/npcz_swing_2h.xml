@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NPCZ: a melee swing, two-handed weapon (bat) (state bumped-network) -->
+<animNode>
+	<m_Name>NPCZSwing2H</m_Name>
+	<m_AnimName>Bob_AttackBat01_Hit</m_AnimName>
+	<m_Priority>10</m_Priority>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.1</m_BlendTime>
+	<m_BlendOutTime>0.2</m_BlendOutTime>
+	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
+	<m_Conditions>
+		<m_Name>NPCZBody</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>NPCZClip</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>NPCZSwing2H</m_Value>
+	</m_Conditions>
+	<m_Events>
+		<m_EventName>BlockMovement</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue></m_ParameterValue>
+	</m_Events>
+</animNode>

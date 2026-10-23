@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<clothingItem>
+	<m_MaleModel>media\models_X\Skinned\Clothes\Bob_MiniSkirt.X</m_MaleModel>
+	<m_FemaleModel>media\models_X\Skinned\Clothes\Kate_MiniSkirt.X</m_FemaleModel>
+	<m_GUID>13d8523a-8755-47a9-8236-248f94f49821</m_GUID>
+	<m_Static>false</m_Static>
+	<m_AllowRandomHue>false</m_AllowRandomHue>
+	<m_AllowRandomTint>false</m_AllowRandomTint>
+	<m_AttachBone></m_AttachBone>
+	<textureChoices>Clothes\RZHalloween\RZHW_PumpkinSkirt</textureChoices>
+</clothingItem>

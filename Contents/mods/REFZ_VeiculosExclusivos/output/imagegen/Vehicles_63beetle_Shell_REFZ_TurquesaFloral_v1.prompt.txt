@@ -1,0 +1,6 @@
+Mode: built-in image_gen; style-transfer.
+Validation: visually reviewed generated flat atlas for turquoise base, green waves, orange flowers and inverted upper side artwork. No in-game or 3D validation performed.
+Paint reference: codex-clipboard-2d6e73ab-727f-4fad-8d3e-f38044c2213d.png
+UV target: Vehicles_63beetle_Shell_pearl_white.png
+
+undefined

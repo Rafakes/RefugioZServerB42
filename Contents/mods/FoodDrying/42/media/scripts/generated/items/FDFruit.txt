@@ -1,0 +1,257 @@
+module FoodDrying
+{
+    item AppleDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = Apple,
+        EvolvedRecipe = Cake:16;FruitSalad:8;Pancakes:8;Muffin:8;PieSweet:16;Oatmeal:4;Salad:8,
+        FoodType = Fruits,
+        HungerChange = -16.0,
+        Calories = 95.0,
+        Carbohydrates = 25.13,
+        Lipids = 0.31,
+        Proteins = 0.47,
+        CustomEatSound = EatingFruit,
+        StaticModel = Apple_Ground,
+        WorldStaticModel = Apple_Ground,
+        Tags = base:hideuncooked;base:hidecooked;fooddrying:driedfruit,
+    }
+
+    item BananaDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = Banana,
+        EvolvedRecipe = Bread:16;Cake:16;FruitSalad:8;Pancakes:8;Muffin:8;ConeIcecream:4;PieSweet:16;Oatmeal:4;Sandwich:8,
+        FoodType = Fruits,
+        HungerChange = -16.0,
+        Calories = 105.0,
+        Carbohydrates = 26.95,
+        Lipids = 0.39,
+        Proteins = 1.29,
+        CustomEatSound = EatingMushy,
+        StaticModel = Banana_Ground,
+        WorldStaticModel = Banana_Ground,
+        Tags = base:hideuncooked;base:hidecooked;fooddrying:driedfruit,
+    }
+
+    item CherryDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = Cherry,
+        EvolvedRecipe = Cake:3;FruitSalad:3;Pancakes:3;Muffin:3;ConeIcecream:3;PieSweet:3;Oatmeal:5,
+        FoodType = Fruits,
+        HungerChange = -3.0,
+        Calories = 5.0,
+        Carbohydrates = 1.31,
+        Lipids = 0.0,
+        Proteins = 0.09,
+        CustomEatSound = EatingFruit,
+        StaticModel = Cherry_Ground,
+        WorldStaticModel = Cherry_Ground,
+        Tags = base:hideuncooked;base:hidecooked;fooddrying:driedfruit,
+    }
+
+    item GrapefruitDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.2,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = Grapefruit,
+        EvolvedRecipe = Salad:10;FruitSalad:10;Pancakes:10;Muffin:10,
+        FoodType = Fruits,
+        HungerChange = -20.0,
+        Calories = 103.5,
+        Carbohydrates = 17.02,
+        Lipids = 0.46,
+        Proteins = 1.38,
+        CustomEatSound = EatingFruit,
+        StaticModel = Grapefruit_Eat,
+        WorldStaticModel = Grapefruit_Ground,
+        Tags = base:hideuncooked;base:hidecooked;fooddrying:driedfruit,
+    }
+
+    item GrapesDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = Grapes,
+        EvolvedRecipe = Cake:15;FruitSalad:15;Pancakes:15;Muffin:15;Salad:5,
+        FoodType = Fruits,
+        HungerChange = -15.0,
+        Calories = 62.0,
+        Carbohydrates = 15.78,
+        Lipids = 0.32,
+        Proteins = 0.58,
+        CustomEatSound = EatingFruit,
+        StaticModel = Grapes_Ground,
+        WorldStaticModel = Grapes_Ground,
+        EvolvedRecipeName = Grape,
+        Tags = base:hideuncooked;base:hidecooked;fooddrying:driedfruit,
+    }
+
+    item LemonDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = Lemon,
+        EvolvedRecipe = HotDrink:2;Cake:5;FruitSalad:5;Pancakes:5;Muffin:5;PieSweet:5;Stir fry:5;Soup:10;Taco:2;Burrito:2,
+        FoodType = Citrus,
+        Spice = true,
+        HungerChange = -10.0,
+        Calories = 17.0,
+        Carbohydrates = 5.41,
+        Lipids = 0.17,
+        Proteins = 0.64,
+        CustomEatSound = EatingFruit,
+        StaticModel = Lemon_Ground,
+        WorldStaticModel = Lemon_Ground,
+        Tags = base:herbaltea;base:hideuncooked;base:hidecooked;fooddrying:driedfruit,
+    }
+
+    item LimeDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = Lime,
+        EvolvedRecipe = HotDrink:2;Cake:5;FruitSalad:2;Pancakes:2;Muffin:5;PieSweet:5;Stir fry:5;Soup:10;Taco:2;Burrito:2,
+        FoodType = Citrus,
+        Spice = true,
+        HungerChange = -10.0,
+        Calories = 17.0,
+        Carbohydrates = 5.41,
+        Lipids = 0.17,
+        Proteins = 0.64,
+        CustomEatSound = EatingFruit,
+        StaticModel = Lime_Hand,
+        WorldStaticModel = Lime_Ground,
+        Tags = base:herbaltea;Tags = base:hideuncooked;base:hidecooked;fooddrying:driedfruit,
+    }
+
+    item MangoDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.2,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = Mango,
+        EvolvedRecipe = Cake:10;FruitSalad:10;Pancakes:10;Muffin:10;PieSweet:10;Oatmeal:5,
+        FoodType = Fruits,
+        HungerChange = -20.0,
+        Calories = 252.0,
+        Carbohydrates = 78.7,
+        Lipids = 1.09,
+        Proteins = 3.89,
+        CustomEatSound = EatingFruit,
+        StaticModel = Mango_Ground,
+        WorldStaticModel = Mango_Ground,
+        Tags = base:hideuncooked;base:hidecooked;fooddrying:driedfruit,
+    }
+
+    item OrangeDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = Orange,
+        EvolvedRecipe = Cake:12;FruitSalad:6;Pancakes:6;Muffin:6;PieSweet:12;Salad:6,
+        FoodType = Fruits,
+        HungerChange = -12.0,
+        Calories = 65.0,
+        Carbohydrates = 16.27,
+        Lipids = 0.3,
+        Proteins = 1.0,
+        CustomEatSound = EatingFruit,
+        StaticModel = Orange_Ground,
+        WorldStaticModel = Orange_Ground,
+        Tags = base:hideuncooked;base:hidecooked;fooddrying:driedfruit,
+    }
+
+    item PeachDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = Peach,
+        EvolvedRecipe = Cake:12;FruitSalad:6;Pancakes:6;Muffin:6;PieSweet:12;Oatmeal:5,
+        FoodType = Fruits,
+        HungerChange = -12.0,
+        Calories = 58.0,
+        Carbohydrates = 14.31,
+        Lipids = 0.38,
+        Proteins = 1.36,
+        CustomEatSound = EatingFruit,
+        StaticModel = Peach_Ground,
+        WorldStaticModel = Peach_Ground,
+        Tags = base:hideuncooked;base:hidecooked;fooddrying:driedfruit,
+    }
+
+    item PearDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.1,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = Pear,
+        EvolvedRecipe = Cake:8;FruitSalad:8;Pancakes:8;Muffin:8;PieSweet:8;Oatmeal:4;Salad:8,
+        FoodType = Fruits,
+        HungerChange = -16.0,
+        Calories = 75.0,
+        Carbohydrates = 20.13,
+        Lipids = 0.21,
+        Proteins = 0.27,
+        CustomEatSound = EatingFruit,
+        StaticModel = Pear_Ground,
+        WorldStaticModel = Pear_Ground,
+        Tags = base:hideuncooked;base:hidecooked;fooddrying:driedfruit,
+    }
+
+    item PineappleDried
+    {
+        DisplayCategory = Food,
+        ItemType = base:food,
+        Weight = 0.2,
+        DaysFresh = 180,
+        DaysTotallyRotten = 365,
+        Icon = Pineapple,
+        EvolvedRecipe = Pizza:12;Cake:12;FruitSalad:8;Pancakes:8;Muffin:8;ConeIcecream:4;PieSweet:12;Oatmeal:4,
+        FoodType = Fruits,
+        HungerChange = -24.0,
+        Calories = 452.0,
+        Carbohydrates = 118.7,
+        Lipids = 1.09,
+        Proteins = 4.89,
+        CustomEatSound = EatingFruit,
+        StaticModel = Pineapple_Ground,
+        WorldStaticModel = Pineapple_Ground,
+        Tags = base:hideuncooked;base:hidecooked;fooddrying:driedfruit,
+    }
+}

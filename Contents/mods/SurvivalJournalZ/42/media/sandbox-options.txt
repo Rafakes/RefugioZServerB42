@@ -1,0 +1,32 @@
+VERSION = 1,
+
+option SurvivalJournalZ.EnableMod { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_EnableMod, }
+option SurvivalJournalZ.EnableCrafting { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_EnableCrafting, }
+option SurvivalJournalZ.BasicRecoveryPercent { type = integer, min = 0, max = 100, default = 60, page = SurvivalJournalZ, translation = SurvivalJournalZ_BasicRecoveryPercent, }
+option SurvivalJournalZ.AdvancedRecoveryPercent { type = integer, min = 0, max = 100, default = 70, page = SurvivalJournalZ, translation = SurvivalJournalZ_AdvancedRecoveryPercent, }
+option SurvivalJournalZ.ExpertRecoveryPercent { type = integer, min = 0, max = 100, default = 80, page = SurvivalJournalZ, translation = SurvivalJournalZ_ExpertRecoveryPercent, }
+option SurvivalJournalZ.MaxRecoveriesPerJournal { type = integer, min = 0, max = 100, default = 0, page = SurvivalJournalZ, translation = SurvivalJournalZ_MaxRecoveriesPerJournal, }
+option SurvivalJournalZ.BasicMaxRecoveries { type = integer, min = 0, max = 100, default = 1, page = SurvivalJournalZ, translation = SurvivalJournalZ_BasicMaxRecoveries, }
+option SurvivalJournalZ.AdvancedMaxRecoveries { type = integer, min = 0, max = 100, default = 2, page = SurvivalJournalZ, translation = SurvivalJournalZ_AdvancedMaxRecoveries, }
+option SurvivalJournalZ.ExpertMaxRecoveries { type = integer, min = 0, max = 100, default = 3, page = SurvivalJournalZ, translation = SurvivalJournalZ_ExpertMaxRecoveries, }
+option SurvivalJournalZ.EnableWearDecay { type = boolean, default = false, page = SurvivalJournalZ, translation = SurvivalJournalZ_EnableWearDecay, }
+option SurvivalJournalZ.WearLossPercentPerUse { type = integer, min = 0, max = 100, default = 20, page = SurvivalJournalZ, translation = SurvivalJournalZ_WearLossPercentPerUse, }
+option SurvivalJournalZ.NormalizeCharacterBonuses { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_NormalizeCharacterBonuses, }
+option SurvivalJournalZ.RecoverRecipes { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_RecoverRecipes, }
+option SurvivalJournalZ.RecoverTVVHSXP { type = boolean, default = false, page = SurvivalJournalZ, translation = SurvivalJournalZ_RecoverTVVHSXP, }
+option SurvivalJournalZ.RecoverSurvivalTime { type = boolean, default = false, page = SurvivalJournalZ, translation = SurvivalJournalZ_RecoverSurvivalTime, }
+option SurvivalJournalZ.RecoverZombieKills { type = boolean, default = false, page = SurvivalJournalZ, translation = SurvivalJournalZ_RecoverZombieKills, }
+option SurvivalJournalZ.RequireWritingTool { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_RequireWritingTool, }
+option SurvivalJournalZ.WritingToolUses { type = integer, min = 0, max = 20, default = 5, page = SurvivalJournalZ, translation = SurvivalJournalZ_WritingToolUses, }
+option SurvivalJournalZ.RequireLightForUse { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_RequireLightForUse, }
+option SurvivalJournalZ.BlockUseNearZombies { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_BlockUseNearZombies, }
+option SurvivalJournalZ.ZombieRadius { type = integer, min = 0, max = 100, default = 10, page = SurvivalJournalZ, translation = SurvivalJournalZ_ZombieRadius, }
+option SurvivalJournalZ.RecordSpeedMultiplier { type = double, min = 0.1, max = 10.0, default = 1.0, page = SurvivalJournalZ, translation = SurvivalJournalZ_RecordSpeedMultiplier, }
+option SurvivalJournalZ.ReadSecondsPerSkill { type = double, min = 0.1, max = 60.0, default = 4.0, page = SurvivalJournalZ, translation = SurvivalJournalZ_ReadSecondsPerSkill, }
+option SurvivalJournalZ.RecoverCombatSkills { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_RecoverCombatSkills, }
+option SurvivalJournalZ.RecoverFirearmSkills { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_RecoverFirearmSkills, }
+option SurvivalJournalZ.RecoverCraftingSkills { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_RecoverCraftingSkills, }
+option SurvivalJournalZ.RecoverSurvivalistSkills { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_RecoverSurvivalistSkills, }
+option SurvivalJournalZ.RecoverAgilitySkills { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_RecoverAgilitySkills, }
+option SurvivalJournalZ.RecoverPassiveSkills { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_RecoverPassiveSkills, }
+option SurvivalJournalZ.EnableAuditLog { type = boolean, default = true, page = SurvivalJournalZ, translation = SurvivalJournalZ_EnableAuditLog, }

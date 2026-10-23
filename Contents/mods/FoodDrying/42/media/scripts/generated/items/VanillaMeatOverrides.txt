@@ -1,0 +1,79 @@
+module Base
+{
+    item Bacon
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item BaconRashers
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item BaconBits
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item ChickenFillet
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item ChickenWings
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item Chicken
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item TurkeyFillet
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item TurkeyLegs
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item TurkeyWings
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item MuttonChop
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item PorkChop
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item Pork
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item Venison
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item Beef
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item Steak
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item FrogMeat
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item Rabbitmeat
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item Smallanimalmeat
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+    item Smallbirdmeat
+    {
+        Tags = fooddrying:dryablemeat,
+    }
+}

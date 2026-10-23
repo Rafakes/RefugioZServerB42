@@ -1,0 +1,23 @@
+Mode: built-in image_gen; style-transfer.
+Reference: codex-clipboard-38acbbd2-070c-46d6-a734-821abd7273b5.png
+Target: Vehicles_63beetle_Shell_rust_red.png
+
+Use case: style-transfer.
+Asset type: Volkswagen 1963 Beetle/Fusca Project Zomboid diffuse UV skin.
+Input image 1: style and paint reference ONLY, showing vintage dark red and cream two-tone Beetle.
+Input image 2: the actual original vehicle UV texture to EDIT. Its exact square atlas layout is mandatory.
+Output ONLY image 2 edited as a square flat UV texture. Preserve EVERY original island, silhouette, outline, position, orientation, proportion, seams, lights, glass, interior, dashboard, seats, mechanical details, chrome and rubber exactly. Do not redraw a new UV layout. No car renders, no showcase sheet, no text/logo, no extra wheels.
+
+Apply image 1's vintage TWO-TONE PAINT to the body in image 2: rich deep dark red on roof, hood, rear engine cover, fenders, window frames and upper side body; aged warm ivory/cream on the exterior DOOR METAL PANELS and connected lower side quarter panels below the window beltline. Match the reference's broad cream side band, neatly clipped to actual painted metal. Use restrained mottled wear, fine scratches, subtle chipped edges and grime; reference is an aged red/cream vintage car, not heavily rusted military metal. No skulls, no shark graphics, no decals.
+
+Precise UV guidance (normalized coordinates from the 512 square target):
+- Keep the large central longitudinal roof/hood/rear deck strip, around x=0.01..0.745 y=0.675..0.837, RED.
+- Keep all four curved fender islands RED.
+- Upper side strip is vertically upside down: cream door body is around x=0.268..0.391, y=0.518..0.604, and the contiguous cream rear-quarter body is around x=0.395..0.54 y=0.54..0.604. The window regions directly BELOW them must retain the original glass and dark frame details, red metal window surrounds. The narrow bottom/front-of-door side body can also become cream where appropriate to the reference, but never paint empty space.
+- Lower side strip is upright: cream door metal is around x=0.268..0.391, y=0.911..0.990, with contiguous rear quarter cream around x=0.395..0.55 y=0.917..0.990. Windows directly ABOVE these panels must remain unchanged, with red painted metal surrounds.
+- The detached interior door panel at lower right stays the original red outer frame and black upholstery; it is not the exterior side door.
+- Original unused dark red background must remain unchanged. No cream overspray outside body islands.
+Preserve existing flat game texture lighting, highlights, recesses, hinges and original scale. Aim for original 512x512 dimensions if supported, otherwise square proportional scaling with exactly the same UV layout.
+
+Validation: visually reviewed red/cream exterior body placement in the generated atlas. Not validated on the 3D model or in-game.
+

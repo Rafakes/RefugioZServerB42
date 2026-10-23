@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    NPCZ: a person standing, instead of a zombie turning to a noise (state turnalerted, hands rifle).
+    The zombie brain still gets here now and then before NPCZ.Body.keep undoes
+    it; without this node the body shows the zombie clip meanwhile.
+    Condition priority 5: above vanilla, below its ragdoll vehicle hit (10).
+-->
+<animNode>
+	<m_Name>NPCZStandTurnalertedRifle</m_Name>
+	<m_AnimName>Bob_IdleRifle</m_AnimName>
+	<m_ConditionPriority>5</m_ConditionPriority>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.3</m_BlendTime>
+	<m_Conditions>
+		<m_Name>NPCZBody</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>NPCZHands</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>rifle</m_Value>
+	</m_Conditions>
+</animNode>

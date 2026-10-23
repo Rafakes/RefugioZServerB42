@@ -1,0 +1,9 @@
+{
+  "Sandbox_TheSurvivalTriade": "Survival Triade",
+  "Sandbox_TsT_EventCooldownHours": "Event Cooldown Hours",
+  "Sandbox_TsT_EventCooldownHours_tooltip": "Hours to wait between global events (default: 24 hours).",
+  "Sandbox_TsT_EventBonusItems": "Event Bonus Items",
+  "Sandbox_TsT_EventBonusItems_tooltip": "Bonus items awarded on event completion (optional, comma-separated item types).",
+  "Sandbox_TsT_AdminBypassMissionObjectives": "Admin bypasses mission objectives",
+  "Sandbox_TsT_AdminBypassMissionObjectives_tooltip": "Allows admins and moderators to complete missions without kills or item delivery. Use only for testing."
+}

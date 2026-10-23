@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    NPCZ: a standing person instead of the zombie sway.
+
+    The zombie idle state picks the node whose conditions match; vanilla's
+    defaultIdle has none, so this one wins whenever the body carries
+    NPCZBody = true (set on every machine by NPCZ.Body.apply). Bob_Idle is
+    the vanilla player idle clip, shipped in media/anims_X/Bob.
+-->
+<animNode>
+	<m_Name>NPCZIdle</m_Name>
+	<m_AnimName>Bob_Idle</m_AnimName>
+	<m_Looped>true</m_Looped>
+	<m_BlendTime>0.3</m_BlendTime>
+	<m_Conditions>
+		<m_Name>NPCZBody</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+</animNode>

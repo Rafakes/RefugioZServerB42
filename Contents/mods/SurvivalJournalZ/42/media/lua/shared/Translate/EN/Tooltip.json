@@ -1,0 +1,10 @@
+{
+  "Tooltip_SurvivalJournalZ_Journal": "Records legitimate post-creation skill XP and learned recipes. Recovery is recalculated by the server using the reader's current profession and traits.",
+  "Tooltip_SurvivalJournalZ_SkillFormula": "Recovery uses the saved neutral base XP, current multiplier, tier, wear, and the journal's original effective XP cap.",
+  "Tooltip_SurvivalJournalZ_SavedXP": "Saved XP",
+  "Tooltip_SurvivalJournalZ_SkillBreakdown": "XP by skill",
+  "Tooltip_SurvivalJournalZ_LastSaved": "Last saved",
+  "Tooltip_SurvivalJournalZ_TraitWarning": "If you change your profession or traits, you will lose XP from each related bonus.",
+  "Tooltip_SurvivalJournalZ_VHSDisabled": "TV/VHS XP recovery is disabled in sandbox settings.",
+  "Tooltip_SurvivalJournalZ_ConsumedOnRead": "The journal will be consumed when read."
+}

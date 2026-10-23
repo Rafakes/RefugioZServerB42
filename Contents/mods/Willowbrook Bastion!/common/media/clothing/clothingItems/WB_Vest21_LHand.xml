@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<clothingItem>
+	<m_MaleModel>WorldItems\Clothing\WB_Vest21</m_MaleModel>
+	<m_FemaleModel>WorldItems\Clothing\WB_Vest21</m_FemaleModel>
+	<m_GUID>4513b168-ef6c-4d2c-9d83-ad50f7ee1411</m_GUID>
+	<m_Static>true</m_Static>
+	<m_AllowRandomHue>false</m_AllowRandomHue>
+	<m_AllowRandomTint>false</m_AllowRandomTint>
+	<m_AttachBone></m_AttachBone>
+	<textureChoices>Clothes\Items\WB_Vest21</textureChoices>
+</clothingItem>

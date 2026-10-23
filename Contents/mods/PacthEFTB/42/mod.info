@@ -1,0 +1,7 @@
+name=PacthEFTB
+id=PacthEFTB
+author=rafa_
+modversion=1.0.0
+versionMin=42.0.0
+require=EFTBP
+description=Patch for Escape From Tarkov Backpacks crafting unlocks. Sets RUSH100 and Raid backpack recipes to Tailoring level 10.

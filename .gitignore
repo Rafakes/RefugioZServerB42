@@ -1,0 +1,22 @@
+# Pacotes de distribuicao
+*.zip
+*.7z
+*.rar
+
+# Backups e temporarios
+*.bak
+*.tmp
+*~
+backups/
+
+# Sistema operacional
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editores
+.vscode/
+.idea/
+
+# Mod de terceiros (autor: TheLongJourney) - nao redistribuir
+Contents/mods/ColdArmsOfChina - TAC/

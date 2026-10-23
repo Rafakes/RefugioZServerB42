@@ -1,0 +1,152 @@
+module HM
+{
+
+	item WB_TacticalCap
+	{
+		DisplayName = WB_TacticalCap,
+		DisplayCategory = Accessory,
+		ItemType = Clothing,
+		Weight = 0.3,
+		Icon = WB_TacticalCap,
+		BloodLocation = Head,
+		BodyLocation = Hat,
+		CanHaveHoles = FALSE,
+		ChanceToFall = 60,
+		ClothingItem = WB_TacticalCap,
+		Insulation = 0.1,
+		WorldStaticModel = HM.WB_TacticalCap_Ground,
+	}
+
+	item WB_TacticalCap_Desert
+	{
+		DisplayName = WB_TacticalCap_Desert,
+		DisplayCategory = Accessory,
+		ItemType = Clothing,
+		Weight = 0.3,
+		Icon = WB_TacticalCap_Desert,
+		BloodLocation = Head,
+		BodyLocation = Hat,
+		CanHaveHoles = FALSE,
+		ChanceToFall = 60,
+		ClothingItem = WB_TacticalCap_Desert,
+		Insulation = 0.1,
+		WorldStaticModel = HM.WB_TacticalCap_Ground_Desert,
+	}
+
+	item WB_TacticalCap_Snow
+	{
+		DisplayName = WB_TacticalCap_Snow,
+		DisplayCategory = Accessory,
+		ItemType = Clothing,
+		Weight = 0.3,
+		Icon = WB_TacticalCap_Snow,
+		BloodLocation = Head,
+		BodyLocation = Hat,
+		CanHaveHoles = FALSE,
+		ChanceToFall = 60,
+		ClothingItem = WB_TacticalCap_Snow,
+		Insulation = 0.1,
+		WorldStaticModel = HM.WB_TacticalCap_Ground_Snow,
+	}
+
+	item WB_TacticalCap_Black
+	{
+		DisplayName = WB_TacticalCap_Black,
+		DisplayCategory = Accessory,
+		ItemType = Clothing,
+		Weight = 0.3,
+		Icon = WB_TacticalCap_Black,
+		BloodLocation = Head,
+		BodyLocation = Hat,
+		CanHaveHoles = FALSE,
+		ChanceToFall = 60,
+		ClothingItem = WB_TacticalCap_Black,
+		Insulation = 0.1,
+		WorldStaticModel = HM.WB_TacticalCap_Ground_Black,
+	}
+
+	item WB_Helmet15
+	{
+		DisplayName = WB_Helmet15,
+		DisplayCategory = ProtectiveGear,
+		ItemType = Clothing,
+		Weight = 1.5,
+		Icon = WB_Helmet15,
+		BloodLocation = Head,
+		BodyLocation = Hat,
+		CanHaveHoles = FALSE,
+		ChanceToFall = 10,
+		ClothingItem = WB_Helmet15,
+		Insulation = 0.25,
+		BiteDefense = 70,
+		ScratchDefense = 80,
+		WaterResistance = 0.2,
+		VisionModifier = 0.75,
+		DiscomfortModifier = 0.2,
+		WorldStaticModel = HM.WB_Helmet15_Ground,
+	}
+
+	item WB_Helmet15_Desert
+	{
+		DisplayName = WB_Helmet15_Desert,
+		DisplayCategory = ProtectiveGear,
+		ItemType = Clothing,
+		Weight = 1.5,
+		Icon = WB_Helmet15_Desert,
+		BloodLocation = Head,
+		BodyLocation = Hat,
+		CanHaveHoles = FALSE,
+		ChanceToFall = 10,
+		ClothingItem = WB_Helmet15_Desert,
+		Insulation = 0.25,
+		BiteDefense = 70,
+		ScratchDefense = 80,
+		WaterResistance = 0.2,
+		VisionModifier = 0.75,
+		DiscomfortModifier = 0.2,
+		WorldStaticModel = HM.WB_Helmet15_Ground_Desert,
+	}
+
+	item WB_Helmet15_Snow
+	{
+		DisplayName = WB_Helmet15_Snow,
+		DisplayCategory = ProtectiveGear,
+		ItemType = Clothing,
+		Weight = 1.5,
+		Icon = WB_Helmet15_Snow,
+		BloodLocation = Head,
+		BodyLocation = Hat,
+		CanHaveHoles = FALSE,
+		ChanceToFall = 10,
+		ClothingItem = WB_Helmet15_Snow,
+		Insulation = 0.25,
+		BiteDefense = 70,
+		ScratchDefense = 80,
+		WaterResistance = 0.2,
+		VisionModifier = 0.75,
+		DiscomfortModifier = 0.2,
+		WorldStaticModel = HM.WB_Helmet15_Ground_Snow,
+	}
+
+	item WB_Helmet15_Black
+	{
+		DisplayName = WB_Helmet15_Black,
+		DisplayCategory = ProtectiveGear,
+		ItemType = Clothing,
+		Weight = 1.5,
+		Icon = WB_Helmet15_Black,
+		BloodLocation = Head,
+		BodyLocation = Hat,
+		CanHaveHoles = FALSE,
+		ChanceToFall = 10,
+		ClothingItem = WB_Helmet15_Black,
+		Insulation = 0.25,
+		BiteDefense = 70,
+		ScratchDefense = 80,
+		WaterResistance = 0.2,
+		VisionModifier = 0.75,
+		DiscomfortModifier = 0.2,
+		WorldStaticModel = HM.WB_Helmet15_Ground_Black,
+	}
+
+}

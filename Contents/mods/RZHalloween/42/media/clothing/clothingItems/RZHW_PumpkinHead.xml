@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<clothingItem>
+	<m_MaleModel>static\clothes\RZHW_PumpkinHead_HeadAligned</m_MaleModel>
+	<m_FemaleModel>static\clothes\RZHW_PumpkinHead_HeadAligned</m_FemaleModel>
+	<m_GUID>772165b8-c63d-4607-95aa-a0d5df724052</m_GUID>
+	<m_Static>true</m_Static>
+	<shader>RZHW_PumpkinGlow</shader>
+	<m_AllowRandomHue>false</m_AllowRandomHue>
+	<m_AllowRandomTint>false</m_AllowRandomTint>
+	<m_AttachBone>Bip01_Head</m_AttachBone>
+	<m_HatCategory>nohair</m_HatCategory>
+	<m_MasksFolder>media/textures/Clothes/Hat/Masks</m_MasksFolder>
+	<textureChoices>WorldItems\Jackolantern</textureChoices>
+</clothingItem>

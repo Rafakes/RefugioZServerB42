@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NPCZ: a person's run (chasing someone), rifle (state runtoward-network) -->
+<animNode>
+	<m_Name>NPCZRunRifle</m_Name>
+	<m_AnimName>Bob_RunRifle</m_AnimName>
+	<m_SpeedScale>1.0</m_SpeedScale>
+	<m_BlendTime>0.2</m_BlendTime>
+	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
+	<m_Conditions>
+		<m_Name>NPCZBody</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>NPCZGait</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Run</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>NPCZHands</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>rifle</m_Value>
+	</m_Conditions>
+	<m_Events>
+		<m_EventName>Footstep</m_EventName>
+		<m_TimePc>0.2</m_TimePc>
+		<m_ParameterValue>run</m_ParameterValue>
+	</m_Events>
+	<m_Events>
+		<m_EventName>Footstep</m_EventName>
+		<m_TimePc>0.65</m_TimePc>
+		<m_ParameterValue>run</m_ParameterValue>
+	</m_Events>
+</animNode>

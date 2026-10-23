@@ -1,0 +1,399 @@
+[
+  {
+    "id": "GothicSocks",
+    "base": "Socks_Long",
+    "pt": "Meias Longas Vinho",
+    "en": "Burgundy Long Socks",
+    "slot": "Socks",
+    "loot": [
+      [
+        "ClothingStoresSocks",
+        2
+      ],
+      [
+        "DresserGeneric",
+        0.25
+      ]
+    ],
+    "fullType": "RZHalloween.RZHW_GothicSocks",
+    "clothingItem": "RZHW_GothicSocks",
+    "sourceClothing": "Socks_Long",
+    "isBag": false,
+    "vanillaStats": {
+      "DisplayCategory": "Clothing",
+      "ItemType": "base:clothing",
+      "Weight": "0.1",
+      "Icon": "SocksWhite",
+      "BloodLocation": "Shoes;LowerLegs",
+      "BodyLocation": "base:socks",
+      "ClothingItem": "Socks_Long",
+      "FabricType": "Cotton",
+      "Insulation": "0.35",
+      "WindResistance": "0.3",
+      "WorldStaticModel": "Socks_Long_Ground",
+      "Tags": "base:norope"
+    }
+  },
+  {
+    "id": "StreetLegWarmers",
+    "base": "Socks_LegWarmers",
+    "pt": "Polainas Urbanas Violeta",
+    "en": "Violet Street Leg Warmers",
+    "slot": "Legs1",
+    "loot": [
+      [
+        "ClothingStoresSocks",
+        2
+      ],
+      [
+        "DresserGeneric",
+        0.25
+      ]
+    ],
+    "fullType": "RZHalloween.RZHW_StreetLegWarmers",
+    "clothingItem": "RZHW_StreetLegWarmers",
+    "sourceClothing": "Socks_LegWarmers",
+    "isBag": false,
+    "vanillaStats": {
+      "DisplayCategory": "Clothing",
+      "ItemType": "base:clothing",
+      "Weight": "0.2",
+      "Icon": "Legwarmers",
+      "BloodLocation": "LowerLegs",
+      "BodyLocation": "base:legs1",
+      "ClothingItem": "Socks_LegWarmers",
+      "FabricType": "Cotton",
+      "Insulation": "0.55",
+      "WindResistance": "0.65",
+      "WorldStaticModel": "Socks_Long_Ground",
+      "Tags": "base:norope",
+      "ScratchDefense": "5"
+    }
+  },
+  {
+    "id": "TrailSocks",
+    "base": "Socks_Heavy",
+    "pt": "Meias Grossas de Trilha Oliva",
+    "en": "Olive Trail Socks",
+    "slot": "Socks",
+    "loot": [
+      [
+        "ClothingStoresSocks",
+        2
+      ],
+      [
+        "CampingStoreGear",
+        1
+      ]
+    ],
+    "fullType": "RZHalloween.RZHW_TrailSocks",
+    "clothingItem": "RZHW_TrailSocks",
+    "sourceClothing": "Socks_Heavy",
+    "isBag": false,
+    "vanillaStats": {
+      "DisplayCategory": "Clothing",
+      "ItemType": "base:clothing",
+      "Weight": "0.2",
+      "Icon": "SocksShort",
+      "BloodLocation": "Shoes;LowerLegs",
+      "BodyLocation": "base:socks",
+      "ClothingItem": "Socks_Heavy",
+      "FabricType": "Cotton",
+      "Insulation": "0.55",
+      "WindResistance": "0.65",
+      "WorldStaticModel": "Socks_Long_Ground",
+      "Tags": "base:norope"
+    }
+  },
+  {
+    "id": "GothicCoat",
+    "base": "Jacket_WhiteTINT",
+    "pt": "Casaco Gotico Vinho",
+    "en": "Burgundy Gothic Coat",
+    "slot": "Jacket",
+    "loot": [
+      [
+        "ClothingStoresJackets",
+        1
+      ],
+      [
+        "WardrobeClassy",
+        0.15
+      ]
+    ],
+    "fullType": "RZHalloween.RZHW_GothicCoat",
+    "clothingItem": "RZHW_GothicCoat",
+    "sourceClothing": "Jacket_WhiteTINT",
+    "isBag": false,
+    "vanillaStats": {
+      "DisplayCategory": "Clothing",
+      "ItemType": "base:clothing",
+      "Weight": "2.0",
+      "Icon": "Jacket_White",
+      "BiteDefense": "10",
+      "BloodLocation": "Jacket",
+      "BodyLocation": "base:jacket",
+      "ClothingItem": "Jacket_WhiteTINT",
+      "FabricType": "Cotton",
+      "Insulation": "0.5",
+      "NeckProtectionModifier": "0.5",
+      "RunSpeedModifier": "0.95",
+      "ScratchDefense": "25",
+      "WindResistance": "0.35",
+      "WorldStaticModel": "Jacket_Ground",
+      "Tags": "base:canbedyed;base:ripclothingcotton"
+    }
+  },
+  {
+    "id": "StreetJacket",
+    "base": "Jacket_Shellsuit_TINT",
+    "pt": "Jaqueta Esportiva Urbana Violeta",
+    "en": "Violet Street Track Jacket",
+    "slot": "Jacket",
+    "loot": [
+      [
+        "ClothingStoresJackets",
+        1
+      ],
+      [
+        "WardrobeGeneric",
+        0.2
+      ]
+    ],
+    "fullType": "RZHalloween.RZHW_StreetJacket",
+    "clothingItem": "RZHW_StreetJacket",
+    "sourceClothing": "Jacket_Shellsuit_White",
+    "isBag": false,
+    "vanillaStats": {
+      "DisplayCategory": "Clothing",
+      "ItemType": "base:clothing",
+      "Weight": "1.0",
+      "Icon": "TracksuitGeneric",
+      "BloodLocation": "Jumper",
+      "BodyLocation": "base:jacket_bulky",
+      "ClothingItem": "Jacket_Shellsuit_White",
+      "Insulation": "0.45",
+      "ScratchDefense": "5",
+      "WindResistance": "0.4",
+      "WorldStaticModel": "Jacket_Shellsuit_Ground",
+      "Tags": "base:canbedyed;base:isfirefuel;base:isfiretinder"
+    }
+  },
+  {
+    "id": "TrailCoat",
+    "base": "Jacket_PaddedDOWN",
+    "pt": "Casaco Acolchoado de Trilha Oliva",
+    "en": "Olive Padded Trail Coat",
+    "slot": "Jacket",
+    "loot": [
+      [
+        "ClothingStoresJackets",
+        1
+      ],
+      [
+        "CampingStoreGear",
+        1
+      ]
+    ],
+    "extra": "TrailCoatHoodUp",
+    "fullType": "RZHalloween.RZHW_TrailCoat",
+    "clothingItem": "RZHW_TrailCoat",
+    "sourceClothing": "Jacket_PaddedDOWN",
+    "isBag": false,
+    "vanillaStats": {
+      "DisplayCategory": "Clothing",
+      "ItemType": "base:clothing",
+      "Weight": "3.0",
+      "Icon": "JacketPadded_White",
+      "BiteDefense": "10",
+      "BloodLocation": "Jacket",
+      "BodyLocation": "base:jacket_bulky",
+      "ClothingExtraSubmenu": "DownHoodie",
+      "ClothingItem": "Jacket_PaddedDOWN",
+      "ClothingItemExtra": "Base.Jacket_Padded",
+      "ClothingItemExtraOption": "UpHoodie",
+      "CombatSpeedModifier": "0.96",
+      "Insulation": "1.0",
+      "NeckProtectionModifier": "0.5",
+      "RunSpeedModifier": "0.89",
+      "ScratchDefense": "20",
+      "WaterResistance": "0.6",
+      "WindResistance": "1.0",
+      "WorldStaticModel": "Hoodie_Ground",
+      "Researchablerecipes": "SewSheepskinVest"
+    }
+  },
+  {
+    "id": "GothicBackpack",
+    "base": "Bag_NormalHikingBag",
+    "texture": "clothes\\bag\\hikingbagred",
+    "icon": "Hiking_Red",
+    "pt": "Mochila Gotica Vinho",
+    "en": "Burgundy Gothic Backpack",
+    "loot": [
+      [
+        "CampingStoreBackpacks",
+        1
+      ],
+      [
+        "WardrobeClassy",
+        0.1
+      ]
+    ],
+    "fullType": "RZHalloween.RZHW_GothicBackpack",
+    "clothingItem": "RZHW_GothicBackpack",
+    "sourceClothing": "Bag_HikingBag",
+    "isBag": true,
+    "vanillaStats": {
+      "DisplayCategory": "Bag",
+      "ItemType": "base:container",
+      "Weight": "1.2",
+      "IconsForTexture": "Hiking_Blue;Hiking_Green;Hiking_Red;Hiking_Green",
+      "AttachmentReplacement": "Bag",
+      "BloodLocation": "Bag",
+      "CanBeEquipped": "base:back",
+      "CanHaveHoles": "false",
+      "Capacity": "20",
+      "CloseSound": "CloseBag",
+      "ClothingItem": "Bag_HikingBag",
+      "EquipSound": "EquipBackpackLarge",
+      "OpenSound": "OpenBag",
+      "PutInSound": "PutItemInBag",
+      "ReplaceInPrimaryHand": "Bag_HikingBag_RHand holdingbagright",
+      "ReplaceInSecondHand": "Bag_HikingBag_LHand holdingbagleft",
+      "RunSpeedModifier": "0.96",
+      "SoundParameter": "EquippedBaggageContainer HikingBag",
+      "WeightReduction": "75",
+      "WorldStaticModel": "HikingBag_Ground",
+      "AttachmentsProvided": "BedrollBottom",
+      "Tags": "base:isfirefuel;base:isfiretinder",
+      "Researchablerecipes": "SewCrudeLeatherBackpack"
+    }
+  },
+  {
+    "id": "StreetBackpack",
+    "base": "Bag_Schoolbag_Patches",
+    "texture": "clothes\\bag\\Schoolbag_Blue_Patches",
+    "icon": "Backpack_Blue",
+    "pt": "Mochila Urbana Violeta com Patches",
+    "en": "Violet Patched Street Backpack",
+    "loot": [
+      [
+        "SchoolLockers",
+        1
+      ],
+      [
+        "WardrobeGeneric",
+        0.15
+      ]
+    ],
+    "fullType": "RZHalloween.RZHW_StreetBackpack",
+    "clothingItem": "RZHW_StreetBackpack",
+    "sourceClothing": "Bag_SchoolBag_Patches",
+    "isBag": true,
+    "vanillaStats": {
+      "DisplayCategory": "Memento",
+      "ItemType": "base:container",
+      "Weight": "1.0",
+      "IconsForTexture": "Backpack_Blue_Decals;Backpack_Camo_Decals",
+      "AttachmentReplacement": "Bag",
+      "BloodLocation": "Bag",
+      "CanBeEquipped": "base:back",
+      "CanHaveHoles": "false",
+      "Capacity": "15",
+      "CloseSound": "CloseBag",
+      "ClothingItem": "Bag_SchoolBag_Patches",
+      "EquipSound": "EquipBackpackSmall",
+      "OpenSound": "OpenBag",
+      "PutInSound": "PutItemInBag",
+      "ReplaceInPrimaryHand": "Bag_SchoolBag_Patches_RHand holdingbagright",
+      "ReplaceInSecondHand": "Bag_SchoolBag_Patches_LHand holdingbagleft",
+      "RunSpeedModifier": "0.97",
+      "SoundParameter": "EquippedBaggageContainer SchoolBag",
+      "WeightReduction": "70",
+      "WorldStaticModel": "SchoolBag_Ground",
+      "Tags": "base:ignorezombiedensity;base:isfirefuel;base:isfiretinder;base:ismemento",
+      "Researchablerecipes": "SewCrudeLeatherBackpack"
+    }
+  },
+  {
+    "id": "TrailBackpack",
+    "base": "Bag_NormalHikingBag",
+    "texture": "clothes\\bag\\hikingbaggreen",
+    "icon": "Hiking_Green",
+    "pt": "Mochila de Trilha Oliva",
+    "en": "Olive Trail Backpack",
+    "loot": [
+      [
+        "CampingStoreBackpacks",
+        2
+      ],
+      [
+        "CampingStoreGear",
+        0.5
+      ]
+    ],
+    "fullType": "RZHalloween.RZHW_TrailBackpack",
+    "clothingItem": "RZHW_TrailBackpack",
+    "sourceClothing": "Bag_HikingBag",
+    "isBag": true,
+    "vanillaStats": {
+      "DisplayCategory": "Bag",
+      "ItemType": "base:container",
+      "Weight": "1.2",
+      "IconsForTexture": "Hiking_Blue;Hiking_Green;Hiking_Red;Hiking_Green",
+      "AttachmentReplacement": "Bag",
+      "BloodLocation": "Bag",
+      "CanBeEquipped": "base:back",
+      "CanHaveHoles": "false",
+      "Capacity": "20",
+      "CloseSound": "CloseBag",
+      "ClothingItem": "Bag_HikingBag",
+      "EquipSound": "EquipBackpackLarge",
+      "OpenSound": "OpenBag",
+      "PutInSound": "PutItemInBag",
+      "ReplaceInPrimaryHand": "Bag_HikingBag_RHand holdingbagright",
+      "ReplaceInSecondHand": "Bag_HikingBag_LHand holdingbagleft",
+      "RunSpeedModifier": "0.96",
+      "SoundParameter": "EquippedBaggageContainer HikingBag",
+      "WeightReduction": "75",
+      "WorldStaticModel": "HikingBag_Ground",
+      "AttachmentsProvided": "BedrollBottom",
+      "Tags": "base:isfirefuel;base:isfiretinder",
+      "Researchablerecipes": "SewCrudeLeatherBackpack"
+    }
+  },
+  {
+    "id": "TrailCoatHoodUp",
+    "base": "Jacket_Padded",
+    "pt": "Casaco de Trilha Oliva (Capuz Levantado)",
+    "en": "Olive Trail Coat (Hood Up)",
+    "extra": "TrailCoat",
+    "loot": [],
+    "fullType": "RZHalloween.RZHW_TrailCoatHoodUp",
+    "clothingItem": "RZHW_TrailCoatHoodUp",
+    "sourceClothing": "Jacket_Padded",
+    "isBag": false,
+    "vanillaStats": {
+      "DisplayCategory": "Clothing",
+      "ItemType": "base:clothing",
+      "Weight": "3.0",
+      "Icon": "JacketPadded_White",
+      "BiteDefense": "10",
+      "BloodLocation": "Jumper;FullHelmet;Neck",
+      "BodyLocation": "base:jackethat_bulky",
+      "ClothingExtraSubmenu": "UpHoodie",
+      "ClothingItem": "Jacket_Padded",
+      "ClothingItemExtra": "Base.Jacket_PaddedDOWN",
+      "ClothingItemExtraOption": "DownHoodie",
+      "CombatSpeedModifier": "0.96",
+      "Insulation": "0.95",
+      "RunSpeedModifier": "0.89",
+      "ScratchDefense": "20",
+      "WaterResistance": "0.6",
+      "WindResistance": "0.95",
+      "WorldStaticModel": "Hoodie_Ground",
+      "Researchablerecipes": "SewSheepskinVest"
+    }
+  }
+]

@@ -1,0 +1,38 @@
+module SurvivalJournalZ
+{
+    item BasicJournal
+    {
+        DisplayCategory = Junk,
+        ItemType = base:normal,
+        Weight = 0.8,
+        Icon = SJZBasicJournal,
+        StaticModel = EmptyNotebook,
+        WorldStaticModel = EmptyNotebook,
+        Tooltip = Tooltip_SurvivalJournalZ_Journal,
+        CanBeWrite = false,
+    }
+
+    item AdvancedJournal
+    {
+        DisplayCategory = Junk,
+        ItemType = base:normal,
+        Weight = 1.0,
+        Icon = SJZAdvancedJournal,
+        StaticModel = EmptyNotebook,
+        WorldStaticModel = EmptyNotebook,
+        Tooltip = Tooltip_SurvivalJournalZ_Journal,
+        CanBeWrite = false,
+    }
+
+    item ExpertJournal
+    {
+        DisplayCategory = Junk,
+        ItemType = base:normal,
+        Weight = 1.2,
+        Icon = SJZExpertJournal,
+        StaticModel = EmptyNotebook,
+        WorldStaticModel = EmptyNotebook,
+        Tooltip = Tooltip_SurvivalJournalZ_Journal,
+        CanBeWrite = false,
+    }
+}

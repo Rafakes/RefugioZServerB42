@@ -1,0 +1,7 @@
+modversion=1.9
+name=Food Drying [B42]
+id=FoodDryingREF
+description=Dry all kinds of food items
+poster=poster.png
+pack=fooddrying_rack
+tiledef=fooddrying_rack 7551

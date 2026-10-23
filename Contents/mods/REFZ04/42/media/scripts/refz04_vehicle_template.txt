@@ -1,0 +1,56 @@
+module REFZ04
+{
+    template vehicle Underglow
+    {
+        part REFZ04Underglow
+        {
+            itemType = REFZ04.UnderglowKit,
+            category = lights,
+            mechanicArea = Engine,
+            area = Engine,
+            mechanicRequireKey = true,
+            specificItem = true,
+            durability = 1,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 180,
+                skills = Mechanics:8,
+                recipes = MakeUnderglowKit,
+                test = REFZ04.InstallTest.CanInstall,
+                complete = REFZ04.Install.complete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 180,
+                skills = Mechanics:2,
+                test = REFZ04.UninstallTest.CanUninstall,
+                complete = REFZ04.Uninstall.complete,
+            }
+            lua
+            {
+                create = REFZ04.Create.Empty,
+                init = REFZ04.Init.Underglow,
+            }
+        }
+    }
+}

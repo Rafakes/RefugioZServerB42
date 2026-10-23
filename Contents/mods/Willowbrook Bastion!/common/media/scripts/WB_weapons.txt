@@ -1,0 +1,250 @@
+module Base
+{
+item Ashbringer
+{
+    DisplayCategory = Weapon,
+    ItemType = base:weapon,
+    Weight = 1.5,
+    Icon = Ashbringer,
+    AttachmentType = Sword,
+    BaseSpeed = 1.0,
+    BreakSound = CrudeSwordBreak,
+    Categories = base:longblade,
+    ConditionLowerChanceOneIn = 5000,
+    ConditionMax = 120,
+    CritDmgMultiplier = 5.0,
+    CriticalChance = 50,
+    DamageCategory = Slash,
+    DamageMakeHole = true,
+    DoorDamage = 8,
+    DoorHitSound = CrudeSwordHit,
+    DropSound = CrudeSwordDrop,
+    HitAngleMod = -30.0,
+    HitFloorSound = CrudeSwordHit,
+    HitSound = CrudeSwordHit,
+    ImpactSound = CrudeSwordHit,
+    KnockBackOnNoDeath = true,
+    KnockdownMod = 0.0,
+    MaxDamage = 4,
+    MaxHitCount = 3,
+    MaxHitcount = 3,
+    MaxRange = 1.4,
+    MinAngle = 0.8,
+    MinDamage = 3,
+    MinRange = 0.22,
+    MinimumSwingtime = 3.0,
+    PushBackMod = 0.5,
+    RunAnim = Run_Weapon2,
+    SubCategory = Swinging,
+    SwingAmountBeforeImpact = 0.02,
+    SwingAnim = Bat,
+    SwingSound = CrudeSwordSwing,
+    Swingtime = 3.0,
+    Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable;AshbringerWeapon,
+    TreeDamage = 5,
+    TwoHandWeapon = true,
+    WeaponLength = 0.4,
+    WeaponSprite = Ashbringer_mesh,
+    Sharpness = 1.0,
+
+    DisplayName = "Ashbringer",
+    Tooltip = Tooltip_fr,
+
+    FireStartingChance = 25,
+    FireStartingEnergy = 15,
+
+}
+
+model Ashbringer_mesh
+{
+    mesh = weapons/Ashbringer,
+    texture = Ashbringer,
+    attachment world
+    {
+        offset = 0.0158 0.1660 0.0000,
+        rotate = -180.0000 1.0000 -180.0000,
+    }
+}
+
+item Maiduo`s Spear
+{
+    DisplayCategory = WeaponCrafted,
+    ItemType = base:weapon,
+    Weight = 2.0,
+    Icon =  Maiduo`s Spear,
+    AttachmentType = Shovel,
+    BreakSound = LongCrudeSpearBreak,
+    Categories = base:spear,
+    ConditionLowerChanceOneIn = 5000,
+    ConditionMax = 120,
+    CritDmgMultiplier = 5.0,
+    CriticalChance = 30,
+    DamageCategory = Slash,
+    DamageMakeHole = true,
+    DoorDamage = 7,
+    DoorHitSound = LongCrudeSpearHit,
+    HitFloorSound = LongCrudeSpearHit,
+    HitSound = LongCrudeSpearHit,
+    IdleAnim = Idle_Weapon2,
+    ImpactSound = LongCrudeSpearHit,
+    KnockBackOnNoDeath = false,
+    KnockdownMod = 0.0,
+    MaxDamage = 3.5,
+    MaxHitCount = 3,
+    MaxHitcount = 3,
+    MaxRange = 1.7,
+    MinAngle = 0.8,
+    MinDamage = 2.5,
+    MinRange = 0.45,
+    MinimumSwingtime = 2.0,
+    PushBackMod = 0.3,
+    RunAnim = Run_Weapon2,
+    SoundMap = SpearStab LongCrudeSpearStab,
+    SplatBloodOnNoDeath = false,
+    SplatNumber = 1,
+    SubCategory = Spear,
+    SwingAmountBeforeImpact = 0.02,
+    SwingAnim = Spear,
+    SwingSound = LongCrudeSpearSwing,
+    Swingtime = 2.0,
+    TreeDamage = 0,
+    TwoHandWeapon = true,
+    WeaponSpritesByIndex = Maiduo`s Spear_mesh,
+    Sharpness = 1.0,
+    Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+
+    DisplayName = "Maiduo`s Spear",
+    Tooltip = Tooltip_ma,
+}
+
+    model Maiduo`s Spear_mesh
+{
+    mesh = weapons/Maiduo`s Spear,
+    texture = Maiduo`s Spear,
+    attachment world
+    {
+        offset = 0.0158 0.1660 0.0000,
+        rotate = -180.0000 1.0000 -180.0000,
+    }
+}
+
+
+item Epoxy Fiberglass Stick
+{
+    DisplayCategory = SportsWeapon,
+    MaxRange = 1.4,
+    WeaponSprite = Epoxy Fiberglass Stick_mesh,
+    MinAngle = 0.75,
+    ItemType = base:weapon,
+    MinimumSwingtime = 3.0,
+    KnockBackOnNoDeath = true,
+    SwingAmountBeforeImpact = 0.02,
+    Categories = base:blunt,
+    ConditionLowerChanceOneIn = 5000,
+    ConditionMax = 120,
+    Weight = 1.0,
+    SplatNumber = 1,
+    PushBackMod = 0.5,
+    SubCategory = Swinging,
+    MaxHitcount = 2,
+    DoorDamage = 5,
+    IdleAnim = Idle_Weapon2,
+    SwingAnim = Bat,
+    MinRange = 0.22,
+    Swingtime = 3.0,
+    HitAngleMod = -30.0,
+    KnockdownMod = 2.0,
+    SplatBloodOnNoDeath = false,
+    Icon = Epoxy Fiberglass Stick,
+    RunAnim = Run_Weapon2,
+    TwoHandWeapon = true,
+    BreakSound = MetalBaseballBatBreak,
+    DoorHitSound = MetalBaseballBatHit,
+    DropSound = MetalBaseballBatDrop,
+    HitSound = MetalBaseballBatHit,
+    HitFloorSound = MetalBaseballBatHit,
+    SwingSound = MetalBaseballBatSwing,
+    TreeDamage = 1,
+    CriticalChance = 20,
+    CritDmgMultiplier = 2.0,
+    MinDamage = 0.8,
+    MaxDamage = 1.1,
+    MaxHitCount = 2,
+    BaseSpeed = 1.0,
+    WeaponLength = 0.5,
+    AttachmentType = Shovel,
+    Tooltip = Tooltip_hu,
+}
+
+    model Epoxy Fiberglass Stick_mesh
+{
+    mesh = weapons/Epoxy Fiberglass Stick,
+    texture = Epoxy Fiberglass Stick,
+    attachment world
+    {
+        offset = 0.0158 0.1660 0.0000,
+        rotate = -180.0000 1.0000 -180.0000,
+    }
+}
+
+item Hanjian
+{
+    DisplayCategory = Weapon,
+    Tag = HanjianWeapon,
+    ItemType = base:weapon,
+    Weight = 1.6,
+    Icon = Hanjian,
+    AttachmentType = Sword,
+    BaseSpeed = 1.0,
+    BreakSound = CrudeSwordBreak,
+    Categories = base:longblade,
+    ConditionLowerChanceOneIn = 5000,
+    ConditionMax = 120,
+    CritDmgMultiplier = 5.0,
+    CriticalChance = 20,
+    DamageCategory = Slash,
+    DamageMakeHole = true,
+    DoorDamage = 8,
+    DoorHitSound = CrudeSwordHit,
+    DropSound = CrudeSwordDrop,
+    HitAngleMod = -30.0,
+    HitFloorSound = CrudeSwordHit,
+    HitSound = CrudeSwordHit,
+    ImpactSound = CrudeSwordHit,
+    KnockBackOnNoDeath = true,
+    KnockdownMod = 0.0,
+    MaxDamage = 3.7,
+    MaxHitCount = 2,
+    MaxHitcount = 4,
+    MaxRange = 1.4,
+    MinAngle = 0.8,
+    MinDamage = 2,
+    MinRange = 0.25,
+    MinimumSwingtime = 3.0,
+    PushBackMod = 0.5,
+    RunAnim = Run_Weapon2,
+    SubCategory = Swinging,
+    SwingAmountBeforeImpact = 0.02,
+    SwingAnim = Bat,
+    SwingSound = CrudeSwordSwing,
+    Swingtime = 3.0,
+    Tags = base:ignorezombiedensity;base:hasmetal;base:sharpenable,
+    TreeDamage = 5,
+    TwoHandWeapon = true,
+    WeaponLength = 0.4,
+    WeaponSprite = Hanjian_mesh,
+    Sharpness = 1.0,
+    Tooltip = Tooltip_ha,
+}
+    model Hanjian_mesh
+    {
+    mesh = weapons/Hanjian,
+    texture = Hanjian,
+    attachment world
+    {
+        offset = 0.0158 0.1660 0.0000,
+        rotate = -180.0000 1.0000 -180.0000,
+    }
+}
+
+}
