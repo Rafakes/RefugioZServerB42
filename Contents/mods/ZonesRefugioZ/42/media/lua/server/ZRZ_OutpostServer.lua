@@ -323,7 +323,7 @@ local function ensureRuntimeStates()
         state.outposts[id] = ZRZ.normalizeOutpostRuntimeState(definition, state.outposts[id])
         if state.outposts[id].inventory then
             local opts = ZRZ.getOutpostSandboxOptions()
-            state.outposts[id].inventory.maxItems = definition.inventoryLimitOverride or opts.defaultInventoryLimit
+            state.outposts[id].inventory.maxItems = ZRZ.outpostInventoryLimit(definition, state.outposts[id].level, opts)
         end
     end
     for id in pairs(state.outposts or {}) do
@@ -1613,6 +1613,92 @@ local function commit(action, player, outpostId, detail, forceFullSnapshot)
     if outpostId then broadcastSubscribedOutpostDetail(outpostId) end
 end
 
+-- Kept in one table: this file is close to Lua's limit of 200 locals.
+local Care = {
+    LOW_ALERT_REPEAT_MS = 30 * 60 * 1000,
+    AUTO_MAINTAIN_MAX_STEPS = 10,
+}
+
+-- One maintenance's worth of integrity, charged or not by the caller. Any
+-- open contest bids are refunded; returns how many.
+function Care.restoreIntegrity(runtime, opts)
+    local restoreAmount = runtime.degradationMax * ((tonumber(opts.maintenanceRestorePercent) or 10) / 100)
+    runtime.degradationCurrent = math.min(runtime.degradationMax, runtime.degradationCurrent + restoreAmount)
+    local refunded = 0
+    if runtime.contest and runtime.contest.bids and #runtime.contest.bids > 0 then
+        refunded = refundContestBids(runtime, "maintenance")
+    end
+    updateContestThreshold(runtime, opts)
+    return refunded
+end
+
+function Care.integrityPercent(runtime)
+    local max = tonumber(runtime.degradationMax) or 0
+    if max <= 0 then return 0 end
+    return math.max(0, math.min(100, ((tonumber(runtime.degradationCurrent) or 0) / max) * 100))
+end
+
+-- Tells every online member of the owning faction. The client decides whether
+-- the member carries the alert item (a beeper) when the alert needs one.
+function Care.alertOwners(definition, runtime, opts, kind, spent)
+    local payload = {
+        kind = kind,
+        outpostId = definition.id,
+        name = definition.name,
+        percent = math.floor(Care.integrityPercent(runtime)),
+        spent = spent,
+        itemType = opts.lowIntegrityAlertItem,
+        sound = opts.lowIntegrityAlertSound,
+    }
+    local players = getOnlinePlayers()
+    if not players then return end
+    for index = 0, players:size() - 1 do
+        local player = players:get(index)
+        local factionInfo = ZRZ.Outposts and ZRZ.Outposts.Faction and ZRZ.Outposts.Faction.resolvePlayerFaction and ZRZ.Outposts.Faction.resolvePlayerFaction(player) or nil
+        if factionInfo and tostring(factionInfo.id) == tostring(runtime.ownerFactionId) then
+            H.sendOne(player, "outpostAlert", payload)
+        end
+    end
+end
+
+-- Automatic maintenance (opt-in per outpost) and the low-integrity warning.
+-- Returns true when the runtime changed.
+function Care.processIntegrityCare(definition, runtime, opts, nowMs)
+    local touched = false
+    local failure = nil
+    if runtime.autoMaintain == true then
+        local spent = 0
+        local cost = math.floor(tonumber(opts.maintenanceRubyCost) or 0)
+        for _ = 1, Care.AUTO_MAINTAIN_MAX_STEPS do
+            if Care.integrityPercent(runtime) > opts.autoMaintainThresholdPercent then break end
+            if cost > 0 then
+                local ok, err = spendFactionRuby(runtime.ownerFactionId, cost, "spentOnMaintenance")
+                if not ok then failure = err; break end
+            end
+            Care.restoreIntegrity(runtime, opts)
+            spent = spent + cost
+            touched = true
+        end
+        if touched then
+            broadcastFactionUpdate(runtime.ownerFactionId)
+            Care.alertOwners(definition, runtime, opts, "autoOk", spent)
+        end
+    end
+
+    if Care.integrityPercent(runtime) < opts.lowIntegrityAlertPercent then
+        local sinceAlert = nowMs - (tonumber(runtime.lowAlertAtMs) or 0)
+        if sinceAlert < 0 or sinceAlert >= Care.LOW_ALERT_REPEAT_MS then
+            Care.alertOwners(definition, runtime, opts, failure == "insufficient_ruby" and "noRuby" or "low")
+            runtime.lowAlertAtMs = nowMs
+            touched = true
+        end
+    elseif runtime.lowAlertAtMs ~= nil then
+        runtime.lowAlertAtMs = nil
+        touched = true
+    end
+    return touched
+end
+
 local function processOwnedOutpostTick(definition, runtime, opts, nowMs, observedZombieCount)
     if not definition or not runtime or runtime.status ~= "owned" or not runtime.ownerFactionId then return false, nil end
     local lastReal = tonumber(runtime.lastRealTimestamp) or 0
@@ -1636,6 +1722,11 @@ local function processOwnedOutpostTick(definition, runtime, opts, nowMs, observe
     if elapsedHours <= 0 then return false, nil end
 
     runtime.degradationMax = levelDecayMax(runtime.level, opts)
+
+    -- The sandbox's per-level storage can change while the server runs.
+    local inventoryLimit = ZRZ.outpostInventoryLimit(definition, runtime.level, opts)
+    local limitChanged = runtime.inventory ~= nil and runtime.inventory.maxItems ~= inventoryLimit
+    if limitChanged then runtime.inventory.maxItems = inventoryLimit end
 
     ensureGeneratorLink(definition, runtime, nowMs)
     reconcileGeneratorDesiredState(runtime)
@@ -1678,9 +1769,12 @@ local function processOwnedOutpostTick(definition, runtime, opts, nowMs, observe
         return true, "lost"
     end
 
+    Care.processIntegrityCare(definition, runtime, opts, nowMs)
+
     local currentPercent = runtime.degradationMax > 0
         and math.floor(((tonumber(runtime.degradationCurrent) or 0) / runtime.degradationMax) * 100) or 0
-    local publicChanged = previousGeneratorState ~= runtime.lastSeenGeneratorState
+    local publicChanged = limitChanged
+        or previousGeneratorState ~= runtime.lastSeenGeneratorState
         or previousZombieCount ~= (tonumber(runtime.lastZombieCount) or 0)
         or previousHasZombiesNearby ~= (runtime.hasZombiesNearby == true)
         or previousPenaltyMode ~= runtime.lastPenaltyMode
@@ -4510,16 +4604,38 @@ function maintainOutpost(player, args)
         return
     end
 
-    local restoreAmount = runtime.degradationMax * ((tonumber(opts.maintenanceRestorePercent) or 10) / 100)
-    runtime.degradationCurrent = math.min(runtime.degradationMax, runtime.degradationCurrent + restoreAmount)
-    local refunded = 0
-    if runtime.contest and runtime.contest.bids and #runtime.contest.bids > 0 then
-        refunded = refundContestBids(runtime, "maintenance")
-    end
-    updateContestThreshold(runtime, opts)
+    local refunded = Care.restoreIntegrity(runtime, opts)
     commit("maintenance", player, outpostId, H.usernameOf(player) .. ":refund=" .. tostring(refunded))
     broadcastFactionUpdate(factionInfo.id)
     info(player, "Manutencao aplicada: " .. tostring(definition.name))
+end
+
+function setOutpostAutoMaintain(player, args)
+    if not ready or not state then
+        reject(player, "state_not_ready")
+        return
+    end
+    if not outpostsEnabled() then
+        reject(player, "system_disabled", "Outposts are disabled")
+        return
+    end
+    local outpostId = ZRZ.trim(args and args.outpostId, 96)
+    local definition, runtime = getOutpostState(outpostId)
+    if not definition or not runtime then
+        reject(player, "outpost_not_found")
+        return
+    end
+
+    local allowed, factionInfo = canPlayerManageOutpost(player, runtime)
+    if not allowed or not factionInfo then
+        reject(player, "not_outpost_owner", "Player cannot manage this outpost")
+        return
+    end
+
+    local enabled = args and args.enabled == true
+    if (runtime.autoMaintain == true) == enabled then return end
+    runtime.autoMaintain = enabled or nil
+    commit("auto_maintain", player, outpostId, H.usernameOf(player) .. ":" .. tostring(enabled))
 end
 
 function upgradeOutpostLevel(player, args)
@@ -4563,6 +4679,9 @@ function upgradeOutpostLevel(player, args)
 
     local oldMax = runtime.degradationMax
     runtime.level = currentLevel + 1
+    if runtime.inventory then
+        runtime.inventory.maxItems = ZRZ.outpostInventoryLimit(definition, runtime.level, opts)
+    end
     runtime.degradationMax = levelDecayMax(runtime.level, opts)
     runtime.degradationCurrent = math.min(runtime.degradationMax, runtime.degradationCurrent + math.max(0, runtime.degradationMax - oldMax))
     updateContestThreshold(runtime, opts)
@@ -4916,6 +5035,11 @@ function onClientCommand(module, command, player, args)
 
     if command == "requestMaintainOutpost" then
         maintainOutpost(player, args)
+        return
+    end
+
+    if command == "requestSetOutpostAutoMaintain" then
+        setOutpostAutoMaintain(player, args)
         return
     end
 

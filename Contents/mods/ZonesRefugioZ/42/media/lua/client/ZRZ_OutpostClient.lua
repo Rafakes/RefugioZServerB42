@@ -139,6 +139,53 @@ end
 
 ZRZ.Outposts.Client.showHalo = halo
 
+-- Low-integrity warnings and automatic-maintenance notices from the server.
+-- The warning only reaches members who carry the alert item (a beeper) when
+-- the sandbox names one; the maintenance notice always shows.
+local ALERT_SOUND_MS = 3500
+local alertSound = nil
+
+local function stopAlertSound()
+    if alertSound == nil then return end
+    if getTimestampMs() < alertSound.stopAt then return end
+    pcall(function() alertSound.emitter:stopSoundByName(alertSound.name) end)
+    alertSound = nil
+    Events.OnTick.Remove(stopAlertSound)
+end
+
+local function playAlertSound(name)
+    local player = getPlayer()
+    local emitter = player and player:getEmitter()
+    if not emitter or name == "" then return end
+    local ok = pcall(function() emitter:playSound(name) end)
+    if not ok then return end
+    if alertSound == nil then Events.OnTick.Add(stopAlertSound) end
+    alertSound = { emitter = emitter, name = name, stopAt = getTimestampMs() + ALERT_SOUND_MS }
+end
+
+local function carriesItem(itemType)
+    if itemType == "" then return true end
+    local player = getPlayer()
+    local inventory = player and player:getInventory()
+    if not inventory then return false end
+    local ok, found = pcall(function() return inventory:containsTypeRecurse(itemType) end)
+    return ok and found == true
+end
+
+local function onOutpostAlert(args)
+    local kind = tostring(args.kind or "")
+    local name = tostring(args.name or args.outpostId or "?")
+    local percent = tostring(math.floor(tonumber(args.percent) or 0)) .. "%"
+    if kind == "autoOk" then
+        halo(getText("UI_ZRZ_Alert_AutoOk", name, tostring(math.floor(tonumber(args.spent) or 0)), percent), 120, 255, 140)
+        return
+    end
+    if not carriesItem(tostring(args.itemType or "")) then return end
+    local key = kind == "noRuby" and "UI_ZRZ_Alert_NoRuby" or "UI_ZRZ_Alert_Low"
+    halo(getText(key, name, percent), 255, 90, 90)
+    playAlertSound(tostring(args.sound or ""))
+end
+
 local function showOutpostEnterMessage(runtime)
     if runtime and runtime.status == "owned" and runtime.ownerFactionNameCached then
         halo(getText("UI_ZRZ_OutpostEnteredOwned", tostring(runtime.ownerFactionNameCached)), 120, 255, 140)
@@ -303,6 +350,8 @@ local function onServerCommand(module, command, args)
         halo("[Outposts] " .. localizedServerMessage(args, "Rejected"), 255, 90, 90)
     elseif command == "info" then
         halo("[Outposts] " .. localizedServerMessage(args, "OK"), 120, 255, 140)
+    elseif command == "outpostAlert" then
+        onOutpostAlert(args)
     elseif command == "notReady" then
         synchronized = false
     elseif customCommandHandlers[command] then

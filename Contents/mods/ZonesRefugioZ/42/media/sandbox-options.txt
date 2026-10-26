@@ -211,6 +211,16 @@ option ZonesRefugioZOutposts.DefaultInventoryLimit
     translation = ZRZ_Outposts_DefaultInventoryLimit,
 }
 
+option ZonesRefugioZOutposts.InventoryPerLevel
+{
+    type = integer,
+    min = 0,
+    max = 1000,
+    default = 5,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_InventoryPerLevel,
+}
+
 option ZonesRefugioZOutposts.RubyPerOnlineMemberPerGameHour
 {
     type = integer,
@@ -239,6 +249,42 @@ option ZonesRefugioZOutposts.MaintenanceRestorePercent
     default = 10,
     page = ZonesRefugioZOutposts,
     translation = ZRZ_Outposts_MaintenanceRestorePercent,
+}
+
+option ZonesRefugioZOutposts.AutoMaintainThresholdPercent
+{
+    type = integer,
+    min = 1,
+    max = 100,
+    default = 30,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_AutoMaintainThresholdPercent,
+}
+
+option ZonesRefugioZOutposts.LowIntegrityAlertPercent
+{
+    type = integer,
+    min = 1,
+    max = 100,
+    default = 20,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_LowIntegrityAlertPercent,
+}
+
+option ZonesRefugioZOutposts.LowIntegrityAlertItem
+{
+    type = string,
+    default = Base.Pager,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_LowIntegrityAlertItem,
+}
+
+option ZonesRefugioZOutposts.LowIntegrityAlertSound
+{
+    type = string,
+    default = PocketWatchRinging,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_LowIntegrityAlertSound,
 }
 
 option ZonesRefugioZOutposts.BaseRealDecayHours

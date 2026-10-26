@@ -303,13 +303,15 @@ function ZRZ_OutpostManagerPanel:createChildren()
     y = y + LINE_H * L.summaryRows + GAP
     self.maintainButton = newButton(self, PAD, y, innerW, ZRZ_OutpostManagerPanel.onMaintain)
     y = y + BTN_H + BTN_GAP
+    self.autoMaintainButton = newButton(self, PAD, y, innerW, ZRZ_OutpostManagerPanel.onAutoMaintain)
+    y = y + BTN_H + BTN_GAP
     self.upgradeButton = newButton(self, PAD, y, innerW, ZRZ_OutpostManagerPanel.onUpgrade)
     y = y + BTN_H + BTN_GAP
     self.generatorButton = newButton(self, PAD, y, innerW, ZRZ_OutpostManagerPanel.onGenerator)
     y = y + BTN_H + BTN_GAP
     self.areaButton = newButton(self, PAD, y, innerW, ZRZ_OutpostManagerPanel.onShowArea)
     y = y + BTN_H
-    self.tabControls.summary = { self.maintainButton, self.upgradeButton, self.generatorButton, self.areaButton }
+    self.tabControls.summary = { self.maintainButton, self.autoMaintainButton, self.upgradeButton, self.generatorButton, self.areaButton }
     heights.summary = y - contentY
 
     -- Stock: list + take / list-for-sale.
@@ -557,6 +559,10 @@ function ZRZ_OutpostManagerPanel:refreshSummary(v, snap, runtime, opts, loaded, 
     setAction(self.maintainButton,
         getText("UI_ZRZ_OPM_BtnMaintain", hours(maxHours * restorePct / 100), tostring(maintainCost)),
         why, getText("UI_ZRZ_OPM_TipMaintain", pct(restorePct)))
+
+    local autoOn = runtime ~= nil and runtime.autoMaintain == true
+    setAction(self.autoMaintainButton, getText(autoOn and "UI_ZRZ_OPM_BtnAutoOn" or "UI_ZRZ_OPM_BtnAutoOff"),
+        blocked, getText("UI_ZRZ_OPM_TipAutoMaintain", pct(tonumber(opts.autoMaintainThresholdPercent) or 30), tostring(maintainCost)))
 
     -- Level upgrade: every level adds 6 real hours at the base rate.
     local level = math.max(1, num(runtime and runtime.level or 1))
@@ -893,6 +899,14 @@ end
 
 function ZRZ_OutpostManagerPanel:onMaintain()
     send("requestMaintainOutpost", { outpostId = self.outpostId })
+end
+
+function ZRZ_OutpostManagerPanel:onAutoMaintain()
+    local _, _, runtime = self:data()
+    send("requestSetOutpostAutoMaintain", {
+        outpostId = self.outpostId,
+        enabled = not (runtime and runtime.autoMaintain == true),
+    })
 end
 
 function ZRZ_OutpostManagerPanel:onUpgrade()

@@ -172,7 +172,7 @@ function ZRZ.normalizeOutpostRuntimeState(definition, stored)
         state.contest.bids = {}
     end
     if state.inventory and definition and definition.inventoryLimitOverride then
-        state.inventory.maxItems = definition.inventoryLimitOverride
+        state.inventory.maxItems = ZRZ.outpostInventoryLimit(definition, state.level)
     end
     if type(state.generator) ~= "table" then
         state.generator = ZRZ.deepCopy(ZRZ.defaultOutpostRuntimeState(definition).generator)
@@ -204,6 +204,11 @@ function ZRZ.getOutpostSandboxOptions()
     local serverTickInterval = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "ServerTickInterval")
     local enableAudit = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "EnableAudit")
     local enableDebugAudit = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "EnableDebugAudit")
+    local inventoryPerLevel = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "InventoryPerLevel")
+    local autoMaintainThreshold = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "AutoMaintainThresholdPercent")
+    local lowAlertPercent = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "LowIntegrityAlertPercent")
+    local lowAlertItem = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "LowIntegrityAlertItem")
+    local lowAlertSound = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "LowIntegrityAlertSound")
     return {
         enabled = enabled ~= false and enabled ~= 0 and enabled ~= "false",
         allowMultipleOutpostsPerFaction = allowMultiple == true or allowMultiple == 1 or allowMultiple == "true",
@@ -223,7 +228,22 @@ function ZRZ.getOutpostSandboxOptions()
         serverTickInterval = math.floor(ZRZ.clamp(serverTickInterval, 60, 3600, 300)),
         enableAudit = enableAudit ~= false and enableAudit ~= 0 and enableAudit ~= "false",
         enableDebugAudit = enableDebugAudit == true or enableDebugAudit == 1 or enableDebugAudit == "true",
+        inventoryPerLevel = math.floor(ZRZ.clamp(inventoryPerLevel, 0, 1000, 5)),
+        autoMaintainThresholdPercent = tonumber(ZRZ.clamp(autoMaintainThreshold, 1, 100, 30)) or 30,
+        lowIntegrityAlertPercent = tonumber(ZRZ.clamp(lowAlertPercent, 1, 100, 20)) or 20,
+        -- Empty means "no item needed" / "no sound", not "use the default".
+        lowIntegrityAlertItem = ZRZ.trim(lowAlertItem == nil and "Base.Pager" or lowAlertItem, 128),
+        lowIntegrityAlertSound = ZRZ.trim(lowAlertSound == nil and "PocketWatchRinging" or lowAlertSound, 64),
     }
+end
+
+-- Storage an outpost has at a given level: the base limit (the outpost's own
+-- override, else the sandbox default) plus the per-level bonus.
+function ZRZ.outpostInventoryLimit(definition, level, opts)
+    opts = opts or ZRZ.getOutpostSandboxOptions()
+    local base = definition and definition.inventoryLimitOverride or opts.defaultInventoryLimit
+    local bonus = math.max(0, (math.floor(tonumber(level) or 1)) - 1) * (opts.inventoryPerLevel or 0)
+    return math.max(1, math.floor(tonumber(base) or opts.defaultInventoryLimit) + bonus)
 end
 
 -- Degradation points burned per real hour.  A dead generator is the harshest
