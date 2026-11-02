@@ -48,6 +48,23 @@ local function onServerCommand(module, command, args)
             item:getModData().WSS_skin = args.skinId
             player:resetEquippedHandsModels()
         end
+    elseif command == "unlocked" then
+        -- Só chega ao dono, uma vez por marco atingido.
+        if type(args.fullType) ~= "string" or type(args.skins) ~= "table" then return end
+        local names = {}
+        for _, id in ipairs(args.skins) do
+            local skin = WSS.getSkin(args.fullType, id)
+            if skin then names[#names + 1] = getText(skin.nameKey) end
+        end
+        local player = getPlayer()
+        if player and #names > 0 and HaloTextHelper and HaloTextHelper.addGoodText then
+            HaloTextHelper.addGoodText(player, getText("UI_WSS_UnlockedToast", table.concat(names, ", ")))
+        end
+        for _, window in pairs(WSS.windows) do
+            if window.item:getFullType() == args.fullType and not window.pendingUntil then
+                window:request("status")
+            end
+        end
     end
 end
 

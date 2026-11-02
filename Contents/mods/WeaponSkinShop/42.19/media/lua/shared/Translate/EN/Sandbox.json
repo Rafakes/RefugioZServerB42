@@ -1,0 +1,7 @@
+{
+  "Sandbox_WeaponSkinShop": "Weapon Skin Shop",
+  "Sandbox_WeaponSkinShop_EnableChallenges": "Unlock skins with kills",
+  "Sandbox_WeaponSkinShop_EnableChallenges_tooltip": "Each weapon type counts the zombies killed with it. Reaching a skin's milestone unlocks it for free. Buying with zPoints stays available.",
+  "Sandbox_WeaponSkinShop_ChallengeMultiplier": "Kill milestone multiplier",
+  "Sandbox_WeaponSkinShop_ChallengeMultiplier_tooltip": "Multiplies the kills required per skin (Cobalt 25 ... Dead Static 1500, Mastery 2000). 0.5 = half, 2 = double."
+}

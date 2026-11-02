@@ -9,6 +9,7 @@ local Window = ISCollapsableWindow:derive("WSSWindow")
 
 -- LAYOUT -------------------------------------------------------------------
 local PAD, GAP = 16, 12
+local BAR_H = 4 -- barra de progresso de kills nos cartões
 local FONT_S, FONT_M, FONT_L, FONT_N = UIFont.Small, UIFont.Medium, UIFont.Large, UIFont.NewSmall
 
 local ACCENT = { r = 0.95, g = 0.50, b = 0.10 }
@@ -35,6 +36,7 @@ local SKIN_COLORS = {
     acidgrin = { r = 0.75, g = 1.00, b = 0.18 },
     pinkriot = { r = 1.00, g = 0.22, b = 0.62 },
     deadstatic = { r = 0.90, g = 0.85, b = 0.80 },
+    mastery = { r = 1.00, g = 0.86, b = 0.45 },
 }
 
 -- Arte de exemplo de cada acabamento (renders da AK47 em media/ui/WSS), usada
@@ -56,6 +58,7 @@ local TIERS = {
     { key = "UI_WSS_TierCommon", r = 0.65, g = 0.72, b = 0.82 },
     { key = "UI_WSS_TierRare", r = 0.66, g = 0.45, b = 1.00 },
     { key = "UI_WSS_TierLegendary", r = 1.00, g = 0.78, b = 0.20 },
+    { key = "UI_WSS_TierMastery", r = 0.88, g = 0.92, b = 1.00 },
 }
 local TIER_FACTORY = { key = "UI_WSS_TierFactory", r = 0.55, g = 0.58, b = 0.64 }
 
@@ -93,9 +96,17 @@ local function wrap(font, text, maxW)
     return lines
 end
 
-local function tierOf(price)
+-- A maestria não tem preço: o tier dela vem do catálogo.
+local function tierOf(price, mastery)
+    if mastery then return 4 end
+    price = price or 0
     if price >= 1000 then return 3 elseif price >= 500 then return 2 end
     return 1
+end
+
+-- Skin ainda bloqueada que um desafio de kills pode liberar.
+local function challengeOf(data)
+    return not data.isOriginal and not data.owned and data.need ~= nil
 end
 
 -- Só há efeito no cano quando o acabamento é "punk" E a arma tem as peças dele.
@@ -168,12 +179,21 @@ local function drawCard(list, y, item)
     elseif data.owned then
         list:drawTextRight(getText(data.free and "UI_WSS_BadgeFree" or "UI_WSS_BadgeOwned"), right, line2,
             MUTED.r, MUTED.g, MUTED.b, 1, FONT_S)
+    elseif data.mastery then
+        list:drawTextRight(getText("UI_WSS_BadgeLocked"), right, line2, tier.r, tier.g, tier.b, 1, FONT_S)
     else
         local poor = win.balance >= 0 and win.balance < data.price
         local p = poor and RED or GOLD
         list:drawTextRight(getText("UI_WSS_PriceTag", tostring(data.price)), right, line2, p.r, p.g, p.b, 1, FONT_S)
     end
     if data.fx then chip(list, getText("UI_WSS_FxBadge"), textX, line2 + win.f.S + 6, data.fx, false) end
+    if challengeOf(data) then
+        -- progresso de kills rumo ao desbloqueio grátis, no rodapé do cartão
+        local barY, barW = cy + ch - BAR_H - 6, right - textX
+        list:drawRect(textX, barY, barW, BAR_H, 1, CARD_LINE.r, CARD_LINE.g, CARD_LINE.b)
+        local fill = math.floor(barW * math.min(win.kills / data.need, 1))
+        if fill > 0 then list:drawRect(textX, barY, fill, BAR_H, 1, c.r, c.g, c.b) end
+    end
     return y + h
 end
 
@@ -190,6 +210,7 @@ function Window:new(player, item)
     o.backgroundColor = { r = 0.045, g = 0.055, b = 0.07, a = 0.98 }
     o.status = getText("UI_WSS_Loading")
     o.balance, o.ready = -1, false
+    o.kills, o.challenges = 0, false
     o.tab, o.rows, o.selectedByTab = "shop", {}, {}
     o.active = "original"
     o.f = { S = fh(FONT_S), M = fh(FONT_M), L = fh(FONT_L), N = fh(FONT_N) }
@@ -240,7 +261,7 @@ function Window:createChildren()
     list.drawBorder = true
     list.backgroundColor = { r = 0.03, g = 0.035, b = 0.045, a = 1 }
     list.borderColor = { r = 0.22, g = 0.25, b = 0.30, a = 1 }
-    list.rowH = math.max(f.M + f.S + 24, self.thumb + 16)
+    list.rowH = math.max(f.M + f.S + 24, self.thumb + 16) + BAR_H + 4
     list.rowFxH = list.rowH + f.N + 10
     list.itemheight = list.rowFxH -- maior altura: evita corte indevido ao rolar
     list.window = self
@@ -287,7 +308,7 @@ function Window:soloReply(code)
         active = item:getModData().WSS_skin or "original", rows = {} }
     if entry then
         for i, skin in ipairs(entry.skins) do
-            args.rows[i] = { id = skin.id, price = skin.price, owned = true }
+            args.rows[i] = { id = skin.id, price = skin.price, owned = true, mastery = skin.mastery == true }
         end
     end
     self:receive(args)
@@ -406,6 +427,8 @@ function Window:receive(args)
         self.help:paginate()
     end
     self.balance = args.balance or -1
+    self.kills = tonumber(args.kills) or 0
+    self.challenges = args.challenges == true
     self.active = args.active or "original"
     self.code = args.code
     self.status = getText("UI_WSS_" .. (args.code or "Unavailable"))
@@ -424,12 +447,14 @@ function Window:receive(args)
                 local sample = tint and SKIN_ART[row.id] and getTexture("media/ui/WSS/AK47_" .. SKIN_ART[row.id] .. ".png")
                 if sample then preview, tint, note = sample, nil, "UI_WSS_PreviewExample" end
                 local isSample = sample ~= nil and sample ~= false
+                local need = tonumber(row.need)
                 self.rows[#self.rows + 1] = { id = row.id, price = row.price, owned = row.owned,
-                    free = args.solo == true,
+                    free = args.solo == true, mastery = row.mastery == true,
+                    need = need and need > 0 and need or nil,
                     name = getText(skin.nameKey), preview = preview,
                     previewTint = tint, previewNoteKey = note, isSample = isSample,
                     color = SKIN_COLORS[row.id] or SKIN_COLORS[skin.previewTint] or SKIN_COLORS.cobalt,
-                    tier = tierOf(row.price), fx = fxOf(args.fullType, row.id) }
+                    tier = tierOf(row.price, row.mastery), fx = fxOf(args.fullType, row.id) }
             end
         end
     end
@@ -457,6 +482,17 @@ function Window:drawHeader()
     self:drawRectBorder(px, L.headY, pw, L.headH, 0.9, GOLD.r, GOLD.g, GOLD.b)
     self:drawTextCentre(label, px + pw / 2, L.headY + 4, MUTED.r, MUTED.g, MUTED.b, 1, FONT_N)
     self:drawTextCentre(bal, px + pw / 2, L.headY + 4 + f.N, GOLD.r, GOLD.g, GOLD.b, 1, FONT_M)
+
+    if self.challenges and not self.solo and #self.rows > 0 then
+        -- abates com este tipo de arma, ao lado do saldo
+        local kills, killsLabel = tostring(self.kills), getText("UI_WSS_KillsLabel")
+        local kw = math.max(tw(FONT_M, kills), tw(FONT_N, killsLabel)) + 24
+        px = px - 8 - kw
+        self:drawRect(px, L.headY, kw, L.headH, 1, 0.10, 0.06, 0.03)
+        self:drawRectBorder(px, L.headY, kw, L.headH, 0.9, ACCENT.r, ACCENT.g, ACCENT.b)
+        self:drawTextCentre(killsLabel, px + kw / 2, L.headY + 4, MUTED.r, MUTED.g, MUTED.b, 1, FONT_N)
+        self:drawTextCentre(kills, px + kw / 2, L.headY + 4 + f.N, ACCENT.r, ACCENT.g, ACCENT.b, 1, FONT_M)
+    end
 
     local maxW = px - GAP - PAD
     self:drawText(fit(FONT_M, self.item:getName(), maxW), PAD, L.headY, 1, 1, 1, 1, FONT_M)
@@ -568,10 +604,27 @@ function Window:drawInfo(data, c)
         self:drawText(getText("UI_WSS_Free"), ix, y, MUTED.r, MUTED.g, MUTED.b, 1, FONT_M)
     elseif data.owned then
         self:drawText(getText(data.free and "UI_WSS_Free" or "UI_WSS_Owned"), ix, y, GREEN.r, GREEN.g, GREEN.b, 1, FONT_M)
+    elseif data.mastery then
+        local t = TIERS[4]
+        self:drawText(getText("UI_WSS_MasteryOnly"), ix, y, t.r, t.g, t.b, 1, FONT_M)
     else
         self:drawText(getText("UI_WSS_PriceTag", tostring(data.price)), ix, y, GOLD.r, GOLD.g, GOLD.b, 1, FONT_M)
     end
-    y = y + f.M + GAP
+    y = y + f.M + 4
+
+    -- uma linha só: o painel de efeito abaixo precisa do espaço
+    local goal
+    if data.mastery and not data.owned then
+        goal = data.need and getText("UI_WSS_MasteryNeed", tostring(data.need), tostring(math.min(self.kills, data.need)))
+            or getText("UI_WSS_MasteryAll")
+    elseif challengeOf(data) then
+        goal = getText("UI_WSS_KillsNeed", tostring(data.need), tostring(math.max(data.need - self.kills, 0)))
+    end
+    if goal then
+        self:drawText(fit(FONT_S, goal, iw), ix, y, c.r, c.g, c.b, 1, FONT_S)
+        y = y + f.S
+    end
+    y = y + GAP - 4
 
     local fx = data.fx
     if not fx then
@@ -604,7 +657,8 @@ function Window:drawStatus(row, price)
     local text, col = self.status, MUTED
     if self.code == "Applied" then col = GREEN
     elseif self.code == "Funds" or self.code == "Invalid" or self.code == "Missing"
-        or self.code == "Unavailable" or self.code == "Timeout" or self.code == "MPOnly" then col = RED end
+        or self.code == "Unavailable" or self.code == "Timeout" or self.code == "MPOnly"
+        or self.code == "Locked" then col = RED end
     if self.ready and not self.pendingUntil and row and not row.owned and self.balance >= 0
         and self.balance < price and self.code ~= "Applied" then
         text = getText("UI_WSS_NeedMore", string.format("%.2f", price - self.balance))
@@ -628,11 +682,13 @@ function Window:prerender()
     local row = selected and selected.item
     if row then self.selectedByTab[self.tab] = row.id end
     local price = row and (row.owned and 0 or row.price) or 0
+    local locked = row ~= nil and row.mastery and not row.owned
     local inInventory = self.item:getOutermostContainer() == self.player:getInventory()
     self.buy.enable = self.ready and not self.pendingUntil and row ~= nil and inInventory
-        and self.balance >= price and row.id ~= self.active
+        and not locked and self.balance >= price and row.id ~= self.active
     self.refresh.enable = not self.pendingUntil
     self.buy:setTitle(row and row.id == self.active and getText("UI_WSS_Active")
+        or (locked and getText("UI_WSS_LockedButton"))
         or (price == 0 and getText("UI_WSS_Apply") or getText("UI_WSS_BuyPrice", tostring(price))))
     styleButton(self.buy, self.buy.enable and BUY_ON or BUY_OFF)
 
