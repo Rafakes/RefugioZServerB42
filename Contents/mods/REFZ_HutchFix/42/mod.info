@@ -1,0 +1,7 @@
+name=REFZ - Hutch Null Fix
+id=REFZ_HutchFix
+author=rafa_
+modversion=1.0.0
+versionMin=42.0.0
+description=Correcao client-side para um bug do jogo base no 42.21: quando o chunk que contem um galinheiro e descarregado, o IsoHutch.removeFromWorld estoura NullPointerException, a grade de chunks fica no meio da troca e o jogador cai no menu principal. No multiplayer o cliente deixa slots nulos na lista de animais do galinheiro sempre que uma galinha troca de slot ou entra no ninho, e o laco que o 42.21 adicionou ao descarregamento nao ignora esses slots. Este patch limpa os nulos a cada frame, depois dos pacotes de rede e antes do descarregamento, mantendo as chaves originais para que nenhuma galinha perca o slot. Nao envia nada ao servidor e nao altera arquivos de outros mods. Metodo de reconstrucao baseado no HutchNullGuard do WorldEssentials (foxyrayne), via DOTD Hutch Null Fix.
+poster=
