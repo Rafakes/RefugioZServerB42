@@ -366,7 +366,12 @@ function SJZ.snapshotStartingSkillXP(character)
     for _, perk in ipairs(SJZ.getPerkList()) do
         local perkId = SJZ.getPerkId(perk)
         if perkId then
-            result[perkId] = math.max(0, tonumber(xp:getXP(perk)) or 0)
+            -- Only non-zero XP is stored. Every reader goes through
+            -- normalizePositive(), so a missing perk already reads as 0, and a
+            -- fresh character has XP in a handful of the ~50 perks: storing the
+            -- zeros made this table ~1 KB per life in the global ledger.
+            local value = math.max(0, tonumber(xp:getXP(perk)) or 0)
+            if value > 0 then result[perkId] = value end
         end
     end
     return result

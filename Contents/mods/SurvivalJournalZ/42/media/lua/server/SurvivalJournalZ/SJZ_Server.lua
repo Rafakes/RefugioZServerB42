@@ -22,7 +22,7 @@ local XP_TRACKING_WARMUP_MS = 2000
 local ACTION_TOKEN_GRACE_MS = 10 * 60 * 1000
 local EPSILON = 0.0001
 local TRAIT_DEFINITIONS_CACHE = false
-local LEDGER_COMPACT_VERSION = 6
+local LEDGER_COMPACT_VERSION = 7
 local RECOVERY_LIMIT_MIGRATION_VERSION = 1
 local MAX_LEDGER_LIVES_PER_ACCOUNT = 3
 -- Safety-valve TTLs for dead ModData that the normal flows never mark for
@@ -30,6 +30,12 @@ local MAX_LEDGER_LIVES_PER_ACCOUNT = 3
 -- never returns). Long enough that no realistic playthrough trips them.
 local ORPHAN_JOURNAL_TTL_MS = 120 * 24 * 60 * 60 * 1000
 local ORPHAN_ACCOUNT_TTL_MS = 180 * 24 * 60 * 60 * 1000
+-- A life that is no longer its account's active life (the character died) is
+-- kept only as recovery history: journal claims/writers are keyed by its id.
+-- Its startingRecipes/startingSkillXP baselines are never read again, and they
+-- were the bulk of the ledger (up to ~25 KB per life). Wait a day before
+-- dropping them so a death/respawn in progress is never touched.
+local ARCHIVE_LIFE_AFTER_MS = 24 * 60 * 60 * 1000
 
 local function nowMs()
     return tonumber(getTimestampMs()) or 0
@@ -112,6 +118,67 @@ end
 
 local function isLegacyNumericSteamKey(value)
     return type(value) == "string" and string.match(value, "^steam:[%d%.]+[Ee][%+%-]?%d+$") ~= nil
+end
+
+-- Character ids currently mirrored in an online player's own modData. During a
+-- session that table and ledger.characters[id] are the same Lua object, so a
+-- life in this set must never be slimmed, whatever activeCharacters says.
+local function onlineCharacterIds()
+    local ids = {}
+    if not (isServer and isServer()) or not getOnlinePlayers then return ids end
+    local online = getOnlinePlayers()
+    if not online then return ids end
+    for i = 0, online:size() - 1 do
+        local player = online:get(i)
+        local playerData = player and player:getModData() or nil
+        local sjzData = playerData and playerData[SJZ.MOD_DATA_KEY] or nil
+        if type(sjzData) == "table" and sjzData.characterId then
+            ids[tostring(sjzData.characterId)] = true
+        end
+    end
+    return ids
+end
+
+-- Keeps every life record small:
+--   * startingSkillXP drops perks at 0 (same meaning: readers default to 0);
+--   * a life that is not active, not online and idle for a day loses both
+--     baselines and is flagged archived. See ARCHIVE_LIFE_AFTER_MS.
+local function slimCharacterRecords(ledger, now)
+    local activeIds = {}
+    for _, id in pairs(ledger.activeCharacters) do activeIds[tostring(id)] = true end
+    local onlineIds = onlineCharacterIds()
+    local archived = 0
+    for id, character in pairs(ledger.characters) do
+        if type(character) == "table" then
+            local skillXP = character.startingSkillXP
+            if type(skillXP) == "table" then
+                local zeros = nil
+                for perkId, value in pairs(skillXP) do
+                    if not ((tonumber(value) or 0) > 0) then
+                        zeros = zeros or {}
+                        zeros[#zeros + 1] = perkId
+                    end
+                end
+                if zeros then
+                    for i = 1, #zeros do skillXP[zeros[i]] = nil end
+                end
+            end
+
+            local idKey = tostring(id)
+            if character.archived ~= true
+                    and not activeIds[idKey]
+                    and not onlineIds[idKey]
+                    and (now - (tonumber(character.updatedAtMs) or 0)) > ARCHIVE_LIFE_AFTER_MS then
+                character.startingRecipes = nil
+                character.startingSkillXP = nil
+                character.archived = true
+                archived = archived + 1
+            end
+        end
+    end
+    if archived > 0 then
+        print("[SurvivalJournalZ][ledger-compacted] archivedLives=" .. tostring(archived))
+    end
 end
 
 local function compactLedger(ledger, includeJournals)
@@ -203,6 +270,8 @@ local function compactLedger(ledger, includeJournals)
     if removedCharacters > 0 then
         print("[SurvivalJournalZ][ledger-compacted] characters=" .. tostring(removedCharacters) .. " maxPerAccount=" .. tostring(MAX_LEDGER_LIVES_PER_ACCOUNT) .. " abandonedAccounts=" .. tostring(removedAccounts))
     end
+
+    slimCharacterRecords(ledger, now)
 
     -- Journals keep a per-character writers/claims flag forever; strip the
     -- ones pointing at character ids we just pruned so they don't linger as
@@ -474,6 +543,17 @@ function Server.ensureCharacter(player)
         sjzData.schema = SJZ.SCHEMA
         ledger.pendingNewLife[account] = nil
         audit("character-created", player, characterId)
+    end
+
+    -- Defensive: an archived (dead) life has no baselines left. It should never
+    -- become active again, but if it does, re-baseline on the player's CURRENT
+    -- recipes/XP. That is the conservative side: nothing already known can be
+    -- recorded as learned in this life, so it cannot be farmed.
+    if character.archived == true then
+        audit("archived-life-reactivated", player, tostring(character.id))
+        character.archived = nil
+        character.startingRecipes = SJZ.knownRecipesToSet(player)
+        character.startingSkillXP = SJZ.snapshotStartingSkillXP(player)
     end
 
     character.schema = SJZ.SCHEMA
