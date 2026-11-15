@@ -7,7 +7,7 @@ REFZ07_EVE.MOD_ID = "REFZ07_EVE"
 REFZ07_EVE.STATE_KEY = "REFZ07_EVE.PlayerRewards.v2"
 REFZ07_EVE.COOLDOWN_SECONDS = 24 * 60 * 60
 REFZ07_EVE.LOGIN_NOTICE_DELAY_SECONDS = 10
-REFZ07_EVE.LOGIN_NOTICE_MESSAGE = "Voce tem recompensas para receber no login diario!"
+REFZ07_EVE.LOGIN_NOTICE_MESSAGE = "Voce tem recompensa diaria para resgatar! Aperte ESC e abra EVENTOS."
 -- How long before an event's startsAt players get a heads-up chat notice.
 REFZ07_EVE.EVENT_NOTICE_SECONDS = 30 * 60
 REFZ07_EVE.Commands = {
@@ -33,10 +33,10 @@ REFZ07_EVE.PreferenceDefaults = {
 -- The system supports up to 30 entries. Add or alter only before publishing a
 -- new reward campaign; changing an existing day changes what players receive.
 REFZ07_EVE.DailyRewards = {
-    -- The day-1 bundle grants SurvivalJournalZ.BasicJournal, so that mod must be
-    -- enabled on the server: an unknown item type fails the grant and rolls the
+    -- The day-1 bundle grants SurvivalJournalZ.BasicJournal and BusStop.BusTicket, so
+    -- those mods must be enabled on the server: an unknown item type fails the grant and rolls the
     -- whole bundle back (see grantItems in Server.lua).
-    { id = "d01", day = 1, kind = "bundle", items = { { item = "Base.Bandage", amount = 1 }, { item = "Base.WaterBottle", amount = 1, fluid = "Water" }, { item = "Base.TinnedBeans", amount = 2 }, { item = "Base.FlashLight_AngleHead", amount = 1 }, { item = "Base.PilotKnife", amount = 1 }, { item = "Base.Hat_SPHhelmet", amount = 1 }, { item = "SurvivalJournalZ.BasicJournal", amount = 1 } }, icon = "kit_survival.png", label = "Kit de Piloto", description = "Kit inicial para a sua jornada: tratamento, agua, comida, lanterna, uma faca de piloto, um capacete de voo e um diario de sobrevivencia." },
+    { id = "d01", day = 1, kind = "bundle", items = { { item = "Base.Bandage", amount = 1 }, { item = "Base.WaterBottle", amount = 1, fluid = "Water" }, { item = "Base.TinnedBeans", amount = 2 }, { item = "Base.FlashLight_AngleHead", amount = 1 }, { item = "Base.PilotKnife", amount = 1 }, { item = "Base.Hat_SPHhelmet", amount = 1 }, { item = "SurvivalJournalZ.BasicJournal", amount = 1 }, { item = "BusStop.BusTicket", amount = 2 } }, icon = "kit_survival.png", label = "Kit de Piloto", description = "Kit inicial para a sua jornada: tratamento, agua, comida, lanterna, uma faca de piloto, um capacete de voo, um diario de sobrevivencia e 2 passagens de onibus." },
     { id = "d02", day = 2, kind = "item", item = "Base.Money", amount = 50, label = "50 em dinheiro", description = "Cinquenta notas para negociar com outros sobreviventes." },
     -- Voucher rewards mint a Base.zPointsVoucher (see Server.lua's grantVoucher)
     -- redeemable in the Server Shop mod; requires that mod to be installed.

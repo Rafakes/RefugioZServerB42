@@ -43,8 +43,8 @@ Vehicle rewards are server-side and use `addVehicleDebug`. Keep vehicle scripts 
 ### Items from other mods
 
 `items` / `item` accept any `Module.Type` id, not just `Base.*`. The day-1 "Kit de Piloto" bundle grants
-`SurvivalJournalZ.BasicJournal`, so the **Survival Journal Z** mod (id `SurvivalJournalZ`) has to be enabled on
-the server alongside this one. `grantItems` rolls the whole bundle back if any entry fails to spawn, so an
+`SurvivalJournalZ.BasicJournal` and 2x `BusStop.BusTicket`, so the **Survival Journal Z** mod (id `SurvivalJournalZ`)
+and the **Bus Stop** mod (module `BusStop`) have to be enabled on the server alongside this one. `grantItems` rolls the whole bundle back if any entry fails to spawn, so an
 unknown item type makes that day unclaimable (with a chat notice) rather than handing out a partial kit.
 
 ### Voucher rewards (kind = "voucher")
