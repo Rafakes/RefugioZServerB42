@@ -1,0 +1,22 @@
+{
+  "UI_RZUI_Options_Title": "Refúgio Z - Interface",
+  "UI_RZUI_Opt_toasts": "Mostrar avisos do Refúgio Z",
+  "UI_RZUI_Opt_toasts_tip": "Avisos temporários no canto da tela (salvo, erro, atenção). Desligue para não ver nenhum.",
+  "UI_RZUI_Opt_skin_inventory": "Visual do inventário e do loot",
+  "UI_RZUI_Opt_skin_inventory_tip": "Janelas de inventário e de loot e a lista de itens no tema do Refúgio Z. Desligado, volta ao visual original do jogo.",
+  "UI_RZUI_Opt_skin_menu": "Visual do menu de clique direito",
+  "UI_RZUI_Opt_skin_menu_tip": "Menu de clique direito no tema do Refúgio Z. Desligado, volta ao visual original do jogo.",
+  "UI_RZUI_Opt_skin_tooltip": "Visual dos tooltips",
+  "UI_RZUI_Opt_skin_tooltip_tip": "Caixa dos tooltips de item e de botões no tema do Refúgio Z. Desligado, volta ao visual original do jogo.",
+  "UI_RZUI_Opt_skin_dialogs": "Visual dos pop-ups e da tela de morte",
+  "UI_RZUI_Opt_skin_dialogs_tip": "Pop-ups de sim/não/ok e botões da tela de morte no tema do Refúgio Z. Vale para os próximos pop-ups. Desligado, volta ao visual original do jogo.",
+  "UI_RZUI_Opt_skin_windows": "Visual das janelas e abas do jogo",
+  "UI_RZUI_Opt_skin_windows_tip": "Moldura e abas das janelas do jogo (personagem, mecânica de veículo, construção, crafting e outras) no tema do Refúgio Z. Desligado, volta ao visual original do jogo.",
+  "UI_RZUI_Opt_skin_panels": "Visual dos painéis e caixas do jogo",
+  "UI_RZUI_Opt_skin_panels_tip": "Painel do usuário, facção, safehouse, comércio, caixas de texto, diário, símbolos do mapa, minimapa e painéis de admin no tema do Refúgio Z. Desligado, volta ao visual original do jogo.",
+  "UI_RZUI_Search_Placeholder": "Buscar...",
+  "UI_RZUI_Opt_skin_search": "Barra de busca no inventário e no loot",
+  "UI_RZUI_Opt_skin_search_tip": "Mostra uma caixa de busca sob o título do inventário e das janelas de loot. Filtra por nome ou categoria, sem diferenciar acentos; vários termos = todos precisam aparecer. Com busca ativa, Transferir tudo e Pegar tudo agem só nos itens que aparecem.",
+  "UI_RZUI_Opt_skin_lists": "Visual das listas (saúde e mecânica)",
+  "UI_RZUI_Opt_skin_lists_tip": "Linhas selecionadas das listas de partes do corpo e de peças do veículo no tema do Refúgio Z. Desligado, volta ao visual original do jogo."
+}

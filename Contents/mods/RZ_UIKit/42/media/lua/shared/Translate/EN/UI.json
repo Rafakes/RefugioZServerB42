@@ -1,0 +1,22 @@
+{
+  "UI_RZUI_Options_Title": "Refugio Z - Interface",
+  "UI_RZUI_Opt_toasts": "Show Refugio Z notices",
+  "UI_RZUI_Opt_toasts_tip": "Temporary notices in the screen corner (saved, error, warning). Turn off to see none.",
+  "UI_RZUI_Opt_skin_inventory": "Inventory and loot look",
+  "UI_RZUI_Opt_skin_inventory_tip": "Inventory and loot windows and the item list in the Refugio Z theme. Off restores the original game look.",
+  "UI_RZUI_Opt_skin_menu": "Right-click menu look",
+  "UI_RZUI_Opt_skin_menu_tip": "Right-click menu in the Refugio Z theme. Off restores the original game look.",
+  "UI_RZUI_Opt_skin_tooltip": "Tooltip look",
+  "UI_RZUI_Opt_skin_tooltip_tip": "Item and button tooltip boxes in the Refugio Z theme. Off restores the original game look.",
+  "UI_RZUI_Opt_skin_dialogs": "Pop-up and death screen look",
+  "UI_RZUI_Opt_skin_dialogs_tip": "Yes/no/ok pop-ups and death screen buttons in the Refugio Z theme. Applies to the next pop-ups. Off restores the original game look.",
+  "UI_RZUI_Opt_skin_windows": "Game window and tab look",
+  "UI_RZUI_Opt_skin_windows_tip": "Frame and tabs of the game windows (character, vehicle mechanics, building, crafting and others) in the Refugio Z theme. Off restores the original game look.",
+  "UI_RZUI_Opt_skin_panels": "Game panel and box look",
+  "UI_RZUI_Opt_skin_panels_tip": "User panel, faction, safehouse, trading, text boxes, journal, map symbols, minimap and admin panels in the Refugio Z theme. Off restores the original game look.",
+  "UI_RZUI_Search_Placeholder": "Search...",
+  "UI_RZUI_Opt_skin_search": "Inventory and loot search bar",
+  "UI_RZUI_Opt_skin_search_tip": "Shows a search box under the title of the inventory and loot windows. Filters by name or category, accent-insensitive; several terms = all must match. While a search is active, Transfer all and Loot all only act on the items shown.",
+  "UI_RZUI_Opt_skin_lists": "List look (health and mechanics)",
+  "UI_RZUI_Opt_skin_lists_tip": "Selected rows of the body part and vehicle part lists in the Refugio Z theme. Off restores the original game look."
+}
