@@ -292,7 +292,7 @@ local function loadState()
         or type(stored.templates) == "table"
         or type(stored.lootPresets) == "table"
     if not hasPersistedState and ZRZ.LoadEditableData then
-        ZRZ.LoadEditableData(loaded)
+        ZRZ.LoadEditableData(loaded, false, true)
     end
     if type(stored.audit) == "table" then loaded.audit = ZRZ.deepCopy(stored.audit) end
     state = loaded

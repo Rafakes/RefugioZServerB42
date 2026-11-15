@@ -5236,6 +5236,12 @@ ZRZ.Outposts.Server.spendFactionRuby = spendFactionRuby
 ZRZ.Outposts.Server.awardFactionRuby = function(factionId, amount, statKey)
     return awardFactionRuby(factionId, amount, statKey)
 end
+-- The linked generator, for the keeper who refuels and repairs it:
+-- generator (or nil), observed (false: its ground is not loaded).
+ZRZ.Outposts.Server.findLinkedGenerator = function(runtime)
+    if isAdminPowered(runtime) then return nil, false end
+    return findGeneratorObjectAt(runtime)
+end
 
 Events.OnInitGlobalModData.Add(onInitGlobalModData)
 Events.OnClientCommand.Add(onClientCommand)

@@ -89,10 +89,11 @@ local function icon(name)
     return icons[name] or nil
 end
 
--- Per kind of hire: its title, its blurb and its badge. The clerk has no
+-- Per kind of hire: its title, its blurb (and a longer tip for the hire
+-- button, when the blurb would not fit) and its badge. The clerk has no
 -- badge of its own yet (Clerk.png / ClerkOff.png): the keeper's stands in.
 local STAFF_KIND = {
-    keeper = { title = "UI_ZRZ_OPM_Keeper", desc = "UI_ZRZ_OPM_KeeperDesc", icon = "Keeper" },
+    keeper = { title = "UI_ZRZ_OPM_Keeper", desc = "UI_ZRZ_OPM_KeeperDesc", tip = "UI_ZRZ_OPM_KeeperTip", icon = "Keeper" },
     clerk = { title = "UI_ZRZ_OPM_Clerk", desc = "UI_ZRZ_OPM_ClerkDesc", icon = "Clerk", fallback = "Keeper" },
     merc = { title = "UI_ZRZ_OPM_Merc", desc = "UI_ZRZ_OPM_MercDesc", icon = "Merc" },
 }
@@ -691,7 +692,7 @@ function ZRZ_OutpostManagerPanel:refreshStaff(v, snap, runtime, loaded, needRuby
             if why == nil and not inside then why = getText("UI_ZRZ_OPM_WhyInside") end
             commonWhy = commonWhy or why
             setAction(self.staffButtons[kind], getText("UI_ZRZ_OPM_Hire", tostring(cost)), why,
-                getText(spec.desc))
+                getText(spec.tip or spec.desc))
             self.staffButtons[kind].hiredName = nil
             setAction(self.walkButtons[kind], getText("UI_ZRZ_OPM_WalkArea"), getText("UI_ZRZ_OPM_WhyHireFirst"))
         end

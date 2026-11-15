@@ -1,3 +1,5 @@
+require "ZRZ_OutpostProfileDefaults"
+
 local ZRZ = ZonesRefugioZ
 if ZRZ._outpostSharedLoaded then return end
 ZRZ._outpostSharedLoaded = true
@@ -9,9 +11,12 @@ local function outpostTypeOrDefault(value)
 end
 
 function ZRZ.defaultOutpostTypeProfiles()
+    -- The server's own category profiles are the defaults; the generic ones
+    -- below only cover a type the server never had.
+    local bundled = ZRZ.BUNDLED_OUTPOST_TYPE_TEMPLATES or {}
     local profiles = {}
     for _, typeId in ipairs(ZRZ.OUTPOST_TYPES or {}) do
-        profiles[typeId] = {
+        profiles[typeId] = bundled[typeId] and ZRZ.deepCopy(bundled[typeId]) or {
             id = typeId,
             displayName = typeId,
             fuelPricingEnabled = typeId == "fuel",

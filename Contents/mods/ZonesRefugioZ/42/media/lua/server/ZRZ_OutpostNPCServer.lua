@@ -47,6 +47,7 @@ local MODULE = ZRZ.OUTPOSTS_NPC_MODULE
 
 local book = nil          -- per-outpost bookkeeping, our own ModData bucket
 local wired = false
+local tellOwners          -- defined with the listeners below
 
 -- --------------------------------------------------------------- helpers
 
@@ -634,6 +635,85 @@ local function payWages(S, API, perDay, clock, outpostId, runtime, record, kind)
     return true
 end
 
+-- How often the keeper complains about running out of petrol or scrap.
+local GEN_WARN_EVERY_HOURS = 6
+
+-- Out of what the generator needs: say so, and tell the owners, at most once
+-- every GEN_WARN_EVERY_HOURS game hours (kept in meta[field]).
+local function warnShort(API, runtime, record, field, hours, lineKey, text)
+    local last = tonumber(record.meta[field])
+    if last ~= nil and hours >= last and hours - last < GEN_WARN_EVERY_HOURS then return end
+    record.meta[field] = hours
+    API.say(record.id, lineKey, true)
+    tellOwners(runtime, text)
+end
+
+local function auditGenerator(tag, record, generator, extra)
+    if ZRZ.auditGenerator then
+        ZRZ.auditGenerator(tag, "npc=keeper:" .. tostring(record.name or record.id), generator, extra)
+    end
+end
+
+-- The keeper looks after the linked generator with what the owners handed
+-- them (NPCZ inventory, the kinds ZRZ_OutpostNPCShared registers): below
+-- NPCKeeperRefuelBelowPercent of fuel they fill it from the petrol they
+-- carry, below NPCKeeperRepairBelowPercent of condition they put electronics
+-- scrap into it (NPCKeeperRepairPerScrap each) until it is whole. Only while
+-- the generator's ground is loaded -- nobody can touch it otherwise; one that
+-- went dry is switched back on by the outpost tick (reconcile).
+local function tendGenerator(S, API, outpostId, runtime, record, options, hours)
+    if S.findLinkedGenerator == nil or API.drawFluid == nil then return end
+    local generator, observed = S.findLinkedGenerator(runtime)
+    if not observed or generator == nil then return end
+    local name = tostring(record.name or "O encarregado")
+
+    local okFuel, fuel = pcall(function() return generator:getFuel() end)
+    local okMax, maxFuel = pcall(function() return generator:getMaxFuel() end)
+    fuel, maxFuel = tonumber(fuel) or 0, tonumber(maxFuel) or 0
+    if okFuel and okMax and maxFuel > 0 and fuel < maxFuel * options.refuelBelowPercent / 100 then
+        local poured = API.drawFluid(record.id, N.GENERATOR_FLUID, maxFuel - fuel)
+        if poured > 0 then
+            pcall(function()
+                generator:setFuel(fuel + poured)
+                generator:sync()
+            end)
+            record.meta.genFuelWarnHour = nil
+            API.say(record.id, "gen_refuel", true)
+            tellOwners(runtime, name .. " abasteceu o gerador do posto (+" .. string.format("%.1f", poured) .. " L).")
+            auditGenerator("NPC_REFUELED", record, generator, "litres=" .. string.format("%.2f", poured))
+        else
+            warnShort(API, runtime, record, "genFuelWarnHour", hours, "gen_no_fuel",
+                name .. " esta sem gasolina para o gerador do posto ("
+                    .. math.floor(fuel / maxFuel * 100) .. "% de combustivel).")
+        end
+    end
+
+    local okCond, condition = pcall(function() return generator:getCondition() end)
+    condition = tonumber(condition) or 0
+    if okCond and condition < options.repairBelowPercent then
+        local before, used = condition, 0
+        while condition < 100 and API.useCarried(record.id, N.GENERATOR_PART) do
+            condition = math.min(100, condition + options.repairPerScrap)
+            used = used + 1
+        end
+        if used > 0 then
+            pcall(function()
+                generator:setCondition(math.floor(condition))
+                generator:sync()
+            end)
+            record.meta.genPartsWarnHour = nil
+            API.say(record.id, "gen_repair", true)
+            tellOwners(runtime, name .. " consertou o gerador do posto (" .. math.floor(before) .. "% -> "
+                .. math.floor(condition) .. "%, " .. used .. " sucata(s) eletronica(s)).")
+            auditGenerator("NPC_REPAIRED", record, generator, "scrap=" .. used)
+        else
+            warnShort(API, runtime, record, "genPartsWarnHour", hours, "gen_no_parts",
+                name .. " precisa de sucata eletronica para consertar o gerador do posto ("
+                    .. math.floor(condition) .. "% de condicao).")
+        end
+    end
+end
+
 -- Wages per real day (NPCZ clock), and the keeper's steadying hand per game
 -- hour.
 local function upkeepTick()
@@ -689,6 +769,9 @@ local function upkeepTick()
             else
                 record.meta.lastRestoreHour = hours
             end
+            if options.generatorService and API.canWork(record) then
+                tendGenerator(S, API, outpostId, runtime, record, options, hours)
+            end
         end
     end
 end
@@ -696,7 +779,7 @@ end
 -- ------------------------------------------------------------- listeners
 
 -- Tell the owning faction's members who are online.
-local function tellOwners(runtime, text)
+function tellOwners(runtime, text)
     if runtime == nil or runtime.ownerFactionId == nil then return end
     local players = getOnlinePlayers and getOnlinePlayers()
     if players == nil then return end

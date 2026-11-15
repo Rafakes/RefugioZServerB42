@@ -201,6 +201,13 @@ local function onObjectAboutToBeRemoved(obj)
     pcall(emit, "REMOVED", who, info, "path=not-ISTakeGenerator")
 end
 
+-- For work done on a generator without a timed action (the outpost keeper
+-- refuelling or repairing it): `who` names the actor, e.g. "npc=keeper:Ana".
+function ZRZ.auditGenerator(tag, who, generator, extra)
+    local info = describeGenerator(generator)
+    if info then pcall(emit, tag, who, info, extra) end
+end
+
 wrapAll()
 -- Other mods may replace these complete() functions after we load; wrap again
 -- once every mod has finished loading so the audit stays the outermost layer.

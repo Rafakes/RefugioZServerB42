@@ -458,6 +458,44 @@ option ZonesRefugioZOutposts.NPCKeeperRestorePerGameHour
     translation = ZRZ_Outposts_NPCKeeperRestorePerGameHour,
 }
 
+option ZonesRefugioZOutposts.NPCKeeperGeneratorService
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_NPCKeeperGeneratorService,
+}
+
+option ZonesRefugioZOutposts.NPCKeeperRefuelBelowPercent
+{
+    type = integer,
+    min = 1,
+    max = 99,
+    default = 30,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_NPCKeeperRefuelBelowPercent,
+}
+
+option ZonesRefugioZOutposts.NPCKeeperRepairBelowPercent
+{
+    type = integer,
+    min = 1,
+    max = 99,
+    default = 60,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_NPCKeeperRepairBelowPercent,
+}
+
+option ZonesRefugioZOutposts.NPCKeeperRepairPerScrap
+{
+    type = integer,
+    min = 1,
+    max = 50,
+    default = 6,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_NPCKeeperRepairPerScrap,
+}
+
 option ZonesRefugioZOutposts.NPCAggressorBanGameHours
 {
     type = integer,
