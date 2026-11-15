@@ -450,4 +450,18 @@ local data = { finishes = { acidgrin = true, pinkriot = true, deadstatic = true 
         ["WeaponSkinShop.PunkFlash_muzzle_flash_shotgun_double_barrel_sawed_off_DeadStatic"] = true,
     }
 }
+-- Legendary skull finishes reuse the validated render/flash projection.
+local legendary = { necrogold = "NecroGold", soulfrost = "SoulFrost", bloodreign = "BloodReign" }
+for id, suffix in pairs(legendary) do
+    data.finishes[id] = true
+    for _, parts in pairs(data.parts) do
+        if parts.deadstatic then parts[id] = string.gsub(parts.deadstatic, "DeadStatic", suffix) end
+    end
+    data.flashes[id] = {}
+    for base, model in pairs(data.flashes.deadstatic) do
+        local target = string.gsub(model, "DeadStatic", suffix)
+        data.flashes[id][base] = target
+        data.reverseFlashes[target] = true
+    end
+end
 return data

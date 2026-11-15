@@ -3,10 +3,12 @@
 -- (ganhas ou compradas) e o próprio marco.
 local C = {}
 
+-- As lendárias (Acid Grin, Pink Riot, Dead Static, Necro Gold, Soul Frost, Blood Reign)
+-- ficam fora: só se compram. Quem já ganhou alguma continua com ela (Unlocks não é revogado).
 C.kills = {
-    cobalt = 25, cyberpunk = 75, solar = 150, glacier = 250, ember = 375, jade = 500,
-    ruby = 650, eclipse = 800, acidgrin = 1000, pinkriot = 1250, deadstatic = 1500,
-    mastery = 2000,
+    cobalt = 100, cyberpunk = 300, solar = 600, glacier = 1000, ember = 1500, jade = 2000,
+    ruby = 2600, eclipse = 3200,
+    mastery = 10000,
 }
 
 local function options()

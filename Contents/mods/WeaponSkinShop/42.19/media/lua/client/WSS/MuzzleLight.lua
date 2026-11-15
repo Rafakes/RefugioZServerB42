@@ -12,6 +12,9 @@ local LIGHT = {
     acidgrin = { 0.45, 1.00, 0.10 },
     pinkriot = { 1.00, 0.15, 0.62 },
     deadstatic = { 1.00, 0.10, 0.06 },
+    necrogold = { 0.95, 0.63, 0.15 },
+    soulfrost = { 0.18, 0.85, 1.0 },
+    bloodreign = { 1.0, 0.08, 0.18 },
 }
 local VANILLA_RADIUS, VANILLA_LEVEL, SCAN_LAST = 18, 0.8, 16
 local shooters, nextRefresh, broken = {}, 0, false

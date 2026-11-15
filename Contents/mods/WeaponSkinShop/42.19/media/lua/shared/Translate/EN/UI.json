@@ -71,5 +71,11 @@
   "UI_WSS_KillsNeed": "Free at %1 kills with this weapon. %2 to go.",
   "UI_WSS_MasteryNeed": "Get every other skin and %1 kills (%2/%1).",
   "UI_WSS_MasteryAll": "Get every other skin of this weapon.",
-  "UI_WSS_UnlockedToast": "Skin unlocked: %1"
+  "UI_WSS_UnlockedToast": "Skin unlocked: %1",
+  "UI_WSS_NecroGold": "Necro Gold",
+  "UI_WSS_FxNecroGold": "Gold",
+  "UI_WSS_SoulFrost": "Soul Frost",
+  "UI_WSS_FxSoulFrost": "Ice blue",
+  "UI_WSS_BloodReign": "Blood Reign",
+  "UI_WSS_FxBloodReign": "Crimson"
 }

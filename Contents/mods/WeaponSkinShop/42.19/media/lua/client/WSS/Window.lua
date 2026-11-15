@@ -36,6 +36,9 @@ local SKIN_COLORS = {
     acidgrin = { r = 0.75, g = 1.00, b = 0.18 },
     pinkriot = { r = 1.00, g = 0.22, b = 0.62 },
     deadstatic = { r = 0.90, g = 0.85, b = 0.80 },
+    necrogold = { r = 0.95, g = 0.63, b = 0.15 },
+    soulfrost = { r = 0.18, g = 0.85, b = 1.0 },
+    bloodreign = { r = 1.0, g = 0.08, b = 0.18 },
     mastery = { r = 1.00, g = 0.86, b = 0.45 },
 }
 
@@ -45,6 +48,7 @@ local SKIN_ART = {
     cobalt = "Cobalt", cyberpunk = "Cyberpunk", solar = "Solar", glacier = "Glacier",
     ember = "Ember", jade = "Jade", ruby = "Ruby", eclipse = "Eclipse",
     acidgrin = "AcidGrin", pinkriot = "PinkRiot", deadstatic = "DeadStatic",
+    necrogold = "NecroGold", soulfrost = "SoulFrost", bloodreign = "BloodReign",
 }
 
 -- Cor do fogo do cano (igual aos shaders WSS_PunkFlash_*).
@@ -52,6 +56,9 @@ local FX_COLORS = {
     acidgrin = { r = 0.40, g = 1.00, b = 0.04, nameKey = "UI_WSS_FxLime" },
     pinkriot = { r = 1.00, g = 0.06, b = 0.52, nameKey = "UI_WSS_FxPink" },
     deadstatic = { r = 1.00, g = 0.05, b = 0.03, nameKey = "UI_WSS_FxRed" },
+    necrogold = { r = 0.95, g = 0.63, b = 0.15, nameKey = "UI_WSS_FxNecroGold" },
+    soulfrost = { r = 0.18, g = 0.85, b = 1.0, nameKey = "UI_WSS_FxSoulFrost" },
+    bloodreign = { r = 1.0, g = 0.08, b = 0.18, nameKey = "UI_WSS_FxBloodReign" },
 }
 
 local TIERS = {

@@ -71,5 +71,11 @@
   "UI_WSS_KillsNeed": "Grátis com %1 abates desta arma. Faltam %2.",
   "UI_WSS_MasteryNeed": "Obtenha todas as outras skins e %1 abates (%2/%1).",
   "UI_WSS_MasteryAll": "Obtenha todas as outras skins desta arma.",
-  "UI_WSS_UnlockedToast": "Skin desbloqueada: %1"
+  "UI_WSS_UnlockedToast": "Skin desbloqueada: %1",
+  "UI_WSS_NecroGold": "Ouro Necrótico",
+  "UI_WSS_FxNecroGold": "Dourado",
+  "UI_WSS_SoulFrost": "Alma Glacial",
+  "UI_WSS_FxSoulFrost": "Azul glacial",
+  "UI_WSS_BloodReign": "Reinado de Sangue",
+  "UI_WSS_FxBloodReign": "Carmesim"
 }

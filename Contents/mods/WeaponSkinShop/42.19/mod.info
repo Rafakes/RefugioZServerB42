@@ -1,9 +1,9 @@
 name=Weapon Skin Shop - Guns of Marz
 id=WeaponSkinShop
 author=Rafa
-modversion=1.5.3-punk-fx-test
+modversion=1.5.4-legendary-skulls
 versionMin=42.19
 require=GunsOfMarz
 loadModAfter=GunsOfMarz,ServerShop
-description=11 acabamentos para 70 armas, incluindo Riso Ácido, Motim Rosa e Ruído Morto: carinhas e grafite punk. Compra com zPoints do Server Shop no multiplayer/coop; no jogo solo, sem o Server Shop, todas as skins são grátis.
+description=14 acabamentos e maestria para 70 armas. Novas lendárias de caveiras: Ouro Necrótico, Alma Glacial e Reinado de Sangue, com peças e fogo do cano nas cores da skin e suporte ao Viewpoint. Compra com zPoints do Server Shop no multiplayer/coop; no jogo solo, sem o Server Shop, todas as skins são grátis.
 poster=poster.png
