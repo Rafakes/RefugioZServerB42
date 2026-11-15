@@ -915,6 +915,43 @@ local function renderMissionCrudCore(cp, isDaily)
 
     local descEntry = fieldRow(cp, cursor, "Descricao:", editing and editing.description or "")
 
+    -- What "Mortes" counts (objectives.killTarget, see TsT_Missions.lua):
+    -- zombies, or hostile NPCs of the NPCZ mod. The button flips in place
+    -- instead of rebuilding the form, so nothing typed so far is lost.
+    local killTarget = { value = (editing and TsT.getMissionKillTarget and TsT.getMissionKillTarget(editing)) or "zombie" }
+    local function killTargetCaption()
+        return killTarget.value == "npc" and "NPCs hostis" or "Zumbis"
+    end
+    local targetX = inlineLabel(cp, 0, cursor.y, "Alvo das mortes:")
+    local targetBtn
+    targetBtn = addButton(cp, targetX, cursor.y, 128, FIELD_H, killTargetCaption(), function()
+        killTarget.value = killTarget.value == "npc" and "zombie" or "npc"
+        targetBtn:setTitle(killTargetCaption())
+    end)
+    addLabel(cp, targetX + 128 + GAP, cursor.y + 4, "NPCs hostis exige o mod NPCZ: contam os bandidos de evento, nunca os NPCs do proprio posto.", C_MUTED.r, C_MUTED.g, C_MUTED.b, FONT_META)
+    cursor.y = cursor.y + ROW_H
+
+    -- Optional kill zone (objectives.zone, see TsT_Missions.lua): with X, Y
+    -- and a radius filled in, only zombies that die inside that circle count
+    -- towards "Mortes". Left empty, the mission has no zone - and saving an
+    -- edit with these empty removes a zone it had.
+    local editZone = editing and TsT.getMissionZone and TsT.getMissionZone(editing) or nil
+    local zoneRowY = cursor.y
+    local zoneXEntry, zoneYEntry, zoneRadiusEntry, zoneNameEntry, zx
+    zoneXEntry, zx = inlineEntry(cp, 0, zoneRowY, "Zona X:", 72, editZone and tostring(math.floor(tonumber(editZone.x))) or "")
+    zoneYEntry, zx = inlineEntry(cp, zx, zoneRowY, "Y:", 72, editZone and tostring(math.floor(tonumber(editZone.y))) or "")
+    zoneRadiusEntry, zx = inlineEntry(cp, zx, zoneRowY, "Raio:", 56, editZone and tostring(math.floor(tonumber(editZone.radius))) or "")
+    zoneNameEntry, zx = inlineEntry(cp, zx, zoneRowY, "Local:", 192, editZone and tostring(editZone.name or "") or "")
+    addFitButton(cp, zx, zoneRowY, "Usar minha posicao", function()
+        local p = getPlayer()
+        if not p then return end
+        zoneXEntry:setText(tostring(math.floor(p:getX())))
+        zoneYEntry:setText(tostring(math.floor(p:getY())))
+        if (tonumber(zoneRadiusEntry:getText()) or 0) <= 0 then zoneRadiusEntry:setText("50") end
+    end, nil, FIELD_H)
+    cursor.y = zoneRowY + ROW_H
+    cursor.y = addHint(cp, cursor.y, "Zona de abate (opcional): com X, Y e raio, so contam as mortes dentro do circulo. Exige \"Mortes\" maior que zero.") + GAP_SM
+
     local objItemsDefault = (editing and editing.objectives and formatItemList(editing.objectives.items, "name")) or ""
     local objItemsEntry = fieldRow(cp, cursor, "Itens objetivo (Tipo:Qtd, ...)", objItemsDefault)
     cursor.y = addItemPicker(cp, 0, cursor.y, cp:getWidth(), objItemsEntry) + GAP
@@ -970,6 +1007,16 @@ local function renderMissionCrudCore(cp, isDaily)
             rewardItems = parseItemList(newRewardItemsEntry:getText(), "type"),
         }
         if editing then payload.id = editing.id end
+        payload.killTarget = killTarget.value
+
+        -- The server validates and clamps these (TsT_AdminManager.lua's
+        -- buildObjectives); an incomplete zone is simply not sent.
+        local zoneX = tonumber(zoneXEntry:getText())
+        local zoneY = tonumber(zoneYEntry:getText())
+        local zoneRadius = tonumber(zoneRadiusEntry:getText())
+        if zoneX and zoneY and zoneRadius and zoneRadius > 0 then
+            payload.zone = { x = zoneX, y = zoneY, radius = zoneRadius, name = zoneNameEntry:getText() }
+        end
 
         if isDaily then
             payload.tier = tonumber(getTierOrderValue()) or 1
@@ -1406,7 +1453,39 @@ end
 -- ------------------------------------------------------------
 
 local function renderShopTab(cp)
-    local listY = addSection(cp, 0, "Catalogo da loja (" .. tostring(#(TsT.ShopItems or {})) .. " itens)")
+    -- Shop kept by NPCs (sandbox option, see server/TsT_ShopNpc.lua): place a
+    -- shopkeeper where the admin stands, or remove the nearest one. The
+    -- status line is what the server last answered (TsT_ShopNpcClient.lua);
+    -- it is asked for once, the first time this tab is drawn without one -
+    -- every answer redraws the tab, so asking on each draw would never stop.
+    local shopNpc = TsT.ShopNpc
+    local npcStatus = shopNpc and shopNpc.adminStatus or nil
+    local npcY = addSection(cp, 0, "Loja por NPC")
+    local npcText
+    if not (shopNpc and shopNpc.adminPlace) then
+        npcText = "Indisponivel: os arquivos da loja por NPC nao estao carregados."
+    elseif not npcStatus then
+        npcText = "Consultando o servidor..."
+        shopNpc.adminRequestStatus()
+    elseif not npcStatus.sandbox then
+        npcText = "Desativada: ligue a opcao de sandbox \"Loja por NPC\" para a loja sair do quadro."
+    elseif not npcStatus.npcz then
+        npcText = "O mod NPCZ nao esta ativo: a loja continua no quadro de missoes."
+    elseif npcStatus.count <= 0 then
+        npcText = "Nenhum lojista colocado: a loja continua no quadro ate voce colocar um."
+    else
+        npcText = tostring(npcStatus.count) .. " lojista(s) ativo(s): a loja saiu do quadro e e aberta falando com um deles."
+    end
+    npcY = addHint(cp, npcY, npcText) + GAP_SM
+    if shopNpc and shopNpc.adminPlace then
+        local _, nextX = addFitButton(cp, 0, npcY, "Colocar lojista aqui", function() shopNpc.adminPlace() end)
+        _, nextX = addFitButton(cp, nextX, npcY, "Remover lojista mais proximo", function() shopNpc.adminRemove() end)
+        addFitButton(cp, nextX, npcY, "Atualizar", function() shopNpc.adminRequestStatus() end)
+        npcY = npcY + BTN_H
+    end
+    npcY = npcY + GAP_SEC
+
+    local listY = addSection(cp, npcY, "Catalogo da loja (" .. tostring(#(TsT.ShopItems or {})) .. " itens)")
     listY = addHint(cp, listY, "Catalogo unico, igual para todas as especializacoes. O tier minimo e o unico gate.") + GAP_SM
 
     local listH = 280

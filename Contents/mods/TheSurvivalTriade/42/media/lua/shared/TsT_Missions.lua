@@ -661,3 +661,73 @@ function TsT.getMissionItemObjectiveProgress(missionData, req, inventory)
         complete = remaining <= 0,
     }
 end
+
+-- ============================================================
+-- Kill zones. A KILL / MIXED mission may carry objectives.zone =
+-- { x, y, radius, name } (world tiles, a circle). When it does, only zombies
+-- that die INSIDE the circle count towards objectives.kills. A zone is an
+-- extra condition on the existing kill objective, not a mission type of its
+-- own, so everything that already handles KILL / MIXED keeps working.
+-- ============================================================
+
+-- The mission's zone, or nil when it has none (or a malformed one).
+function TsT.getMissionZone(mission)
+    local zone = mission and mission.objectives and mission.objectives.zone
+    if type(zone) ~= "table" then return nil end
+    local x, y, radius = tonumber(zone.x), tonumber(zone.y), tonumber(zone.radius)
+    if not x or not y or not radius or radius <= 0 then return nil end
+    return zone
+end
+
+-- True when (x, y) counts for this mission's kills: always for a mission
+-- without a zone, otherwise only inside its circle. An unknown position never
+-- counts for a zone mission.
+function TsT.isInsideMissionZone(mission, x, y)
+    local zone = TsT.getMissionZone(mission)
+    if not zone then return true end
+    x, y = tonumber(x), tonumber(y)
+    if not x or not y then return false end
+    local dx, dy = x - tonumber(zone.x), y - tonumber(zone.y)
+    local radius = tonumber(zone.radius)
+    return dx * dx + dy * dy <= radius * radius
+end
+
+-- Distance in tiles from (x, y) to the EDGE of the zone; 0 when inside it.
+function TsT.getDistanceToMissionZone(mission, x, y)
+    local zone = TsT.getMissionZone(mission)
+    x, y = tonumber(x), tonumber(y)
+    if not zone or not x or not y then return nil end
+    local dx, dy = x - tonumber(zone.x), y - tonumber(zone.y)
+    return math.max(0, math.sqrt(dx * dx + dy * dy) - tonumber(zone.radius))
+end
+
+function TsT.getMissionZoneName(mission)
+    local zone = TsT.getMissionZone(mission)
+    if not zone then return nil end
+    local name = tostring(zone.name or "")
+    if name == "" then return nil end
+    return name
+end
+
+-- ============================================================
+-- Kill targets. objectives.killTarget = "npc" turns the kill objective into a
+-- hunt: objectives.kills then counts hostile NPCs (the NPCZ mod's bandits,
+-- credited by server/TsT_NpcBridge.lua) instead of zombies. Like the zone, it
+-- is a condition on the existing kill objective - the mission stays KILL or
+-- MIXED - and it combines with a zone ("5 NPCs inside this circle").
+-- ============================================================
+
+-- "npc" or "zombie" (the default, and what every older mission is).
+function TsT.getMissionKillTarget(mission)
+    local target = mission and mission.objectives and mission.objectives.killTarget
+    if target == "npc" then return "npc" end
+    return "zombie"
+end
+
+-- Does the death of a `target` ("zombie" / "npc") at (x, y) count towards
+-- this mission's kills? It must be the kind the mission asks for and, when
+-- the mission has a zone, have happened inside it.
+function TsT.missionCountsKill(mission, target, x, y)
+    if TsT.getMissionKillTarget(mission) ~= (target or "zombie") then return false end
+    return TsT.isInsideMissionZone(mission, x, y)
+end

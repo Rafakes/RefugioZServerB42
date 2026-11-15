@@ -198,10 +198,23 @@ local function buildObjectiveRows(player, mission, missionData)
     if (mission.type == "KILL" or mission.type == "MIXED") and mission.objectives.kills then
         local required = tonumber(mission.objectives.kills) or 0
         local kills = getMissionKillProgress(player, missionData)
+        -- Kills tied to a zone (objectives.zone): name it, and say how far it is.
+        local zoneMeta = nil
+        if TsT.getMissionZone and TsT.getMissionZone(mission) then
+            zoneMeta = TsT.getMissionZoneName(mission) or txt("UI_TsT_Zone_Unnamed", "zona marcada")
+            if TsT.ZoneMarker and TsT.ZoneMarker.getDistanceText then
+                zoneMeta = zoneMeta .. " | " .. TsT.ZoneMarker.getDistanceText(mission)
+            end
+        end
+        -- A hunt (objectives.killTarget = "npc") counts hostile NPCs, not zombies.
+        if TsT.getMissionKillTarget and TsT.getMissionKillTarget(mission) == "npc" then
+            local huntText = txt("UI_TsT_Hunt_Meta", "NPCs hostis")
+            zoneMeta = zoneMeta and (huntText .. " | " .. zoneMeta) or huntText
+        end
         table.insert(rows, {
             title = txt("UI_TsT_Objective_Kill", "Elimine: "),
             status = tostring(math.min(kills, required)) .. "/" .. tostring(required),
-            meta = nil,
+            meta = zoneMeta,
             current = math.min(kills, required),
             required = required,
             color = progressColor(kills, required),

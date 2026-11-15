@@ -404,7 +404,7 @@ function TsT_HUDIcon:render()
 
     self:drawRect(0, 0, ICON_SIZE, ICON_SIZE, self.backgroundColor.a, self.backgroundColor.r, self.backgroundColor.g, self.backgroundColor.b)
     self:drawRectBorder(0, 0, ICON_SIZE, ICON_SIZE, self.borderColor.a, self.borderColor.r, self.borderColor.g, self.borderColor.b)
-    local tex = getTexture("media/textures/UI/pos_icon.png")
+    local tex = getTexture("media/textures/UI/TsT_MissionsIcon.png")
     if tex then
         self:drawTextureScaled(tex, 2, 2, ICON_SIZE - 4, ICON_SIZE - 4, 1)
     else

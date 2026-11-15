@@ -5,5 +5,7 @@
   "Sandbox_TsT_EventBonusItems": "Itens Bonus do Evento",
   "Sandbox_TsT_EventBonusItems_tooltip": "Itens bonus concedidos na conclusao do evento (opcional, tipos separados por virgula).",
   "Sandbox_TsT_AdminBypassMissionObjectives": "Admin ignora objetivos de missao",
-  "Sandbox_TsT_AdminBypassMissionObjectives_tooltip": "Permite que admins e moderadores concluam missoes sem cumprir kills ou entregar itens. Use apenas para testes."
+  "Sandbox_TsT_AdminBypassMissionObjectives_tooltip": "Permite que admins e moderadores concluam missoes sem cumprir kills ou entregar itens. Use apenas para testes.",
+  "Sandbox_TsT_ShopNpcEnabled": "Loja por NPC",
+  "Sandbox_TsT_ShopNpcEnabled_tooltip": "A loja sai do quadro de missões e passa a ser aberta falando com um lojista NPC, colocado por um admin (painel admin, aba Loja). Exige o mod NPCZ. Enquanto não houver lojista vivo, a loja continua no quadro."
 }

@@ -25,3 +25,11 @@ option TheSurvivalTriade.AdminBypassMissionObjectives
     page = TheSurvivalTriade,
     translation = TsT_AdminBypassMissionObjectives,
 }
+
+option TheSurvivalTriade.ShopNpcEnabled
+{
+    type = boolean,
+    default = false,
+    page = TheSurvivalTriade,
+    translation = TsT_ShopNpcEnabled,
+}

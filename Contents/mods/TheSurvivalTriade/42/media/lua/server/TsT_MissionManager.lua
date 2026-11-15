@@ -538,6 +538,14 @@ function TsT.MissionManager.comprarItem(player, shopItemId)
     local shopItem = TsT.getShopItemById(shopItemId)
     if not shopItem then return false, "Item de loja nao encontrado." end
 
+    -- While the shop is kept by NPCs (TsT_ShopNpc.lua), a purchase is only
+    -- accepted from a player standing near a shopkeeper - otherwise a client
+    -- could keep buying from anywhere by sending this command itself.
+    if TsT.ShopNpc and TsT.ShopNpc.canBuy then
+        local okNpc, msgNpc = TsT.ShopNpc.canBuy(player)
+        if not okNpc then return false, msgNpc end
+    end
+
     local data = TsT.ProgressionManager.ensurePlayerData(player)
     if data.stage ~= "advanced" then
         return false, "Loja disponivel apenas apos o trajeto de Sobrevivente."
@@ -593,7 +601,13 @@ function TsT.MissionManager.clearKillThrottle(username)
     if username then KillBroadcastThrottle[username] = nil end
 end
 
-function TsT.MissionManager.contribuirKillMissao(player, quantidade)
+-- deathX / deathY are where the victim died and target what it was: "zombie"
+-- (the default) or "npc". A mission is credited only when the kill is the
+-- kind it asks for (objectives.killTarget) and, if it has a kill zone
+-- (objectives.zone), happened inside it - see TsT.missionCountsKill. The held
+-- mission and the held daily are checked independently, so one kill can count
+-- for one and not for the other.
+function TsT.MissionManager.contribuirKillMissao(player, quantidade, deathX, deathY, target)
     if not player then return end
     local data = TsT.ProgressionManager.ensurePlayerData(player)
     quantidade = tonumber(quantidade) or 1
@@ -607,7 +621,7 @@ function TsT.MissionManager.contribuirKillMissao(player, quantidade)
             data.activeMissionData = ensureMissionProgressData(data.activeMissionData)
             local goal = mission.objectives.kills
             local current = tonumber(data.activeMissionData.killsRealizados) or 0
-            if current < goal then
+            if current < goal and TsT.missionCountsKill(mission, target, deathX, deathY) then
                 data.activeMissionData.killsRealizados = math.min(goal, current + quantidade)
                 changed = true
             end
@@ -624,7 +638,7 @@ function TsT.MissionManager.contribuirKillMissao(player, quantidade)
             pathData.activeDailyMissionData = ensureMissionProgressData(pathData.activeDailyMissionData)
             local goal = daily.objectives.kills
             local current = tonumber(pathData.activeDailyMissionData.killsRealizados) or 0
-            if current < goal then
+            if current < goal and TsT.missionCountsKill(daily, target, deathX, deathY) then
                 pathData.activeDailyMissionData.killsRealizados = math.min(goal, current + quantidade)
                 changed = true
             end

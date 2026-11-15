@@ -394,6 +394,28 @@ local function buildObjectives(payload)
         if name ~= "" and count > 0 then table.insert(items, { name = name, count = count }) end
     end
     if #items > 0 then objectives.items = items end
+
+    -- What the kills count (see TsT.getMissionKillTarget): zombies unless the
+    -- form asked for NPCs. Only "npc" is stored; anything else is the default.
+    if objectives.kills and payload.killTarget == "npc" then
+        objectives.killTarget = "npc"
+    end
+
+    -- Optional kill zone (see TsT.getMissionZone): only kept alongside a kill
+    -- objective, since it is a condition on those kills. Rebuilt from the
+    -- payload every time, so saving an edit with the fields empty removes it.
+    local zone = payload.zone
+    if objectives.kills and type(zone) == "table" then
+        local zx, zy, zr = tonumber(zone.x), tonumber(zone.y), tonumber(zone.radius)
+        if zx and zy and zr and zr > 0 then
+            objectives.zone = {
+                x = math.floor(zx),
+                y = math.floor(zy),
+                radius = math.max(5, math.min(500, math.floor(zr))),
+                name = sanitizeString(zone.name, 60),
+            }
+        end
+    end
     return objectives
 end
 

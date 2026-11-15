@@ -15,6 +15,7 @@ TsT.PathIds = {
     construtor = "construtor",
     artesao = "artesao",
     engenheiro = "engenheiro",
+    cacador = "cacador",
 }
 
 TsT.PathAliases = {
@@ -108,9 +109,27 @@ TsT.Paths = {
         advanced = true,
         tipoMissao = "LOOT",
     },
+    -- Home of the hunt and kill-zone missions (objectives.killTarget and
+    -- objectives.zone, see TsT_Missions.lua). It ships with NO missions in the
+    -- catalog on purpose: they are created and tuned from the admin panel,
+    -- where a zone can be placed at the admin's own position. Nothing ties
+    -- those two mechanics to this specialization - any other may use them.
+    {
+        id = "cacador",
+        nome = translated("UI_TsT_Path_Hunter_Name", "Cacador"),
+        descricao = translated("UI_TsT_Path_Hunter_Desc", "Foco em cacadas e limpeza de areas marcadas. As missoes mandam voce a um ponto do mapa: eliminar bandidos hostis ou varrer os zumbis de uma zona."),
+        foco = translated("UI_TsT_Path_Hunter_Focus", "Cacadas e zonas de abate"),
+        cor = { r = 0.70, g = 0.45, b = 0.95, a = 1.0 },
+        corHex = "#B373F2",
+        advanced = true,
+        tipoMissao = "KILL",
+    },
 }
 
-TsT.AdvancedPathIds = { "combatant", "fazendeiro", "construtor", "artesao", "engenheiro" }
+-- Order of the specializations everywhere they are listed. New ones go at the
+-- end: every player's progress table gains the missing entry on its own (see
+-- ensureAdvancedProgress), with no migration.
+TsT.AdvancedPathIds = { "combatant", "fazendeiro", "construtor", "artesao", "engenheiro", "cacador" }
 
 function TsT.normalizePathId(id)
     return TsT.PathAliases[id] or id
