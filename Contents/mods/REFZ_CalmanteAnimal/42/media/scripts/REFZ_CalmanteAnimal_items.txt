@@ -1,0 +1,72 @@
+module REFZCalm
+{
+    imports
+    {
+        Base
+    }
+
+    /* Calmante fraco: ervas amassadas no pilao. */
+    item AnimalHerbalCalm
+    {
+        DisplayCategory = FirstAid,
+        ItemType = base:normal,
+        DisplayName = Herbal Animal Calmative,
+        Icon = MashedHerbs,
+        Weight = 0.2,
+        Tooltip = Tooltip_REFZCalm_Herbal,
+        WorldStaticModel = Poultice,
+    }
+
+    /* Calmante forte: sedativo veterinario. */
+    item AnimalSedative
+    {
+        DisplayCategory = FirstAid,
+        ItemType = base:normal,
+        DisplayName = Veterinary Animal Sedative,
+        Icon = PillsBetablocker,
+        Weight = 0.2,
+        Medical = true,
+        Tooltip = Tooltip_REFZCalm_Sedative,
+        StaticModel = PillBottle,
+        WorldStaticModel = PillBottleGround,
+    }
+
+    craftRecipe MakeAnimalHerbalCalm
+    {
+        timedAction = MixingMortarPestle,
+        time = 60,
+        Tags = AnySurfaceCraft;Health,
+        category = Medical,
+        xpAward = Husbandry:3,
+        inputs
+        {
+            item 1 tags[base:mortarpestle] mode:keep,
+            item 3 [Base.Chamomile;Base.ChamomileDried],
+            item 2 [Base.LemonGrass],
+        }
+        outputs
+        {
+            item 1 REFZCalm.AnimalHerbalCalm,
+        }
+    }
+
+    craftRecipe MakeAnimalSedative
+    {
+        timedAction = MixingMortarPestle,
+        time = 120,
+        SkillRequired = Husbandry:3,
+        Tags = AnySurfaceCraft;Health,
+        category = Medical,
+        xpAward = Husbandry:8,
+        inputs
+        {
+            item 1 tags[base:mortarpestle] mode:keep,
+            item 3 [Base.PillsSleepingTablets],
+            item 1 [REFZCalm.AnimalHerbalCalm],
+        }
+        outputs
+        {
+            item 1 REFZCalm.AnimalSedative,
+        }
+    }
+}
