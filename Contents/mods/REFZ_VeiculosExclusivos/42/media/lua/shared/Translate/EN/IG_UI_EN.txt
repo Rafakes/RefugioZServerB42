@@ -51,4 +51,7 @@ IG_UI_EN = {
 	IGUI_VehicleName78lamboCountachLP400MiamiGlow = "'78 Lamborghini Countach LP400 - Miami Glow",
 	IGUI_VehicleName78lamboCountachLP400SMiamiGlow = "'78 Lamborghini Countach LP400 S - Miami Glow",
 	IGUI_VehicleName78lamboCountachLP400ScbMiamiGlow = "'78 Lamborghini Countach LP400 S cb - Miami Glow",
+
+	IGUI_REFZ_GlowGroundOff = "Desligar o neon no chão",
+	IGUI_REFZ_GlowGroundOn = "Ligar o neon no chão",
 }

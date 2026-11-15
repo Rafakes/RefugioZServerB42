@@ -29,6 +29,24 @@ local lit = {};         -- vehicle -> { light = IsoLightSource, x, y, z }
 local ticks = 0;
 local disabled = false;
 
+-- Preferencia de quem joga, por carro: desliga SO a luz no chao (o brilho das
+-- listras e do shader e continua aceso com o farol). Fica no ModData do player,
+-- nao no do veiculo: e coisa de cliente, nada disso vai para o servidor nem
+-- muda o carro para os outros. A chave e o id do veiculo.
+-- Em tela dividida vale o player 1, que e de quem a tela principal desenha.
+local function prefs()
+	local player = getPlayer();
+	if not player then return nil; end
+	local md = player:getModData();
+	md.REFZ_GlowGroundOff = md.REFZ_GlowGroundOff or {};
+	return md.REFZ_GlowGroundOff;
+end
+
+local function groundLightOff(v)
+	local p = prefs();
+	return p ~= nil and p[tostring(v:getId())] == true;
+end
+
 local function nearPlayer(v)
 	local vx, vy = v:getX(), v:getY();
 	local count = getNumActivePlayers and getNumActivePlayers() or 1;
@@ -43,7 +61,7 @@ end
 
 local function wantsGlow(v)
 	local c = COLOURS[v:getScriptName()];
-	if c and v:getHeadlightsOn() and v:getHeadlightCanEmmitLight() and nearPlayer(v) then
+	if c and not groundLightOff(v) and v:getHeadlightsOn() and v:getHeadlightCanEmmitLight() and nearPlayer(v) then
 		return c;
 	end
 	return nil;
@@ -112,3 +130,58 @@ local function onTick()
 end
 
 Events.OnTick.Add(onTick);
+
+-- ---------------------------------------------------------------------------
+-- Opcao na roleta do veiculo, logo ao lado da que liga o farol.
+--
+-- A roleta e montada de uma vez por ISVehicleMenu.showRadialMenu, sem nenhum
+-- evento para mods entrarem, entao envolvemos a funcao: ela monta e mostra a
+-- roleta, e depois acrescentamos nossa fatia. Pode ser depois do
+-- addToUIManager porque ISRadialMenu:addSlice so poe a fatia na lista -- a
+-- posicao de cada uma e calculada na hora de desenhar, pelo total.
+--
+-- A roleta tambem fecha quando ja estava aberta (o jogador apertou de novo):
+-- nesse caso showRadialMenu some com ela e nao ha fatia nenhuma para adicionar,
+-- por isso a checagem de isReallyVisible.
+
+local function onToggleGroundLight(playerObj, vehicle)
+	local p = prefs();
+	if not p then return; end
+	local key = tostring(vehicle:getId());
+	p[key] = (p[key] ~= true) or nil;   -- nil em vez de false: nao deixa lixo no ModData
+	ticks = SCAN_TICKS;                 -- acende de novo na proxima passada, sem esperar
+end
+
+if not (ISVehicleMenu and ISVehicleMenu.showRadialMenu) then
+	print("[REFZ_Glow] ISVehicleMenu nao encontrado: opcao da roleta nao instalada.");
+	return;
+end
+
+local superShowRadialMenu = ISVehicleMenu.showRadialMenu;
+
+function ISVehicleMenu.showRadialMenu(playerObj)
+	superShowRadialMenu(playerObj);
+
+	local ok, err = pcall(function()
+		local vehicle = playerObj and playerObj:getVehicle();
+		if not vehicle or not COLOURS[vehicle:getScriptName()] then return; end
+		if not vehicle:isDriver(playerObj) or not vehicle:hasHeadlights() then return; end
+
+		local menu = getPlayerRadialMenu(playerObj:getPlayerNum());
+		if not menu or not menu:isReallyVisible() then return; end
+
+		if groundLightOff(vehicle) then
+			menu:addSlice(getText("IGUI_REFZ_GlowGroundOn"),
+				getTexture("media/ui/vehicles/vehicle_lightsON.png"),
+				onToggleGroundLight, playerObj, vehicle);
+		else
+			menu:addSlice(getText("IGUI_REFZ_GlowGroundOff"),
+				getTexture("media/ui/vehicles/vehicle_lightsOFF.png"),
+				onToggleGroundLight, playerObj, vehicle);
+		end
+	end);
+
+	if not ok then
+		print("[REFZ_Glow] fatia da roleta ignorada apos um erro: " .. tostring(err));
+	end
+end
