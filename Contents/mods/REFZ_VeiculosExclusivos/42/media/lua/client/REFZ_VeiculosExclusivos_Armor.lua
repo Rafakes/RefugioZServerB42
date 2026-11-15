@@ -60,6 +60,7 @@ DAMN.Armor:add("Base.87fordB700_Caravana", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_AqueleScoob", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_CaravanaVermelho", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_Acamp", B700.activeArmor);
+DAMN.Armor:add("Base.87fordB700_MilitarBrasil", B700.activeArmor);
 
 -- 84gageV300 (V300.activeArmor)
 DAMN.Armor:add("Base.84gageV300apcAniver", V300.activeArmor);
@@ -112,3 +113,19 @@ DAMN.Armor:add("Base.69miniIJ_Gigi", MINI69.activeArmor);
 
 -- 93chevySuburban (SUB93.activeArmor)
 DAMN.Armor:add("Base.93chevySilveradoXClongRangerAlek", SUB93.activeArmor);
+
+-- 97bushmaster (BUSH.activeArmor)
+DAMN.Armor:add("Base.97bushmasterCyber", BUSH.activeArmor);
+DAMN.Armor:add("Base.97bushmasterCyberMilitar", BUSH.activeArmor);
+DAMN.Armor:add("Base.97bushmasterAlek", BUSH.activeArmor);
+
+-- 78lamboCountach (LP400.activeArmor)
+DAMN.Armor:add("Base.78lamboCountachLP400ViceNeon", LP400.activeArmor);
+DAMN.Armor:add("Base.78lamboCountachLP400SViceNeon", LP400.activeArmor);
+DAMN.Armor:add("Base.78lamboCountachLP400ScbViceNeon", LP400.activeArmor);
+DAMN.Armor:add("Base.78lamboCountachLP400Miami", LP400.activeArmor);
+DAMN.Armor:add("Base.78lamboCountachLP400SMiami", LP400.activeArmor);
+DAMN.Armor:add("Base.78lamboCountachLP400ScbMiami", LP400.activeArmor);
+DAMN.Armor:add("Base.78lamboCountachLP400MiamiGlow", LP400.activeArmor);
+DAMN.Armor:add("Base.78lamboCountachLP400SMiamiGlow", LP400.activeArmor);
+DAMN.Armor:add("Base.78lamboCountachLP400ScbMiamiGlow", LP400.activeArmor);

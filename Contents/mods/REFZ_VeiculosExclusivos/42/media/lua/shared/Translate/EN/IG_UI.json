@@ -11,6 +11,7 @@
   "IGUI_VehicleName87fordB700_AqueleScoob": "'87 Ford B700 - Aquele Scoob",
   "IGUI_VehicleName87fordB700_CaravanaVermelho": "'87 Ford B700 - Caravana Vermelho",
   "IGUI_VehicleName87fordB700_Acamp": "'87 Ford B700 - Acampamento",
+  "IGUI_VehicleName87fordB700_MilitarBrasil": "Eremita's Bus",
   "IGUI_VehicleName84gageV300apcAniver": "'84 Cadillac Gage LAV-300 APC - Aniversário",
   "IGUI_VehicleName62daimlerFerretMk2REF": "'62 Daimler Ferret Mk2 - REF",
   "IGUI_VehicleName88chevyS10REF": "'88 Chevrolet S10 - REF",
@@ -37,5 +38,17 @@
   "IGUI_VehicleName93fordF350pdTakahashi": "'93 Ford F-350 Crew Cab PD - Takahashi",
   "IGUI_VehicleNameTrailer87Scamp13Takahashi": "'87 Scamp 13 Trailer - Takahashi",
   "IGUI_VehicleName69miniIJ_Gigi": "'69 Mini Mk2 Italian Job - Gigi",
-  "IGUI_VehicleName93chevySilveradoXClongRangerAlek": "'93 Chevrolet Silverado Ranger - Alek"
+  "IGUI_VehicleName93chevySilveradoXClongRangerAlek": "'93 Chevrolet Silverado Ranger - Alek",
+  "IGUI_VehicleName97bushmasterCyber": "'97 ADI Bushmaster - Cyber",
+  "IGUI_VehicleName97bushmasterAlek": "'97 ADI Bushmaster - Alek",
+  "IGUI_VehicleName97bushmasterCyberMilitar": "'97 ADI Bushmaster - Cyber Militar",
+  "IGUI_VehicleName78lamboCountachLP400ViceNeon": "'78 Lamborghini Countach LP400 - Vice Neon",
+  "IGUI_VehicleName78lamboCountachLP400SViceNeon": "'78 Lamborghini Countach LP400 S - Vice Neon",
+  "IGUI_VehicleName78lamboCountachLP400ScbViceNeon": "'78 Lamborghini Countach LP400 S cb - Vice Neon",
+  "IGUI_VehicleName78lamboCountachLP400Miami": "'78 Lamborghini Countach LP400 - Miami",
+  "IGUI_VehicleName78lamboCountachLP400SMiami": "'78 Lamborghini Countach LP400 S - Miami",
+  "IGUI_VehicleName78lamboCountachLP400ScbMiami": "'78 Lamborghini Countach LP400 S cb - Miami",
+  "IGUI_VehicleName78lamboCountachLP400MiamiGlow": "'78 Lamborghini Countach LP400 - Miami Glow",
+  "IGUI_VehicleName78lamboCountachLP400SMiamiGlow": "'78 Lamborghini Countach LP400 S - Miami Glow",
+  "IGUI_VehicleName78lamboCountachLP400ScbMiamiGlow": "'78 Lamborghini Countach LP400 S cb - Miami Glow"
 }
