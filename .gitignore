@@ -20,3 +20,7 @@ desktop.ini
 
 # Mod de terceiros (autor: TheLongJourney) - nao redistribuir
 Contents/mods/ColdArmsOfChina - TAC/
+
+# Python
+__pycache__/
+*.pyc
