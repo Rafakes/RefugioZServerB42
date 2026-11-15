@@ -235,8 +235,22 @@ quando o NPC está no `InteractRange`.
 
 Wire: o cliente manda `roster {}`; o servidor responde (no máximo a cada 2 s
 por jogador) `roster { npcs = { summary + forecast + cap }, staff }`. A
-previsão vem de `NPCZ.Needs.forecast(record)`. Usa NeatUI_Framework se
-estiver ativo (dependência opcional); sem ele, widgets vanilla.
+previsão vem de `NPCZ.Needs.forecast(record)`.
+
+**Visual e dependência:** os painéis (roster, interação, eventos) e o botão do
+HUD usam o kit do servidor, o **RZ_UIKit** — base escura neutra, cantos
+arredondados, vermelho só em detalhe, verde/amarelo/vermelho só como estado e
+sempre com ícone ou texto. É dependência **opcional** (não está em `require=`
+do `mod.info`, só o cliente a usa): sem o RZ_UIKit ativo os painéis e o botão
+não existem, `NPCZ.Interact`/`NPCZ.EventsAdmin` ficam `nil` e o menu de clique
+direito no chão segue funcionando. **O NPCZ não usa mais o NeatUI.**
+
+Praticidade do painel: contagens nos botões ("Todos (6)", "Atenção (3)"), a
+aba do staff mostra quantos há em cada lado, **duplo clique** na linha abre a
+interação (e, longe do NPC, um aviso diz por quê), o motivo de "Interagir"
+estar desligado fica escrito sob o botão, o botão do HUD mostra **quantos NPCs
+precisam de atenção** (número + cor do pior) e a janela lembra onde foi
+deixada.
 
 ## Painel de interação e inventário
 
@@ -283,6 +297,11 @@ servidor e nem aparece na lista do jogador. Uma faixa no painel diz o que ele
 aceita e fica vermelha/amarela quando a munição acaba ou está baixa (menos de
 10), dizendo qual calibre falta — o mesmo aviso aparece no painel de NPCs e
 no selo do botão. Peso máximo: sandbox `InventoryWeight` (25).
+
+Na gestão, **duplo clique** num item seu guarda 1; num item do NPC retira 1
+(uma arma que não pode ser retirada é equipada). Sob cada lista fica escrito
+o motivo de "Retirar"/"Equipar" estar desligado (ex.: "Arma de serviço: fica
+com ele."), além do tooltip.
 
 - **Comida/água** do inventário é consumida quando a despensa esvazia (a
   garrafa fica, vazia).

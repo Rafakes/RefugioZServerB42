@@ -6,7 +6,7 @@
 --     owner mod's viewer -- the faction that owns the post) manages them:
 --     health, food, water, trust, wallet; the quick actions; the standing
 --     orders and a new name; both inventories side by side, moved one at a
---     time or a whole stack;
+--     time or a whole stack (double-click moves one);
 --   * anyone else pays a visit: who they are and how they seem, their main
 --     service up front (a store: a consumer option marked npczFeatured,
 --     NPCZ_21_Menu), a chat, a patch-up, what they are short of, and a
@@ -17,62 +17,62 @@
 -- The server moves the items (NPCZ_19_Inventory); this window only asks and
 -- shows. It opens once the server has said who is asking, and closes by
 -- itself when you walk off or the body goes away.
+--
+-- Look: the Refugio Z kit (RZ_UIKit), through the helpers NPCZ_25 exports.
+-- Without the kit (a soft dependency) this file stands down and the ground
+-- menu keeps working: NPCZ.Interact stays nil, which NPCZ_21_Menu checks.
 
 if isServer() and not isClient() then return end
 
-require "ISUI/ISCollapsableWindow"
-require "ISUI/ISPanel"
-require "ISUI/ISButton"
-require "ISUI/ISScrollingListBox"
+local UI = NPCZ and NPCZ.RosterUI
+if not (RZUI and RZUI.Window and RZUI.Button and RZUI.List and UI and UI.URGENCY) then return end
+
 require "ISUI/ISTextBox"
 
-NPCZ = NPCZ or {}
 NPCZ.Interact = NPCZ.Interact or {}
 
 local X = NPCZ.Interact
 local C = NPCZ.Client
-local UI = NPCZ.RosterUI
 local Roster = NPCZ.Roster
 local Items = NPCZ.Items
+local T = RZUI.T
+local D = RZUI.Draw
 
 -- ------------------------------------------------------------ constants
 
-local PAD = 16
-local GAP = 12
-local SMALL_GAP = 4
+local PAD = T.padWindow
+local CARD_PAD = T.pad
+local GAP = T.space.md
+local SMALL_GAP = T.space.xs
 local ADMIN_W = 800
 local VISIT_W = 560
 
-local FONT_TITLE = UIFont.Medium
-local FONT_BODY = UIFont.Small
-local FONT_META = UIFont.NewSmall
-local FH_BODY = getTextManager():getFontHeight(FONT_BODY)
-local FH_META = getTextManager():getFontHeight(FONT_META)
-local FH_TITLE = getTextManager():getFontHeight(FONT_TITLE)
+local FH_BODY = T.fontH.body
+local FH_META = T.fontH.meta
+local FH_TITLE = T.fontH.title
 
 local function up4(n) return math.ceil(n / 4) * 4 end
-local function textW(font, text) return getTextManager():MeasureStringX(font, text) end
-local function buttonW(text) return up4(textW(FONT_BODY, text) + 24) end
+local function textW(font, text) return D.textW(text, font) end
+local function buttonW(text, icon) return up4(textW("body", text) + 24 + (icon and 20 or 0)) end
 
-local BTN_H = math.max(24, up4(FH_BODY + 8))
+local BTN_H = math.max(T.btnH, up4(FH_BODY + 10))
 local FEATURE_H = math.max(36, up4(FH_TITLE + 16))
+local CHIP_H = T.snap(FH_BODY + 4)
 local ROW_H = math.max(32, up4(FH_BODY + FH_META + 8))
 local ICON = 24
 local BAR_H = 8
--- Admin, left: name, state, weapon line, wallet line. Right: four bars, pantry.
+local NOTE_H = FH_META + 8
+-- Admin, left: name, state chip, weapon line, wallet line. Right: four bars, pantry.
 local ADMIN_HEADER_H = up4(math.max(
-    PAD + FH_TITLE + 4 + FH_BODY + 4 + FH_META + 4 + FH_META + PAD,
-    PAD + (FH_BODY + 4) * 4 + FH_META + 4 + PAD))
+    CARD_PAD + FH_TITLE + 4 + CHIP_H + 4 + FH_META + 4 + FH_META + CARD_PAD,
+    CARD_PAD + (FH_BODY + 8) * 4 + FH_META + 4 + CARD_PAD))
 -- Visitor: name, where they work, how they seem.
-local VISIT_HEADER_H = up4(PAD + FH_TITLE + 4 + FH_BODY + 4 + FH_BODY + PAD)
+local VISIT_HEADER_H = up4(CARD_PAD + FH_TITLE + 4 + FH_BODY + 4 + FH_BODY + CARD_PAD)
 local ADMIN_LIST_H = ROW_H * 8
 local VISIT_LIST_H = ROW_H * 5
 local BANNER_H = up4(FH_BODY + 12)
 -- The captions in front of the button rows ("Acoes", "Ordens", "Conversa").
-local CAPTION_W = up4(math.max(textW(FONT_BODY, "Acoes"), textW(FONT_BODY, "Ordens"),
-    textW(FONT_BODY, "Conversa")) + 12)
-
-local COL = UI.COL
+local CAPTION_W = up4(math.max(textW("body", "Acoes"), textW("body", "Ordens"), textW("body", "Conversa")) + 12)
 
 -- How long X.open waits for the server to say who is asking before it
 -- opens the visitor window anyway.
@@ -107,8 +107,9 @@ end
 -- The player's own items, one group per type: { key, name, count, ids,
 -- weight, tex }. Only the main inventory, nothing in the hands or worn, and
 -- only what the NPC takes from this player -- all it uses for whoever is in
--- charge, `kinds` (NPCZ.Items.VISITOR_KINDS) for anyone else.
-local function playerGroups(playerObj, weaponType, kinds)
+-- charge, `kinds` (NPCZ.Items.VISITOR_KINDS) for anyone else. `who`: the
+-- NPC's summary, for an owner mod's extra kinds (Items.addAcceptance).
+local function playerGroups(playerObj, weaponType, kinds, who)
     local groups, order = {}, {}
     local inventory = NPCZ.invoke(playerObj, "getInventory")
     local items = inventory and NPCZ.invoke(inventory, "getItems")
@@ -118,7 +119,7 @@ local function playerGroups(playerObj, weaponType, kinds)
         if item then
             local held = NPCZ.invoke(playerObj, "isEquipped", item) == true
                 or NPCZ.invoke(playerObj, "isEquippedClothing", item) == true
-            local kind = not held and Items.acceptance(item, weaponType) or nil
+            local kind = not held and Items.acceptance(item, weaponType, who) or nil
             if kind ~= nil and (kinds == nil or kinds[kind]) then
                 local key = tostring(NPCZ.invoke(item, "getFullType") or "?")
                 local group = groups[key]
@@ -213,100 +214,61 @@ end
 
 -- ---------------------------------------------------------------- lists
 
-local function drawItemRow(list, y, item, alt)
-    local group = item.item
-    local w, h = list:getWidth(), list.itemheight
-    if list.items[list.selected] == item then
-        list:drawRect(0, y, w, h, 0.3, COL.accent.r, COL.accent.g, COL.accent.b)
-    elseif alt then
-        list:drawRect(0, y, w, h, 0.15, 0.3, 0.3, 0.3)
-    end
-    list:drawRect(0, y + h - 1, w, 1, 0.4, COL.border.r, COL.border.g, COL.border.b)
-
-    local x = 8
+-- One group per row: icon, name, "weight + note", and the count on the right.
+local function drawItemRow(list, group, index, x, y, w, h, selected, hover)
     if group.tex then
-        list:drawTextureScaledAspect(group.tex, x, y + math.floor((h - ICON) / 2), ICON, ICON, 1, 1, 1, 1)
+        list:drawTextureScaledAspect(group.tex, x + 10, y + math.floor((h - ICON) / 2), ICON, ICON, 1, 1, 1, 1)
     end
-    x = x + ICON + 8
+    local tx = x + 10 + ICON + 8
     local countText = "x" .. tostring(group.count)
-    local countW = textW(FONT_BODY, countText)
-    local nameW = w - x - countW - 16
-    list:drawText(UI.truncate(group.name, nameW, FONT_BODY), x, y + 4,
-        COL.text.r, COL.text.g, COL.text.b, 1, FONT_BODY)
+    local countW = textW("body", countText)
+    local nameW = w - (tx - x) - countW - 16
+    D.text(list, D.truncate(group.name, nameW, "body"), tx, y + 4, "text", "body")
     -- No weight for cash, nor for what the server could not weigh.
     local meta = (group.money or (tonumber(group.weight) or 0) <= 0) and "" or string.format("%.2f kg", group.weight)
     if group.note and group.note ~= "" then meta = (meta ~= "" and (meta .. "  ") or "") .. group.note end
-    list:drawText(UI.truncate(meta, nameW, FONT_META), x, y + 4 + FH_BODY,
-        COL.label.r, COL.label.g, COL.label.b, 1, FONT_META)
-    list:drawTextRight(countText, w - 8, y + math.floor((h - FH_BODY) / 2),
-        COL.text.r, COL.text.g, COL.text.b, 1, FONT_BODY)
-    return y + h
+    D.text(list, D.truncate(meta, nameW, "meta"), tx, y + 4 + FH_BODY, "label", "meta")
+    D.text(list, countText, x + w - 8, y + math.floor((h - FH_BODY) / 2), "text", "body", "right")
 end
 
--- An empty list says why it is empty (`emptyText`) instead of staying blank.
-local function renderList(list)
-    ISScrollingListBox.render(list)
-    if #list.items == 0 and list.emptyText then
-        local text = UI.truncate(list.emptyText, list:getWidth() - PAD * 2, FONT_BODY)
-        list:drawTextCentre(text, list:getWidth() / 2, math.floor(list:getHeight() / 2 - FH_BODY / 2),
-            COL.dim.r, COL.dim.g, COL.dim.b, 1, FONT_BODY)
-    end
-end
-
-local function makeList(x, y, w, h, emptyText)
-    local list = ISScrollingListBox:new(x, y, w, h)
-    list:initialise()
-    list:instantiate()
-    list.itemheight = ROW_H
-    list.font = FONT_BODY
-    list.drawBorder = true
-    list.doDrawItem = drawItemRow
-    list.emptyText = emptyText
-    list.render = renderList
+local function makeList(x, y, w, h, emptyText, onDouble, target)
+    local list = RZUI.List:new(x, y, w, h)
+    list:setBackground("content")
+    list.rowH = ROW_H
+    list:setRowRenderer(drawItemRow)
+    list:setEmptyText(emptyText)
+    list:setOnDoubleClick(target, onDouble)
     return list
 end
 
--- Refill a list keeping the selected group selected.
+-- Refill a list keeping the selected group selected (and the scroll where it was).
 local function fill(list, groups)
-    local selectedKey = list.items[list.selected] and list.items[list.selected].item.key
-    list:clear()
+    local current = list:getSelected()
+    local selectedKey = current and current.key
     local keep = nil
-    for _, group in ipairs(groups) do
-        list:addItem(group.name, group)
-        if group.key == selectedKey then keep = #list.items end
+    for index, group in ipairs(groups) do
+        if group.key == selectedKey then keep = index end
     end
-    list.selected = keep or (#list.items > 0 and 1 or 0)
+    list:setItems(groups, true)
+    list:setSelected(keep or (#groups > 0 and 1 or nil), true)
 end
 
 local function selectedGroup(list)
-    local item = list.items[list.selected]
-    return item and item.item or nil
-end
-
--- The accent look, for the NPC's main service.
-local function styleFeatured(b)
-    local a = COL.accent
-    b.backgroundColor = { r = a.r * 0.45, g = a.g * 0.45, b = a.b * 0.45, a = 0.9 }
-    b.backgroundColorMouseOver = { r = a.r * 0.7, g = a.g * 0.7, b = a.b * 0.7, a = 1 }
-    b.borderColor = { r = a.r, g = a.g, b = a.b, a = 1 }
+    return (list:getSelected())
 end
 
 -- --------------------------------------------------------------- window
 
-NPCZ_InteractWindow = ISCollapsableWindow:derive("NPCZ_InteractWindow")
+NPCZ_InteractWindow = RZUI.Window:derive("NPCZ_InteractWindow")
 
 -- mode: "admin" (whoever is in charge of them) or "visitor" (anyone else).
 function NPCZ_InteractWindow:new(x, y, playerObj, npc, mode)
     local admin = mode == "admin"
-    local o = ISCollapsableWindow:new(x, y, admin and ADMIN_W or VISIT_W, 100)
-    setmetatable(o, self)
-    self.__index = self
+    local o = RZUI.Window.new(self, x, y, admin and ADMIN_W or VISIT_W, 100, tostring(npc.stamp.name or "NPC"))
     o.playerObj = playerObj
     o.npc = npc
     o.id = npc.stamp.id
     o.mode = admin and "admin" or "visitor"
-    o.title = tostring(npc.stamp.name or "NPC")
-    o.resizable = false
     o.shownRev = -1
     o.playerAt = -1e12
     o.viewAt = -1e12
@@ -315,7 +277,7 @@ function NPCZ_InteractWindow:new(x, y, playerObj, npc, mode)
     local top = o:titleBarHeight() + PAD
     if admin then
         o.height = top + ADMIN_HEADER_H + GAP + BANNER_H + GAP + (BTN_H + GAP) * 2
-            + FH_BODY + SMALL_GAP + ADMIN_LIST_H + GAP + BTN_H + PAD
+            + FH_BODY + SMALL_GAP + ADMIN_LIST_H + NOTE_H + BTN_H + PAD
     else
         -- The big button only when they have a main service to offer.
         o.hasFeature = false
@@ -330,8 +292,8 @@ function NPCZ_InteractWindow:new(x, y, playerObj, npc, mode)
     return o
 end
 
-local function addButton(parent, x, y, w, h, text, onClick)
-    local b = ISButton:new(x, y, w, h, text, parent, onClick)
+local function addButton(parent, x, y, w, h, text, onClick, opts)
+    local b = RZUI.Button:new(x, y, w, h, text, parent, onClick, opts)
     b:initialise()
     b:instantiate()
     parent:addChild(b)
@@ -339,7 +301,7 @@ local function addButton(parent, x, y, w, h, text, onClick)
 end
 
 function NPCZ_InteractWindow:createChildren()
-    ISCollapsableWindow.createChildren(self)
+    RZUI.Window.createChildren(self)
     if self.mode == "admin" then self:createAdmin() else self:createVisitor() end
     self:refreshPlayer(true)
     self:askInventory()
@@ -369,23 +331,29 @@ function NPCZ_InteractWindow:createAdmin()
     self.listsTitleY = y
     y = y + FH_BODY + SMALL_GAP
     self.mine = makeList(PAD, y, colW, ADMIN_LIST_H,
-        "Nada que ele aceite: comida, agua, bandagem, armas ou a municao dele.")
+        "Nada que ele aceite: comida, agua, bandagem, armas ou a municao dele.",
+        NPCZ_InteractWindow.onPutOne, self)
     self:addChild(self.mine)
-    self.theirs = makeList(PAD + colW + GAP, y, colW, ADMIN_LIST_H, "Inventario vazio.")
+    self.theirs = makeList(PAD + colW + GAP, y, colW, ADMIN_LIST_H, "Inventario vazio.",
+        NPCZ_InteractWindow.onTheirsDouble, self)
     self:addChild(self.theirs)
-    y = y + ADMIN_LIST_H + GAP
+    y = y + ADMIN_LIST_H
+    self.noteY = y + math.floor((NOTE_H - FH_META) / 2)
+    y = y + NOTE_H
 
     local half = math.floor((colW - SMALL_GAP) / 2)
-    self.putOne = addButton(self, PAD, y, half, BTN_H, "Guardar 1", NPCZ_InteractWindow.onPutOne)
+    self.putOne = addButton(self, PAD, y, half, BTN_H, "Guardar 1", NPCZ_InteractWindow.onPutOne,
+        { icon = "chevron_right" })
     self.putAll = addButton(self, PAD + half + SMALL_GAP, y, colW - half - SMALL_GAP, BTN_H, "Guardar todos",
         NPCZ_InteractWindow.onPutAll)
     local rightX = PAD + colW + GAP
     local third = math.floor((colW - SMALL_GAP * 2) / 3)
-    self.takeOne = addButton(self, rightX, y, third, BTN_H, "Retirar 1", NPCZ_InteractWindow.onTakeOne)
+    self.takeOne = addButton(self, rightX, y, third, BTN_H, "Retirar 1", NPCZ_InteractWindow.onTakeOne,
+        { icon = "chevron_left" })
     self.takeAll = addButton(self, rightX + third + SMALL_GAP, y, third, BTN_H, "Retirar todos",
         NPCZ_InteractWindow.onTakeAll)
     self.equip = addButton(self, rightX + (third + SMALL_GAP) * 2, y, colW - (third + SMALL_GAP) * 2, BTN_H,
-        "Equipar", NPCZ_InteractWindow.onEquip)
+        "Equipar", NPCZ_InteractWindow.onEquip, { icon = "check" })
 end
 
 -- A visit: header, their main service, a chat, what they need, a donation.
@@ -406,15 +374,17 @@ function NPCZ_InteractWindow:createVisitor()
     local w = self.width - PAD * 2
     self.listsTitleY = y
     y = y + FH_BODY + SMALL_GAP
-    self.mine = makeList(PAD, y, w, VISIT_LIST_H, "Voce nao tem nada que ele aceite.")
+    self.mine = makeList(PAD, y, w, VISIT_LIST_H, "Voce nao tem nada que ele aceite.",
+        NPCZ_InteractWindow.onPutOne, self)
     self:addChild(self.mine)
     y = y + VISIT_LIST_H + GAP
 
     local half = math.floor((w - SMALL_GAP) / 2)
-    self.putOne = addButton(self, PAD, y, half, BTN_H, "Doar 1", NPCZ_InteractWindow.onPutOne)
+    self.putOne = addButton(self, PAD, y, half, BTN_H, "Doar 1", NPCZ_InteractWindow.onPutOne,
+        { icon = "heart", kind = "primary" })
     self.putAll = addButton(self, PAD + half + SMALL_GAP, y, w - half - SMALL_GAP, BTN_H, "Doar todos",
         NPCZ_InteractWindow.onPutAll)
-    self.putOne.tooltip = "Da um item da linha escolhida para " .. tostring(self.title) .. "."
+    self.putOne.tooltip = "Da um item da linha escolhida para " .. tostring(self.title) .. ". (Duplo clique na linha faz o mesmo.)"
     self.putAll.tooltip = "Da todos os itens da linha escolhida para " .. tostring(self.title) .. "."
 end
 
@@ -428,11 +398,11 @@ function NPCZ_InteractWindow:buildActions()
 
     local specs = {}
     if visitor then
-        specs[#specs + 1] = { name = "Conversar", run = function()
+        specs[#specs + 1] = { name = "Conversar", icon = "chat", run = function()
             C.send("chat", { id = self.id })
         end, tooltip = "Puxar conversa com " .. tostring(self.title) .. "." }
     end
-    specs[#specs + 1] = { name = "Entregar comida e agua", run = function()
+    specs[#specs + 1] = { name = "Entregar comida e agua", icon = "drop", run = function()
         NPCZ.Menu.deliver(self.playerObj, self.npc)
     end, tooltip = "Converte a comida e a agua do seu inventario em suprimentos da despensa." }
     local summary = C.get(self.id)
@@ -440,7 +410,7 @@ function NPCZ_InteractWindow:buildActions()
     if health < 85 then
         local has = NPCZ.Menu.hasBandage(self.playerObj)
         specs[#specs + 1] = {
-            name = "Tratar ferimentos", enabled = has,
+            name = "Tratar ferimentos", enabled = has, icon = "heart",
             tooltip = has and "Usa uma bandagem." or "Voce precisa de uma bandagem.",
             run = function() NPCZ.Menu.patch(self.playerObj, self.npc) end,
         }
@@ -456,8 +426,7 @@ function NPCZ_InteractWindow:buildActions()
     self.featureHint = nil
     if visitor and self.featureY and featured[1] then
         local option = table.remove(featured, 1)
-        local b = self:actionButton(option, PAD, self.featureY, self.width - PAD * 2, FEATURE_H)
-        b.font = FONT_TITLE
+        self:actionButton(option, PAD, self.featureY, self.width - PAD * 2, FEATURE_H)
         self.featureHint = option.hint or option.tooltip
     end
     local ordered = {}
@@ -465,19 +434,21 @@ function NPCZ_InteractWindow:buildActions()
     for _, option in ipairs(specs) do ordered[#ordered + 1] = option end
     for _, option in ipairs(rest) do ordered[#ordered + 1] = option end
     if self.actions.complex then
-        ordered[#ordered + 1] = { name = "Mais...", run = function() NPCZ.Menu.popup(self.playerObj, self.npc) end }
+        ordered[#ordered + 1] = { name = "Mais...", icon = "gear",
+            run = function() NPCZ.Menu.popup(self.playerObj, self.npc) end }
     end
 
     local x = PAD + CAPTION_W
     local limit = self.width - PAD
-    local moreW = buttonW("Mais...")
+    local moreW = buttonW("Mais...", "gear")
     for index, spec in ipairs(ordered) do
-        local w = buttonW(spec.name)
+        local w = buttonW(spec.name, spec.icon)
         -- This one fits, and so does a "Mais..." after it when more follow.
         local fits = x + w <= limit and (index == #ordered or x + w + SMALL_GAP + moreW <= limit)
         if not fits then
             -- No room left on the row: the rest go in the pop-up.
-            self:actionButton({ name = "Mais...", run = function() NPCZ.Menu.popup(self.playerObj, self.npc) end },
+            self:actionButton({ name = "Mais...", icon = "gear",
+                run = function() NPCZ.Menu.popup(self.playerObj, self.npc) end },
                 x, self.actionsY, math.min(moreW, limit - x), BTN_H)
             break
         end
@@ -492,10 +463,9 @@ function NPCZ_InteractWindow:actionButton(spec, x, y, w, h)
         local ok, err = pcall(spec.run)
         if not ok then NPCZ.err("interact", err) end
         self.viewAt = -1e12      -- ask for fresh numbers after an action
-    end)
+    end, { kind = spec.featured and "primary" or "neutral", icon = spec.icon })
     if spec.enabled == false then b:setEnable(false) end
     b.tooltip = spec.tooltip
-    if spec.featured then styleFeatured(b) end
     self.actionButtons[#self.actionButtons + 1] = b
     return b
 end
@@ -539,11 +509,11 @@ function NPCZ_InteractWindow:buildOrders()
     self.orderButtons = {}
     local keys = { "move", "fire", "zombies" }
     -- The rename button closes the row, the orders share the rest.
-    local renameW = buttonW("Renomear")
+    local renameW = buttonW("Renomear", "edit")
     local x0 = PAD + CAPTION_W
     local colW = math.floor((self.width - PAD - x0 - renameW - SMALL_GAP * #keys) / #keys)
     self.renameButton = addButton(self, self.width - PAD - renameW, self.ordersY, renameW, BTN_H, "Renomear",
-        NPCZ_InteractWindow.onRename)
+        NPCZ_InteractWindow.onRename, { icon = "edit" })
     for index, key in ipairs(keys) do
         local b = addButton(self, x0 + (index - 1) * (colW + SMALL_GAP), self.ordersY, colW, BTN_H, "", function()
             self:nextOrder(key)
@@ -567,7 +537,8 @@ end
 function NPCZ_InteractWindow:paintOrders()
     local row = C.get(self.id)
     for _, b in ipairs(self.orderButtons or {}) do
-        b:setTitle(UI.truncate(orderLabel(b.orderKey, currentOrder(row, b.orderKey), row), b.width - 12, FONT_BODY))
+        -- The button truncates a title that does not fit; the tooltip has it whole.
+        b:setTitle(orderLabel(b.orderKey, currentOrder(row, b.orderKey), row))
         b.tooltip = ORDER_TIPS[b.orderKey] .. " Clique para trocar."
     end
     if self.renameButton then self.renameButton.tooltip = "Dar outro nome a este NPC." end
@@ -604,7 +575,7 @@ function NPCZ_InteractWindow:refreshPlayer(force)
     if not force and now - self.playerAt < 750 and now >= self.playerAt then return end
     self.playerAt = now
     local kinds = self.mode == "visitor" and Items.VISITOR_KINDS or nil
-    fill(self.mine, playerGroups(self.playerObj, self:weapon(), kinds))
+    fill(self.mine, playerGroups(self.playerObj, self:weapon(), kinds, C.get(self.id)))
 end
 
 function NPCZ_InteractWindow:weapon()
@@ -666,18 +637,18 @@ function NPCZ_InteractWindow:visitorBanner()
     return 0, "Aceita doacoes de comida, agua, bandagem" .. (ammo and (" e " .. ammo) or "") .. "."
 end
 
--- How they seem, to someone passing by: the text and its colour.
+-- How they seem, to someone passing by: the text and its state colour.
 local function moodOf(summary, inv)
     local hp = tonumber(summary.hp) or 100
-    if summary.state == NPCZ.STATE.STARVING then return "Esta faminto, mal para de pe.", COL.bad end
-    if hp < 25 then return "Esta muito ferido.", COL.bad end
-    if hp < 50 then return "Esta ferido.", COL.warn end
-    if summary.state == NPCZ.STATE.HUNGRY then return "Parece estar com fome.", COL.warn end
+    if summary.state == NPCZ.STATE.STARVING then return "Esta faminto, mal para de pe.", "bad" end
+    if hp < 25 then return "Esta muito ferido.", "bad" end
+    if hp < 50 then return "Esta ferido.", "warn" end
+    if summary.state == NPCZ.STATE.HUNGRY then return "Parece estar com fome.", "warn" end
     if inv and inv.usesAmmo and inv.ammo and (tonumber(inv.rounds) or 0) <= 0 then
-        return "Reclama que esta sem municao.", COL.warn
+        return "Reclama que esta sem municao.", "warn"
     end
-    if summary.unpaid then return "Resmunga sobre o pagamento atrasado.", COL.warn end
-    return "Parece tranquilo.", COL.good
+    if summary.unpaid then return "Resmunga sobre o pagamento atrasado.", "warn" end
+    return "Parece tranquilo.", "good"
 end
 
 -- ------------------------------------------------------------- transfers
@@ -729,6 +700,26 @@ local function equipWhy(group, inv)
     return nil
 end
 
+-- Why "Retirar" cannot run on this row, or nil when it can.
+local function takeWhy(group)
+    if group == nil then return nil end
+    if group.equipped then return "A arma na mao nao sai: use Equipar para trocar." end
+    if group.iss then return "Arma de servico: fica com ele." end
+    return nil
+end
+
+-- Double-click on one of THEIR items: take one; a weapon that cannot be taken is equipped.
+function NPCZ_InteractWindow:onTheirsDouble()
+    local group = selectedGroup(self.theirs)
+    local inv = inventoryOf(self.id)
+    if group == nil or inv == nil then return end
+    if takeWhy(group) == nil then
+        self:take(false)
+    elseif equipWhy(group, inv) == nil then
+        self:onEquip()
+    end
+end
+
 -- --------------------------------------------------------------- update
 
 -- Still standing next to them?
@@ -744,12 +735,12 @@ function NPCZ_InteractWindow:inReach()
 end
 
 function NPCZ_InteractWindow:update()
-    ISCollapsableWindow.update(self)
+    RZUI.Window.update(self)
     local now = NPCZ.msNow()
     if now - (self.reachAt or 0) >= 500 or now < (self.reachAt or 0) then
         self.reachAt = now
         if not self:inReach() then
-            C.receive("toast", { text = "Voce se afastou de " .. tostring(self.title) .. ".", r = 220, g = 220, b = 220 })
+            UI.toast("Voce se afastou de " .. tostring(self.title) .. ".", "label")
             self:close()
             return
         end
@@ -779,17 +770,19 @@ function NPCZ_InteractWindow:update()
         fill(self.theirs, npcGroups(inv))
     end
     local group = selectedGroup(self.theirs)
-    local why = nil
-    if group and group.equipped then why = "A arma na mao nao sai: use Equipar para trocar." end
-    if why == nil and group and group.iss then why = "Arma de servico: fica com ele." end
-    local takeOk = group ~= nil and not group.equipped and not group.iss
+    local why = takeWhy(group)
+    local takeOk = group ~= nil and why == nil
     self.takeOne:setEnable(takeOk)
     self.takeAll:setEnable(takeOk)
     self.takeOne.tooltip, self.takeAll.tooltip = why, why
-    local equipNo = inv and equipWhy(group, inv) or "Carregando..."
+    -- (not `inv and equipWhy(...) or "..."`: a nil reason, "can equip", would fall through to the text)
+    local equipNo = "Carregando..."
+    if inv then equipNo = equipWhy(group, inv) end
     self.equip:setEnable(equipNo == nil)
     self.equip.tooltip = equipNo or (group and group.kind == "melee"
         and "Ele usa esta arma quando a municao acabar." or "Ele passa a usar esta arma; a atual vai para o inventario.")
+    -- The reason sits under the list, in plain sight (the tooltip repeats it).
+    self.theirsNote = why
     self:paintOrders()
 end
 
@@ -797,23 +790,41 @@ end
 
 -- A caption in front of a button row, centred on it.
 function NPCZ_InteractWindow:caption(text, rowY)
-    self:drawText(text, PAD, rowY + math.floor((BTN_H - FH_BODY) / 2), COL.label.r, COL.label.g, COL.label.b, 1,
-        FONT_BODY)
+    D.text(self, text, PAD, rowY + math.floor((BTN_H - FH_BODY) / 2), "label", "body")
 end
 
+-- The state strip: a quiet one when all is well, yellow/red with an icon when not.
 function NPCZ_InteractWindow:banner(level, text)
     local x, w = PAD, self.width - PAD * 2
-    local tone = level >= 2 and COL.bad or (level == 1 and COL.warn or COL.border)
-    self:drawRect(x, self.bannerY, w, BANNER_H, level > 0 and 0.35 or 0.25, tone.r, tone.g, tone.b)
-    self:drawRectBorder(x, self.bannerY, w, BANNER_H, 1, tone.r, tone.g, tone.b)
-    local textColor = level >= 2 and COL.text or (level == 1 and COL.warn or COL.label)
-    self:drawText(UI.truncate(text, w - PAD * 2, FONT_BODY), x + PAD,
-        self.bannerY + math.floor((BANNER_H - FH_BODY) / 2), textColor.r, textColor.g, textColor.b, 1, FONT_BODY)
+    local tone = level >= 2 and "bad" or (level == 1 and "warn" or "border")
+    if level > 0 then
+        D.fill(self, x, self.bannerY, w, BANNER_H, "card", tone, 0.18)
+    else
+        D.fill(self, x, self.bannerY, w, BANNER_H, "card", "content")
+    end
+    D.outline(self, x, self.bannerY, w, BANNER_H, "card", tone, level > 0 and 0.9 or 1)
+    local icon = level >= 1 and "warning" or "info"
+    RZUI.Icons.draw(self, icon, x + CARD_PAD, self.bannerY + math.floor((BANNER_H - 16) / 2), 16,
+        level >= 1 and tone or "label")
+    local tx = x + CARD_PAD + 16 + SMALL_GAP
+    D.text(self, D.truncate(text, w - (tx - x) - CARD_PAD, "body"), tx,
+        self.bannerY + math.floor((BANNER_H - FH_BODY) / 2), level > 0 and "text" or "label", "body")
 end
 
 function NPCZ_InteractWindow:render()
-    ISCollapsableWindow.render(self)
+    RZUI.Window.render(self)
+    if self.isCollapsed then return end
     if self.mode == "admin" then self:renderAdmin() else self:renderVisitor() end
+end
+
+-- The card behind the header and the lists' captions (drawn before the children by prerender).
+function NPCZ_InteractWindow:prerender()
+    RZUI.Window.prerender(self)
+    if self.isCollapsed then return end
+    local x, y, w = PAD, self.headerY, self.width - PAD * 2
+    local h = self.mode == "admin" and ADMIN_HEADER_H or VISIT_HEADER_H
+    D.fill(self, x, y, w, h, "card", "card")
+    D.outline(self, x, y, w, h, "card", "border")
 end
 
 function NPCZ_InteractWindow:renderVisitor()
@@ -822,24 +833,19 @@ function NPCZ_InteractWindow:renderVisitor()
     local x, y, w = PAD, self.headerY, self.width - PAD * 2
 
     -- Who they are, where they work, how they seem.
-    self:drawRect(x, y, w, VISIT_HEADER_H, 0.4, 0, 0, 0)
-    self:drawRectBorder(x, y, w, VISIT_HEADER_H, 1, COL.border.r, COL.border.g, COL.border.b)
-    local tx, ty = x + PAD, y + PAD
-    self:drawText(UI.truncate(self.title, w - PAD * 2, FONT_TITLE), tx, ty, COL.text.r, COL.text.g, COL.text.b, 1,
-        FONT_TITLE)
+    local tx, ty = x + CARD_PAD, y + CARD_PAD
+    D.text(self, D.truncate(self.title, w - CARD_PAD * 2, "title"), tx, ty, "text", "title")
     ty = ty + FH_TITLE + 4
     local label = tostring(summary.label or "")
-    self:drawText(UI.truncate(label ~= "" and label or "Sobrevivente", w - PAD * 2, FONT_BODY), tx, ty,
-        COL.label.r, COL.label.g, COL.label.b, 1, FONT_BODY)
+    D.text(self, D.truncate(label ~= "" and label or "Sobrevivente", w - CARD_PAD * 2, "body"), tx, ty, "label", "body")
     ty = ty + FH_BODY + 4
-    local mood, moodCol = moodOf(summary, inv)
-    self:drawText(UI.truncate(mood, w - PAD * 2, FONT_BODY), tx, ty, moodCol.r, moodCol.g, moodCol.b, 1, FONT_BODY)
+    local mood, moodColor = moodOf(summary, inv)
+    D.text(self, D.truncate(mood, w - CARD_PAD * 2, "body"), tx, ty, moodColor, "body")
 
     -- Their main service: the big button, and one line on what it is.
     if self.featureY then
         local hint = self.featureHint or "O servico que ele oferece."
-        self:drawText(UI.truncate(hint, w, FONT_META), x, self.featureY + FEATURE_H + SMALL_GAP,
-            COL.label.r, COL.label.g, COL.label.b, 1, FONT_META)
+        D.text(self, D.truncate(hint, w, "meta"), x, self.featureY + FEATURE_H + SMALL_GAP, "label", "meta")
     end
 
     self:caption("Conversa", self.actionsY)
@@ -847,10 +853,8 @@ function NPCZ_InteractWindow:renderVisitor()
 
     -- The donation list.
     local ly = self.listsTitleY
-    self:drawText(UI.truncate("Doar para " .. self.title, math.floor(w * 0.5), FONT_BODY), x, ly,
-        COL.text.r, COL.text.g, COL.text.b, 1, FONT_BODY)
-    self:drawTextRight("comida, agua, bandagem e municao dele", x + w, ly + FH_BODY - FH_META,
-        COL.label.r, COL.label.g, COL.label.b, 1, FONT_META)
+    D.text(self, D.truncate("Doar para " .. self.title, math.floor(w * 0.5), "body"), x, ly, "text", "body")
+    D.text(self, "comida, agua, bandagem e municao dele", x + w, ly + FH_BODY - FH_META, "label", "meta", "right")
 end
 
 function NPCZ_InteractWindow:renderAdmin()
@@ -858,28 +862,23 @@ function NPCZ_InteractWindow:renderAdmin()
     local inv = inventoryOf(self.id)
     local x, y, w = PAD, self.headerY, self.width - PAD * 2
 
-    -- Header strip: who, how, what they carry.
-    self:drawRect(x, y, w, ADMIN_HEADER_H, 0.4, 0, 0, 0)
-    self:drawRectBorder(x, y, w, ADMIN_HEADER_H, 1, COL.border.r, COL.border.g, COL.border.b)
-
+    -- Header card, left: who, how, what they carry.
     local leftW = math.floor(w * 0.45)
-    local tx, ty = x + PAD, y + PAD
-    local badge = summary.veteran and "  Veterano" or ""
-    local badgeW = badge ~= "" and textW(FONT_BODY, badge) or 0
-    local nameText = UI.truncate(self.title, leftW - PAD - badgeW, FONT_TITLE)
-    self:drawText(nameText, tx, ty, COL.text.r, COL.text.g, COL.text.b, 1, FONT_TITLE)
-    if badge ~= "" then
-        local vc = Roster.VETERAN_COL
-        self:drawText(badge, tx + textW(FONT_TITLE, nameText), ty + FH_TITLE - FH_BODY, vc.r, vc.g, vc.b, 1, FONT_BODY)
+    local tx, ty = x + CARD_PAD, y + CARD_PAD
+    local vetW = summary.veteran and (textW("body", "Veterano") + 2 * T.space.sm + 16 + SMALL_GAP + SMALL_GAP) or 0
+    local nameText = D.truncate(self.title, leftW - CARD_PAD - vetW, "title")
+    D.text(self, nameText, tx, ty, "text", "title")
+    if summary.veteran then
+        D.chip(self, tx + textW("title", nameText) + T.space.sm, ty + math.floor((FH_TITLE - CHIP_H) / 2),
+            "Veterano", UI.VETERAN, "star")
     end
     ty = ty + FH_TITLE + 4
-    local urgency = UI.URGENCY_COL[Roster.urgency(summary)] or COL.good
-    local stateText = Roster.stateText(summary)
-    self:drawText(stateText, tx, ty, urgency.r, urgency.g, urgency.b, 1, FONT_BODY)
+    local urgency = UI.urgency(Roster.urgency(summary))
+    local chipW = D.chip(self, tx, ty, Roster.stateText(summary), urgency.color, urgency.icon)
     local kills = math.floor(tonumber(summary.kills) or 0)
-    self:drawText(UI.truncate("  |  zumbis mortos: " .. kills, leftW - PAD - textW(FONT_BODY, stateText), FONT_BODY),
-        tx + textW(FONT_BODY, stateText), ty, COL.label.r, COL.label.g, COL.label.b, 1, FONT_BODY)
-    ty = ty + FH_BODY + 4
+    D.text(self, D.truncate("zumbis mortos: " .. kills, leftW - CARD_PAD - chipW - T.space.sm, "body"),
+        tx + chipW + T.space.sm, ty + math.floor((CHIP_H - FH_BODY) / 2), "label", "body")
+    ty = ty + CHIP_H + 4
     local weapon = summary.weapon and itemName(summary.weapon) or "-"
     local ammoText = weapon
     local roundName = Roster.ammoNames(summary.weapon)
@@ -890,40 +889,39 @@ function NPCZ_InteractWindow:renderAdmin()
             ammoText = weapon .. "  |  " .. roundName .. " (infinita)"
         end
     end
-    local ammoColor = (inv and inv.usesAmmo and inv.ammo and (inv.rounds or 0) <= 0) and COL.bad or COL.label
+    local ammoColor = (inv and inv.usesAmmo and inv.ammo and (inv.rounds or 0) <= 0) and "bad" or "label"
     local where = tostring(summary.label or "")
-    self:drawText(UI.truncate((where ~= "" and (where .. "  |  ") or "") .. ammoText, leftW - PAD, FONT_META),
-        tx, ty, ammoColor.r, ammoColor.g, ammoColor.b, 1, FONT_META)
+    D.text(self, D.truncate((where ~= "" and (where .. "  |  ") or "") .. ammoText, leftW - CARD_PAD, "meta"),
+        tx, ty, ammoColor, "meta")
     ty = ty + FH_META + 4
     local walletLevel, walletText = Roster.walletWarning(summary)
     if walletText then
-        local c = walletLevel >= 2 and COL.bad or (walletLevel == 1 and COL.warn or COL.label)
-        self:drawText(UI.truncate("Carteira: " .. walletText, leftW - PAD, FONT_META), tx, ty, c.r, c.g, c.b, 1, FONT_META)
+        local c = walletLevel >= 2 and "bad" or (walletLevel == 1 and "warn" or "label")
+        D.text(self, D.truncate("Carteira: " .. walletText, leftW - CARD_PAD, "meta"), tx, ty, c, "meta")
     end
 
     -- Right half: the four bars and the pantry.
     local bx = x + leftW + GAP
-    local labelW = up4(math.max(textW(FONT_BODY, "Comida"), textW(FONT_BODY, "Agua"), textW(FONT_BODY, "Vida"),
-        textW(FONT_BODY, "Confianca")) + 8)
-    local pctW = up4(textW(FONT_BODY, "100%") + 8)
-    local barW = x + w - PAD - bx - labelW - pctW
-    local by = y + PAD
-    local lineH = math.floor((ADMIN_HEADER_H - PAD * 2 - FH_META - 4) / 4)
-    local function bar(label, value, c, marks)
-        self:drawText(label, bx, by, COL.label.r, COL.label.g, COL.label.b, 1, FONT_BODY)
-        UI.drawBar(self, bx + labelW, by + math.floor((FH_BODY - BAR_H) / 2), barW, BAR_H, value, c, marks)
-        self:drawTextRight(tostring(math.floor(tonumber(value) or 0)) .. "%", x + w - PAD, by,
-            COL.text.r, COL.text.g, COL.text.b, 1, FONT_BODY)
+    local labelW = up4(math.max(textW("body", "Comida"), textW("body", "Agua"), textW("body", "Vida"),
+        textW("body", "Confianca")) + 8)
+    local pctW = up4(textW("body", "100%") + 8)
+    local barW = x + w - CARD_PAD - bx - labelW - pctW
+    local by = y + CARD_PAD
+    local lineH = math.floor((ADMIN_HEADER_H - CARD_PAD * 2 - FH_META - 4) / 4)
+    local function bar(label, value, color, marks)
+        D.text(self, label, bx, by, "label", "body")
+        D.bar(self, bx + labelW, by + math.floor((FH_BODY - BAR_H) / 2), barW, BAR_H, value, color, marks)
+        D.text(self, tostring(math.floor(tonumber(value) or 0)) .. "%", x + w - CARD_PAD, by, "text", "body", "right")
         by = by + lineH
     end
     bar("Vida", summary.hp, UI.hpColor(summary.hp))
     bar("Comida", summary.food, UI.needColor(summary.food), UI.NEED_MARKS)
     bar("Agua", summary.water, UI.needColor(summary.water), UI.NEED_MARKS)
-    bar("Confianca", summary.trust, COL.trust)
+    bar("Confianca", summary.trust, "info")
     local supplies = summary.supplies or {}
-    self:drawText("Despensa: comida " .. tostring(supplies.food or 0) .. "/" .. NPCZ.SUPPLY_CAP
+    D.text(self, "Despensa: comida " .. tostring(supplies.food or 0) .. "/" .. NPCZ.SUPPLY_CAP
         .. "   agua " .. tostring(supplies.water or 0) .. "/" .. NPCZ.SUPPLY_CAP,
-        bx, y + ADMIN_HEADER_H - PAD - FH_META, COL.label.r, COL.label.g, COL.label.b, 1, FONT_META)
+        bx, y + ADMIN_HEADER_H - CARD_PAD - FH_META, "label", "meta")
 
     self:banner(self:adminBanner())
     self:caption("Acoes", self.actionsY)
@@ -931,20 +929,24 @@ function NPCZ_InteractWindow:renderAdmin()
 
     -- Column titles over the two lists, with the NPC's load.
     local ly = self.listsTitleY
-    self:drawText("Seu inventario (o que ele aceita)", PAD, ly, COL.text.r, COL.text.g, COL.text.b, 1, FONT_BODY)
+    D.text(self, "Seu inventario (o que ele aceita)", PAD, ly, "text", "body")
     local rightX = PAD + self.colW + GAP
     local load = inv and string.format("%.1f / %.0f kg", tonumber(inv.weight) or 0, tonumber(inv.cap) or 0)
         or "carregando..."
-    local loadW = textW(FONT_BODY, load) + GAP
-    self:drawText(UI.truncate("Inventario de " .. self.title, self.colW - loadW, FONT_BODY), rightX, ly,
-        COL.text.r, COL.text.g, COL.text.b, 1, FONT_BODY)
+    local loadW = textW("body", load) + GAP
+    D.text(self, D.truncate("Inventario de " .. self.title, self.colW - loadW, "body"), rightX, ly, "text", "body")
     if inv then
         local full = (tonumber(inv.weight) or 0) / math.max(1, tonumber(inv.cap) or 1)
-        local c = full >= 0.9 and COL.bad or (full >= 0.7 and COL.warn or COL.label)
-        self:drawTextRight(load, rightX + self.colW, ly, c.r, c.g, c.b, 1, FONT_BODY)
+        local c = full >= 0.9 and "bad" or (full >= 0.7 and "warn" or "label")
+        D.text(self, load, rightX + self.colW, ly, c, "body", "right")
     else
-        self:drawTextRight(load, rightX + self.colW, ly, COL.dim.r, COL.dim.g, COL.dim.b, 1, FONT_BODY)
+        D.text(self, load, rightX + self.colW, ly, "dim", "body", "right")
     end
+
+    -- Under each list: the reason a button is off, or the double-click hint.
+    D.text(self, "Duplo clique: guarda 1", PAD, self.noteY, "dim", "meta")
+    D.text(self, D.truncate(self.theirsNote or "Duplo clique: retira 1 (arma: equipa)", self.colW, "meta"),
+        rightX, self.noteY, self.theirsNote and "warn" or "dim", "meta")
 end
 
 function NPCZ_InteractWindow:close()

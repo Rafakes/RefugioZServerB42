@@ -323,6 +323,38 @@ function API.addDeathLoot(provider)
     return NPCZ.Bodies.addLootProvider(provider)
 end
 
+-- What the NPC carries, for an owner mod that gives them a job with it.
+-- Teach them to take the items first, from SHARED code (the panel needs it
+-- too): NPCZ.Items.addAcceptance{ kind, fluids, test } (NPCZ_07_Items).
+--
+--   API.fluidCarried(id, "Petrol")        litres of that fluid they carry
+--   API.drawFluid(id, "Petrol", litres)   pour it out; returns litres poured
+--   API.countCarried(id, fullType)        items of that type
+--   API.useCarried(id, fullType)          use one up; true when there was one
+function API.fluidCarried(id, fluid)
+    local record = recordFrom(id)
+    if record == nil then return 0 end
+    return NPCZ.Inventory.fluidAmount(record, tostring(fluid))
+end
+
+function API.drawFluid(id, fluid, litres)
+    local record = recordFrom(id)
+    if record == nil then return 0 end
+    return NPCZ.Inventory.drawFluid(record, tostring(fluid), litres)
+end
+
+function API.countCarried(id, fullType)
+    local record = recordFrom(id)
+    if record == nil then return 0 end
+    return NPCZ.Inventory.count(record, tostring(fullType))
+end
+
+function API.useCarried(id, fullType)
+    local record = recordFrom(id)
+    if record == nil then return false end
+    return NPCZ.Inventory.useOne(record, tostring(fullType))
+end
+
 -- Where the NPC stands right now (the body if it has one).
 function API.position(id)
     local record = recordFrom(id)

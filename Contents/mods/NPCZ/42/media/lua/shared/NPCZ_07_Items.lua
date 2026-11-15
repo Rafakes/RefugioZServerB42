@@ -11,9 +11,11 @@
 --   NPCZ.Items.restore(entry)   -> item | nil
 --   NPCZ.Items.foodUnits(item)  meals an item is worth (0..4)
 --   NPCZ.Items.waterUnits(item) drinks an item holds (0..4)
+--   NPCZ.Items.addAcceptance(rule)  an owner mod's extra kind (see below)
 --
 -- Items that carry more than this can hold are refused rather than stored
--- badly: bags with something inside, keys, fluids other than water. An
+-- badly: bags with something inside, keys, fluids other than water (unless
+-- an owner mod's kind lets a fluid in). An
 -- item's own ModData (other mods' tags) travels with it as plain data
 -- (entry.md); what is not plain -- engine objects -- is left behind.
 
@@ -137,8 +139,56 @@ local function round(value, step)
     return math.floor((tonumber(value) or 0) / step + 0.5) * step
 end
 
--- Why an item cannot go into an NPC's inventory, or nil when it can.
-function I.refusal(item)
+-- ----------------------------------------------------------- extra kinds
+
+-- An owner mod can teach some of its NPCs to take more than the usual, for
+-- a job it gives them with it:
+--
+--   NPCZ.Items.addAcceptance{
+--       kind = "fuel",       -- the kind acceptance() answers
+--       fluids = true,       -- a container of any fluid may go in
+--       test = function(item, fullType, who) return ... end,
+--   }
+--
+-- `who` is the record on the server and its summary on the client (both
+-- carry owner and meta), so the rule can pick which NPCs it is for. Call it
+-- from shared code: the panel (client) and the hand-over (server) must
+-- agree. A rule with a kind already registered replaces it.
+I.EXTRA = I.EXTRA or {}
+
+function I.addAcceptance(rule)
+    if type(rule) ~= "table" or rule.kind == nil or type(rule.test) ~= "function" then return false end
+    for index, other in ipairs(I.EXTRA) do
+        if other.kind == rule.kind then
+            I.EXTRA[index] = rule
+            return true
+        end
+    end
+    I.EXTRA[#I.EXTRA + 1] = rule
+    return true
+end
+
+local function extraRuleFor(kind)
+    if kind == nil then return nil end
+    for _, rule in ipairs(I.EXTRA) do
+        if rule.kind == kind then return rule end
+    end
+    return nil
+end
+
+local function extraKind(item, who)
+    if who == nil or #I.EXTRA == 0 then return nil end
+    local fullType = tostring(NPCZ.invoke(item, "getFullType") or "")
+    for _, rule in ipairs(I.EXTRA) do
+        local ok, yes = pcall(rule.test, item, fullType, who)
+        if ok and yes then return rule.kind end
+    end
+    return nil
+end
+
+-- Why an item cannot go into an NPC's inventory, or nil when it can. `kind`:
+-- what acceptance() called it, so an owner mod's fluid kind gets through.
+function I.refusal(item, kind)
     if item == nil then return "sem_item" end
     if isA(item, "Key") then return "chave" end
     if isA(item, "InventoryContainer") then
@@ -149,7 +199,8 @@ function I.refusal(item)
     local container = NPCZ.invoke(item, "getFluidContainer")
     if container ~= nil and (NPCZ.invoke(container, "getAmount") or 0) > 0 then
         local name = fluidName(container)
-        if name ~= "Water" and name ~= "TaintedWater" then return "fluido" end
+        local rule = extraRuleFor(kind)
+        if name ~= "Water" and name ~= "TaintedWater" and not (rule and rule.fluids) then return "fluido" end
     end
     return nil
 end
@@ -226,10 +277,13 @@ end
 I.VISITOR_KINDS = { food = true, water = true, bandage = true, ammo = true }
 
 -- What an NPC carrying `weaponType` takes from a player: "money" (into the
--- wallet, with a wage on), "food", "water", "ammo", "bandage" -- or nil and
--- why not.
-function I.acceptance(item, weaponType)
+-- wallet, with a wage on), "food", "water", "ammo", "bandage", an owner
+-- mod's kind for `who` (the record or its summary; see addAcceptance) -- or
+-- nil and why not.
+function I.acceptance(item, weaponType, who)
     if item == nil then return nil, "sem_item" end
+    local extra = extraKind(item, who)
+    if extra then return extra, nil end
     local fullType = tostring(NPCZ.invoke(item, "getFullType") or "")
     if I.MONEY[fullType] then
         if I.wageOn() then return "money", nil end
@@ -243,8 +297,9 @@ function I.acceptance(item, weaponType)
         if NPCZ.Arms.known(fullType) then return "gun", nil end
         if NPCZ.invoke(item, "isRanged") == true then return nil, "arma_desconhecida" end
     end
-    local round, box = I.ammoFor(weaponType)
-    if round and (fullType == round or fullType == box) then return "ammo", nil end
+    -- Any round or box of the weapon's calibre, whatever mod it comes from.
+    local round = NPCZ.Arms.profile(weaponType).ammo
+    if NPCZ.Arms.roundsFor(fullType, round) then return "ammo", nil end
     if isAnyAmmo(fullType) then return nil, "calibre_errado" end
     if I.foodUnits(item) > 0 then return "food", nil end
     if isA(item, "Food") and (NPCZ.invoke(item, "getHungChange") or 0) < 0 then return nil, "estragada" end
@@ -254,8 +309,9 @@ end
 
 -- The item as a table. Only what differs from a fresh item of the type is
 -- written, so plain items (rounds, nails, an empty bag) stack by type.
-function I.snapshot(item)
-    local why = I.refusal(item)
+-- `kind`: what acceptance() called it (passed on to refusal()).
+function I.snapshot(item, kind)
+    local why = I.refusal(item, kind)
     if why then return nil, why end
     local fullType = NPCZ.invoke(item, "getFullType")
     if fullType == nil then return nil, "sem_item" end

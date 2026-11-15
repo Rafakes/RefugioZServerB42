@@ -112,45 +112,113 @@ local function hoursLeft(m)
 end
 E.timeLeftText = timeLeftText
 
+-- ----------------------------------------------------------------- theme
+
+-- The look comes from the Refugio Z kit (RZ_UIKit: RZUI.T tokens, RZUI.Draw)
+-- when it is active -- NPCZ_24 loads it before this file, and only if the mod
+-- is active. Without it the alert and the map labels still work, in a plain
+-- fallback of the same shape (the kit is a soft dependency).
+local function kitOn()
+    return RZUI ~= nil and RZUI.T ~= nil and RZUI.Draw ~= nil
+end
+
+local FALLBACK_COLOR = {
+    text = { 0.94, 0.94, 0.95 },    -- rzui-lint: ok (fallback sem o kit)
+    label = { 0.72, 0.72, 0.75 },   -- rzui-lint: ok (fallback sem o kit)
+    dim = { 0.50, 0.50, 0.54 },     -- rzui-lint: ok (fallback sem o kit)
+    good = { 0.36, 0.78, 0.42 },    -- rzui-lint: ok (fallback sem o kit)
+    warn = { 0.95, 0.78, 0.25 },    -- rzui-lint: ok (fallback sem o kit)
+    window = { 0.10, 0.10, 0.12 },  -- rzui-lint: ok (fallback sem o kit)
+}
+
+-- r, g, b of a token (or of the fallback).
+local function tok(name)
+    local c = kitOn() and RZUI.T.color[name]
+    if c then return c.r, c.g, c.b end
+    local f = FALLBACK_COLOR[name] or FALLBACK_COLOR.text
+    return f[1], f[2], f[3]
+end
+
+-- "title" | "body" | "meta" -> UIFont.
+local function fontOf(name)
+    if kitOn() then return RZUI.T.font[name] or RZUI.T.font.body end
+    if name == "title" then return UIFont.Medium end        -- rzui-lint: ok (fallback sem o kit)
+    if name == "meta" then return UIFont.NewSmall end       -- rzui-lint: ok (fallback sem o kit)
+    return UIFont.Small                                     -- rzui-lint: ok (fallback sem o kit)
+end
+
+local function fontH(name)
+    return getTextManager():getFontHeight(fontOf(name))
+end
+
 -- ---------------------------------------------------------------- banner
 
 local Banner = nil
 local banner = nil
 local BANNER_MS = 15000
+local BANNER_PAD = 12
+local BANNER_ICON = 16
+
+-- A line's colour: "tier" (the event's difficulty colour, game data), or a token name.
+local function lineColor(line, tier)
+    if line.tone == "tier" then return tier[1], tier[2], tier[3] end
+    return tok(line.tone or "text")
+end
 
 local function defineBanner()
     if Banner or ISPanel == nil then return Banner end
     Banner = ISPanel:derive("NPCZEventBanner")
 
     function Banner:new(lines, color)
-        local text = getTextManager()
-        local height = 14
+        local height = BANNER_PAD * 2 - 3
         for index = 1, #lines do
-            local font = index == 1 and UIFont.Medium or UIFont.Small
-            height = height + text:getFontHeight(font) + 3
+            height = height + fontH(index == 1 and "title" or "body") + 3
         end
-        local width = 640
+        local width = math.min(640, getCore():getScreenWidth() - 32)
         local x = math.floor((getCore():getScreenWidth() - width) / 2)
         local o = ISPanel:new(x, 70, width, height)
         setmetatable(o, self)
         self.__index = self
         o.lines = lines
-        o.backgroundColor = { r = 0.07, g = 0.03, b = 0.03, a = 0.88 }
-        o.borderColor = { r = color[1], g = color[2], b = color[3], a = 1 }
+        o.tier = color
+        if kitOn() then
+            o.background = false
+            o.borderColor = { r = 0, g = 0, b = 0, a = 0 }
+        else
+            local wr, wg, wb = tok("window")
+            o.backgroundColor = { r = wr, g = wg, b = wb, a = 0.9 }
+            o.borderColor = { r = color[1], g = color[2], b = color[3], a = 1 }
+        end
         o.untilMs = NPCZ.msNow() + BANNER_MS
         o.moveWithMouse = false
         return o
     end
 
+    function Banner:prerender()
+        if not kitOn() then return ISPanel.prerender(self) end
+        local D = RZUI.Draw
+        D.fill(self, 0, 0, self.width, self.height, "window", "window")
+        -- The outline is the difficulty colour: an alert, not a decoration.
+        D.outline(self, 0, 0, self.width, self.height, "window",
+            { r = self.tier[1], g = self.tier[2], b = self.tier[3], a = 1 })
+    end
+
     function Banner:render()
-        ISPanel.render(self)
-        local text = getTextManager()
-        local y = 7
+        local y = BANNER_PAD - 3
         for index = 1, #self.lines do
             local line = self.lines[index]
-            local font = index == 1 and UIFont.Medium or UIFont.Small
-            self:drawTextCentre(line.text, self.width / 2, y, line.r, line.g, line.b, 1, font)
-            y = y + text:getFontHeight(font) + 3
+            local fontName = index == 1 and "title" or "body"
+            local r, g, b = lineColor(line, self.tier)
+            local cx = self.width / 2
+            if index == 1 and kitOn() and RZUI.Icons then
+                -- The warning icon sits left of the headline: the alert is not only a colour.
+                local tw = getTextManager():MeasureStringX(fontOf("title"), line.text)
+                local ix = math.floor(cx - tw / 2) - BANNER_ICON - 8
+                RZUI.Icons.draw(self, "warning", ix, y + math.floor((fontH("title") - BANNER_ICON) / 2), BANNER_ICON,
+                    { r = r, g = g, b = b, a = 1 })
+            end
+            self:drawTextCentre(line.text, cx, y, r, g, b, 1, fontOf(fontName))
+            y = y + fontH(fontName) + 3
         end
     end
 
@@ -188,8 +256,10 @@ local function playAlert()
     if sound then NPCZ.call(sound, "playUISound", "UIActivateMainMenuItem") end
 end
 
-local function toast(text, r, g, b)
-    C.receive("toast", { text = text, r = r, g = g, b = b })
+-- The NPC toast (NPCZ_20, 0-255 RGB) in a token's colour.
+local function toast(text, tone)
+    local r, g, b = tok(tone or "label")
+    C.receive("toast", { text = text, r = math.floor(r * 255), g = math.floor(g * 255), b = math.floor(b * 255) })
 end
 
 -- -------------------------------------------------------------- inbound
@@ -217,29 +287,29 @@ C.on("evStart", function(args)
     local tier = tierOf(m)
     local c = tier.color
     showBanner({
-        { text = "ALERTA: NPCs hostis avistados!", r = c[1], g = c[2], b = c[3] },
+        { text = "ALERTA: NPCs hostis avistados!", tone = "tier" },
         { text = "Dificuldade: " .. tier.name .. " (" .. tier.blurb .. ") - " .. tostring(m.n or "?") .. " NPC(s)",
-          r = 0.95, g = 0.92, b = 0.85 },
-        { text = whereFrom(playerObj, m), r = 0.95, g = 0.92, b = 0.85 },
+          tone = "text" },
+        { text = whereFrom(playerObj, m), tone = "text" },
         { text = "A area esta marcada no mapa" .. (hoursLeft(m) and (" por " .. hoursLeft(m) .. " (tempo real)") or "")
             .. ". Eles perseguem quem entrar na area. Cuidado!",
-          r = 0.85, g = 0.80, b = 0.70 },
+          tone = "label" },
     }, c)
     playAlert()
 end)
 
 local END_TEXT = {
-    cleared = { "O grupo de NPCs hostis foi eliminado.", 150, 255, 150 },
-    expired = { "O grupo de NPCs hostis deixou a area.", 220, 220, 220 },
-    admin = { "O evento de NPCs foi encerrado pela administracao.", 220, 220, 220 },
-    disabled = { "O evento de NPCs foi encerrado.", 220, 220, 220 },
+    cleared = { "O grupo de NPCs hostis foi eliminado.", "good" },
+    expired = { "O grupo de NPCs hostis deixou a area.", "label" },
+    admin = { "O evento de NPCs foi encerrado pela administracao.", "label" },
+    disabled = { "O evento de NPCs foi encerrado.", "label" },
 }
 
 C.on("evEnd", function(args)
     local m = removeMarker(args.id)
     if m == nil then return end
     local words = END_TEXT[args.reason] or END_TEXT.disabled
-    toast(words[1], words[2], words[3], words[4])
+    toast(words[1], words[2])
 end)
 
 -- ------------------------------------------------------------------ map
@@ -269,15 +339,17 @@ local function drawMarker(ui, api, m, small, pulse)
         ui.javaObject:DrawLine(nil, a[1], a[2], b[1], b[2], thickness, c[1], c[2], c[3], 0.95)
     end
 
-    local font = small and UIFont.Small or UIFont.Medium
+    local font = fontOf(small and "body" or "title")
     local lineH = getTextManager():getFontHeight(font)
     local label = "NPCs hostis - " .. tier.name
     if m.n then label = label .. " (" .. tostring(m.n) .. ")" end
-    ui:drawTextCentre(label, cx, cy - lineH, 1, 1, 1, 1, font)
+    local tr, tg, tb = tok("text")
+    ui:drawTextCentre(label, cx, cy - lineH, tr, tg, tb, 1, font)
     if not small then
         local left = hoursLeft(m)
-        ui:drawTextCentre("area aproximada" .. (left and (" - restam " .. left) or ""),
-            cx, cy, 0.9, 0.85, 0.8, 0.9, UIFont.Small)
+        local lr, lg, lb = tok("label")
+        ui:drawTextCentre("area aproximada" .. (left and (" - restam " .. left) or ""),   -- rzui-lint: ok (rotulo no mapa do jogo, nao e widget do kit)
+            cx, cy, lr, lg, lb, 0.9, fontOf("body"))
     end
 
     -- Staff: the real spot, as a small cross.
@@ -295,11 +367,12 @@ local function drawSpots(ui, api)
     if type(data) ~= "table" or type(data.spots) ~= "table" then return end
     for _, spot in ipairs(data.spots) do
         local sx, sy = api:worldToUIX(spot.x + 0.5, spot.y + 0.5), api:worldToUIY(spot.x + 0.5, spot.y + 0.5)
-        local r, g, b = 0.75, 0.75, 0.75
-        if spot.event then r, g, b = 0.95, 0.6, 0.15 end
+        -- grey (label) when free, amber (warn) when an event is on there
+        local r, g, b = tok(spot.event and "warn" or "label")
         ui:drawRect(sx - 4, sy - 4, 8, 8, 0.9, r, g, b)
-        ui:drawRectBorder(sx - 4, sy - 4, 8, 8, 1, 0, 0, 0)
-        ui:drawTextCentre(tostring(spot.name or spot.id), sx, sy + 6, r, g, b, 1, UIFont.NewSmall)
+        local br, bg, bb = tok("window")
+        ui:drawRectBorder(sx - 4, sy - 4, 8, 8, 1, br, bg, bb)
+        ui:drawTextCentre(tostring(spot.name or spot.id), sx, sy + 6, r, g, b, 1, fontOf("meta"))
     end
 end
 

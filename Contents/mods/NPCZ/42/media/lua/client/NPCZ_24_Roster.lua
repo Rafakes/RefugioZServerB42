@@ -101,7 +101,7 @@ function Roster.shootsZombies(row)
     return NPCZ.shootsWalkers({ defend = row.defend, zorder = order.zombies })
 end
 
-Roster.VETERAN_COL = { r = 0.95, g = 0.8, b = 0.3 }
+Roster.VETERAN_COL = { r = 0.95, g = 0.8, b = 0.3 }   -- rzui-lint: ok (dado; o painel usa o token gold)
 
 -- Trust as a sentence: "42 - consome 21% menos".
 function Roster.trustText(row)
@@ -238,10 +238,11 @@ end
 
 -- ------------------------------------------------------------ HUD button
 
--- NeatUI is a soft dependency (as in RankingZ): asked about first, so a
--- missing framework never produces a failed require in the log. Without it
--- the button is a plain ISButton with the same behaviour.
-local function isModActive(modId)
+-- Asks the game whether a mod is active WITHOUT requiring anything: a failed
+-- require() is logged and flags the whole mod with "[ERRORS]" in the pause-menu
+-- list even inside pcall (see RankingZ's README). nil = could not tell.
+-- Shared with the other NPCZ client files (the panels load the same kit).
+function NPCZ.isModActive(modId)
     if not getActivatedMods then return nil end
     local ok, result = pcall(function()
         local mods = getActivatedMods()
@@ -254,25 +255,49 @@ local function isModActive(modId)
     return result
 end
 
-Roster.NEATUI_ID = "NeatUI_Framework"
-if isModActive(Roster.NEATUI_ID) ~= false then
-    pcall(require, "neatui_framework/ui/ni_squarebutton")
-    pcall(require, "neatui_framework/neattool/neattool_truncatetext")
+-- RZ_UIKit (the server's UI kit) is a SOFT dependency, client only: without it
+-- there is no button and no panel (the ground menu keeps working).
+NPCZ.UIKIT_ID = "RZ_UIKit"
+if NPCZ.isModActive(NPCZ.UIKIT_ID) ~= false then
+    pcall(require, "RZUI/Draw")
 end
-Roster.neat = NI_SquareButton ~= nil
+Roster.kit = RZUI ~= nil and RZUI.Draw ~= nil and RZUI.T ~= nil
 
-local BUTTON_SIZE = 32
+--- How many NPCs need attention (urgency > 0): the number in the HUD badge.
+function Roster.attentionCount()
+    local n = 0
+    for _, row in ipairs(rows) do
+        if Roster.urgency(row) > 0 then n = n + 1 end
+    end
+    return n
+end
+
+Events.OnGameStart.Add(function() startedAt = NPCZ.msNow() end)
+Events.OnTick.Add(poll)
+
+if not Roster.kit then
+    print("[NPCZ] RZ_UIKit nao esta ativo: botao e paineis de NPC desativados (o menu do chao continua).")
+    function Roster.syncButton() end
+    return
+end
+
+local T = RZUI.T
+local D = RZUI.Draw
+
+-- 42 px = the same size as TheSurvivalTriade's mission icon (TsT_Client.lua ICON_SIZE)
+-- and RankingZ's HUD button, so the three HUD icons line up. The default spot, the
+-- reserved corner and the icon size all derive from this value.
+local BUTTON_SIZE = 42
+local ICON_PATH = "media/ui/NPCZ/NPCZ_RosterIcon.png"
+local ICON_INSET = math.floor(BUTTON_SIZE * 0.12)
+local iconTexture
 -- The vanilla admin/debug toggles own the top-left corner and eat clicks
 -- there; the button is kept out of it (same reasoning as RankingZ's).
 local RESERVED = BUTTON_SIZE * 6
 
-local COL_TEXT = { r = 1, g = 1, b = 1 }
-local COL_ACCENT = { r = 0.95, g = 0.5, b = 0.1 }
-local BADGE = {
-    [1] = { r = 0.95, g = 0.75, b = 0.2 },
-    [2] = { r = 0.95, g = 0.5, b = 0.1 },
-    [3] = { r = 0.9, g = 0.2, b = 0.2 },
-}
+-- Urgency of the worst NPC -> state colour of the badge. The number inside is
+-- the cue that does not depend on colour.
+local BADGE = { [1] = "warn", [2] = "warn", [3] = "bad" }
 
 local function keepOut(x, y)
     if x >= RESERVED or y >= RESERVED then return x, y end
@@ -313,21 +338,13 @@ local function startPosition()
     return keepOut(x, y)
 end
 
-local Base = NI_SquareButton or ISButton
-NPCZ_RosterButton = Base:derive("NPCZ_RosterButton")
+NPCZ_RosterButton = ISButton:derive("NPCZ_RosterButton")
 
 function NPCZ_RosterButton:new(x, y)
-    local o
-    if Roster.neat then
-        o = NI_SquareButton:new(x, y, BUTTON_SIZE, nil, nil, nil)
-    else
-        o = ISButton:new(x, y, BUTTON_SIZE, BUTTON_SIZE, "", nil, nil)
-    end
-    setmetatable(o, self)
-    self.__index = self
+    local o = ISButton.new(self, x, y, BUTTON_SIZE, BUTTON_SIZE, "", nil, nil)
+    o:setDisplayBackground(false)          -- the body is drawn in render()
     o.dragging = false
     o.moved = false
-    if o.setActiveColor then o:setActiveColor(COL_ACCENT.r, COL_ACCENT.g, COL_ACCENT.b) end
     o.tooltip = "NPCs - clique para abrir, arraste para mover"
     return o
 end
@@ -339,29 +356,42 @@ function NPCZ_RosterButton:prerender()
     x, y = keepOut(x, y)
     self:setX(x)
     self:setY(y)
-    if not Roster.neat then ISButton.prerender(self) end
 end
 
 function NPCZ_RosterButton:render()
-    if Roster.neat then
-        NI_SquareButton.render(self)
-    else
-        ISButton.render(self)
-    end
-    local font = UIFont.Small
-    local th = getTextManager():getFontHeight(font)
-    self:drawTextCentre("NPC", BUTTON_SIZE / 2, math.floor((BUTTON_SIZE - th) / 2),
-        COL_TEXT.r, COL_TEXT.g, COL_TEXT.b, 1, font)
+    local hovered = self.mouseOver or self.dragging
+    local fill = self.pressed and "btnDown" or (hovered and "btnHover" or "btn")
+    D.fill(self, 0, 0, BUTTON_SIZE, BUTTON_SIZE, "btn", fill)
+    -- The red is a DETAIL: only the outline lights up on hover.
+    D.outline(self, 0, 0, BUTTON_SIZE, BUTTON_SIZE, "btn", hovered and "accentHot" or "border")
 
-    -- The alert badge: the worst NPC's colour, top right.
-    local worst = Roster.worst()
-    local badge = BADGE[worst]
-    if badge then
-        self:drawRect(BUTTON_SIZE - 12, 0, 12, 12, 1, badge.r, badge.g, badge.b)
-        self:drawRectBorder(BUTTON_SIZE - 12, 0, 12, 12, 1, 0, 0, 0)
+    if not iconTexture then iconTexture = getTexture(ICON_PATH) or false end
+    if iconTexture then
+        local size = BUTTON_SIZE - 2 * ICON_INSET
+        local a, r, g, b = D.comps(hovered and "accentHot" or "accent")
+        self:drawTextureScaled(iconTexture, ICON_INSET, ICON_INSET, size, size, a, r, g, b)
+    else
+        D.text(self, "NPC", BUTTON_SIZE / 2, math.floor((BUTTON_SIZE - T.fontH.body) / 2),
+            hovered and "accentHot" or "accent", "body", "center")
     end
-    -- NI_SquareButton replaces ISButton:render, where the tooltip lives.
-    if Roster.neat and self.updateTooltip then self:updateTooltip() end
+
+    -- The alert badge, top right: the number of NPCs that need attention, in the
+    -- colour of the worst one.
+    local colorName = BADGE[Roster.worst()]
+    if colorName then
+        local count = Roster.attentionCount()
+        local text = count > 9 and "9+" or tostring(count)
+        local bw = math.max(16, D.textW(text, "meta") + 8)
+        local bh = 16
+        local bx, by = BUTTON_SIZE - bw + 4, -4
+        D.fill(self, bx, by, bw, bh, "chip", colorName)
+        D.outline(self, bx, by, bw, bh, "chip", "window")
+        D.text(self, text, bx + math.floor(bw / 2), by + math.floor((bh - T.fontH.meta) / 2), "window", "meta", "center")
+    end
+
+    -- This render replaces ISButton:render wholesale, which is where the vanilla
+    -- tooltip pump lives, so drive it by hand.
+    self:updateTooltip()
 end
 
 function NPCZ_RosterButton:onMouseDown(x, y)
@@ -416,6 +446,3 @@ function Roster.syncButton()
         button = nil
     end
 end
-
-Events.OnGameStart.Add(function() startedAt = NPCZ.msNow() end)
-Events.OnTick.Add(poll)

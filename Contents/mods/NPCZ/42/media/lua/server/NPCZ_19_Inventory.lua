@@ -181,12 +181,8 @@ function Inv.rounds(record)
     if profile.ammo == nil then return 0 end
     local total = 0
     for _, entry in ipairs(Inv.of(record).list) do
-        if entry.t == profile.ammo then
-            total = total + (tonumber(entry.n) or 1)
-        else
-            local box = Arms.AMMO_BOXES[entry.t]
-            if box and box.round == profile.ammo then total = total + box.n * (tonumber(entry.n) or 1) end
-        end
+        local per = Arms.roundsFor(entry.t, profile.ammo)
+        if per then total = total + per * (tonumber(entry.n) or 1) end
     end
     return total
 end
@@ -202,7 +198,7 @@ function Inv.spendRound(record)
     if profile.ammo == nil then return true end
     local inv = Inv.of(record)
     for index, entry in ipairs(inv.list) do
-        if entry.t == profile.ammo then
+        if Arms.boxOf(entry.t) == nil and Arms.roundsFor(entry.t, profile.ammo) then
             takeOne(inv, index)
             changed(record, true)
             return true
@@ -210,8 +206,8 @@ function Inv.spendRound(record)
     end
     -- No loose rounds: open a box (all but the one fired go in loose).
     for index, entry in ipairs(inv.list) do
-        local box = Arms.AMMO_BOXES[entry.t]
-        if box and box.round == profile.ammo then
+        local box = Arms.boxOf(entry.t)
+        if box and Arms.roundsFor(entry.t, profile.ammo) then
             takeOne(inv, index)
             local fresh = Arms.makeItem(box.round)
             add(inv, {
@@ -545,6 +541,78 @@ local function tell(record)
 end
 Inv.tell = tell
 
+-- ------------------------------------------------------ owner mods' jobs
+--
+-- An owner mod that lets an NPC carry more (NPCZ.Items.addAcceptance) uses
+-- it through these (NPCZ.API.fluidCarried / drawFluid / countCarried /
+-- useCarried).
+
+-- Litres of `fluid` (a fluid type name: "Petrol") in what they carry.
+function Inv.fluidAmount(record, fluid)
+    local total = 0
+    for _, entry in ipairs(Inv.of(record).list) do
+        if entry.ft == fluid then
+            total = total + (tonumber(entry.f) or 0) * (tonumber(entry.n) or 1)
+        end
+    end
+    return total
+end
+
+-- Pour up to `litres` of `fluid` out of what they carry. Containers stay in
+-- the bag, emptier and lighter. Returns the litres poured.
+function Inv.drawFluid(record, fluid, litres)
+    local inv = Inv.of(record)
+    local wanted = tonumber(litres) or 0
+    local poured = 0
+    while wanted - poured > 0.0005 do
+        local index = nil
+        for at, entry in ipairs(inv.list) do
+            if entry.ft == fluid and (tonumber(entry.f) or 0) > 0 then
+                index = at
+                break
+            end
+        end
+        if index == nil then break end
+        local one = takeOne(inv, index)
+        local pour = math.min(tonumber(one.f) or 0, wanted - poured)
+        one.f = (tonumber(one.f) or 0) - pour
+        poured = poured + pour
+        if one.f <= 0.0005 then one.f, one.ft = 0, nil end
+        local fresh = Items.restore(one)
+        if fresh then one.w = tonumber(NPCZ.invoke(fresh, "getActualWeight")) or one.w end
+        -- A full list cannot lose the container: it goes on the end anyway.
+        if not add(inv, one) then inv.list[#inv.list + 1] = one end
+    end
+    if poured > 0 then
+        changed(record)
+        tell(record)
+    end
+    return poured
+end
+
+-- How many items of `fullType` they carry.
+function Inv.count(record, fullType)
+    local total = 0
+    for _, entry in ipairs(Inv.of(record).list) do
+        if entry.t == fullType then total = total + (tonumber(entry.n) or 1) end
+    end
+    return total
+end
+
+-- Use up one item of `fullType`. True when there was one.
+function Inv.useOne(record, fullType)
+    local inv = Inv.of(record)
+    for index, entry in ipairs(inv.list) do
+        if entry.t == fullType then
+            takeOne(inv, index)
+            changed(record)
+            tell(record)
+            return true
+        end
+    end
+    return false
+end
+
 local function watch(record, player)
     local user = NPCZ.usernameOf(player)
     if user == nil then return end
@@ -618,7 +686,7 @@ local function handlePut(player, args)
         if item then
             local equipped = NPCZ.invoke(player, "isEquipped", item) == true
                 or NPCZ.invoke(player, "isEquippedClothing", item) == true
-            local kind, notTaken = Items.acceptance(item, record.weapon)
+            local kind, notTaken = Items.acceptance(item, record.weapon, record)
             if equipped then
                 refused = refused or "tire o item da mao/corpo antes"
             elseif kind == nil then
@@ -645,7 +713,7 @@ local function handlePut(player, args)
                     armed = entry.nm
                 end
             else
-                local entry, why = Items.snapshot(item)
+                local entry, why = Items.snapshot(item, kind)
                 if entry == nil then
                     refused = refused or Items.REFUSAL_TEXT[why] or why
                 elseif weight + entry.w > cap then
