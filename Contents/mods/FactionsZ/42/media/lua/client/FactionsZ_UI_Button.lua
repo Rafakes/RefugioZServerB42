@@ -5,7 +5,8 @@
 -- Same behaviour as the Ranking Z button (drag to move, click to open, position
 -- remembered per character), drawn with the Refugio Z kit: neutral body, red
 -- icon, red outline on hover, red badge with the unread mail count.
--- No texture of its own: the icon is the kit's "users" glyph.
+-- No texture of its own: the icon is the kit's "trophy" glyph
+-- (NOT "users": the NPCs button of NPCZ already wears a two-people icon).
 -- ============================================================
 
 require "ISUI/ISButton"
@@ -73,13 +74,14 @@ local function defaultPosition()
             math.max(0, math.min(sw - BUTTON_SIZE, savedX)),
             math.max(0, math.min(sh - BUTTON_SIZE, savedY)))
     end
-    -- Parks to the right of the Ranking Z button (which sits at chat.x + 58).
+    -- Third slot above the chat: Ranking Z sits at chat.x + 58 and NPCZ's NPCs
+    -- button at chat.x + 116, so this one starts at chat.x + 174.
     if ISChat and ISChat.instance then
         local chat = ISChat.instance
-        return math.max(0, math.min(sw - BUTTON_SIZE, chat:getX() + (BUTTON_SIZE + 16) * 2)),
+        return math.max(0, math.min(sw - BUTTON_SIZE, chat:getX() + (BUTTON_SIZE + 16) * 3)),
                math.max(0, chat:getY() - BUTTON_SIZE - 12)
     end
-    return 15 + (BUTTON_SIZE + 16) * 2, math.max(0, sh - 400 - BUTTON_SIZE - 12)
+    return 15 + (BUTTON_SIZE + 16) * 3, math.max(0, sh - 400 - BUTTON_SIZE - 12)
 end
 
 function FactionsZ_HUDButton:new(x, y)
@@ -106,7 +108,7 @@ function FactionsZ_HUDButton:render()
     D.outline(self, 0, 0, BUTTON_SIZE, BUTTON_SIZE, "btn", hovered and "accentHot" or "border")
 
     local inset = math.floor((BUTTON_SIZE - ICON_SIZE) / 2)
-    if not RZUI.Icons.draw(self, "users", inset, inset, ICON_SIZE, hovered and "accentHot" or "accent") then
+    if not RZUI.Icons.draw(self, "trophy", inset, inset, ICON_SIZE, hovered and "accentHot" or "accent") then
         D.text(self, "FZ", BUTTON_SIZE / 2, math.floor((BUTTON_SIZE - T.fontH.section) / 2),
             hovered and "accentHot" or "accent", "section", "center")
     end

@@ -3,7 +3,7 @@
 Gerenciador de **facções** para Project Zomboid Build 42: **ranking** (top 3 do servidor + lista em cards)
 e **caixa de e-mail de recrutamento** (pedidos de entrada e convites).
 
-Abre por um botão arrastável no HUD (ícone de pessoas, ao lado do botão do Ranking Z). O selo vermelho
+Abre por um botão arrastável no HUD (ícone de **troféu**, na terceira posição acima do chat: depois do Ranking Z e do botão de NPCs do NPCZ). O selo vermelho
 no botão mostra quantas mensagens não lidas o jogador tem.
 
 > O jogo já tem facções (dono + membros + tag). O Factions Z **não substitui nada disso**: ele **lê** as
