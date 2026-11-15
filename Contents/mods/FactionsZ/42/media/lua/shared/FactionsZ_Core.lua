@@ -71,6 +71,62 @@ FactionsZ.OutpostParts = {
     { id = "npcs",  weight = 0.20 },
 }
 
+-- ------------------------------------------------------------
+-- League (ranked tiers): Brass -> Diamond
+--
+-- The ranking above is RELATIVE (the leader always has 1000), so it cannot give
+-- a tier: a lone faction would be Diamond on day one. The league is ABSOLUTE:
+-- each component is measured against a fixed GOAL and capped at 100%, then
+-- weighted with the same FactionsZ.Components weights, giving "league points"
+-- (LP) from 0 to 1000 that do not depend on any other faction.
+--
+-- Promotion is immediate when LP reaches a tier's `min`. Demotion needs LP to fall
+-- DEMOTE_MARGIN below the `min` of the current tier, so a faction hovering at a
+-- border does not flicker between two emblems.
+--
+-- THE GOALS ARE A FIRST GUESS: tune them to how fast your server really plays.
+-- Reaching every goal at once = 1000 LP; Diamond (850) means "nearly everything".
+-- ------------------------------------------------------------
+FactionsZ.League = {
+    demoteMargin = 25,
+    tiers = {
+        { id = "brass",    min = 0 },
+        { id = "bronze",   min = 100 },
+        { id = "silver",   min = 250 },
+        { id = "gold",     min = 450 },
+        { id = "platinum", min = 650 },
+        { id = "diamond",  min = 850 },
+    },
+    -- Value that earns 100% of a component (the outpost parts are goals too).
+    goals = {
+        alive    = 300,   -- hours alive in the faction, summed over members
+        missions = 60,    -- TsT missions completed while in the faction
+        kills    = 3000,  -- zombies killed while in the faction
+        outpostHours = 400, -- outpost-hours held (each outpost counts on its own)
+        outpostLevels = 12, -- sum of the levels of the outposts owned now
+        outpostNpcs = 8,    -- NPCs on duty at the outposts owned now
+    },
+}
+
+-- Highest tier index whose `min` is <= lp (1-based).
+function FactionsZ.tierForPoints(lp)
+    local index = 1
+    for i, tier in ipairs(FactionsZ.League.tiers) do
+        if (tonumber(lp) or 0) >= tier.min then index = i end
+    end
+    return index
+end
+
+-- Tier after applying the demotion margin to the tier a faction already held.
+function FactionsZ.resolveTier(heldIndex, lp)
+    local fresh = FactionsZ.tierForPoints(lp)
+    heldIndex = math.max(1, math.min(#FactionsZ.League.tiers, tonumber(heldIndex) or 1))
+    if fresh >= heldIndex then return fresh end
+    local held = FactionsZ.League.tiers[heldIndex]
+    if (tonumber(lp) or 0) >= held.min - FactionsZ.League.demoteMargin then return heldIndex end
+    return fresh
+end
+
 -- Members offline for longer than this (real seconds) stop counting for "alive".
 FactionsZ.INACTIVE_AFTER_S = 14 * 24 * 3600
 

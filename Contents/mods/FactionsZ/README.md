@@ -38,6 +38,30 @@ ideia do "Top" do Ranking Z), depois ponderado:
 - Pesos, partes do outpost, prazo de inatividade, cooldown e limites: **um só lugar**,
   [FactionsZ_Core.lua](42/media/lua/shared/FactionsZ_Core.lua). A dica do "i" na janela é gerada dos pesos.
 
+## Ligas (Latão → Diamante)
+
+Além da posição no ranking (relativa), cada facção tem uma **liga**, como num jogo ranqueado. O emblema
+aparece no card, no pódio e na aba Facção (com barra de progresso até a próxima liga).
+
+| Liga | Pontos de liga (LP) |
+|---|---|
+| Latão | 0 |
+| Bronze | 100 |
+| Prata | 250 |
+| Ouro | 450 |
+| Platina | 650 |
+| Diamante | 850 |
+
+- **LP é absoluto (0 a 1000)**: cada item é medido contra uma **meta fixa** (e não contra o líder), limitado a
+  100% e ponderado com os mesmos pesos do ranking. Por isso uma facção sozinha não vira Diamante só por ser a 1ª.
+- **Sobe na hora**; só **desce** se o LP cair **25 pontos abaixo** do mínimo da liga (evita oscilar na fronteira).
+  Subidas e descidas entram no histórico da facção.
+- **As metas são um palpite inicial — calibre pelo ritmo do seu servidor** em `FactionsZ.League.goals`
+  ([FactionsZ_Core.lua](42/media/lua/shared/FactionsZ_Core.lua)): 300 h vivos, 60 missões, 3000 zumbis e, nos
+  outposts, 400 h / nível 12 / 8 NPCs. Atingir todas = 1000 LP.
+- Emblemas: arte própria gerada por [gen_tier_icons.py](gen_tier_icons.py) (formas diferentes por liga:
+  liso, 1/2/3 divisas + coroa, estrela, gema), em `42/media/ui/FactionsZ/` nos tamanhos 16, 24 e 48.
+
 ## Caixa de e-mail (recrutamento)
 
 1. O líder liga **Recrutando** em *Gerenciar* (e escreve a descrição). A facção ganha o selo no card.

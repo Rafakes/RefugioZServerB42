@@ -93,5 +93,16 @@
   "UI_FactionsZ_R_duplicate": "A request or invitation is already pending.",
   "UI_FactionsZ_R_too_many": "Pending requests or invitations limit reached.",
   "UI_FactionsZ_R_bad_name": "Invalid player name.",
-  "UI_FactionsZ_R_applicant_offline": "%1 is offline. Try again when they are online."
+  "UI_FactionsZ_R_applicant_offline": "%1 is offline. Try again when they are online.",
+  "UI_FactionsZ_Tier_brass": "Brass",
+  "UI_FactionsZ_Tier_bronze": "Bronze",
+  "UI_FactionsZ_Tier_silver": "Silver",
+  "UI_FactionsZ_Tier_gold": "Gold",
+  "UI_FactionsZ_Tier_platinum": "Platinum",
+  "UI_FactionsZ_Tier_diamond": "Diamond",
+  "UI_FactionsZ_LeagueNext": "%1 / %2 pts to %3",
+  "UI_FactionsZ_LeagueMax": "%1 pts - top league",
+  "UI_FactionsZ_RulesLeague": "League: points from 0 to 1000 against fixed goals, independent of other factions. Promotion is instant; you only drop after falling 25 points below the tier. %1.",
+  "UI_FactionsZ_Hist_promoted": "Promoted to %1",
+  "UI_FactionsZ_Hist_demoted": "Dropped to %1"
 }

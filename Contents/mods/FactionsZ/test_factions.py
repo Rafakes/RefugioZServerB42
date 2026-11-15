@@ -224,6 +224,35 @@ def run():
     check("horas acumuladas: 2h x 2 outposts = 4", abs(a.outpost.hours - 4) < 1e-6, f"got {a.outpost.hours}")
     check("chave estavel usa o id do ZRZ", a.key == "stable:1", f"got {a.key}")
 
+    print("== liga (Latao -> Diamante): pontos absolutos, promocao imediata, rebaixamento com margem ==")
+    check("0 pts = Latao (1)", ev("FactionsZ.tierForPoints(0)") == 1)
+    check("99 pts = Latao", ev("FactionsZ.tierForPoints(99)") == 1)
+    check("100 pts = Bronze (2)", ev("FactionsZ.tierForPoints(100)") == 2)
+    check("849 pts = Platina (5)", ev("FactionsZ.tierForPoints(849)") == 5)
+    check("1000 pts = Diamante (6)", ev("FactionsZ.tierForPoints(1000)") == 6)
+    check("promove na hora (Bronze com 300 -> Prata)", ev("FactionsZ.resolveTier(2, 300)") == 3)
+    check("margem: Prata com 240 (min 250) continua Prata", ev("FactionsZ.resolveTier(3, 240)") == 3)
+    check("rebaixa abaixo da margem: Prata com 220 -> Bronze", ev("FactionsZ.resolveTier(3, 220)") == 2)
+    a = ev("(function() for _, r in ipairs(FactionsZ.Ranking.build(true)) do if r.name == 'Alpha' then return r end end end)()")
+    check("faccao pequena comeca no Latao mesmo sendo 1a (liga e absoluta)", a.tier == 1 and a.pos == 1, f"tier={a.tier} pos={a.pos}")
+    ex("""
+        __goals = { alive = FactionsZ.League.goals.alive, kills = FactionsZ.League.goals.kills,
+                    missions = FactionsZ.League.goals.missions, oh = FactionsZ.League.goals.outpostHours,
+                    ol = FactionsZ.League.goals.outpostLevels, on = FactionsZ.League.goals.outpostNpcs }
+        local g = FactionsZ.League.goals
+        g.alive, g.kills, g.missions, g.outpostHours, g.outpostLevels, g.outpostNpcs = 1, 1, 1, 1, 1, 1
+    """)
+    a = ev("(function() for _, r in ipairs(FactionsZ.Ranking.build(true)) do if r.name == 'Alpha' then return r end end end)()")
+    check("metas baixas: so os outposts pontuam (30%) => 300 pts = Prata", a.tier == 3 and a.lp == 300, f"tier={a.tier} lp={a.lp}")
+    check("promocao registrada no historico", ev("(function() local h = FactionsZ.Tracker.data().history[FactionsZ.Roster.read().byUser.ana.key] for _, e in ipairs(h) do if e.kind == 'promoted' and e.who == 'silver' then return true end end return false end)()") is True)
+    ex("""
+        local g = FactionsZ.League.goals
+        g.alive, g.kills, g.missions, g.outpostHours, g.outpostLevels, g.outpostNpcs =
+            __goals.alive, __goals.kills, __goals.missions, __goals.oh, __goals.ol, __goals.on
+    """)
+    card = ev("FactionsZ.Ranking.card((function() for _, r in ipairs(FactionsZ.Ranking.build(true)) do if r.name == 'Alpha' then return r end end end)())")
+    check("card leva tier, lp e progresso", card.tier is not None and card.lp is not None and card.tierPct is not None)
+
     print("== pesos somam 1 ==")
     total = ev("(function() local s = 0 for _, c in ipairs(FactionsZ.Components) do s = s + c.weight end return s end)()")
     check("componentes = 1.0", abs(total - 1.0) < 1e-9, f"got {total}")

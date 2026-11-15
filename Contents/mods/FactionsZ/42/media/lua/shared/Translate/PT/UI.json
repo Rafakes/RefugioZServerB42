@@ -93,5 +93,16 @@
   "UI_FactionsZ_R_duplicate": "Já existe um pedido ou convite pendente.",
   "UI_FactionsZ_R_too_many": "Limite de pedidos ou convites pendentes atingido.",
   "UI_FactionsZ_R_bad_name": "Nome de jogador inválido.",
-  "UI_FactionsZ_R_applicant_offline": "%1 está offline. Tente quando ele estiver online."
+  "UI_FactionsZ_R_applicant_offline": "%1 está offline. Tente quando ele estiver online.",
+  "UI_FactionsZ_Tier_brass": "Latão",
+  "UI_FactionsZ_Tier_bronze": "Bronze",
+  "UI_FactionsZ_Tier_silver": "Prata",
+  "UI_FactionsZ_Tier_gold": "Ouro",
+  "UI_FactionsZ_Tier_platinum": "Platina",
+  "UI_FactionsZ_Tier_diamond": "Diamante",
+  "UI_FactionsZ_LeagueNext": "%1 / %2 pts para %3",
+  "UI_FactionsZ_LeagueMax": "%1 pts - liga máxima",
+  "UI_FactionsZ_RulesLeague": "Liga: pontos de 0 a 1000 contra metas fixas, sem depender das outras facções. Sobe na hora; só desce se cair 25 pontos abaixo da faixa. %1.",
+  "UI_FactionsZ_Hist_promoted": "Subiu para %1",
+  "UI_FactionsZ_Hist_demoted": "Caiu para %1"
 }

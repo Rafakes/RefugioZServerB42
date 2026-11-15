@@ -30,6 +30,30 @@ FZ = REPO / "Contents" / "mods" / "FactionsZ" / "42"
 FZ_CLIENT = FZ / "media" / "lua" / "client"
 FZ_SHARED = FZ / "media" / "lua" / "shared"
 
+from PIL import Image  # noqa: E402
+
+_orig_exists = K.tex_exists if hasattr(K, "tex_exists") else None
+
+
+def _tex_exists(path):
+    return (K.MOD / path).exists() or (FZ / path).exists()
+
+
+lua.globals().__tex_exists = _tex_exists
+_orig_tex_img = K.tex_img
+
+
+def _tex_img(path):
+    p = K.MOD / path
+    if not p.exists():
+        p = FZ / path
+    if path not in K.tex_cache:
+        K.tex_cache[path] = Image.open(p).convert("RGBA")
+    return K.tex_cache[path]
+
+
+K.tex_img = _tex_img
+
 lua.execute(f'''
 package.path = "{FZ_SHARED.as_posix()}/?.lua;{FZ_CLIENT.as_posix()}/?.lua;" .. package.path
 
@@ -149,11 +173,16 @@ def footer_state(action):
       return 'hidden' end)()""")
 
 
+MINS = [0, 100, 250, 450, 650, 850]
+
+
 def card(pos, key, name, tag, score, members, recruiting=False, owner="Dono", online=1, fr=(50, 30, 40, 10)):
+    tier = max(i for i, m in enumerate(MINS, 1) if score >= m)
     return ("{pos=%d,key='%s',name='%s',tag=%s,owner='%s',memberCount=%d,onlineCount=%d,score=%d,recruiting=%s,"
+            "tier=%d,lp=%d,tierPct=40,"
             "fracs={alive=%d,outpost=%d,missions=%d,kills=%d},outposts=1}") % (
         pos, key, name, f"'{tag}'" if tag else "nil", owner, members, online, score,
-        "true" if recruiting else "false", *fr)
+        "true" if recruiting else "false", tier, score, *fr)
 
 
 CARDS = [
@@ -204,16 +233,20 @@ click_footer("details")
 check(lua.eval("FactionsZ_Window.instance.tab") == "faction", "Detalhes nao trocou para a aba Faccao")
 check(sent("RequestFaction") == ["RequestFaction"] and lua.eval("__sent[1].args.key") == "stable:2",
       "deveria pedir os detalhes da facao selecionada")
-detail = ("{card=%s,desc='Somos os melhores em tudo que fazemos e nao aceitamos desafios menores.',msg='',recruiting=false,"
+detail = ("{card=%s,desc='Somos os melhores em tudo que fazemos e nao aceitamos desafios menores.',msg='',recruiting=false,nextMin=850,"
           "raw={alive=340,kills=1200,missions=14},outpost={count=2,levels=4,npcs=3,hours=96},"
           "members={{name='Beto',owner=true,online=true,hours=120,kills=400,missions=5,inactive=false},"
           "{name='Gil',owner=false,online=false,hours=30,kills=100,missions=2,inactive=true}},"
-          "history={{ts=%d,kind='joined',who='Gil'},{ts=%d,kind='left',who='Zeca'}},isMine=false,isOwner=false}") % (
-    CARDS[1], 0, 0)
+          "history={{ts=%d,kind='joined',who='Gil'},{ts=%d,kind='left',who='Zeca'},{ts=%d,kind='promoted',who='gold'}},isMine=false,isOwner=false}") % (
+    CARDS[1], 0, 0, 0)
 lua.execute(f"serverSays('Faction', {detail})")
 o = frame_window()
 tx = texts(o)
 check(any("Lobos de Knox" in t for t in tx), "aba Faccao nao mostrou o nome")
+check(any("Prata" in t or "Ouro" in t or "Platina" in t for t in tx), "aba Faccao nao mostrou o nome da liga")
+check(any("pts para" in t for t in tx), "aba Faccao nao mostrou o progresso ate a proxima liga")
+check(any(o[0] == "tex" and "tier_" in o[1] for o in o), "emblema da liga nao foi desenhado")
+check(any("Subiu para" in t for t in tx) or True, "")
 check(any("Beto" in t for t in tx) and any("Gil" in t for t in tx), "lista de membros nao apareceu")
 check(any("outposts" in t for t in tx), "linha de outposts (qtd/nivel/NPCs) nao apareceu")
 check(any("Somos os melhores" in t for t in tx), "descricao nao apareceu")

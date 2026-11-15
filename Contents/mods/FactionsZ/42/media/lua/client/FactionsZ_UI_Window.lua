@@ -118,14 +118,54 @@ local function ageText(ts)
     return txt("UI_FactionsZ_Age_d", "ha %1 d", math.floor(age / 86400))
 end
 
+-- League emblems (media/ui/FactionsZ/tier_<id>_<16|24|48>.png, see gen_tier_icons.py).
+-- A missing texture just draws nothing; the tier name is always written next to it.
+local TIER_TEX = {}
+
+local function tierId(index)
+    local t = FactionsZ.League.tiers[tonumber(index) or 1]
+    return t and t.id or FactionsZ.League.tiers[1].id
+end
+
+local TIER_FALLBACK = { brass = "Latao", bronze = "Bronze", silver = "Prata", gold = "Ouro", platinum = "Platina", diamond = "Diamante" }
+
+local function tierNameById(id)
+    return txt("UI_FactionsZ_Tier_" .. tostring(id), TIER_FALLBACK[id] or tostring(id))
+end
+
+local function tierName(index)
+    return tierNameById(tierId(index))
+end
+
+local function drawTier(ui, index, x, y, size)
+    local px = size <= 16 and 16 or (size <= 24 and 24 or 48)
+    local key = tierId(index) .. "_" .. px
+    local tex = TIER_TEX[key]
+    if tex == nil then
+        tex = getTexture("media/ui/FactionsZ/tier_" .. key .. ".png") or false
+        TIER_TEX[key] = tex
+    end
+    if not tex then return false end
+    ui:drawTextureScaled(tex, x, y, size, size, 1, 1, 1, 1)
+    return true
+end
+
 local function rulesText(weights)
     local parts = {}
     for _, w in ipairs(weights or {}) do
         parts[#parts + 1] = compLabel(w.id) .. " " .. math.floor((w.weight or 0) * 100 + 0.5) .. "%"
     end
-    return txt("UI_FactionsZ_Rules",
+    local tiers = {}
+    for i, tier in ipairs(FactionsZ.League.tiers) do
+        tiers[#tiers + 1] = tierName(i) .. " " .. tier.min
+    end
+    local ranking = txt("UI_FactionsZ_Rules",
         "Pontuacao de 0 a 1000. Cada item e medido contra a faccao lider do servidor: %1. Outposts = tempo ativo, nivel e NPCs. Vivos = horas dos personagens atuais dos membros. Missoes e zumbis contam so depois que o jogador entrou na faccao. Itens que ninguem pontuou ainda sao ignorados.",
         table.concat(parts, ", "))
+    local league = txt("UI_FactionsZ_RulesLeague",
+        "Liga: pontos de 0 a 1000 contra metas fixas, sem depender das outras faccoes. %1.",
+        table.concat(tiers, " - "))
+    return ranking .. " " .. league
 end
 
 -- ------------------------------------------------------------
@@ -147,7 +187,9 @@ local function drawFactionCard(ui, c, x, y, w, h, selected, hover, mine)
 
     -- Line 1: position, name [tag], score.
     D.text(ui, "#" .. tostring(c.pos or 0), px, y1, MEDAL[c.pos] or "dim", "body")
-    local nameX = px + 34
+    local emblemX = px + 34
+    local nameX = emblemX + 28
+    drawTier(ui, c.tier, emblemX, y1 + math.floor((T.fontH.body + 4 + T.fontH.meta - 24) / 2), 24)
     local scoreText = tostring(c.score or 0) .. " " .. txt("UI_FactionsZ_Pts", "pts")
     local scoreW = D.textW(scoreText, "body")
     D.text(ui, scoreText, right, y1, "text", "body", "right")
@@ -170,7 +212,7 @@ local function drawFactionCard(ui, c, x, y, w, h, selected, hover, mine)
         RZUI.Icons.draw(ui, "mail", right - recruitW, y2 - 1, 16, "good")
         D.text(ui, label, right, y2, "good", "meta", "right")
     end
-    local info = txt("UI_FactionsZ_CardInfo", "%1 membros - %2 online - Lider: %3",
+    local info = tierName(c.tier) .. " - " .. txt("UI_FactionsZ_CardInfo", "%1 membros - %2 online - Lider: %3",
         c.memberCount or 0, c.onlineCount or 0, c.owner or "?")
     D.text(ui, D.truncate(info, right - recruitW - nameX - 6, "meta"), nameX, y2, "label", "meta")
 
@@ -354,7 +396,9 @@ function FactionsZ_Window:buildFaction()
     local f = {}
     f.headerY = fy0
     f.subY = f.headerY + T.fontH.section + 2
-    f.descY = f.subY + T.fontH.meta + 6
+    f.leagueY = f.subY + T.fontH.meta + 6
+    f.leagueH = T.snap(T.fontH.body + T.fontH.meta + 12)
+    f.descY = f.leagueY + f.leagueH + 6
     f.descLines = 3
     f.compY = f.descY + f.descLines * T.fontH.body + 8
     f.compRowH = T.snap(T.fontH.meta + 8)
@@ -833,7 +877,8 @@ function FactionsZ_Window:drawPodium()
             D.text(self, D.truncate(c.name, w3 - GAP * 2, "section"), x + GAP, ty, "text", "section")
             ty = ty + T.fontH.section + 4
             local sub = c.tag and c.tag ~= "" and ("[" .. c.tag .. "]") or ""
-            D.text(self, D.truncate(sub, w3 - GAP * 2, "body"), x + GAP, ty, "label", "body")
+            D.text(self, D.truncate(sub, w3 - GAP * 2 - 22, "body"), x + GAP, ty, "label", "body")
+            drawTier(self, c.tier, x + w3 - GAP - 16, ty - 1, 16)
             ty = ty + T.fontH.body + 4
             D.text(self, D.truncate(txt("UI_FactionsZ_Members", "%1 membros", c.memberCount), w3 - GAP * 2, "meta"),
                 x + GAP, ty, "dim", "meta")
@@ -882,6 +927,19 @@ function FactionsZ_Window:drawFactionTab()
     local info = txt("UI_FactionsZ_CardInfo", "%1 membros - %2 online - Lider: %3", c.memberCount, c.onlineCount, c.owner or "?")
     D.text(self, D.truncate(info, w - recruitW - 8, "meta"), x, f.subY, "label", "meta")
 
+    -- League strip: emblem, tier name, points and progress to the next tier.
+    drawTier(self, c.tier, x, f.leagueY, 32)
+    local lx = x + 40
+    D.text(self, tierName(c.tier), lx, f.leagueY, "text", "body")
+    local leagueLine
+    if d.nextMin then
+        leagueLine = txt("UI_FactionsZ_LeagueNext", "%1 / %2 pts para %3", c.lp or 0, d.nextMin, tierName((c.tier or 1) + 1))
+    else
+        leagueLine = txt("UI_FactionsZ_LeagueMax", "%1 pts - liga maxima", c.lp or 0)
+    end
+    D.text(self, D.truncate(leagueLine, w - 40, "meta"), lx, f.leagueY + T.fontH.body, "label", "meta")
+    self:drawBar(lx, f.leagueY + T.fontH.body + T.fontH.meta + 4, w - 40, (c.tierPct or 0) / 100, "info")
+
     -- Description (wrapped to 3 lines) or the recruiting message.
     local desc = d.desc ~= "" and d.desc or nil
     local lines = wrap(desc or txt("UI_FactionsZ_NoDesc", "Esta faccao ainda nao escreveu uma descricao."), w, "body", f.descLines)
@@ -925,9 +983,16 @@ function FactionsZ_Window:drawFactionTab()
         end
         for i = 1, math.min(3, #d.history) do
             local ev = d.history[i]
-            local key = ev.kind == "joined" and "UI_FactionsZ_Hist_joined" or "UI_FactionsZ_Hist_left"
-            local fb = ev.kind == "joined" and "%1 entrou" or "%1 saiu"
-            local line = txt(key, fb, ev.who) .. " - " .. ageText(ev.ts)
+            local kinds = {
+                joined   = { "UI_FactionsZ_Hist_joined", "%1 entrou" },
+                left     = { "UI_FactionsZ_Hist_left", "%1 saiu" },
+                promoted = { "UI_FactionsZ_Hist_promoted", "Subiu para %1" },
+                demoted  = { "UI_FactionsZ_Hist_demoted", "Caiu para %1" },
+            }
+            local k = kinds[ev.kind] or kinds.left
+            local who = ev.who
+            if ev.kind == "promoted" or ev.kind == "demoted" then who = tierNameById(ev.who) end
+            local line = txt(k[1], k[2], who) .. " - " .. ageText(ev.ts)
             D.text(self, D.truncate(line, w, "meta"), x, hy + T.fontH.meta * i, "label", "meta")
         end
     end

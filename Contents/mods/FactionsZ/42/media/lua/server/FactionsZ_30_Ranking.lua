@@ -138,6 +138,65 @@ function K.score(rows)
     return rows
 end
 
+-- League points (0..1000, ABSOLUTE): every component against a fixed goal, capped
+-- at 100%, weighted with the same weights as the ranking. No renormalisation:
+-- a component that does not exist on this server simply earns nothing, it does
+-- not inflate the others.
+function K.leaguePoints(row)
+    local goals = FactionsZ.League.goals
+    local function frac(value, goal)
+        if not goal or goal <= 0 then return 0 end
+        return math.max(0, math.min(1, (tonumber(value) or 0) / goal))
+    end
+    local outpost = 0
+    local partGoal = { hours = goals.outpostHours, level = goals.outpostLevels, npcs = goals.outpostNpcs }
+    local partValue = { hours = row.outpost.hours, level = row.outpost.levels, npcs = row.outpost.npcs }
+    for _, part in ipairs(FactionsZ.OutpostParts) do
+        outpost = outpost + part.weight * frac(partValue[part.id], partGoal[part.id])
+    end
+    local byComponent = {
+        alive = frac(row.raw.alive, goals.alive),
+        missions = frac(row.raw.missions, goals.missions),
+        kills = frac(row.raw.kills, goals.kills),
+        outpost = outpost,
+    }
+    local total = 0
+    for _, component in ipairs(FactionsZ.Components) do
+        total = total + component.weight * (byComponent[component.id] or 0)
+    end
+    return math.floor(total * FactionsZ.SCORE_SCALE + 0.5), byComponent
+end
+
+-- Sets row.lp / row.tier (1-based index) and keeps the held tier in the faction
+-- record, so demotion has its margin. A change of tier is written to the history.
+function K.applyLeague(rows)
+    for _, row in ipairs(rows) do
+        local lp = K.leaguePoints(row)
+        local rec = FactionsZ.Tracker.factionRec(row.key)
+        local held = rec and rec.tier or nil
+        local tier = FactionsZ.resolveTier(held or 1, lp)
+        if rec then
+            if held and tier ~= held then
+                FactionsZ.Tracker.addHistory(row.key, tier > held and "promoted" or "demoted",
+                    FactionsZ.League.tiers[tier].id)
+            end
+            rec.tier = tier
+        end
+        row.lp, row.tier = lp, tier
+    end
+end
+
+-- Progress inside the current tier toward the next one, 0..100 (100 at the top).
+local function tierProgress(row)
+    local tiers = FactionsZ.League.tiers
+    local nextTier = tiers[row.tier + 1]
+    if not nextTier then return 100, nil end
+    local floor = tiers[row.tier].min
+    local span = nextTier.min - floor
+    local pct = span > 0 and math.floor((row.lp - floor) * 100 / span) or 0
+    return math.max(0, math.min(99, pct)), nextTier.min
+end
+
 local cached = { at = -1e12, rows = nil, outpostsKnown = false }
 
 function K.build(force)
@@ -147,6 +206,7 @@ function K.build(force)
     local roster = FactionsZ.Tracker.refresh(force)
     local rows, outpostsKnown = collect(roster)
     K.score(rows)
+    K.applyLeague(rows)
     cached = { at = nowMs(), rows = rows, outpostsKnown = outpostsKnown }
     return rows, outpostsKnown
 end
@@ -161,6 +221,7 @@ function K.card(row)
         pos = row.pos, key = row.key, name = row.name, tag = row.tag, owner = row.owner,
         memberCount = row.memberCount, onlineCount = row.onlineCount,
         score = row.score, recruiting = row.recruiting,
+        tier = row.tier, lp = row.lp, tierPct = (tierProgress(row)),
         fracs = {
             alive = math.floor(row.fracs.alive * 100 + 0.5),
             outpost = math.floor(row.fracs.outpost * 100 + 0.5),
@@ -258,6 +319,7 @@ function K.detail(player, key)
 
     return {
         card = K.card(row),
+        nextMin = select(2, tierProgress(row)),
         desc = row.desc, msg = row.msg, recruiting = row.recruiting,
         raw = {
             alive = math.floor(row.raw.alive), kills = row.raw.kills, missions = row.raw.missions,
