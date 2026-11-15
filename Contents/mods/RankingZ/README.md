@@ -255,9 +255,13 @@ A janela passou de 380 para 430 px de largura para as seis abas caberem.
 
 **O `mod.info` não tem linha `require=`.** Isso é intencional, não esquecimento.
 
-- **`NeatUI_Framework`** — necessário só no **cliente** (toda a UI). Os arquivos de `server/` nunca
-  tocam nele. É carregado via `pcall(require, "neatui_framework/...")` nos arquivos de client; se
+- **`RZ_UIKit`** (kit de interface do Refúgio Z, `Contents/mods/RZ_UIKit`) — necessário só no
+  **cliente** (toda a UI). Os arquivos de `server/` nunca tocam nele. É carregado via
+  `pcall(require, "RZUI/...")` nos arquivos de client, depois de checar `isModActive("RZ_UIKit")`; se
   faltar, o mod avisa no log e desativa só o botão/janela — o servidor continua funcionando.
+  **Ele precisa estar na lista `Mods=` do servidor** (e vem no mesmo item da Workshop), senão os
+  clientes não o carregam e o ranking fica sem janela. Substituiu o `NeatUI_Framework`, que não é
+  mais usado (sem texturas nem código dele; o visual e as cores vêm de `RZUI.T`).
 - **`TheSurvivalTriadeQuest`** — opcional. Sem ele o bridge não registra os providers e as abas
   Fama/Missões simplesmente não aparecem.
 
@@ -274,7 +278,8 @@ Duas razões descobertas testando no host local:
 
 Juntando as duas: declarar `require=NeatUI_Framework` fazia a ausência do NeatUI no servidor
 derrubar o Ranking Z inteiro junto — mesmo o NeatUI sendo necessário apenas no cliente, onde ele
-carrega normalmente.
+carrega normalmente. O mesmo raciocínio vale para o `RZ_UIKit`, mesmo ele tendo `mod.info` na raiz
+e em `42/`: a dependência continua **soft** de propósito.
 
-Como o Ranking Z já faz `require` dos arquivos do NeatUI no nível do Lua, a ordem de carregamento
+Como o Ranking Z já faz `require` dos arquivos do kit no nível do Lua, a ordem de carregamento
 está garantida sem precisar da declaração no `mod.info`.
