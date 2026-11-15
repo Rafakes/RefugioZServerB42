@@ -158,7 +158,103 @@ FactionsZ.MAIL_TTL_S = 14 * 24 * 3600
 FactionsZ.MAX_PENDING_REQUESTS_PER_USER = 3
 FactionsZ.HISTORY_MAX = 30
 
-FactionsZ.TEXT_MAX = { desc = 240, msg = 160, request = 200, invite = 200 }
+FactionsZ.TEXT_MAX = { desc = 240, msg = 160, request = 200, invite = 200, seek = 160 }
+
+-- Officers: appointed by the owner, they triage the mailbox and recruit. The
+-- engine still only lets the OWNER send the official invite, so an approval by an
+-- officer is carried out by the owner's client (or waits for the owner to log in).
+FactionsZ.MAX_OFFICERS = 3
+
+-- "Procuro faccao" board: players without a faction leave a short ad.
+FactionsZ.SEEK_TTL_S = 7 * 24 * 3600
+FactionsZ.SEEK_MAX = 40
+
+-- ------------------------------------------------------------
+-- Visual identity: the owner picks a crest (silhouette) and a colour.
+-- media/ui/FactionsZ/crest_<n>_<16|24|48>.png are white silhouettes that the UI
+-- tints with the colour (gen_crest_icons.py). A faction that never chose gets a
+-- stable default derived from its key, so every card already looks distinct.
+-- ------------------------------------------------------------
+FactionsZ.Style = {
+    emblems = 24,
+    colors = {
+        { id = "red",    r = 0.90, g = 0.30, b = 0.30 },
+        { id = "orange", r = 0.95, g = 0.60, b = 0.25 },
+        { id = "yellow", r = 0.95, g = 0.83, b = 0.30 },
+        { id = "green",  r = 0.40, g = 0.80, b = 0.45 },
+        { id = "teal",   r = 0.30, g = 0.78, b = 0.78 },
+        { id = "blue",   r = 0.40, g = 0.60, b = 0.95 },
+        { id = "purple", r = 0.68, g = 0.50, b = 0.92 },
+        { id = "white",  r = 0.88, g = 0.88, b = 0.90 },
+    },
+}
+
+function FactionsZ.defaultStyle(key)
+    local h = 0
+    key = tostring(key or "")
+    for i = 1, #key do h = (h * 31 + key:byte(i)) % 1000003 end
+    return {
+        e = h % FactionsZ.Style.emblems + 1,
+        c = math.floor(h / FactionsZ.Style.emblems) % #FactionsZ.Style.colors + 1,
+    }
+end
+
+-- Valid {e, c} (indexes in range) from whatever was stored or received.
+function FactionsZ.cleanStyle(style, key)
+    local default = FactionsZ.defaultStyle(key)
+    local e = math.floor(tonumber(style and style.e) or 0)
+    local c = math.floor(tonumber(style and style.c) or 0)
+    if e < 1 or e > FactionsZ.Style.emblems then e = default.e end
+    if c < 1 or c > #FactionsZ.Style.colors then c = default.c end
+    return { e = e, c = c }
+end
+
+-- ------------------------------------------------------------
+-- Achievements (faction badges). Earned once, kept forever. `metric` is measured
+-- by the server on every ranking build (FactionsZ_30_Ranking.lua); `goal` is the
+-- value that earns it. Names/descriptions: UI_FactionsZ_Ach_<id> / _AchD_<id>.
+-- ------------------------------------------------------------
+FactionsZ.Achievements = {
+    { id = "squad",       metric = "members",  goal = 5,     icon = "users"  },
+    { id = "battalion",   metric = "members",  goal = 10,    icon = "users"  },
+    { id = "kills1k",     metric = "kills",    goal = 1000,  icon = "wrench" },
+    { id = "kills10k",    metric = "kills",    goal = 10000, icon = "wrench" },
+    { id = "missions25",  metric = "missions", goal = 25,    icon = "star"   },
+    { id = "missions100", metric = "missions", goal = 100,   icon = "star"   },
+    { id = "survivors",   metric = "alive",    goal = 1000,  icon = "heart"  },
+    { id = "outpost1",    metric = "outposts", goal = 1,     icon = "home"   },
+    { id = "outpostMax",  metric = "outpostLevel", goal = 10, icon = "home"  },
+    { id = "garrison",    metric = "npcs",     goal = 3,     icon = "home"   },
+    { id = "gold",        metric = "tier",     goal = 4,     icon = "trophy" },
+    { id = "diamond",     metric = "tier",     goal = 6,     icon = "trophy" },
+    { id = "veteran",     metric = "ageDays",  goal = 30,    icon = "clock"  },
+    { id = "champion",    metric = "top1",     goal = 1,     icon = "trophy" },
+}
+
+-- Portuguese fallbacks (the translation files carry the real texts).
+FactionsZ.AchFallback = {
+    squad       = { "Esquadrao", "5 membros ao mesmo tempo." },
+    battalion   = { "Batalhao", "10 membros ao mesmo tempo." },
+    kills1k     = { "Mil mortos", "1.000 zumbis mortos pela faccao." },
+    kills10k    = { "Dez mil mortos", "10.000 zumbis mortos pela faccao." },
+    missions25  = { "Missionarios", "25 missoes concluidas pela faccao." },
+    missions100 = { "Veteranos de missao", "100 missoes concluidas pela faccao." },
+    survivors   = { "Sobreviventes", "1.000 horas de vida somadas dentro da faccao." },
+    outpost1    = { "Primeiro posto", "Conquistou o primeiro outpost." },
+    outpostMax  = { "Posto maximo", "Levou um outpost ao nivel maximo." },
+    garrison    = { "Guarnicao completa", "3 NPCs de servico em um outpost." },
+    gold        = { "Liga Ouro", "Chegou a liga Ouro." },
+    diamond     = { "Liga Diamante", "Chegou a liga Diamante." },
+    veteran     = { "Veterana", "30 dias de existencia." },
+    champion    = { "Campea", "Foi a 1a do ranking do servidor." },
+}
+
+function FactionsZ.getAchievement(id)
+    for _, a in ipairs(FactionsZ.Achievements) do
+        if a.id == id then return a end
+    end
+    return nil
+end
 
 -- ------------------------------------------------------------
 -- Helpers (both sides)
@@ -203,6 +299,37 @@ function FactionsZ.txt(key, fallback, ...)
         s = s:gsub("%%" .. i, function() return tostring(arg) end)
     end
     return s
+end
+
+-- "1 membro" / "5 membros": picks the singular key when n == 1.
+function FactionsZ.plural(n, keyOne, fallbackOne, keyMany, fallbackMany)
+    n = tonumber(n) or 0
+    if n == 1 then return FactionsZ.txt(keyOne, fallbackOne, n) end
+    return FactionsZ.txt(keyMany, fallbackMany, n)
+end
+
+function FactionsZ.membersText(n)
+    return FactionsZ.plural(n, "UI_FactionsZ_Member1", "%1 membro", "UI_FactionsZ_Members", "%1 membros")
+end
+
+function FactionsZ.factionsText(n)
+    return FactionsZ.plural(n, "UI_FactionsZ_Total1", "%1 faccao", "UI_FactionsZ_Total", "%1 faccoes")
+end
+
+local TIER_FALLBACK = { brass = "Latao", bronze = "Bronze", silver = "Prata", gold = "Ouro", platinum = "Platina", diamond = "Diamante" }
+
+function FactionsZ.tierName(id)
+    return FactionsZ.txt("UI_FactionsZ_Tier_" .. tostring(id), TIER_FALLBACK[id] or tostring(id))
+end
+
+function FactionsZ.achName(id)
+    local fb = FactionsZ.AchFallback[id]
+    return FactionsZ.txt("UI_FactionsZ_Ach_" .. tostring(id), fb and fb[1] or tostring(id))
+end
+
+function FactionsZ.achDesc(id)
+    local fb = FactionsZ.AchFallback[id]
+    return FactionsZ.txt("UI_FactionsZ_AchD_" .. tostring(id), fb and fb[2] or "")
 end
 
 -- Same ordering on both sides: score, then member count, then name.

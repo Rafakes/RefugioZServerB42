@@ -47,6 +47,8 @@ local function collect(roster)
             desc = rec.desc or "",
             recruiting = rec.recruiting == true,
             msg = rec.msg or "",
+            style = FactionsZ.cleanStyle(rec.style, entry.key),
+            createdTs = rec.createdTs,
             raw = { alive = 0, kills = 0, missions = 0 },
             outpost = { count = 0, levels = 0, npcs = 0, hours = tonumber(rec.outpostHours) or 0 },
         }
@@ -193,6 +195,50 @@ function K.applyLeague(rows)
     end
 end
 
+-- Value of an achievement metric for a scored row (see FactionsZ.Achievements).
+local function achievementMetric(row, metric, total, stamp)
+    if metric == "members" then return row.memberCount end
+    if metric == "kills" then return row.raw.kills end
+    if metric == "missions" then return row.raw.missions end
+    if metric == "alive" then return row.raw.alive end
+    if metric == "outposts" then return row.outpost.count end
+    if metric == "outpostLevel" then
+        return row.outpost.count > 0 and math.floor(row.outpost.levels / row.outpost.count) or 0
+    end
+    if metric == "npcs" then return row.outpost.npcs end
+    if metric == "tier" then return row.tier or 1 end
+    if metric == "ageDays" then return (stamp - (row.createdTs or stamp)) / 86400 end
+    -- Being first only means something when there is somebody to beat.
+    if metric == "top1" then return (row.pos == 1 and total >= 2) and 1 or 0 end
+    return 0
+end
+
+-- Awards the badges a faction has just reached (kept forever). The FIRST time a
+-- faction is evaluated everything it already earned is recorded silently, so
+-- installing the mod on a running server does not flood anybody with notices.
+function K.applyAchievements(rows)
+    local stamp = FactionsZ.Tracker.now()
+    for _, row in ipairs(rows) do
+        local rec = FactionsZ.Tracker.factionRec(row.key)
+        if rec then
+            local first = rec.achv == nil
+            rec.achv = rec.achv or {}
+            local fresh = {}
+            for _, a in ipairs(FactionsZ.Achievements) do
+                if not rec.achv[a.id] and achievementMetric(row, a.metric, #rows, stamp) >= a.goal then
+                    rec.achv[a.id] = stamp
+                    if not first then fresh[#fresh + 1] = a.id end
+                end
+            end
+            for _, id in ipairs(fresh) do FactionsZ.Tracker.addHistory(row.key, "achievement", id, true) end
+            if #fresh > 0 and FactionsZ.Notify then FactionsZ.Notify.achievements(row.key, fresh) end
+            local count = 0
+            for _ in pairs(rec.achv) do count = count + 1 end
+            row.achvCount = count
+        end
+    end
+end
+
 -- Progress inside the current tier toward the next one, 0..100 (100 at the top).
 local function tierProgress(row)
     local tiers = FactionsZ.League.tiers
@@ -214,12 +260,23 @@ function K.build(force)
     local rows, outpostsKnown = collect(roster)
     K.score(rows)
     K.applyLeague(rows)
+    K.applyAchievements(rows)
     cached = { at = nowMs(), rows = rows, outpostsKnown = outpostsKnown }
     return rows, outpostsKnown
 end
 
 function K.invalidate()
     cached.at = -1e12
+end
+
+-- League changes and badges are noticed even when nobody opens the window: once
+-- per in-game hour (~5 real minutes on this server) the ranking is rebuilt. One
+-- pass over the factions, no per-player work.
+if Events and Events.EveryHours and Events.EveryHours.Add then
+    Events.EveryHours.Add(function()
+        local ok, err = pcall(K.build, true)
+        if not ok then print("[FactionsZ] ERRO ao recalcular o ranking: " .. tostring(err)) end
+    end)
 end
 
 -- Card the client draws (no member lists: those come with RequestFaction).
@@ -229,6 +286,7 @@ function K.card(row)
         memberCount = row.memberCount, onlineCount = row.onlineCount,
         score = row.score, recruiting = row.recruiting,
         tier = row.tier, lp = row.lp, tierPct = (tierProgress(row)),
+        style = row.style, achvCount = row.achvCount or 0,
         fracs = {
             alive = math.floor(row.fracs.alive * 100 + 0.5),
             outpost = math.floor(row.fracs.outpost * 100 + 0.5),
@@ -266,11 +324,16 @@ function K.bundle(player)
     local weights = {}
     for _, c in ipairs(FactionsZ.Components) do weights[#weights + 1] = { id = c.id, weight = c.weight } end
 
+    local isOwner = mine ~= nil and FactionsZ.Roster.isOwner(username, mine) or false
+    local isOfficer = mine ~= nil and FactionsZ.Roster.isOfficer(username, mine) or false
+
     return {
         cards = cards,
         total = #rows,
         mine = myCard,
-        isOwner = mine ~= nil and FactionsZ.Roster.isOwner(username, mine) or false,
+        isOwner = isOwner,
+        isOfficer = isOfficer,
+        canManage = isOwner or isOfficer,
         outpostsKnown = outpostsKnown,
         weights = weights,
     }
@@ -287,6 +350,9 @@ function K.detail(player, key)
     local online = onlineSet()
     local stamp = FactionsZ.Tracker.now()
 
+    local frec = d.factions[key] or {}
+    local officers = frec.officers or {}
+
     local members = {}
     if entry then
         for _, name in ipairs(entry.members) do
@@ -295,6 +361,7 @@ function K.detail(player, key)
             members[#members + 1] = {
                 name = name,
                 owner = lower == entry.ownerLower,
+                officer = lower ~= entry.ownerLower and officers[lower] == true,
                 online = online[lower] == true,
                 hours = m and math.floor(math.max(0, (m.hours or 0) - (m.base or 0))) or 0,
                 kills = m and (m.gainK or 0) or 0,
@@ -305,6 +372,7 @@ function K.detail(player, key)
         end
         table.sort(members, function(a, b)
             if a.owner ~= b.owner then return a.owner end
+            if a.officer ~= b.officer then return a.officer end
             if a.hours ~= b.hours then return a.hours > b.hours end
             return a.name:lower() < b.name:lower()
         end)
@@ -324,8 +392,17 @@ function K.detail(player, key)
         end
     end
 
+    -- Earned badges, oldest first (the client knows the full list to show the rest dimmed).
+    local achv = {}
+    for _, a in ipairs(FactionsZ.Achievements) do
+        local ts = frec.achv and frec.achv[a.id]
+        if ts then achv[#achv + 1] = { id = a.id, ts = ts } end
+    end
+    table.sort(achv, function(x, y) return x.ts < y.ts end)
+
     return {
         card = K.card(row),
+        achv = achv,
         nextMin = select(2, tierProgress(row)),
         desc = row.desc, msg = row.msg, recruiting = row.recruiting,
         raw = {
@@ -339,5 +416,7 @@ function K.detail(player, key)
         history = history,
         isMine = isMine,
         isOwner = isMine and FactionsZ.Roster.isOwner(username, mine) or false,
+        isOfficer = isMine and FactionsZ.Roster.isOfficer(username, mine) or false,
+        maxOfficers = FactionsZ.MAX_OFFICERS,
     }
 end

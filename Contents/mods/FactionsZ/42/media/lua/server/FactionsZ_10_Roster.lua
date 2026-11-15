@@ -146,6 +146,26 @@ function R.isOwner(username, entry)
     return string.lower(tostring(username or "")) == entry.ownerLower and entry.ownerLower ~= ""
 end
 
+-- Is `lower` an officer of faction `entry`? Stored by FactionsZ_20_Tracker; an
+-- officer must still be a member and is never the owner.
+function R.isOfficer(username, entry)
+    if not entry then return false end
+    local lower = string.lower(tostring(username or ""))
+    if lower == "" or lower == entry.ownerLower or not entry.memberSet[lower] then return false end
+    local rec = FactionsZ.Tracker and FactionsZ.Tracker.factionRec(entry.key) or nil
+    return rec ~= nil and rec.officers ~= nil and rec.officers[lower] == true
+end
+
+-- The faction the user can MANAGE and in which role: entry, "owner" | "officer",
+-- or nil when they are a plain member / in no faction.
+function R.managerOf(username)
+    local entry = R.userFaction(username)
+    if not entry then return nil, nil end
+    if R.isOwner(username, entry) then return entry, "owner" end
+    if R.isOfficer(username, entry) then return entry, "officer" end
+    return nil, nil
+end
+
 -- Online player by (case-insensitive) username, or nil.
 function R.findOnline(username)
     local wanted = string.lower(tostring(username or ""))

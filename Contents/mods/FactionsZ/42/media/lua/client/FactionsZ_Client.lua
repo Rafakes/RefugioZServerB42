@@ -44,6 +44,14 @@ local RESULT_TEXT = {
     target_in_faction      = { "bad", "%1 ja esta em uma faccao." },
     faction_gone           = { "bad", "Essa faccao nao existe mais." },
     not_owner              = { "bad", "Somente o lider da faccao pode fazer isso." },
+    not_manager            = { "bad", "Somente o lider ou os oficiais da faccao podem fazer isso." },
+    not_member             = { "bad", "Esse jogador nao e membro da faccao." },
+    officer_set            = { "good", "%1 agora e oficial da faccao." },
+    officer_removed        = { "info", "%1 deixou de ser oficial." },
+    too_many_officers      = { "warn", "Limite de %1 oficiais atingido." },
+    approved_queued        = { "good", "Aprovado. O lider precisa estar online para enviar o convite oficial de %1." },
+    seek_posted            = { "good", "Anuncio publicado no quadro Procuro faccao." },
+    seek_removed           = { "info", "Anuncio retirado." },
     mail_gone              = { "bad", "Essa mensagem nao existe mais." },
     duplicate              = { "warn", "Ja existe um pedido ou convite pendente." },
     too_many               = { "warn", "Limite de pedidos ou convites pendentes atingido." },
@@ -75,6 +83,35 @@ local function onDoInvite(args)
     if not ok then print("[FactionsZ] ERRO ao enviar convite nativo: " .. tostring(err)) end
 end
 
+-- A faction event pushed to its online members (see FactionsZ_15_Notify.lua).
+local NOTICE_TEXT = {
+    joined       = "%1 entrou na faccao.",
+    left         = "%1 saiu da faccao.",
+    promoted     = "A faccao subiu para a liga %1!",
+    demoted      = "A faccao caiu para a liga %1.",
+    officer_on   = "%1 agora e oficial da faccao.",
+    officer_off  = "%1 deixou de ser oficial.",
+    achievement  = "Nova conquista da faccao: %1!",
+    achievements = "A faccao ganhou %1 conquistas novas!",
+}
+
+local NOTICE_KIND = {
+    joined = "info", left = "info", promoted = "good", demoted = "warn",
+    officer_on = "info", officer_off = "info", achievement = "good", achievements = "good",
+}
+
+local function onFactionNotice(args)
+    local kind = tostring(args.kind or "")
+    local fallback = NOTICE_TEXT[kind]
+    if not fallback then return end
+    local who = tostring(args.who or "")
+    if kind == "promoted" or kind == "demoted" then who = FactionsZ.tierName(who)
+    elseif kind == "achievement" then who = FactionsZ.achName(who) end
+    toast(FactionsZ.txt("UI_FactionsZ_FNotice_" .. kind, fallback, who), NOTICE_KIND[kind] or "info")
+    -- Keep an open window honest: the faction data just changed.
+    if FactionsZ_Window and FactionsZ_Window.onFactionNotice then FactionsZ_Window.onFactionNotice(args) end
+end
+
 local function onServerCommand(module, command, args)
     if module ~= FactionsZ.MODULE then return end
     args = args or {}
@@ -86,7 +123,17 @@ local function onServerCommand(module, command, args)
         if FactionsZ_Window and FactionsZ_Window.onFaction then FactionsZ_Window.onFaction(args) end
     elseif command == "Mail" then
         setUnread(args.unread)
+        if FactionsZ.Client.loginCheck then
+            FactionsZ.Client.loginCheck = nil
+            if (args.unread or 0) > 0 then
+                toast(FactionsZ.txt("UI_FactionsZ_Notice_login", "Voce tem %1 mensagem(ns) nao lida(s) na caixa de faccoes.", args.unread), "info")
+            end
+        end
         if FactionsZ_Window and FactionsZ_Window.onMail then FactionsZ_Window.onMail(args) end
+    elseif command == "Seekers" then
+        if FactionsZ_Window and FactionsZ_Window.onSeekers then FactionsZ_Window.onSeekers(args) end
+    elseif command == "FactionNotice" then
+        onFactionNotice(args)
     elseif command == "Result" then
         onResult(args)
     elseif command == "DoInvite" then
@@ -118,7 +165,10 @@ local function initialMailCheck()
     if initialTicks < 300 then return end
     Events.OnTick.Remove(initialMailCheck)
     local player = getPlayer()
-    if player then sendClientCommand(player, FactionsZ.MODULE, "RequestMail", {}) end
+    if player then
+        FactionsZ.Client.loginCheck = true
+        sendClientCommand(player, FactionsZ.MODULE, "RequestMail", {})
+    end
 end
 
 local function onGameStart()

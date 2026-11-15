@@ -14,10 +14,11 @@ no botão mostra quantas mensagens não lidas o jogador tem.
 
 | Aba | Quem vê | O que faz |
 |---|---|---|
-| **Ranking** | todos | Pódio (top 3) e todas as facções em **cards**: posição, nome, tag, pontos, membros/online, líder, selo "Recrutando" e 4 barras (Vivos, Outposts, Missões, Zumbis). Duplo clique ou **Detalhes** abre a facção. |
-| **Facção** | todos | Detalhes da facção selecionada (a sua por padrão): descrição, valor de cada componente, membros (online/inativo, tempo vivo, zumbis, missões) e, na sua, histórico recente (entrou/saiu). |
-| **Gerenciar** | só o líder | Descrição pública, mensagem de recrutamento, chave **Recrutando** e **convidar jogador pelo nome**. |
-| **Caixa** | todos | Pedidos de entrada (líder) e convites de recrutamento (todos), com Aceitar / Recusar / Apagar. |
+| **Ranking** | todos | Pódio (top 3) e todas as facções em **cards**: posição, brasão, nome, tag colorida, pontos, membros/online, líder, selo "Recrutando" e 4 barras (Vivos, Outposts, Missões, Zumbis). Duplo clique ou **Detalhes** abre a facção. |
+| **Facção** | todos | Detalhes da facção selecionada (a sua por padrão): descrição, **conquistas**, valor de cada componente, membros (online/inativo/oficial, tempo vivo, zumbis, missões) e, na sua, histórico recente. O líder seleciona um membro e usa **Promover/Rebaixar** para os oficiais. |
+| **Quadro** | todos | **"Procuro facção"**: anúncios de jogadores sem facção. Quem não tem facção usa **Anunciar/Retirar**; o líder e os oficiais selecionam um anúncio e **Convidam**. |
+| **Gerenciar** | líder e oficiais | Descrição pública, mensagem de recrutamento, chave **Recrutando** e **convidar jogador pelo nome**. O líder também escolhe **brasão e cor**. |
+| **Caixa** | todos | Pedidos de entrada (líder e oficiais) e convites de recrutamento (todos), com Aceitar / Recusar / Apagar. |
 
 ## Regras do ranking
 
@@ -74,6 +75,47 @@ aparece no card, no pódio e na aba Facção (com barra de progresso até a pró
 - Emblemas: arte própria gerada por [gen_tier_icons.py](gen_tier_icons.py) (formas diferentes por liga:
   liso, 1/2/3 divisas + coroa, estrela, gema), em `42/media/ui/FactionsZ/` nos tamanhos 16, 24 e 48.
 
+## Oficiais
+
+O jogo só conhece *dono* e *membro*; os **oficiais** são um cargo do Factions Z, guardado no `ModData` (o jogo nem sabe que existem).
+
+- O líder nomeia até **3 oficiais** na aba *Facção* (seleciona o membro e clica **Promover**). Quem sai da facção ou vira dono perde o cargo.
+- Oficial **pode**: ler e responder a caixa da facção (aprovar/recusar pedidos), convidar pelo nome, usar o **Quadro**, ligar/desligar **Recrutando** e editar a mensagem de recrutamento.
+- Oficial **não pode**: editar a descrição, escolher brasão/cor, nomear oficiais, expulsar ou dissolver (isso continua do dono, no jogo).
+- **O convite oficial do jogo só sai do dono.** Quando o oficial aprova um pedido: com o líder **online**, o servidor manda o cliente do líder enviar o convite (sem o líder precisar clicar); com o líder **offline**, o pedido fica **pré-aprovado** ("aprovado por fulano") até o líder entrar. O líder e os oficiais compartilham a mesma caixa.
+
+## Quadro "Procuro facção"
+
+- Só quem **não tem facção** (e não está no cooldown de 24 h) anuncia: um anúncio por jogador, texto de até 160 caracteres.
+- O anúncio mostra **horas vivo, zumbis e missões** do personagem (atualizados ao vivo quando o autor está online) e se ele está online.
+- Dura **7 dias**, some quando o autor entra numa facção, e a lista guarda no máximo **40** anúncios (o mais antigo sai).
+- O líder/oficial seleciona o anúncio e clica **Convidar**: vira um convite na caixa do jogador (mesmo fluxo do convite por nome).
+
+## Conquistas da facção
+
+Selos permanentes, avaliados a cada ranking recalculado (ao abrir a janela e **uma vez por hora de jogo**, mesmo sem ninguém olhando). Passe o mouse num ícone da aba *Facção* para ver nome e descrição.
+
+| Conquista | Regra |
+|---|---|
+| Esquadrão / Batalhão | 5 / 10 membros ao mesmo tempo |
+| Mil mortos / Dez mil mortos | 1.000 / 10.000 zumbis mortos pela facção |
+| Missionários / Veteranos de missão | 25 / 100 missões concluídas pela facção |
+| Sobreviventes | 1.000 h de vida somadas dentro da facção |
+| Primeiro posto / Posto máximo / Guarnição completa | 1º outpost / outpost no nível máximo (10) / 3 NPCs de serviço |
+| Liga Ouro / Liga Diamante | chegou à liga |
+| Veterana | 30 dias de existência |
+| Campeã | foi a 1ª do ranking (com pelo menos outra facção) |
+
+A **primeira avaliação** de cada facção grava em silêncio tudo que ela já tinha (instalar o mod num servidor rodando não gera enxurrada de avisos). A lista e as metas estão em `FactionsZ.Achievements` ([FactionsZ_Core.lua](42/media/lua/shared/FactionsZ_Core.lua)).
+
+## Identidade visual
+
+O líder escolhe um **brasão** (24: escudo, caveira, estrela, coroa, raio, chama, espadas, castelo, lobo, asas, radiação, âncora, machado, mira, gema, cruz médica, sol, lua, pinheiro, pata, aranha, engrenagem, elmo viking, tridente) e uma **cor** (8) na aba *Gerenciar*. O brasão e a tag aparecem coloridos nos cards, no pódio e no cabeçalho da facção. Sem escolha, a facção recebe um padrão estável derivado da sua chave. Arte: silhuetas brancas geradas por [gen_crest_icons.py](gen_crest_icons.py) (`media/ui/FactionsZ/crest_<n>_<16|24|48>.png`), tingidas na hora de desenhar.
+
+## Avisos aos membros
+
+O servidor manda um aviso pequeno (toast) **só para os membros online da facção** quando alguém **entra** ou **sai**, a facção **sobe/cai de liga**, ganha uma **conquista** ou alguém vira/deixa de ser **oficial**. Ao entrar no jogo, quem tem mensagens não lidas recebe um aviso, além do selo do botão. Nada é transmitido para o servidor todo.
+
 ## Caixa de e-mail (recrutamento)
 
 1. O líder liga **Recrutando** em *Gerenciar* (e escreve a descrição). A facção ganha o selo no card.
@@ -93,17 +135,21 @@ aparece no card, no pódio e na aba Facção (com barra de progresso até a pró
 
 ## Limitações (o que o jogo não deixa fazer)
 
-- **Sem ranks/cargos com permissões.** O jogo só conhece *dono* e *membro*, e o servidor só aceita convite
-  /remoção/tag vindos do dono. Cargos "de verdade" exigiriam trocar o sistema de facção nativo, o que este mod
-  evita de propósito. Possível evolução: *oficiais* que só leem e triam a caixa (o dono continua enviando o
-  convite oficial).
+- **Cargos só até onde dá.** O jogo só conhece *dono* e *membro*, e o servidor só aceita convite/remoção/tag
+  vindos do dono. Por isso os **oficiais** são do Factions Z e só mexem em recrutamento (ver *Oficiais*); expulsar,
+  dissolver e o convite oficial continuam sendo do dono. Cargos com permissões "de verdade" exigiriam trocar o
+  sistema de facção nativo, o que este mod evita de propósito.
 - **O cooldown de 24 h não bloqueia o fluxo nativo** (criar/entrar por fora do mod): ele vale para o correio
   do Factions Z. Bloquear o nativo exigiria interceptar pacotes do jogo.
+- **Horas de outpost ficam no ranking depois que a facção perde o outpost** (histórico de domínio). Por isso um
+  card pode mostrar "Outposts 100%" com 0 outposts agora; a aba *Facção* escreve "Sem outposts agora - histórico Xh".
 - **Tempo ativo de outpost** só acumula enquanto o servidor roda (a cada 10 minutos de jogo) e **fica** quando a
   facção perde o outpost (histórico de domínio). Se preferir que o histórico zere ao perder o outpost, é um ajuste pequeno em `FactionsZ_20_Tracker.lua`.
 
 ## Desempenho (servidor 30+ jogadores)
 
+- O ranking também é recalculado **uma vez por hora de jogo** (`EveryHours`, ~5 min reais com `DayLength=4`) para
+  notar ligas e conquistas sem ninguém com a janela aberta: um laço sobre as facções, sem trabalho por jogador.
 - **Nenhum listener por kill/tick de jogador.** Membros online são amostrados em lote a cada 10 minutos de
   jogo e, sob demanda, quando alguém abre o ranking (cache de 10 s no servidor, 30 s no cliente).
 - A janela **nunca faz polling**: dados só mudam ao abrir, ao entrar em aba que precisa de dado novo, ao
@@ -131,11 +177,13 @@ Instalar: adicionar `FactionsZ` (e `RZ_UIKit`) ao `Mods=` e `WorkshopItems=` do 
 ## Testes (offline, sem o jogo)
 
 ```
-python Contents/mods/FactionsZ/test_factions.py                       # servidor: pontuação, deltas, cooldown, correio
-python .claude/skills/refugioz-ui/scripts/test_factionsz_offline.py   # UI: janela, abas, botões, caixa, prévias PNG
+python Contents/mods/FactionsZ/test_factions.py                       # servidor: pontuação, deltas, cooldown, correio, oficiais, conquistas, quadro, avisos
+python .claude/skills/refugioz-ui/scripts/test_factionsz_offline.py   # UI: janela, abas, botões, caixa, quadro, oficiais, fontes grandes, prévias PNG
 python .claude/skills/refugioz-ui/scripts/rzui_lint.py Contents/mods/FactionsZ
 ```
 
 > **Nada disto foi testado dentro do jogo ainda.** Pontos que só o jogo confirma: a API `Faction`
-> (`getFactions`/`getPlayers`/`getOwner`), `sendFactionInvite` a partir do cliente do dono, `ISTextEntryBox`
-> multilinha na janela e os ids estáveis do ZonesRefugioZ.
+> (`getFactions`/`getPlayers`/`getOwner`), `sendFactionInvite` a partir do cliente do dono (inclusive quando quem
+> aprovou foi um oficial), `ISTextEntryBox` multilinha e `setEditable` (descrição travada para oficial), os ids
+> estáveis do ZonesRefugioZ e o tamanho real da janela com a sua escala de fonte (a altura da aba *Facção* é
+> calculada pela fonte; o teste offline cobre fontes grandes).

@@ -6,8 +6,11 @@
 --   Ranking   top 3 podium + every faction as a card (score and 4 component bars)
 --   Faction   details of the selected faction (yours by default): description,
 --             what each component is worth, members, recent history
---   Manage    (owner only) description, recruiting flag, invite a player by name
---   Mail      recruitment inbox: join requests (owner) and invitations (everyone)
+--             + badges row (hover for the caption) and, for the owner, Promote/Demote officers
+--   Board     "Procuro faccao": ads of players without a faction (post / remove / invite)
+--   Manage    (owner and officers) description, recruiting flag, invite a player by name;
+--             the owner also picks crest and colour (officers only get the recruitment half)
+--   Mail      recruitment inbox: join requests (owner/officers) and invitations (everyone)
 --
 -- Network behaviour (same contract as RankingZ): data is requested when the
 -- window opens, when a tab needing fresh data is entered and on refresh. The
@@ -48,10 +51,10 @@ local txt = FactionsZ.txt
 local PAD = T.pad
 local CARD_PAD = T.pad
 local BTN_H = T.btnH
-local WIN_W = 600
+local WIN_W = 680
 local WIN_H = 650
 local MIN_CARD_H = 440
-local FOOT_BTN_W = 140
+local FOOT_BTN_W = 140      -- minimum; buildFooter widens it to the widest label
 local FOOT_GAP = 6
 local HELP_W = 24
 local GAP = T.space.sm
@@ -127,14 +130,73 @@ local function tierId(index)
     return t and t.id or FactionsZ.League.tiers[1].id
 end
 
-local TIER_FALLBACK = { brass = "Latao", bronze = "Bronze", silver = "Prata", gold = "Ouro", platinum = "Platina", diamond = "Diamante" }
-
 local function tierNameById(id)
-    return txt("UI_FactionsZ_Tier_" .. tostring(id), TIER_FALLBACK[id] or tostring(id))
+    return FactionsZ.tierName(id)
 end
 
 local function tierName(index)
     return tierNameById(tierId(index))
+end
+
+-- Faction crests (media/ui/FactionsZ/crest_<n>_<16|24|48>.png): white silhouettes tinted
+-- with the colour the owner picked (see gen_crest_icons.py).
+local CREST_TEX = {}
+
+-- 24 px next to bigger fonts, 16 px otherwise.
+local function crestSize()
+    return T.fontH.body > 16 and 24 or 16
+end
+
+local function styleOf(style, key)
+    local s = FactionsZ.cleanStyle(style, key)
+    return s, FactionsZ.Style.colors[s.c]
+end
+
+local function drawCrest(ui, style, key, x, y, size, e)
+    local s, color = styleOf(style, key)
+    local px = size <= 16 and 16 or (size <= 24 and 24 or 48)
+    local id = (e or s.e) .. "_" .. px
+    local tex = CREST_TEX[id]
+    if tex == nil then
+        tex = getTexture("media/ui/FactionsZ/crest_" .. id .. ".png") or false
+        CREST_TEX[id] = tex
+    end
+    if not tex then return false end
+    ui:drawTextureScaled(tex, x, y, size, size, 1, color.r, color.g, color.b)
+    return true
+end
+
+-- Text in the faction colour (the kit's draw helpers only know token names).
+local function drawStyledText(ui, text, x, y, style, key, fontName)
+    local _, color = styleOf(style, key)
+    ui:drawText(text, x, y, color.r, color.g, color.b, 1, T.font[fontName or "meta"] or T.font.meta)
+end
+
+local FOOT_ACTIONS = {
+    refresh     = { "UI_FactionsZ_Refresh", "Atualizar", "refresh", "neutral" },
+    details     = { "UI_FactionsZ_Details", "Detalhes", "users", "neutral" },
+    request     = { "UI_FactionsZ_Request", "Pedir entrada", "mail", "primary" },
+    save        = { "UI_FactionsZ_Save", "Salvar", "check", "primary" },
+    accept      = { "UI_FactionsZ_Accept", "Aceitar", "check", "primary" },
+    decline     = { "UI_FactionsZ_Decline", "Recusar", "close", "danger" },
+    delete      = { "UI_FactionsZ_Delete", "Apagar", "trash", "neutral" },
+    seek        = { "UI_FactionsZ_Seek", "Anunciar", "pin", "primary" },
+    unseek      = { "UI_FactionsZ_Unseek", "Retirar", "close", "neutral" },
+    invite      = { "UI_FactionsZ_Invite", "Convidar", "mail", "primary" },
+    officer_on  = { "UI_FactionsZ_OfficerOn", "Promover", "star", "primary" },
+    officer_off = { "UI_FactionsZ_OfficerOff", "Rebaixar", "close", "neutral" },
+}
+
+-- Footer button width: wide enough for the longest label (the kit button shows icon + text
+-- and truncates; larger fonts made "Pedir entrada" lose its end).
+local function footButtonWidth()
+    local widest = 0
+    for _, a in pairs(FOOT_ACTIONS) do
+        widest = math.max(widest, D.textW(txt(a[1], a[2]), "body"))
+    end
+    local iconW = T.fontH.body > 16 and 24 or 16
+    local need = widest + T.space.sm * 2 + iconW + T.space.xs + 6
+    return math.max(FOOT_BTN_W, math.min(need, 196))
 end
 
 local function drawTier(ui, index, x, y, size)
@@ -193,13 +255,17 @@ local function drawFactionCard(ui, c, x, y, w, h, selected, hover, mine)
     local scoreText = tostring(c.score or 0) .. " " .. txt("UI_FactionsZ_Pts", "pts")
     local scoreW = D.textW(scoreText, "body")
     D.text(ui, scoreText, right, y1, "text", "body", "right")
-    local nameMax = right - scoreW - 12 - nameX
+    -- Crest in the faction colour, then the name and the [tag] in the same colour.
+    local cs = crestSize()
+    drawCrest(ui, c.style, c.key, nameX, y1 + math.floor((T.fontH.body - cs) / 2), cs)
+    local textX = nameX + cs + 4
+    local nameMax = right - scoreW - 12 - textX
     local name = D.truncate(tostring(c.name or "?"), nameMax, "body")
-    D.text(ui, name, nameX, y1, "text", "body")
+    D.text(ui, name, textX, y1, "text", "body")
     if c.tag and c.tag ~= "" then
-        local tagX = nameX + D.textW(name, "body") + 6
+        local tagX = textX + D.textW(name, "body") + 6
         if tagX + D.textW(c.tag, "meta") < right - scoreW - 12 then
-            D.text(ui, "[" .. c.tag .. "]", tagX, y1 + 1, "label", "meta")
+            drawStyledText(ui, "[" .. c.tag .. "]", tagX, y1 + 1, c.style, c.key, "meta")
         end
     end
 
@@ -212,8 +278,8 @@ local function drawFactionCard(ui, c, x, y, w, h, selected, hover, mine)
         RZUI.Icons.draw(ui, "mail", right - recruitW, y2 - 1, 16, "good")
         D.text(ui, label, right, y2, "good", "meta", "right")
     end
-    local info = tierName(c.tier) .. " - " .. txt("UI_FactionsZ_CardInfo", "%1 membros - %2 online - Lider: %3",
-        c.memberCount or 0, c.onlineCount or 0, c.owner or "?")
+    local info = tierName(c.tier) .. " - " .. txt("UI_FactionsZ_CardInfo", "%1 - %2 online - Lider: %3",
+        FactionsZ.membersText(c.memberCount or 0), c.onlineCount or 0, c.owner or "?")
     D.text(ui, D.truncate(info, right - recruitW - nameX - 6, "meta"), nameX, y2, "label", "meta")
 
     -- Line 3: the four component bars (fraction of the server leader).
@@ -251,6 +317,10 @@ function FactionsZ_Window:new(x, y)
     o.focusKey = nil
     o.selectedKey = nil
     o.selectedMail = nil
+    o.selectedMember = nil
+    o.selectedSeek = nil
+    o.seek = nil
+    o.styleE, o.styleC = 1, 1
     o.lastSent = {}
     return o
 end
@@ -287,14 +357,20 @@ function FactionsZ_Window:requestMail()
     self:send("RequestMail", {})
 end
 
+function FactionsZ_Window:requestSeekers()
+    self:send("RequestSeekers", {})
+end
+
 -- ---- construction -------------------------------------------------------
 
 function FactionsZ_Window:tabSpec()
     local tabs = {
         { id = "ranking", label = txt("UI_FactionsZ_Tab_ranking", "Ranking"), icon = "trophy" },
         { id = "faction", label = txt("UI_FactionsZ_Tab_faction", "Faccao"), icon = "users" },
+        { id = "seek", label = txt("UI_FactionsZ_Tab_seek", "Quadro"), icon = "search" },
     }
-    if self.ranking and self.ranking.isOwner then
+    -- Owner and officers manage (an officer gets the recruitment half of the tab).
+    if self.ranking and (self.ranking.canManage or self.ranking.isOwner) then
         tabs[#tabs + 1] = { id = "manage", label = txt("UI_FactionsZ_Tab_manage", "Gerenciar"), icon = "gear" }
     end
     tabs[#tabs + 1] = {
@@ -327,6 +403,65 @@ local function newEntry(parent, x, y, w, h, maxLen, multi)
     return e
 end
 
+-- ---- layout metrics ------------------------------------------------------------
+-- Every vertical offset below is relative to the top of the card content and is
+-- computed from the REAL font heights: with larger UI fonts the "Faction" tab no
+-- longer fits the old fixed height (labels overlapped the member list), so the
+-- window now grows to the height these metrics ask for.
+
+local function swatchSize()
+    return T.snap(math.max(28, crestSize() + 8))
+end
+
+local function factionMetrics(memberRows, histLines)
+    local m = {}
+    local y = 0
+    m.header = y;  y = y + T.fontH.section + 2
+    m.sub = y;     y = y + T.fontH.meta + 6
+    m.league = y;  m.leagueH = T.snap(T.fontH.body + T.fontH.meta + 12); y = y + m.leagueH + 6
+    m.achv = y;    m.achvIcon = crestSize(); m.achvH = m.achvIcon + 4; y = y + m.achvH + 6
+    m.desc = y;    m.descLines = 2; y = y + m.descLines * T.fontH.body + 6
+    m.comp = y;    m.compRowH = T.snap(T.fontH.meta + 8); y = y + 4 * m.compRowH + 4
+    m.membersLabel = y; y = y + T.fontH.meta + 4
+    m.members = y
+    m.rowH = T.snap(T.fontH.body + T.rowPad)
+    m.membersMin = m.rowH * memberRows
+    m.histLines = histLines
+    m.histH = T.fontH.meta * (1 + histLines) + 8
+    m.need = CARD_PAD + m.members + m.membersMin + m.histH + CARD_PAD
+    return m
+end
+
+local SWATCH_GAP = 6
+
+-- Crest grid: as many swatches per row as the card width allows, then one row of colours.
+local function swatchRows(cw, size)
+    local perRow = math.max(1, math.floor((cw + SWATCH_GAP) / (size + SWATCH_GAP)))
+    return perRow, math.ceil(FactionsZ.Style.emblems / perRow)
+end
+
+local function manageMetrics(cw)
+    local m = {}
+    local y = 0
+    m.descLabel = y; y = y + T.fontH.meta + 4
+    m.descH = T.fontH.body * 3 + 10
+    m.descEntry = y; y = y + m.descH + GAP
+    m.msgLabel = y;  y = y + T.fontH.meta + 4
+    m.msgEntry = y;  y = y + BTN_H + GAP
+    m.recruit = y;   y = y + BTN_H + GAP * 2
+    m.sep = y;       y = y + GAP
+    m.inviteLabel = y; y = y + T.fontH.meta + 4
+    m.invite = y;    y = y + BTN_H + 6
+    m.hint = y;      m.hintLines = 2; y = y + m.hintLines * T.fontH.meta + GAP
+    m.styleLabel = y; y = y + T.fontH.meta + 4
+    m.swSize = swatchSize()
+    m.style = y
+    m.perRow, m.emblemRows = swatchRows(cw, m.swSize)
+    y = y + m.emblemRows * (m.swSize + SWATCH_GAP) + m.swSize    -- crest rows + colour row
+    m.need = CARD_PAD + y + CARD_PAD
+    return m
+end
+
 function FactionsZ_Window:createChildren()
     RZUI.Window.createChildren(self)
     -- A leaderboard window must not auto-collapse when the mouse leaves it.
@@ -345,19 +480,30 @@ function FactionsZ_Window:createChildren()
     local cx, cw = self.cardX + CARD_PAD, self.cardW - CARD_PAD * 2
     self.cx, self.cw = cx, cw
 
-    -- Height: the card absorbs the difference, but never below MIN_CARD_H.
+    -- Height: the card absorbs the difference, but never below what the tabs need
+    -- (member list rows, history, manage fields). On a short screen the Faction tab
+    -- settles for fewer rows rather than a window taller than the display.
+    local chrome = self.cardY + 8 + BTN_H + PAD
+    local maxCard = getCore():getScreenHeight() - 40 - chrome
+    local fm = factionMetrics(3, 2)
+    if fm.need > maxCard then fm = factionMetrics(2, 1) end
+    local mm = manageMetrics(cw)
+    local minCard = math.max(MIN_CARD_H, fm.need, mm.need)
+
     local cardH = self.height - PAD - BTN_H - 8 - self.cardY
-    if cardH < MIN_CARD_H then
-        self:setHeight(self.height + (MIN_CARD_H - cardH))
-        cardH = MIN_CARD_H
+    if cardH < minCard then
+        self:setHeight(self.height + (minCard - cardH))
+        cardH = minCard
     end
     self.cardH = cardH
     self.footerY = self.cardY + cardH + 8
     self:setHeight(self.footerY + BTN_H + PAD)
     self.cardBottom = self.cardY + cardH - CARD_PAD
+    self.fm, self.mm = fm, mm
 
     self:buildRanking()
     self:buildFaction()
+    self:buildSeek()
     self:buildManage()
     self:buildMail()
     self:buildFooter()
@@ -392,34 +538,45 @@ function FactionsZ_Window:buildRanking()
 end
 
 function FactionsZ_Window:buildFaction()
-    local fy0 = self.cardY + CARD_PAD
-    local f = {}
-    f.headerY = fy0
-    f.subY = f.headerY + T.fontH.section + 2
-    f.leagueY = f.subY + T.fontH.meta + 6
-    f.leagueH = T.snap(T.fontH.body + T.fontH.meta + 12)
-    f.descY = f.leagueY + f.leagueH + 6
-    f.descLines = 3
-    f.compY = f.descY + f.descLines * T.fontH.body + 8
-    f.compRowH = T.snap(T.fontH.meta + 8)
-    f.membersLabelY = f.compY + 4 * f.compRowH + 6
-    f.membersY = f.membersLabelY + T.fontH.meta + 4
-    f.histH = T.fontH.meta * 4 + 8
+    local y0 = self.cardY + CARD_PAD
+    local m = self.fm
+    local f = { m = m }
+    f.headerY = y0 + m.header
+    f.subY = y0 + m.sub
+    f.leagueY = y0 + m.league
+    f.leagueH = m.leagueH
+    f.achvY = y0 + m.achv
+    f.descY = y0 + m.desc
+    f.descLines = m.descLines
+    f.compY = y0 + m.comp
+    f.compRowH = m.compRowH
+    f.membersLabelY = y0 + m.membersLabel
+    f.membersY = y0 + m.members
+    f.histH = m.histH
+    f.histLines = m.histLines
     self.fl = f
 
     self.memberList = RZUI.List:new(self.cx, f.membersY, self.cw, self.cardBottom - f.membersY - f.histH)
-    self.memberList.rowH = T.snap(T.fontH.body + T.rowPad)
+    self.memberList.rowH = m.rowH
     self.memberList:setSelectable(false)
     self.memberList:setBackground("content")
     self.memberList:setEmptyText(txt("UI_FactionsZ_NoMembers", "Sem dados de membros."))
+    self.memberList:setOnSelect(self, function(owner, item)
+        owner.selectedMember = item
+        owner:updateFooter()
+    end)
     self.memberList:setRowRenderer(function(list, item, index, x, y, w, h)
         if not item then return end
         if index % 2 == 0 then D.rect(list, x, y, w, h, "hover", 0.25) end
         local ty = y + math.floor((h - T.fontH.body) / 2)
         local nx = x + GAP
+        local isz = crestSize()
         if item.owner then
-            RZUI.Icons.draw(list, "star", nx, ty - 1, 16, "gold")
-            nx = nx + 20
+            RZUI.Icons.draw(list, "star", nx, ty - 1, isz, "gold")
+            nx = nx + isz + 4
+        elseif item.officer then
+            RZUI.Icons.draw(list, "pin", nx, ty - 1, isz, "info")
+            nx = nx + isz + 4
         end
         local stat = txt("UI_FactionsZ_MemberStat", "%1 vivo - %2 zumbis - %3 missoes",
             FactionsZ.formatHours(item.hours), item.kills or 0, item.missions or 0)
@@ -431,6 +588,11 @@ function FactionsZ_Window:buildFaction()
         elseif item.inactive then
             state = txt("UI_FactionsZ_Inactive", "inativo"); color = "warn"
         end
+        if item.officer then
+            local label = txt("UI_FactionsZ_Officer", "oficial")
+            state = (state ~= "") and (label .. " - " .. state) or label
+            if color == "dim" then color = "info" end
+        end
         local stateW = state ~= "" and (D.textW(state, "meta") + 10) or 0
         local nameMax = w - (nx - x) - statW - stateW - GAP * 3
         local name = D.truncate(tostring(item.name or "?"), nameMax, "body")
@@ -440,31 +602,128 @@ function FactionsZ_Window:buildFaction()
     self:addChild(self.memberList)
 end
 
+-- "Procuro faccao" board: ads of players without a faction.
+function FactionsZ_Window:buildSeek()
+    local sk = {}
+    sk.hintY = self.cardY + CARD_PAD
+    sk.hintLines = 2
+    sk.listY = sk.hintY + sk.hintLines * T.fontH.meta + GAP
+    self.sk = sk
+
+    self.seekList = RZUI.List:new(self.cx, sk.listY, self.cw, self.cardBottom - sk.listY)
+    self.seekList.rowH = T.snap(GAP + T.fontH.body + 4 + T.fontH.meta + 2 + T.fontH.meta + GAP)
+    self.seekList:setBackground("content")
+    self.seekList:setEmptyText(txt("UI_FactionsZ_SeekEmpty", "Ninguem anunciando no momento."))
+    self.seekList:setRowRenderer(function(list, item, index, x, y, w, h)
+        if not item then return end
+        local px = x + GAP
+        local right = x + w - GAP
+        local y1 = y + GAP
+        local ageStr = ageText(item.ts)
+        D.text(list, ageStr, right, y1 + 1, "dim", "meta", "right")
+        local nameMax = right - D.textW(ageStr, "meta") - px - 12
+        local name = D.truncate(tostring(item.name or "?"), nameMax, "body")
+        D.text(list, name, px, y1, "text", "body")
+        if item.online then
+            local label = txt("UI_FactionsZ_Online", "online")
+            local lx = px + D.textW(name, "body") + 8
+            if lx + D.textW(label, "meta") < right - D.textW(ageStr, "meta") - 8 then
+                D.text(list, label, lx, y1 + 1, "good", "meta")
+            end
+        end
+        local y2 = y1 + T.fontH.body + 4
+        local stat = txt("UI_FactionsZ_MemberStat", "%1 vivo - %2 zumbis - %3 missoes",
+            FactionsZ.formatHours(item.hours), item.kills or 0, item.missions or 0)
+        D.text(list, D.truncate(stat, w - GAP * 2, "meta"), px, y2, "label", "meta")
+        local y3 = y2 + T.fontH.meta + 2
+        local hasText = item.text and item.text ~= ""
+        local body = hasText and item.text or txt("UI_FactionsZ_NoMessage", "(sem mensagem)")
+        D.text(list, D.truncate(body, w - GAP * 2, "meta"), px, y3, hasText and "text" or "dim", "meta")
+    end)
+    self.seekList:setOnSelect(self, function(owner, item)
+        owner.selectedSeek = item
+        owner:updateFooter()
+    end)
+    self:addChild(self.seekList)
+end
+
+-- Swatch button: one crest (kind "emblem") or one colour (kind "color") of the
+-- identity picker in the Manage tab.
+FactionsZ_Swatch = ISButton:derive("FactionsZ_Swatch")
+
+function FactionsZ_Swatch:new(x, y, size, kind, index, target, onclick)
+    local o = ISButton.new(self, x, y, size, size, "", target, onclick)
+    o.background = false
+    o.kind = kind
+    o.index = index
+    return o
+end
+
+function FactionsZ_Swatch:prerender()
+    local owner = self.target
+    local selected = (self.kind == "emblem" and owner.styleE == self.index)
+        or (self.kind == "color" and owner.styleC == self.index)
+    D.fill(self, 0, 0, self.width, self.height, "card", (self.mouseOver and "btnHover") or "btn")
+    D.outline(self, 0, 0, self.width, self.height, "card", selected and "accent" or "border")
+    if self.kind == "emblem" then
+        local color = FactionsZ.Style.colors[owner.styleC] or FactionsZ.Style.colors[1]
+        local pad = 4
+        local size = self.width - pad * 2
+        local px = size <= 16 and 16 or (size <= 24 and 24 or 48)
+        local id = self.index .. "_" .. px
+        local tex = CREST_TEX[id]
+        if tex == nil then
+            tex = getTexture("media/ui/FactionsZ/crest_" .. id .. ".png") or false
+            CREST_TEX[id] = tex
+        end
+        if tex then self:drawTextureScaled(tex, pad, pad, size, size, 1, color.r, color.g, color.b) end
+    else
+        local color = FactionsZ.Style.colors[self.index]
+        local pad = 6
+        if color then self:drawRect(pad, pad, self.width - pad * 2, self.height - pad * 2, 1, color.r, color.g, color.b) end
+    end
+end
+
+function FactionsZ_Swatch:render() end
+
 function FactionsZ_Window:buildManage()
     local m = {}
-    local y = self.cardY + CARD_PAD
-    m.descLabelY = y
-    y = y + T.fontH.meta + 4
-    m.descH = T.fontH.body * 3 + 10
-    self.descEntry = newEntry(self, self.cx, y, self.cw, m.descH, FactionsZ.TEXT_MAX.desc, true)
-    y = y + m.descH + GAP
-    m.msgLabelY = y
-    y = y + T.fontH.meta + 4
-    self.msgEntry = newEntry(self, self.cx, y, self.cw, BTN_H, FactionsZ.TEXT_MAX.msg, false)
-    y = y + BTN_H + GAP
-    self.recruitButton = RZUI.Button:new(self.cx, y, 240, BTN_H, "", self, FactionsZ_Window.onToggleRecruiting, { icon = "mail" })
+    local mm = self.mm
+    local y0 = self.cardY + CARD_PAD
+    m.descLabelY = y0 + mm.descLabel
+    self.descEntry = newEntry(self, self.cx, y0 + mm.descEntry, self.cw, mm.descH, FactionsZ.TEXT_MAX.desc, true)
+    m.msgLabelY = y0 + mm.msgLabel
+    self.msgEntry = newEntry(self, self.cx, y0 + mm.msgEntry, self.cw, BTN_H, FactionsZ.TEXT_MAX.msg, false)
+    self.recruitButton = RZUI.Button:new(self.cx, y0 + mm.recruit, 240, BTN_H, "", self, FactionsZ_Window.onToggleRecruiting, { icon = "mail" })
     self:addChild(self.recruitButton)
-    y = y + BTN_H + GAP * 2
-    m.sepY = y
-    y = y + GAP
-    m.inviteLabelY = y
-    y = y + T.fontH.meta + 4
-    local btnW = FOOT_BTN_W
-    self.inviteEntry = newEntry(self, self.cx, y, self.cw - btnW - GAP, BTN_H, 32, false)
-    self.inviteButton = RZUI.Button:new(self.cx + self.cw - btnW, y, btnW, BTN_H,
+    m.sepY = y0 + mm.sep
+    m.inviteLabelY = y0 + mm.inviteLabel
+    local btnW = footButtonWidth()
+    self.inviteEntry = newEntry(self, self.cx, y0 + mm.invite, self.cw - btnW - GAP, BTN_H, 32, false)
+    self.inviteButton = RZUI.Button:new(self.cx + self.cw - btnW, y0 + mm.invite, btnW, BTN_H,
         txt("UI_FactionsZ_Invite", "Convidar"), self, FactionsZ_Window.onInvite, { icon = "mail" })
     self:addChild(self.inviteButton)
-    m.hintY = y + BTN_H + 6
+    m.hintY = y0 + mm.hint
+    m.hintLines = mm.hintLines
+    m.styleLabelY = y0 + mm.styleLabel
+
+    -- Identity picker (owner): a grid of crests, then one row of colours below it.
+    self.swatches = {}
+    local size, gap = mm.swSize, SWATCH_GAP
+    for i = 1, FactionsZ.Style.emblems do
+        local col, row = (i - 1) % mm.perRow, math.floor((i - 1) / mm.perRow)
+        local s = FactionsZ_Swatch:new(self.cx + col * (size + gap), y0 + mm.style + row * (size + gap), size,
+            "emblem", i, self, FactionsZ_Window.onPickStyle)
+        self:addChild(s)
+        self.swatches[#self.swatches + 1] = s
+    end
+    local colorY = y0 + mm.style + mm.emblemRows * (size + gap)
+    for i = 1, #FactionsZ.Style.colors do
+        local s = FactionsZ_Swatch:new(self.cx + (i - 1) * (size + gap), colorY, size, "color", i, self,
+            FactionsZ_Window.onPickStyle)
+        self:addChild(s)
+        self.swatches[#self.swatches + 1] = s
+    end
     self.mg = m
     self.recruiting = false
 end
@@ -518,6 +777,9 @@ end
 function FactionsZ_Window:mailTitle(item)
     if item.kind == "request" then
         if item.pre then return txt("UI_FactionsZ_Mail_request_pre", "%1 aceitou seu convite", item.from or "?") end
+        if item.by and item.by ~= "" then
+            return txt("UI_FactionsZ_Mail_request_by", "%1 quer entrar (aprovado por %2)", item.from or "?", item.by)
+        end
         return txt("UI_FactionsZ_Mail_request", "%1 quer entrar na faccao", item.from or "?")
     elseif item.kind == "invite" then
         return txt("UI_FactionsZ_Mail_invite", "%1 convidou voce", item.fname or "?")
@@ -532,9 +794,10 @@ end
 -- Footer: three slots, right to left. What they do depends on the tab.
 function FactionsZ_Window:buildFooter()
     self.footBtns = {}
+    local bw = footButtonWidth()
     for i = 1, 3 do
-        local x = self.width - PAD - i * FOOT_BTN_W - (i - 1) * FOOT_GAP
-        local b = RZUI.Button:new(x, self.footerY, FOOT_BTN_W, BTN_H, "", self, FactionsZ_Window.onFootClick, {})
+        local x = self.width - PAD - i * bw - (i - 1) * FOOT_GAP
+        local b = RZUI.Button:new(x, self.footerY, bw, BTN_H, "", self, FactionsZ_Window.onFootClick, {})
         b.slot = i
         self:addChild(b)
         self.footBtns[i] = b
@@ -549,9 +812,13 @@ function FactionsZ_Window:applyTabVisibility()
     vis(self.helpButton, tab == "ranking")
     vis(self.rankList, tab == "ranking")
     vis(self.memberList, tab == "faction")
+    vis(self.seekList, tab == "seek")
     for _, w in ipairs({ self.descEntry, self.msgEntry, self.recruitButton, self.inviteEntry, self.inviteButton }) do
         vis(w, tab == "manage")
     end
+    -- The identity picker belongs to the owner only.
+    local owner = self.ranking and self.ranking.isOwner
+    for _, w in ipairs(self.swatches or {}) do vis(w, tab == "manage" and owner == true) end
     vis(self.mailList, tab == "mail")
     self:updateFooter()
 end
@@ -565,6 +832,8 @@ function FactionsZ_Window:setTab(id)
         local key = self.focusKey or (self.ranking and self.ranking.mine and self.ranking.mine.key)
         self.focusKey = key
         if key and (not self.detail or self.detail.card.key ~= key) then self:requestFaction(key) end
+    elseif id == "seek" then
+        self:requestSeekers()
     elseif id == "manage" then
         self:fillManage()
     elseif id == "mail" then
@@ -606,20 +875,23 @@ function FactionsZ_Window:canRequest(card)
     return true, nil
 end
 
-local FOOT_ACTIONS = {
-    refresh = { "UI_FactionsZ_Refresh", "Atualizar", "refresh", "neutral" },
-    details = { "UI_FactionsZ_Details", "Detalhes", "users", "neutral" },
-    request = { "UI_FactionsZ_Request", "Pedir entrada", "mail", "primary" },
-    save    = { "UI_FactionsZ_Save", "Salvar", "check", "primary" },
-    accept  = { "UI_FactionsZ_Accept", "Aceitar", "check", "primary" },
-    decline = { "UI_FactionsZ_Decline", "Recusar", "close", "danger" },
-    delete  = { "UI_FactionsZ_Delete", "Apagar", "trash", "neutral" },
-}
-
 function FactionsZ_Window:footerSpec()
     local tab = self.tab
+    local r = self.ranking
     if tab == "ranking" then return { "request", "details", "refresh" } end
-    if tab == "faction" then return { "request", "refresh" } end
+    if tab == "faction" then
+        local d = self:currentDetail()
+        if d and d.isMine and d.isOwner then
+            local m = self.selectedMember
+            return { (m and m.officer) and "officer_off" or "officer_on", "refresh" }
+        end
+        return { "request", "refresh" }
+    end
+    if tab == "seek" then
+        if r and r.canManage then return { "invite", "refresh" } end
+        if r and r.mine then return { "refresh" } end
+        return { (self.seek and self.seek.mine) and "unseek" or "seek", "refresh" }
+    end
     if tab == "manage" then return { "save" } end
     if tab == "mail" then
         local m = self.selectedMail
@@ -637,6 +909,31 @@ function FactionsZ_Window:actionState(id)
         return ok, why
     elseif id == "details" then
         return self.selectedKey ~= nil, nil
+    elseif id == "seek" then
+        local r = self.ranking
+        if r and r.mine then return false, txt("UI_FactionsZ_Why_inFaction", "Voce ja esta em uma faccao.") end
+        if r and (r.cooldownS or 0) > 0 then
+            return false, txt("UI_FactionsZ_Why_cooldown", "Aguarde %1 h para entrar em outra faccao.", math.max(1, math.ceil(r.cooldownS / 3600)))
+        end
+        return true, nil
+    elseif id == "unseek" then
+        return true, nil
+    elseif id == "invite" then
+        if not self.selectedSeek then return false, txt("UI_FactionsZ_Why_pickSeeker", "Selecione um jogador no quadro.") end
+        return true, nil
+    elseif id == "officer_on" or id == "officer_off" then
+        local m, d = self.selectedMember, self:currentDetail()
+        if not m then return false, txt("UI_FactionsZ_Why_pickMember", "Selecione um membro.") end
+        if m.owner then return false, txt("UI_FactionsZ_Why_ownerRow", "O lider ja manda em tudo.") end
+        if id == "officer_on" then
+            local count = 0
+            for _, other in ipairs(d and d.members or {}) do if other.officer then count = count + 1 end end
+            local max = (d and d.maxOfficers) or FactionsZ.MAX_OFFICERS
+            if count >= max then
+                return false, txt("UI_FactionsZ_Why_maxOfficers", "Limite de %1 oficiais atingido.", max)
+            end
+        end
+        return true, nil
     elseif id == "delete" then
         return self.selectedMail ~= nil, nil
     elseif id == "accept" or id == "decline" then
@@ -670,7 +967,18 @@ function FactionsZ_Window:onFootClick(button)
     local id = button and button.actionId
     if id == "refresh" then
         if self.tab == "faction" and self.focusKey then self:requestFaction(self.focusKey) end
+        if self.tab == "seek" then self:requestSeekers() end
         self:requestRanking()
+    elseif id == "seek" then
+        self:askSeekText()
+    elseif id == "unseek" then
+        self:send("RemoveSeek", {})
+    elseif id == "invite" then
+        local ad = self.selectedSeek
+        if ad then self:send("SendInvite", { target = ad.name, text = "" }) end
+    elseif id == "officer_on" or id == "officer_off" then
+        local m = self.selectedMember
+        if m and not m.owner then self:send("SetOfficer", { target = m.name, on = (id == "officer_on") }) end
     elseif id == "details" then
         self:openDetails(self.selectedKey)
     elseif id == "request" then
@@ -712,6 +1020,30 @@ function FactionsZ_Window:onRequestText(button, key)
     self:send("SendJoinRequest", { key = key, text = text })
 end
 
+-- Text of the player's own ad on the "Procuro faccao" board.
+function FactionsZ_Window:askSeekText()
+    local w, h = 360, 170
+    local modal = ISTextBox:new(
+        math.floor((getCore():getScreenWidth() - w) / 2), math.floor((getCore():getScreenHeight() - h) / 2), w, h,
+        txt("UI_FactionsZ_SeekPrompt", "O que voce procura? (opcional)"), "", self,
+        FactionsZ_Window.onSeekText, nil)
+    modal:initialise()
+    modal:addToUIManager()
+    modal.entry:setMaxTextLength(FactionsZ.TEXT_MAX.seek)
+end
+
+function FactionsZ_Window:onSeekText(button)
+    if button.internal ~= "OK" then return end
+    local text = ""
+    if button.parent and button.parent.entry then text = button.parent.entry:getText() or "" end
+    self:send("PostSeek", { text = text })
+end
+
+function FactionsZ_Window:onPickStyle(button)
+    if not button then return end
+    if button.kind == "emblem" then self.styleE = button.index else self.styleC = button.index end
+end
+
 -- ---- manage tab --------------------------------------------------------------
 
 function FactionsZ_Window:fillManage()
@@ -721,9 +1053,16 @@ function FactionsZ_Window:fillManage()
         self.descEntry:setText(d.desc or "")
         self.msgEntry:setText(d.msg or "")
         self.recruiting = d.recruiting == true
+        local s = FactionsZ.cleanStyle(d.card.style, d.card.key)
+        self.styleE, self.styleC = s.e, s.c
     elseif mine and not self.managedLoaded then
         self:requestFaction(mine.key)
     end
+    -- An officer only edits the recruitment half: the description stays read-only.
+    local owner = self.ranking and self.ranking.isOwner == true
+    pcall(function()
+        if self.descEntry.setEditable then self.descEntry:setEditable(owner) end
+    end)
     self:updateRecruitButton()
 end
 
@@ -742,11 +1081,16 @@ function FactionsZ_Window:onToggleRecruiting()
 end
 
 function FactionsZ_Window:onSaveProfile()
-    self:send("SetProfile", {
+    local args = {
         desc = self.descEntry:getText() or "",
         msg = self.msgEntry:getText() or "",
         recruiting = self.recruiting == true,
-    })
+    }
+    -- Only the owner's picks count (the server ignores them from an officer).
+    if self.ranking and self.ranking.isOwner then
+        args.emblem, args.color = self.styleE, self.styleC
+    end
+    self:send("SetProfile", args)
 end
 
 function FactionsZ_Window:onInvite()
@@ -791,9 +1135,24 @@ function FactionsZ_Window:applyDetail()
     if not self.memberList then return end
     local d = self:currentDetail()
     self.memberList:setItems(d and d.members or {})
+    -- Members can be picked (to appoint officers) only in the owner's own faction.
+    self.memberList:setSelectable(d ~= nil and d.isMine == true and d.isOwner == true)
+    self.memberList:setSelected(nil)
+    self.selectedMember = nil
     local f = self.fl
     local reserve = (d and d.history) and f.histH or 0
     self.memberList:setHeight(self.cardBottom - f.membersY - reserve)
+    self:updateFooter()
+end
+
+function FactionsZ_Window:applySeekers(args)
+    self.seek = args
+    if self.seekList then
+        self.seekList:setItems(args.items or {})
+        self.seekList:setSelected(nil)
+    end
+    self.selectedSeek = nil
+    self:updateFooter()
 end
 
 function FactionsZ_Window:applyMail(args)
@@ -822,7 +1181,7 @@ end
 -- A reply to something the player did: refresh whatever it changed.
 local MAIL_CODES = { invite_sent = true, declined = true, mail_deleted = true, invite_accepted_wait = true,
                      invite_accepted_queued = true, applicant_in_faction = true, mail_gone = true,
-                     applicant_offline = false }
+                     approved_queued = true, applicant_offline = false }
 
 function FactionsZ_Window:onResultReply(args)
     local code = args.code
@@ -832,6 +1191,11 @@ function FactionsZ_Window:onResultReply(args)
         local mine = self.ranking and self.ranking.mine
         if mine then self:requestFaction(mine.key) end
         self:requestRanking()
+    elseif args.ok and (code == "officer_set" or code == "officer_removed") then
+        local mine = self.ranking and self.ranking.mine
+        if mine then self:requestFaction(mine.key) end
+    elseif args.ok and (code == "seek_posted" or code == "seek_removed") then
+        self:requestSeekers()
     elseif args.ok and code == "request_sent" then
         self.fetchedAt = nil
     elseif MAIL_CODES[code] and self.tab == "mail" then
@@ -842,6 +1206,13 @@ end
 function FactionsZ_Window:onMailNoticeReply()
     self:updateBadge()
     if self.tab == "mail" then self:requestMail() end
+end
+
+-- A faction event (member in/out, league, badge, officer) just changed the data:
+-- mark what the window holds as stale so the next open/refresh fetches it.
+function FactionsZ_Window:onFactionNoticeReply()
+    self.fetchedAt = nil
+    self.managedLoaded = nil
 end
 
 -- ---- drawing -----------------------------------------------------------------
@@ -876,11 +1247,15 @@ function FactionsZ_Window:drawPodium()
             ty = ty + T.fontH.body + 4
             D.text(self, D.truncate(c.name, w3 - GAP * 2, "section"), x + GAP, ty, "text", "section")
             ty = ty + T.fontH.section + 4
+            -- Crest + [tag] in the faction colour on the left, league emblem on the right.
+            local cs = crestSize()
+            drawCrest(self, c.style, c.key, x + GAP, ty + math.floor((T.fontH.body - cs) / 2), cs)
             local sub = c.tag and c.tag ~= "" and ("[" .. c.tag .. "]") or ""
-            D.text(self, D.truncate(sub, w3 - GAP * 2 - 22, "body"), x + GAP, ty, "label", "body")
+            local subX = x + GAP + cs + 4
+            drawStyledText(self, D.truncate(sub, w3 - GAP * 2 - 22 - cs - 4, "body"), subX, ty, c.style, c.key, "body")
             drawTier(self, c.tier, x + w3 - GAP - 16, ty - 1, 16)
             ty = ty + T.fontH.body + 4
-            D.text(self, D.truncate(txt("UI_FactionsZ_Members", "%1 membros", c.memberCount), w3 - GAP * 2, "meta"),
+            D.text(self, D.truncate(FactionsZ.membersText(c.memberCount), w3 - GAP * 2, "meta"),
                 x + GAP, ty, "dim", "meta")
         else
             D.text(self, "-", x + w3 / 2, ty + T.fontH.body + 4, "dim", "section", "center")
@@ -894,10 +1269,40 @@ function FactionsZ_Window:drawBar(x, y, w, frac, color)
     if frac > 0 then D.rect(self, x, y, math.max(2, math.floor(w * frac)), 6, color or "info") end
 end
 
+-- Outpost line of the Faction tab: the longest wording that fits, with the
+-- accumulated hours always visible (they used to be cut off).
+local function outpostText(d, maxW)
+    local o = d.outpost
+    local hours = FactionsZ.formatHours(o.hours)
+    if (o.count or 0) == 0 then
+        if (o.hours or 0) <= 0 then return txt("UI_FactionsZ_OutpostNever", "Nenhum outpost") end
+        return txt("UI_FactionsZ_OutpostNone", "Sem outposts agora - historico %1", hours)
+    end
+    local full
+    if o.count == 1 then
+        full = txt("UI_FactionsZ_OutpostStat1", "%1 outpost - nv %2 - %3 NPCs - %4", o.count, o.levels, o.npcs, hours)
+    else
+        full = txt("UI_FactionsZ_OutpostStat", "%1 outposts - nv %2 - %3 NPCs - %4", o.count, o.levels, o.npcs, hours)
+    end
+    if D.textW(full, "meta") <= maxW then return full end
+    return txt("UI_FactionsZ_OutpostStatShort", "%1 - nv %2 - %3 NPCs - %4", o.count, o.levels, o.npcs, hours)
+end
+
+local HIST_KINDS = {
+    joined      = { "UI_FactionsZ_Hist_joined", "%1 entrou" },
+    left        = { "UI_FactionsZ_Hist_left", "%1 saiu" },
+    promoted    = { "UI_FactionsZ_Hist_promoted", "Subiu para %1" },
+    demoted     = { "UI_FactionsZ_Hist_demoted", "Caiu para %1" },
+    officer_on  = { "UI_FactionsZ_Hist_officer_on", "%1 virou oficial" },
+    officer_off = { "UI_FactionsZ_Hist_officer_off", "%1 deixou de ser oficial" },
+    achievement = { "UI_FactionsZ_Hist_achievement", "Conquista: %1" },
+}
+
 function FactionsZ_Window:drawFactionTab()
     local d = self:currentDetail()
     local f = self.fl
     local x, w = self.cx, self.cw
+    self.achvRects = nil
     if not d then
         local msg = self.focusKey and txt("UI_FactionsZ_Loading", "Carregando...")
             or txt("UI_FactionsZ_PickFaction", "Selecione uma faccao no ranking para ver os detalhes.")
@@ -906,17 +1311,20 @@ function FactionsZ_Window:drawFactionTab()
     end
     local c = d.card
 
-    -- Header: name [tag], position and score.
+    -- Header: crest, name [tag], position and score.
+    local hs = T.fontH.section >= 20 and 24 or 16
+    drawCrest(self, c.style, c.key, x, f.headerY + math.floor((T.fontH.section - hs) / 2), hs)
+    local nameX = x + hs + 6
     local scoreText = "#" .. c.pos .. "  " .. c.score .. " " .. txt("UI_FactionsZ_Pts", "pts")
     D.text(self, scoreText, x + w, f.headerY, MEDAL[c.pos] or "text", "section", "right")
-    local nameMax = w - D.textW(scoreText, "section") - 12
+    local nameMax = w - D.textW(scoreText, "section") - 12 - (nameX - x)
     local name = D.truncate(c.name, nameMax, "section")
-    D.text(self, name, x, f.headerY, "text", "section")
+    D.text(self, name, nameX, f.headerY, "text", "section")
     if c.tag and c.tag ~= "" then
-        D.text(self, "[" .. c.tag .. "]", x + D.textW(name, "section") + 8, f.headerY + 4, "label", "meta")
+        drawStyledText(self, "[" .. c.tag .. "]", nameX + D.textW(name, "section") + 8, f.headerY + 4, c.style, c.key, "meta")
     end
 
-    -- Sub line: leader / members / recruiting.
+    -- Sub line: members / online / leader, recruiting badge.
     local recruitW = 0
     if d.recruiting then
         local label = txt("UI_FactionsZ_Recruiting", "Recrutando")
@@ -924,7 +1332,8 @@ function FactionsZ_Window:drawFactionTab()
         RZUI.Icons.draw(self, "mail", x + w - recruitW, f.subY - 2, 16, "good")
         D.text(self, label, x + w, f.subY, "good", "meta", "right")
     end
-    local info = txt("UI_FactionsZ_CardInfo", "%1 membros - %2 online - Lider: %3", c.memberCount, c.onlineCount, c.owner or "?")
+    local info = txt("UI_FactionsZ_CardInfo", "%1 - %2 online - Lider: %3",
+        FactionsZ.membersText(c.memberCount), c.onlineCount, c.owner or "?")
     D.text(self, D.truncate(info, w - recruitW - 8, "meta"), x, f.subY, "label", "meta")
 
     -- League strip: emblem, tier name, points and progress to the next tier.
@@ -940,39 +1349,66 @@ function FactionsZ_Window:drawFactionTab()
     D.text(self, D.truncate(leagueLine, w - 40, "meta"), lx, f.leagueY + T.fontH.body, "label", "meta")
     self:drawBar(lx, f.leagueY + T.fontH.body + T.fontH.meta + 4, w - 40, (c.tierPct or 0) / 100, "info")
 
-    -- Description (wrapped to 3 lines) or the recruiting message.
+    -- Achievements: every badge in a row, earned ones lit (hover for name and text).
+    local isz = f.m.achvIcon
+    local earned, got = {}, 0
+    for _, a in ipairs(d.achv or {}) do earned[a.id] = a.ts; got = got + 1 end
+    local total = #FactionsZ.Achievements
+    local label = txt("UI_FactionsZ_AchLabel", "Conquistas")
+    local labelY = f.achvY + math.floor((f.m.achvH - T.fontH.meta) / 2)
+    D.text(self, label, x, labelY, "dim", "meta")
+    local countText = got .. "/" .. total
+    D.text(self, countText, x + w, labelY, got > 0 and "text" or "dim", "meta", "right")
+    local ix = x + D.textW(label, "meta") + GAP * 2
+    local room = (x + w) - D.textW(countText, "meta") - GAP * 2 - ix
+    local step = math.max(isz, math.min(isz + 8, math.floor(room / total)))
+    self.achvRects = {}
+    for i, a in ipairs(FactionsZ.Achievements) do
+        local ax, ay = ix + (i - 1) * step, f.achvY + 2
+        local has = earned[a.id] ~= nil
+        RZUI.Icons.draw(self, a.icon, ax, ay, isz, has and "gold" or "dim", has and 1 or 0.35)
+        self.achvRects[#self.achvRects + 1] = { x = ax, y = ay, s = isz, id = a.id, ts = earned[a.id] }
+    end
+
+    -- Description (wrapped to 2 lines).
     local desc = d.desc ~= "" and d.desc or nil
     local lines = wrap(desc or txt("UI_FactionsZ_NoDesc", "Esta faccao ainda nao escreveu uma descricao."), w, "body", f.descLines)
     for i, line in ipairs(lines) do
         D.text(self, line, x, f.descY + (i - 1) * T.fontH.body, desc and "text" or "dim", "body")
     end
 
-    -- Component rows: label, bar (fraction of the leader), raw value.
+    -- Component rows: label, bar (fraction of the leader), raw value. The value
+    -- column is as wide as its longest text so nothing is cut.
     local order = { "alive", "outpost", "missions", "kills" }
-    local labelW = 90
-    local valueW = math.floor(w * 0.42)
+    local labelW = 0
+    for _, id in ipairs(order) do labelW = math.max(labelW, D.textW(compLabel(id), "meta")) end
+    labelW = labelW + 12
+    local valueCap = math.floor(w * 0.62)
+    local values = {
+        alive = FactionsZ.formatHours(d.raw.alive),
+        outpost = outpostText(d, valueCap),
+        missions = tostring(d.raw.missions),
+        kills = tostring(d.raw.kills),
+    }
+    local valueW = 0
+    for _, id in ipairs(order) do valueW = math.max(valueW, D.textW(values[id], "meta")) end
+    valueW = math.min(valueW, valueCap)
     for i, id in ipairs(order) do
         local ry = f.compY + (i - 1) * f.compRowH
         local ty = ry + math.floor((f.compRowH - T.fontH.meta) / 2)
         D.text(self, compLabel(id), x, ty, "label", "meta")
         local barX = x + labelW
-        local barW = w - labelW - valueW - GAP
+        local barW = w - labelW - valueW - GAP * 2
         self:drawBar(barX, ry + math.floor((f.compRowH - 6) / 2), barW, (c.fracs[id] or 0) / 100)
-        local value
-        if id == "alive" then
-            value = FactionsZ.formatHours(d.raw.alive)
-        elseif id == "outpost" then
-            value = txt("UI_FactionsZ_OutpostStat", "%1 outposts - nv %2 - %3 NPCs - %4",
-                d.outpost.count, d.outpost.levels, d.outpost.npcs, FactionsZ.formatHours(d.outpost.hours))
-        elseif id == "missions" then
-            value = tostring(d.raw.missions)
-        else
-            value = tostring(d.raw.kills)
-        end
-        D.text(self, D.truncate(value, valueW, "meta"), x + w, ty, "text", "meta", "right")
+        D.text(self, D.truncate(values[id], valueW, "meta"), x + w, ty, "text", "meta", "right")
     end
 
     D.text(self, txt("UI_FactionsZ_MembersLabel", "Membros"), x, f.membersLabelY, "dim", "meta")
+    if d.isMine and d.isOwner then
+        local hint = txt("UI_FactionsZ_OfficerHint", "Selecione um membro para promover a oficial ou rebaixar")
+        local hx = x + D.textW(txt("UI_FactionsZ_MembersLabel", "Membros"), "meta") + GAP * 2
+        D.text(self, D.truncate(hint, x + w - hx, "meta"), x + w, f.membersLabelY, "dim", "meta", "right")
+    end
 
     -- History (own faction only).
     if d.history then
@@ -981,38 +1417,85 @@ function FactionsZ_Window:drawFactionTab()
         if #d.history == 0 then
             D.text(self, txt("UI_FactionsZ_HistoryEmpty", "Nada registrado ainda."), x, hy + T.fontH.meta, "label", "meta")
         end
-        for i = 1, math.min(3, #d.history) do
+        for i = 1, math.min(f.histLines, #d.history) do
             local ev = d.history[i]
-            local kinds = {
-                joined   = { "UI_FactionsZ_Hist_joined", "%1 entrou" },
-                left     = { "UI_FactionsZ_Hist_left", "%1 saiu" },
-                promoted = { "UI_FactionsZ_Hist_promoted", "Subiu para %1" },
-                demoted  = { "UI_FactionsZ_Hist_demoted", "Caiu para %1" },
-            }
-            local k = kinds[ev.kind] or kinds.left
+            local k = HIST_KINDS[ev.kind] or HIST_KINDS.left
             local who = ev.who
-            if ev.kind == "promoted" or ev.kind == "demoted" then who = tierNameById(ev.who) end
+            if ev.kind == "promoted" or ev.kind == "demoted" then who = tierNameById(ev.who)
+            elseif ev.kind == "achievement" then who = FactionsZ.achName(ev.who) end
             local line = txt(k[1], k[2], who) .. " - " .. ageText(ev.ts)
             D.text(self, D.truncate(line, w, "meta"), x, hy + T.fontH.meta * i, "label", "meta")
         end
     end
 end
 
+-- Floating caption of the badge under the mouse (drawn in render(), on top of
+-- everything, and above the row so the member list never covers it).
+function FactionsZ_Window:drawAchievementTip()
+    if self.tab ~= "faction" or not self.achvRects then return end
+    local mx, my = self:getMouseX(), self:getMouseY()
+    local hit
+    for _, r in ipairs(self.achvRects) do
+        if mx >= r.x and mx <= r.x + r.s and my >= r.y and my <= r.y + r.s then hit = r; break end
+    end
+    if not hit then return end
+    local boxW = 340
+    local lines = wrap(FactionsZ.achDesc(hit.id), boxW - GAP * 2, "meta", 2)
+    local status = hit.ts and txt("UI_FactionsZ_AchEarned", "Conquistada %1", ageText(hit.ts))
+        or txt("UI_FactionsZ_AchLocked", "Ainda nao conquistada")
+    local boxH = GAP * 2 + T.fontH.body + 2 + #lines * T.fontH.meta + T.fontH.meta + 2
+    local bx = math.max(self.cx, math.min(hit.x - 4, self.cx + self.cw - boxW))
+    local by = hit.y - boxH - 4
+    if by < self.cardY then by = hit.y + hit.s + 4 end
+    D.fill(self, bx, by, boxW, boxH, "card", "btnHover")
+    D.outline(self, bx, by, boxW, boxH, "card", hit.ts and "gold" or "border")
+    local ty = by + GAP
+    D.text(self, D.truncate(FactionsZ.achName(hit.id), boxW - GAP * 2, "body"), bx + GAP, ty, hit.ts and "gold" or "text", "body")
+    ty = ty + T.fontH.body + 2
+    for _, line in ipairs(lines) do
+        D.text(self, line, bx + GAP, ty, "label", "meta")
+        ty = ty + T.fontH.meta
+    end
+    D.text(self, status, bx + GAP, ty + 2, hit.ts and "good" or "dim", "meta")
+end
+
 function FactionsZ_Window:drawManageTab()
     local m = self.mg
     local x, w = self.cx, self.cw
+    local owner = self.ranking and self.ranking.isOwner == true
+    local manages = self.ranking and (self.ranking.canManage or owner)
     D.text(self, txt("UI_FactionsZ_DescLabel", "Descricao publica da faccao"), x, m.descLabelY, "label", "meta")
     D.text(self, txt("UI_FactionsZ_MsgLabel", "Mensagem de recrutamento"), x, m.msgLabelY, "label", "meta")
     D.rect(self, x, m.sepY, w, 1, "border")
     D.text(self, txt("UI_FactionsZ_InviteLabel", "Convidar jogador pelo nome"), x, m.inviteLabelY, "label", "meta")
     local hint = txt("UI_FactionsZ_InviteHint",
         "O jogador recebe o convite na caixa dele. Se aceitar, o jogo envia o convite oficial da faccao. Quem saiu de uma faccao espera 24 h.")
-    for i, line in ipairs(wrap(hint, w, "meta", 3)) do
+    for i, line in ipairs(wrap(hint, w, "meta", m.hintLines)) do
         D.text(self, line, x, m.hintY + (i - 1) * T.fontH.meta, "dim", "meta")
     end
-    if not (self.ranking and self.ranking.mine) then
-        D.text(self, txt("UI_FactionsZ_NotOwner", "Somente o lider de uma faccao usa esta aba."),
+    if owner then
+        D.text(self, txt("UI_FactionsZ_StyleLabel", "Identidade visual: brasao e cor"), x, m.styleLabelY, "label", "meta")
+    elseif manages then
+        D.text(self, D.truncate(txt("UI_FactionsZ_OfficerManageNote",
+            "Oficiais editam so a mensagem de recrutamento e o botao Recrutando."), w, "meta"),
+            x, m.styleLabelY, "warn", "meta")
+    end
+    if not manages then
+        D.text(self, txt("UI_FactionsZ_NotOwner", "Somente o lider ou os oficiais de uma faccao usam esta aba."),
             self.width / 2, self.cardBottom - T.fontH.body, "warn", "body", "center")
+    end
+end
+
+function FactionsZ_Window:drawSeekTab()
+    local sk = self.sk
+    local hint = txt("UI_FactionsZ_SeekHint",
+        "Jogadores sem faccao procurando um grupo. Se a sua faccao recruta, selecione um jogador e convide. Os anuncios somem em 7 dias.")
+    for i, line in ipairs(wrap(hint, self.cw, "meta", sk.hintLines)) do
+        D.text(self, line, self.cx, sk.hintY + (i - 1) * T.fontH.meta, "dim", "meta")
+    end
+    if not self.seek then
+        D.text(self, txt("UI_FactionsZ_Loading", "Carregando..."), self.width / 2,
+            sk.listY + math.floor(self.seekList.height / 2), "dim", "body", "center")
     end
 end
 
@@ -1062,7 +1545,7 @@ function FactionsZ_Window:prerender()
     if tab == "ranking" then
         local total = self.ranking and self.ranking.total or 0
         local title = txt("UI_FactionsZ_Top3", "Top 3 do servidor")
-        if total > 0 then title = title .. "  -  " .. txt("UI_FactionsZ_Total", "%1 faccoes", total) end
+        if total > 0 then title = title .. "  -  " .. FactionsZ.factionsText(total) end
         D.text(self, title, self.cx, self.rk.headerY + math.floor((HELP_W - T.fontH.body) / 2), "text", "body")
         self:drawPodium()
         if self.waiting then
@@ -1072,6 +1555,8 @@ function FactionsZ_Window:prerender()
         if self.helpButton and self.ranking then self.helpButton.tooltip = rulesText(self.ranking.weights) end
     elseif tab == "faction" then
         self:drawFactionTab()
+    elseif tab == "seek" then
+        self:drawSeekTab()
     elseif tab == "manage" then
         self:drawManageTab()
     elseif tab == "mail" then
@@ -1087,6 +1572,7 @@ end
 
 function FactionsZ_Window:render()
     RZUI.Window.render(self)
+    if not self.isCollapsed then self:drawAchievementTip() end
 end
 
 function FactionsZ_Window:close()
@@ -1130,6 +1616,8 @@ end
 FactionsZ_Window.onRanking = withInstance(function(w, args) w:applyRanking(args) end)
 FactionsZ_Window.onFaction = withInstance(function(w, args) w:applyFaction(args) end)
 FactionsZ_Window.onMail = withInstance(function(w, args) w:applyMail(args) end)
+FactionsZ_Window.onSeekers = withInstance(function(w, args) w:applySeekers(args) end)
+FactionsZ_Window.onFactionNotice = withInstance(function(w) w:onFactionNoticeReply() end)
 FactionsZ_Window.onResult = withInstance(function(w, args) w:onResultReply(args) end)
 FactionsZ_Window.onMailNotice = withInstance(function(w) w:onMailNoticeReply() end)
 FactionsZ_Window.onUnreadChanged = withInstance(function(w) w:updateBadge() end)

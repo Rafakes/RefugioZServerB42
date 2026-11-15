@@ -13,7 +13,9 @@ sobre o motor de UI simulado do kit (test_kit_offline) e confere:
   8. DoInvite do servidor chama o convite NATIVO do jogo;
   9. botao do HUD: arrastar nao abre, clique abre/fecha, selo de nao lidas;
  10. sem o kit a UI se desliga sem erro;
- 11. previas PNG das quatro abas.
+ 11. identidade visual (brasao/cor), oficiais (Promover/Rebaixar), conquistas com legenda,
+     quadro "Procuro faccao" (anunciar/retirar/convidar), layout com fontes grandes e plural;
+ 12. previas PNG das abas.
 
 Requisitos: pip install lupa pillow. Uso: python test_factionsz_offline.py [--out DIR]
 """
@@ -179,10 +181,10 @@ MINS = [0, 100, 250, 450, 650, 850]
 def card(pos, key, name, tag, score, members, recruiting=False, owner="Dono", online=1, fr=(50, 30, 40, 10)):
     tier = max(i for i, m in enumerate(MINS, 1) if score >= m)
     return ("{pos=%d,key='%s',name='%s',tag=%s,owner='%s',memberCount=%d,onlineCount=%d,score=%d,recruiting=%s,"
-            "tier=%d,lp=%d,tierPct=40,"
+            "tier=%d,lp=%d,tierPct=40,style={e=%d,c=%d},achvCount=2,"
             "fracs={alive=%d,outpost=%d,missions=%d,kills=%d},outposts=1}") % (
         pos, key, name, f"'{tag}'" if tag else "nil", owner, members, online, score,
-        "true" if recruiting else "false", tier, score, *fr)
+        "true" if recruiting else "false", tier, score, pos % 8 + 1, pos * 3 % 8 + 1, *fr)
 
 
 CARDS = [
@@ -196,8 +198,10 @@ CARDS = [
 WEIGHTS = "{{id='alive',weight=0.3},{id='outpost',weight=0.3},{id='missions',weight=0.3},{id='kills',weight=0.1}}"
 
 
-def ranking_payload(mine=None, is_owner=False, cooldown=0, unread=0, total=6):
+def ranking_payload(mine=None, is_owner=False, cooldown=0, unread=0, total=6, officer=False):
+    manage = "true" if (is_owner or officer) else "false"
     return (f"{{cards={{{','.join(CARDS)}}},total={total},mine={mine or 'nil'},isOwner={'true' if is_owner else 'false'},"
+            f"isOfficer={'true' if officer else 'false'},canManage={manage},"
             f"cooldownS={cooldown},unread={unread},weights={WEIGHTS}}}")
 
 
@@ -220,7 +224,7 @@ check(any("Lobos de Knox" in t for t in tx), "podio/cards nao mostraram a facao 
 check(any("Top 3" in t for t in tx), "titulo do podio ausente")
 check(lua.eval("FactionsZ_Window.instance.rankList.count") == 6, "lista deveria ter 6 cards")
 tabs = lua.eval("#FactionsZ_Window.instance.tabBar.tabs")
-check(tabs == 3, f"jogador comum deve ter 3 abas (ranking, faccao, caixa), tem {tabs}")
+check(tabs == 4, f"jogador comum deve ter 4 abas (ranking, faccao, quadro, caixa), tem {tabs}")
 check(any("1000" in t for t in tx), "pontuacao 1000 nao aparece")
 print("3) podio, 6 cards na lista virtual, sem aba Gerenciar para jogador comum")
 
@@ -279,13 +283,13 @@ print("5) Pedir entrada: so em faccao recrutando, sem faccao propria e sem coold
 
 # ---------- 6) gerenciar (dono) ----------------------------------------------------------------------
 lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
-check(lua.eval("#FactionsZ_Window.instance.tabBar.tabs") == 4, "dono deveria ter 4 abas (com Gerenciar)")
+check(lua.eval("#FactionsZ_Window.instance.tabBar.tabs") == 5, "dono deveria ter 5 abas (com Gerenciar)")
 advance(1000)
 clear_sent()
 lua.execute("FactionsZ_Window.instance:setTab('manage')")
 check(sent("RequestFaction") == ["RequestFaction"], "abrir Gerenciar sem dados deveria pedir a propria facao")
 mine_detail = ("{card=%s,desc='Texto antigo',msg='Venham!',recruiting=true,raw={alive=1,kills=1,missions=1},"
-               "outpost={count=0,levels=0,npcs=0,hours=0},members={},history={},isMine=true,isOwner=true}") % CARDS[0]
+               "outpost={count=0,levels=0,npcs=0,hours=0},members={},history={},achv={},isMine=true,isOwner=true,maxOfficers=3}") % CARDS[0]
 lua.execute(f"serverSays('Faction', {mine_detail})")
 check(lua.eval("FactionsZ_Window.instance.descEntry:getText()") == "Texto antigo", "campo de descricao nao foi preenchido")
 check(lua.eval("FactionsZ_Window.instance.recruiting") is True, "flag recrutando nao foi lida")
@@ -304,6 +308,155 @@ check(sent("SendInvite") == ["SendInvite"] and lua.eval("__sent[1].args.target")
 o = frame_window()
 check(any("Convidar" in t for t in texts(o)), "aba Gerenciar nao desenhou")
 print("6) Gerenciar: carrega o perfil, Salvar envia SetProfile, Convidar envia SendInvite")
+
+# ---------- 6b) identidade visual (dono) e visao do oficial ----------------------------------------
+W = "FactionsZ_Window.instance"
+advance(1000)
+lua.execute(f"{W}:setTab('manage')")
+check(lua.eval(f"#{W}.swatches") == 24 + 8, "o seletor deveria ter 24 brasoes + 8 cores")
+sw_ok = lua.eval(f"(function() local cw = {W}.cw for _, s in ipairs({W}.swatches) do "
+                 f"if s.x < {W}.cx or s.x + s.width > {W}.cx + cw or s.y + s.height > {W}.cardBottom + 1 then return false end end "
+                 f"return true end)()")
+check(sw_ok, "algum brasao/cor do seletor saiu do cartao da aba Gerenciar")
+import os as _os
+_crest_dir = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "..", "..", "Contents", "mods",
+                           "FactionsZ", "42", "media", "ui", "FactionsZ")
+_missing = [f"crest_{n}_{px}.png" for n in range(1, 25) for px in (16, 24, 48)
+            if not _os.path.exists(_os.path.join(_crest_dir, f"crest_{n}_{px}.png"))]
+check(not _missing, f"faltam PNGs de brasao: {_missing[:4]}")
+check(lua.eval(f"{W}.swatches[1]:getIsVisible()") is True, "dono deveria ver o seletor de identidade")
+lua.execute(f"{W}.swatches[2].onclick({W}.swatches[2].target, {W}.swatches[2])")     # brasao 2
+lua.execute(f"{W}.swatches[27].onclick({W}.swatches[27].target, {W}.swatches[27])")  # cor 3 (apos os 24 brasoes)
+lua.execute(f"{W}.swatches[17].onclick({W}.swatches[17].target, {W}.swatches[17])")  # brasao 17 (sol, 2a linha da grade)
+check(lua.eval(f"{W}.styleE") == 17, "brasao da 2a linha da grade nao foi escolhido")
+lua.execute(f"{W}.swatches[2].onclick({W}.swatches[2].target, {W}.swatches[2])")     # volta ao brasao 2
+check(lua.eval(f"{W}.styleE") == 2 and lua.eval(f"{W}.styleC") == 3, "clicar nos quadrinhos deveria escolher brasao e cor")
+advance(1000)
+clear_sent()
+click_footer("save")
+check(lua.eval("__sent[1].args.emblem") == 2 and lua.eval("__sent[1].args.color") == 3,
+      "Salvar do dono deveria enviar brasao e cor")
+o = frame_window()
+check(any(o_[0] == "tex" and "crest_2_" in o_[1] for o_ in o), "brasao do seletor nao foi desenhado")
+check(any("Identidade" in t for t in texts(o)), "rotulo da identidade visual ausente")
+
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=False, officer=True)})")
+check(lua.eval(f"#{W}.tabBar.tabs") == 5, "oficial tambem deveria ter a aba Gerenciar")
+lua.execute(f"{W}:setTab('manage')")
+check(lua.eval(f"{W}.swatches[1]:getIsVisible()") is False, "oficial nao deveria ver o seletor de identidade")
+advance(1000)
+clear_sent()
+click_footer("save")
+check(lua.eval("__sent[1].args.emblem") is None, "Salvar do oficial nao deveria enviar brasao")
+check(any("Oficiais editam" in t for t in texts(frame_window())), "aviso do oficial ausente na aba Gerenciar")
+print("6b) Identidade visual: dono escolhe brasao/cor e salva; oficial so ve a parte de recrutamento")
+
+# ---------- 6c) oficiais na aba Faccao ----------------------------------------------------------------
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+advance(1000)
+lua.execute(f"{W}:openDetails('stable:1')")
+detail_own = ("{card=%s,desc='Nossa casa',msg='',recruiting=true,nextMin=850,"
+              "achv={{id='squad',ts=%d},{id='kills1k',ts=%d}},"
+              "raw={alive=340,kills=1200,missions=14},outpost={count=1,levels=3,npcs=2,hours=96},"
+              "members={{name='Ana',owner=true,online=true,hours=120,kills=400,missions=5,inactive=false,officer=false},"
+              "{name='Beto',owner=false,online=true,hours=50,kills=40,missions=1,inactive=false,officer=true},"
+              "{name='Caio',owner=false,online=false,hours=30,kills=100,missions=2,inactive=true,officer=false}},"
+              "history={{ts=%d,kind='officer_on',who='Beto'},{ts=%d,kind='achievement',who='squad'}},"
+              "isMine=true,isOwner=true,maxOfficers=3}") % (CARDS[0], 1000000, 1000000, 1000000, 1000000)
+lua.execute(f"serverSays('Faction', {detail_own})")
+o = frame_window()
+tx = texts(o)
+check(any("Conquistas" in t for t in tx) and any("2/14" in t for t in tx), "linha de conquistas (2/14) nao apareceu")
+check(any("oficial" in t for t in tx), "membro oficial nao foi marcado na lista")
+check(any("Beto virou oficial" in t for t in tx), "historico nao mostrou o evento de oficial")
+check(any("Conquista: " in t for t in tx), "historico nao mostrou a conquista")
+check(any(o_[0] == "tex" and "crest_" in o_[1] for o_ in o), "brasao da facao nao foi desenhado no cabecalho")
+check(lua.eval(f"{W}.memberList.selectable") is True, "dono deveria poder selecionar membros da propria facao")
+check(footer_state("officer_on") == "off", "sem membro selecionado, Promover fica desabilitado")
+lua.execute(f"{W}.memberList:setSelected(3)")   # Caio
+check(footer_state("officer_on") == "on", "membro comum selecionado: Promover deveria habilitar")
+advance(1000)
+clear_sent()
+click_footer("officer_on")
+check(sent("SetOfficer") == ["SetOfficer"] and lua.eval("__sent[1].args.target") == "Caio" and lua.eval("__sent[1].args.on") is True,
+      "Promover deveria enviar SetOfficer(Caio, true)")
+lua.execute(f"{W}.memberList:setSelected(2)")   # Beto: oficial
+check(footer_state("officer_off") == "on" and footer_state("officer_on") == "hidden", "oficial selecionado: botao vira Rebaixar")
+advance(1000)
+clear_sent()
+click_footer("officer_off")
+check(lua.eval("__sent[1].args.target") == "Beto" and lua.eval("__sent[1].args.on") is False, "Rebaixar deveria enviar SetOfficer(Beto, false)")
+lua.execute(f"{W}.memberList:setSelected(1)")   # dono
+check(footer_state("officer_on") == "off", "o dono nao pode ser promovido")
+lua.execute(f"{W}.detail.maxOfficers = 1; {W}.memberList:setSelected(3)")
+check(footer_state("officer_on") == "off", "com o limite de oficiais atingido Promover fica desabilitado")
+# conquista sob o mouse: legenda flutuante
+lua.execute(f"{W}.detail.maxOfficers = 3")
+frame_window()
+rect = lua.eval(f"{{x={W}.achvRects[1].x, y={W}.achvRects[1].y}}")
+lua.execute(f"__mousemove({{{W}}}, {W}:absX() + {rect.x} + 2, {W}:absY() + {rect.y} + 2)")
+tx = texts(frame_window())
+check(any("Esquadrao" in t for t in tx) and any("Conquistada" in t for t in tx), "legenda da conquista nao apareceu ao passar o mouse")
+lua.execute(f"__mousemove({{{W}}}, -1000, -1000)")
+# visao de outra facao: sem selecao de membros
+lua.execute(f"{W}:openDetails('stable:2')")
+lua.execute(f"serverSays('Faction', {detail})")
+check(lua.eval(f"{W}.memberList.selectable") is False, "membros de outra facao nao deveriam ser selecionaveis")
+check(footer_state("request") in ("on", "off") and footer_state("officer_on") == "hidden", "em outra facao o botao e Pedir entrada")
+print("6c) Oficiais: Promover/Rebaixar com os limites, conquistas com legenda, historico com os novos eventos")
+
+# ---------- 6d) quadro Procuro faccao -----------------------------------------------------------------
+lua.execute(f"serverSays('Ranking', {ranking_payload()})")     # jogador sem facao
+advance(1000)
+clear_sent()
+lua.execute(f"{W}:setTab('seek')")
+check(sent("RequestSeekers") == ["RequestSeekers"], "abrir o Quadro deveria pedir os anuncios")
+seekers = ("{items={{name='Dan',text='Procuro grupo noturno',ts=1000000,hours=12,kills=50,missions=4,online=true},"
+           "{name='Eli',text='',ts=1000000,hours=300,kills=9000,missions=60,online=false}},"
+           "mine=false,inFaction=false,cooldownS=0}")
+lua.execute(f"serverSays('Seekers', {seekers})")
+tx = texts(frame_window())
+check(any("Dan" in t for t in tx) and any("Procuro grupo noturno" in t for t in tx) and any("(sem mensagem)" in t for t in tx),
+      "anuncios do quadro nao apareceram")
+check(lua.eval(f"{W}.seekList.count") == 2, "quadro deveria listar 2 anuncios")
+check(footer_state("seek") == "on" and footer_state("invite") == "hidden", "sem facao: botao Anunciar")
+advance(1000)
+clear_sent()
+click_footer("seek")
+check(lua.eval("__lastTextBox ~= nil"), "Anunciar deveria abrir o campo de texto")
+lua.execute("__lastTextBox.entry.text = 'quero jogar'; __lastTextBox.onclick(__lastTextBox.target, { internal = 'OK', parent = __lastTextBox })")
+check(sent("PostSeek") == ["PostSeek"] and lua.eval("__sent[1].args.text") == "quero jogar", "deveria enviar PostSeek com o texto")
+advance(1000)
+clear_sent()
+lua.execute("serverSays('Result', {ok=true, code='seek_posted'})")
+check(sent("RequestSeekers") == ["RequestSeekers"], "depois de anunciar o quadro deveria ser recarregado")
+lua.execute(f"serverSays('Seekers', {seekers.replace('mine=false', 'mine=true')})")
+check(footer_state("unseek") == "on" and footer_state("seek") == "hidden", "com anuncio publicado o botao vira Retirar")
+advance(1000)
+clear_sent()
+click_footer("unseek")
+check(sent("RemoveSeek") == ["RemoveSeek"], "Retirar deveria enviar RemoveSeek")
+lua.execute(f"serverSays('Ranking', {ranking_payload(cooldown=7200)})")
+lua.execute(f"serverSays('Seekers', {seekers.replace('cooldownS=0', 'cooldownS=7200')})")
+check(footer_state("seek") == "off", "com cooldown de 24h nao da para anunciar")
+
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+lua.execute(f"serverSays('Seekers', {seekers})")
+check(footer_state("invite") == "off" and footer_state("seek") == "hidden", "lider: Convidar, desabilitado sem selecao")
+lua.execute(f"{W}.seekList:setSelected(1)")
+check(footer_state("invite") == "on", "anuncio selecionado: Convidar deveria habilitar")
+advance(1000)
+clear_sent()
+click_footer("invite")
+check(sent("SendInvite") == ["SendInvite"] and lua.eval("__sent[1].args.target") == "Dan", "Convidar deveria enviar SendInvite para o autor do anuncio")
+
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=False)})")
+lua.execute(f"serverSays('Seekers', {seekers})")
+check(footer_state("invite") == "hidden" and footer_state("seek") == "hidden" and footer_state("refresh") == "on",
+      "membro comum so atualiza o quadro")
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+lua.execute(f"{W}:setTab('ranking')")
+print("6d) Quadro Procuro faccao: anunciar/retirar, cooldown, convidar pelo anuncio, papeis")
 
 # ---------- 7) caixa de entrada --------------------------------------------------------------------
 advance(1000)
@@ -352,6 +505,63 @@ lua.execute("serverSays('DoInvite', {target='Novato'})")
 check(lua.eval("#__nativeInvites") == 1 and lua.eval("__nativeInvites[1].target") == "Novato" and lua.eval("__nativeInvites[1].host") == "Lider",
       "DoInvite deveria chamar o convite nativo sendFactionInvite(faccao, dono, alvo)")
 print("8) DoInvite do servidor dispara o convite nativo do jogo pelo cliente do dono")
+
+# ---------- 8b) layout com fontes grandes (a aba Faccao nao pode se sobrepor) -----------------------
+lua.execute(f"{W}:close(); FactionsZ_Window.instance = nil")
+lua.execute("""
+  local T = RZUI.T
+  __fontBackup = { body = T.fontH.body, meta = T.fontH.meta, section = T.fontH.section }
+  T.fontH.body, T.fontH.meta, T.fontH.section = 20, 26, 28
+""")
+lua.execute("FactionsZ_Window.open()")
+advance(3000)
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+lua.execute(f"{W}:openDetails('stable:1')")
+lua.execute(f"serverSays('Faction', {detail_own})")
+lua.execute(f"{W}:setTab('faction')")
+frame_window()
+list_top = lua.eval(f"{W}.memberList.y")
+label_bottom = lua.eval(f"{W}.fl.membersLabelY + RZUI.T.fontH.meta")
+check(list_top >= label_bottom, f"lista de membros ({list_top}) cobre o rotulo 'Membros' (termina em {label_bottom})")
+rows_visible = lua.eval(f"{W}.memberList.height / {W}.memberList.rowH")
+check(rows_visible >= 2, f"a lista de membros precisa de pelo menos 2 linhas (tem {rows_visible:.1f})")
+hist_top = lua.eval(f"{W}.cardBottom - {W}.fl.histH")
+list_bottom = lua.eval(f"{W}.memberList.y + {W}.memberList.height")
+check(list_bottom <= hist_top + 1, f"lista de membros ({list_bottom}) invade o historico ({hist_top})")
+comp_bottom = lua.eval(f"{W}.fl.compY + 4 * {W}.fl.compRowH")
+check(comp_bottom <= lua.eval(f"{W}.fl.membersLabelY"), "as barras de componentes invadem o rotulo Membros")
+check(lua.eval(f"{W}.height") <= 1080, "a janela nao cabe numa tela 1080p")
+# a linha de outposts tem que mostrar as horas
+long_detail = detail_own.replace("count=1,levels=3,npcs=2,hours=96", "count=2,levels=18,npcs=6,hours=1234")
+lua.execute(f"serverSays('Faction', {long_detail})")
+check(any("20d" in t or "51d" in t for t in texts(frame_window())), "a linha de outposts perdeu as horas acumuladas")
+zero_detail = detail_own.replace("count=1,levels=3,npcs=2,hours=96", "count=0,levels=0,npcs=0,hours=96")
+lua.execute(f"serverSays('Faction', {zero_detail})")
+check(any("Sem outposts agora" in t for t in texts(frame_window())), "sem outposts deveria explicar o historico")
+# rodape: todos os botoes do mesmo tamanho e com o texto mais longo inteiro
+widths = lua.eval(f"(function() local w = {{}} for _, b in ipairs({W}.footBtns) do w[#w + 1] = b.width end return w end)()")
+check(len(set(widths.values())) == 1, f"botoes do rodape com larguras diferentes: {list(widths.values())}")
+need = lua.eval("RZUI.Draw.textW('Pedir entrada', 'body') + 16 + 24 + 4")
+check(widths[1] >= need, f"botao do rodape ({widths[1]}) menor que 'Pedir entrada' com icone ({need})")
+check(lua.eval(f"{W}.footBtns[3].x") >= 0, "o 3o botao do rodape saiu da janela")
+lua.execute("""
+  local T = RZUI.T
+  T.fontH.body, T.fontH.meta, T.fontH.section = __fontBackup.body, __fontBackup.meta, __fontBackup.section
+""")
+lua.execute(f"{W}:close(); FactionsZ_Window.instance = nil")
+lua.execute("FactionsZ_Window.open()")
+advance(3000)
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+# plural
+tx = texts(frame_window())
+lua.execute(f"{W}:setTab('ranking')")
+one = ranking_payload().replace("memberCount=12", "memberCount=1")
+lua.execute(f"serverSays('Ranking', {one})")
+tx = texts(frame_window())
+check(any(t == "1 membro" for t in tx) and not any("1 membros" in t for t in tx), "plural: deveria ser '1 membro'")
+check(not any("1 faccoes" in t for t in tx), "plural: '1 faccoes'")
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+print("8b) Layout com fontes grandes: sem sobreposicao, horas de outpost visiveis, rodape sem texto cortado, plural")
 
 # ---------- 9) botao do HUD -----------------------------------------------------------------------
 lua.execute("FactionsZ_Window.instance:close()")
@@ -414,11 +624,17 @@ def previews(outdir):
 
     lua.execute(f"{w}:setTab('ranking')")
     shot("factionsz_ranking.png")
-    lua.execute(f"{w}:setTab('faction')")
-    lua.execute(f"serverSays('Faction', {detail.replace('isMine=false', 'isMine=true')})")
+    lua.execute(f"{w}:openDetails('stable:1')")
+    lua.execute(f"serverSays('Faction', {detail_own})")
+    lua.execute(f"{w}.memberList:setSelected(3)")
     shot("factionsz_faccao.png")
+    lua.execute(f"{w}:setTab('seek')")
+    lua.execute(f"serverSays('Seekers', {seekers})")
+    shot("factionsz_quadro.png")
     lua.execute(f"{w}:setTab('manage')")
     shot("factionsz_gerenciar.png")
+    lua.execute(f"{w}:setTab('ranking')")
+    lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True, unread=2)})")
     lua.execute(f"{w}:setTab('mail')")
     lua.execute(f"serverSays('Mail', {mail})")
     lua.execute(f"{w}.mailList:setSelected(1)")

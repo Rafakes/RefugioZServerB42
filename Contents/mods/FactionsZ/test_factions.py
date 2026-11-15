@@ -16,9 +16,11 @@ ROOT = pathlib.Path(__file__).resolve().parent / "42" / "media" / "lua"
 FILES = [
     "shared/FactionsZ_Core.lua",
     "server/FactionsZ_10_Roster.lua",
+    "server/FactionsZ_15_Notify.lua",
     "server/FactionsZ_20_Tracker.lua",
     "server/FactionsZ_30_Ranking.lua",
     "server/FactionsZ_40_Mail.lua",
+    "server/FactionsZ_45_Seek.lua",
     "server/FactionsZ_50_Server.lua",
 ]
 
@@ -289,7 +291,7 @@ def run():
     mid = ev("lastSent('Mail').args.items[1].id")
 
     ex(f"clearSent(); cmd(pDan, 'AnswerRequest', {{ id = {mid}, accept = true }})")
-    check("quem nao e dono nao responde", ev("lastSent('Result').args.code") == "not_owner")
+    check("quem nao e dono nem oficial nao responde", ev("lastSent('Result').args.code") == "not_manager")
 
     ex(f"clearSent(); cmd(pAna, 'AnswerRequest', {{ id = {mid}, accept = true }})")
     check("aceitar manda DoInvite ao dono", ev("lastSent('DoInvite').to") == "ana" and ev("lastSent('DoInvite').args.target") == "dan")
@@ -306,6 +308,190 @@ def run():
     iid = ev("lastSent('Mail').args.items[1].id")
     ex(f"clearSent(); cmd(pEli, 'AnswerInvite', {{ id = {iid}, accept = true }})")
     check("aceite com dono online -> DoInvite", ev("lastSent('DoInvite').args.target") == "eli")
+
+    print("== oficiais ==")
+    ex("""
+        pGus = mkPlayer('gus', 0, 0); pHal = mkPlayer('hal', 0, 0); pZed = mkPlayer('zed', 0, 0)
+        clearFactions()
+        addFaction('Alpha', 'ana', {'ana', 'gus', 'hal'}); addFaction('Beta', 'caio', {'caio'})
+        __players = { pAna, pGus, pHal, pCaio, pDan, pEli, pZed }
+        FactionsZ.Roster.invalidate(); fire('EveryTenMinutes')
+    """)
+    code = lambda: ev("lastSent('Result').args.code")  # noqa: E731
+    akey = ev("FactionsZ.Roster.read().byUser.ana.key")
+    ex("clearSent(); cmd(pGus, 'SetOfficer', { target = 'hal', on = true })")
+    check("so o dono nomeia oficial", code() == "not_owner")
+    ex("clearSent(); cmd(pAna, 'SetOfficer', { target = 'ana', on = true })")
+    check("o dono nao vira oficial", code() == "not_member")
+    ex("clearSent(); cmd(pAna, 'SetOfficer', { target = 'dan', on = true })")
+    check("so membro vira oficial", code() == "not_member")
+    ex("clearSent(); cmd(pAna, 'SetOfficer', { target = 'gus', on = true })")
+    check("gus virou oficial", code() == "officer_set")
+    check("membros avisados do novo oficial", ev("lastSent('FactionNotice').args.kind") == "officer_on")
+    check("historico guarda officer_on",
+          ev("(function() local h = FactionsZ.Tracker.data().history[FactionsZ.Roster.read().byUser.ana.key] return h[#h].kind end)()") == "officer_on")
+    ex("clearSent(); cmd(pGus, 'RequestRanking')")
+    check("oficial: canManage, nao dono", ev("lastSent('Ranking').args.canManage") is True and ev("lastSent('Ranking').args.isOwner") is False)
+    ex("clearSent(); cmd(pHal, 'RequestRanking')")
+    check("membro comum: sem canManage", ev("lastSent('Ranking').args.canManage") is False)
+
+    ex("clearSent(); cmd(pAna, 'SetProfile', { recruiting = true, msg = 'venha', desc = 'Somos bons' })")
+    ex(f"clearSent(); cmd(pDan, 'SendJoinRequest', {{ key = '{akey}', text = 'oi' }})")
+    check("pedido enviado a facao com oficial", code() == "request_sent")
+    check("dono E oficial avisados do pedido",
+          ev("(function() local n = 0 for _, s in ipairs(__sent) do if s.command == 'MailNotice' then n = n + 1 end end return n end)()") == 2)
+    ex("clearSent(); cmd(pGus, 'RequestMail')")
+    check("oficial le a caixa da facao", ev("#lastSent('Mail').args.items") == 1)
+    rid = ev("lastSent('Mail').args.items[1].id")
+    ex(f"clearSent(); cmd(pHal, 'AnswerRequest', {{ id = {rid}, accept = true }})")
+    check("membro comum nao responde pedido", code() == "not_manager")
+    ex(f"clearSent(); cmd(pGus, 'AnswerRequest', {{ id = {rid}, accept = true }})")
+    check("oficial aprova -> convite oficial sai pelo cliente do DONO",
+          ev("lastSent('DoInvite').to") == "ana" and ev("lastSent('DoInvite').args.target") == "dan")
+
+    ex("__players = { pGus, pHal, pCaio, pDan, pEli, pZed }")
+    ex(f"clearSent(); cmd(pEli, 'SendJoinRequest', {{ key = '{akey}', text = 'tambem' }})")
+    ex("clearSent(); cmd(pGus, 'RequestMail')")
+    rid = ev("lastSent('Mail').args.items[1].id")
+    ex(f"clearSent(); cmd(pGus, 'AnswerRequest', {{ id = {rid}, accept = true }})")
+    check("dono offline: aprovacao fica pre-aprovada", code() == "approved_queued" and ev("lastSent('DoInvite')") is None)
+    ex("__players = { pAna, pGus, pHal, pCaio, pDan, pEli, pZed }; clearSent(); cmd(pAna, 'RequestMail')")
+    check("dono ve quem aprovou", ev("lastSent('Mail').args.items[1].by") == "gus")
+
+    ex("clearSent(); cmd(pHal, 'SendInvite', { target = 'zed' })")
+    check("membro comum nao convida", code() == "not_manager")
+    ex("clearSent(); cmd(pGus, 'SendInvite', { target = 'zed' })")
+    check("oficial convida pelo nome", code() == "invite_mailed")
+
+    ex("clearSent(); cmd(pGus, 'SetProfile', { desc = 'hack', msg = 'novo', recruiting = false, emblem = 2, color = 3 })")
+    check("oficial salva so msg/recrutando",
+          code() == "profile_saved"
+          and ev("FactionsZ.Tracker.factionRec(FactionsZ.Roster.read().byUser.ana.key).desc") == "Somos bons"
+          and ev("FactionsZ.Tracker.factionRec(FactionsZ.Roster.read().byUser.ana.key).msg") == "novo"
+          and ev("FactionsZ.Tracker.factionRec(FactionsZ.Roster.read().byUser.ana.key).style") is None)
+
+    print("== identidade visual ==")
+    ex("clearSent(); cmd(pAna, 'SetProfile', { desc = 'ok', msg = 'x', recruiting = true, emblem = 3, color = 5 })")
+    check("dono escolhe brasao e cor",
+          ev("FactionsZ.Tracker.factionRec(FactionsZ.Roster.read().byUser.ana.key).style.e") == 3
+          and ev("FactionsZ.Tracker.factionRec(FactionsZ.Roster.read().byUser.ana.key).style.c") == 5)
+    check("card carrega o estilo", ev("RK()[1].style.e") == 3 or ev("RK()[2].style.e") == 3)
+    ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 99, color = -4 })")
+    st = ev("FactionsZ.Tracker.factionRec(FactionsZ.Roster.read().byUser.ana.key).style")
+    check("valores fora da faixa viram o padrao", 1 <= st.e <= 24 and 1 <= st.c <= 8, f"{st.e},{st.c}")
+    d1 = ev("FactionsZ.defaultStyle('stable:9')")
+    d2 = ev("FactionsZ.defaultStyle('stable:9')")
+    check("estilo padrao e estavel", d1.e == d2.e and d1.c == d2.c)
+
+    print("== limite e remocao de oficiais ==")
+    ex("FactionsZ.MAX_OFFICERS = 1; clearSent(); cmd(pAna, 'SetOfficer', { target = 'hal', on = true })")
+    check("limite de oficiais", code() == "too_many_officers")
+    ex("FactionsZ.MAX_OFFICERS = 3; clearSent(); cmd(pAna, 'SetOfficer', { target = 'gus', on = false })")
+    check("oficial removido", code() == "officer_removed")
+    ex("clearSent(); cmd(pGus, 'RequestRanking')")
+    check("ex-oficial perde canManage", ev("lastSent('Ranking').args.canManage") is False)
+    ex("clearSent(); cmd(pAna, 'SetOfficer', { target = 'gus', on = true })")
+    ex("""
+        clearFactions()
+        addFaction('Alpha', 'ana', {'ana', 'hal'}); addFaction('Beta', 'caio', {'caio'})   -- gus saiu
+        FactionsZ.Roster.invalidate(); fire('EveryTenMinutes')
+    """)
+    check("quem sai da facao perde o cargo de oficial",
+          ev("FactionsZ.Tracker.factionRec(FactionsZ.Roster.read().byUser.ana.key).officers.gus") is None)
+
+    print("== avisos aos membros ==")
+    ex("""
+        clearFactions()
+        addFaction('Alpha', 'ana', {'ana', 'hal', 'zed'}); addFaction('Beta', 'caio', {'caio'})   -- zed entrou
+        clearSent()
+        FactionsZ.Roster.invalidate(); fire('EveryTenMinutes')
+    """)
+    check("entrada avisa os outros membros",
+          ev("lastSent('FactionNotice').args.kind") == "joined" and ev("lastSent('FactionNotice').args.who") == "zed")
+    check("o novato nao recebe o proprio aviso",
+          ev("(function() for _, s in ipairs(__sent) do if s.command == 'FactionNotice' and s.to == 'zed' then return true end end return false end)()") is False)
+    check("outra facao nao recebe aviso",
+          ev("(function() for _, s in ipairs(__sent) do if s.command == 'FactionNotice' and s.to == 'caio' then return true end end return false end)()") is False)
+
+    print("== conquistas ==")
+    ex("""
+        clearFactions()
+        addFaction('Gama', 'ivo', {'ivo', 'j1', 'j2', 'j3'}); addFaction('Delta', 'ula', {'ula'})
+        pIvo = mkPlayer('ivo', 0, 0); pUla = mkPlayer('ula', 0, 0)
+        __players = { pIvo, pUla }
+        FactionsZ.Roster.invalidate(); fire('EveryTenMinutes')
+        FactionsZ.Ranking.build(true)            -- 1a avaliacao: tudo silencioso
+        clearSent()
+    """)
+    gkey = ev("FactionsZ.Roster.read().byUser.ivo.key")
+    check("1a avaliacao nao dispara aviso",
+          ev("(function() for _, s in ipairs(__sent) do if s.command == 'FactionNotice' then return true end end return false end)()") is False)
+    check("ainda sem 'esquadrao' (4 membros)", ev(f"FactionsZ.Tracker.factionRec('{gkey}').achv.squad") is None)
+    ex("""
+        clearFactions()
+        addFaction('Gama', 'ivo', {'ivo', 'j1', 'j2', 'j3', 'j4'}); addFaction('Delta', 'ula', {'ula'})
+        FactionsZ.Roster.invalidate(); fire('EveryTenMinutes')
+        clearSent(); FactionsZ.Ranking.build(true)
+    """)
+    check("5 membros => conquista 'squad'", ev(f"FactionsZ.Tracker.factionRec('{gkey}').achv.squad") is not None)
+    check("membros recebem o aviso da conquista",
+          ev("lastSent('FactionNotice').args.kind") == "achievement" and ev("lastSent('FactionNotice').args.who") == "squad")
+    ex("clearSent(); FactionsZ.Ranking.build(true)")
+    check("conquista nao repete aviso", ev("lastSent('FactionNotice')") is None)
+    ex(f"clearSent(); cmd(pIvo, 'RequestFaction', {{ key = '{gkey}' }})")
+    det = ev("lastSent('Faction').args")
+    check("detalhe lista a conquista", any(a.id == "squad" for a in det.achv.values()))
+    check("detalhe marca o dono na lista", det.members[1].owner is True)
+
+    print("== quadro Procuro faccao ==")
+    ex("""
+        pDan.kills = 50; pDan.hours = 12; pDan.tst = tstWith(4)
+        __players = { pIvo, pUla, pDan }
+        clearSent(); cmd(pDan, 'PostSeek', { text = 'Procuro grupo\\nque jogue de noite' })
+    """)
+    check("anuncio publicado", code() == "seek_posted")
+    ex("clearSent(); cmd(pIvo, 'PostSeek', { text = 'x' })")
+    check("quem tem facao nao anuncia", code() == "already_in_faction")
+    ex("clearSent(); cmd(pIvo, 'RequestSeekers')")
+    seek = ev("lastSent('Seekers').args")
+    check("quadro lista 1 anuncio", len(seek["items"]) == 1)
+    ad = seek["items"][1]
+    check("anuncio traz numeros ao vivo e esta online",
+          ad.name == "dan" and ad.kills == 50 and ad.hours == 12 and ad.missions == 4 and ad.online is True)
+    check("quebra de linha removida do texto", "\n" not in ad.text and ad.text.startswith("Procuro grupo"))
+    ex("clearSent(); cmd(pDan, 'RequestSeekers')")
+    check("o proprio jogador sabe que tem anuncio", ev("lastSent('Seekers').args.mine") is True)
+    ex("FactionsZ.Tracker.data().cooldown['eli'] = __clock + 3600; clearSent(); cmd(pEli, 'PostSeek', { text = 'x' })")
+    check("cooldown de 24h tambem vale para anunciar", code() == "cooldown")
+    ex("clearSent(); cmd(pDan, 'RemoveSeek')")
+    check("anuncio retirado", code() == "seek_removed")
+    ex("clearSent(); cmd(pDan, 'PostSeek', { text = 'de novo' }); __clock = __clock + 8*86400; clearSent(); cmd(pIvo, 'RequestSeekers')")
+    check("anuncio expira em 7 dias", len(ev("lastSent('Seekers').args.items")) == 0)
+    ex("__clock = __clock - 8*86400; clearSent(); cmd(pDan, 'PostSeek', { text = 'outra vez' })")
+    ex("""
+        clearFactions()
+        addFaction('Gama', 'ivo', {'ivo', 'j1', 'j2', 'j3', 'j4', 'dan'}); addFaction('Delta', 'ula', {'ula'})
+        FactionsZ.Roster.invalidate(); fire('EveryTenMinutes')
+    """)
+    check("entrar numa facao apaga o anuncio", ev("FactionsZ.Seek.has('dan')") is False)
+    ex("""
+        for i = 1, 45 do
+            FactionsZ.Tracker.data().seekers['x' .. i] = { name = 'x' .. i, ts = __clock - i, text = '', hours = 0, kills = 0, missions = 0 }
+        end
+        pNova = mkPlayer('nova', 0, 0)
+        __players = { pIvo, pUla, pNova }
+        cmd(pNova, 'PostSeek', { text = 'cheio' })
+    """)
+    check("quadro limitado a 40 anuncios",
+          ev("(function() local n = 0 for _ in pairs(FactionsZ.Tracker.data().seekers) do n = n + 1 end return n end)()") == 40)
+    check("o anuncio novo sobrevive ao corte", ev("FactionsZ.Seek.has('nova')") is True)
+
+    print("== textos ==")
+    check("plural: 1 membro", ev("FactionsZ.membersText(1)") == "1 membro")
+    check("plural: 5 membros", ev("FactionsZ.membersText(5)") == "5 membros")
+    check("plural: 1 faccao", ev("FactionsZ.factionsText(1)") == "1 faccao")
+    check("todas as conquistas tem texto de reserva",
+          ev("(function() for _, a in ipairs(FactionsZ.Achievements) do if not FactionsZ.AchFallback[a.id] then return false end end return true end)()") is True)
 
     print("== limites ==")
     ex("""

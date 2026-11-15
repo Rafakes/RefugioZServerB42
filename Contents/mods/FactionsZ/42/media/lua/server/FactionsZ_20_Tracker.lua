@@ -4,7 +4,9 @@
 --
 -- Persistent store (ModData "FactionsZ_Data"):
 --   members[userLower]  per-member counters, only while the member is in a faction
---   factions[key]       profile (description, recruiting flag) + outpost hours
+--   factions[key]       profile (description, recruiting flag, style = crest/colour,
+--                       officers = { lower = true }, achv = { id = timestamp }) + outpost hours
+--   seekers[userLower]  "Procuro faccao" ad (see FactionsZ_45_Seek.lua)
 --   mail[boxKey]        recruitment mailbox (see FactionsZ_40_Mail.lua)
 --   cooldown[userLower] real timestamp until which the user cannot recruit/join
 --   history[key]        last events of each faction (joined / left)
@@ -42,6 +44,7 @@ function T.data()
     d.mail = d.mail or {}
     d.cooldown = d.cooldown or {}
     d.history = d.history or {}
+    d.seekers = d.seekers or {}
     d.nextMailId = d.nextMailId or 1
     return d
 end
@@ -60,12 +63,24 @@ function T.factionRec(key, createWith)
     return rec
 end
 
-function T.addHistory(key, kind, who)
+-- `silent` writes the history without pushing a notice to the members.
+function T.addHistory(key, kind, who, silent)
     local d = T.data()
     local list = d.history[key]
     if not list then list = {}; d.history[key] = list end
     list[#list + 1] = { ts = now(), kind = kind, who = tostring(who or "") }
     while #list > FactionsZ.HISTORY_MAX do table.remove(list, 1) end
+    if not silent and FactionsZ.Notify then
+        local ok, err = pcall(FactionsZ.Notify.event, key, kind, who)
+        if not ok then print("[FactionsZ] ERRO ao avisar membros: " .. tostring(err)) end
+    end
+end
+
+-- Live numbers of an ONLINE player: kills, hours alive (current character) and
+-- TsT missions (nil when TsT is not there). Used by the "Procuro faccao" board.
+function T.readStats(player)
+    local kills, hours = T.readLive(player)
+    return kills, hours, T.readMissions(player)
 end
 
 -- ------------------------------------------------------------
@@ -113,6 +128,9 @@ local function readLive(player)
     pcall(function() hours = tonumber(player:getHoursSurvived()) or 0 end)
     return math.max(0, math.floor(kills)), math.max(0, hours)
 end
+
+T.readLive = readLive
+T.readMissions = readMissions
 
 -- ------------------------------------------------------------
 -- Member sampling
@@ -207,7 +225,11 @@ function T.reconcile(roster)
     for lower, rec in pairs(d.members) do
         local entry = roster.byUser[lower]
         if not entry or entry.key ~= rec.fkey then
-            if rec.fkey then T.addHistory(rec.fkey, "left", rec.name) end
+            if rec.fkey then
+                T.addHistory(rec.fkey, "left", rec.name)
+                local old = d.factions[rec.fkey]
+                if old and old.officers then old.officers[lower] = nil end
+            end
             if not entry then d.cooldown[lower] = stamp + FactionsZ.REJOIN_COOLDOWN_S end
             d.members[lower] = nil
         end
@@ -216,7 +238,13 @@ function T.reconcile(roster)
     local known = {}
     for _, entry in ipairs(roster.list) do
         known[entry.key] = true
-        T.factionRec(entry.key, entry)
+        local frec = T.factionRec(entry.key, entry)
+        -- Officers stay officers only while they are members and not the owner.
+        if frec and frec.officers then
+            for lower in pairs(frec.officers) do
+                if not entry.memberSet[lower] or lower == entry.ownerLower then frec.officers[lower] = nil end
+            end
+        end
         for _, name in ipairs(entry.members) do
             local lower = string.lower(name)
             local rec = d.members[lower]
@@ -229,6 +257,8 @@ function T.reconcile(roster)
             else
                 rec.name = name
             end
+            -- Somebody who is in a faction no longer looks for one.
+            d.seekers[lower] = nil
         end
     end
 
