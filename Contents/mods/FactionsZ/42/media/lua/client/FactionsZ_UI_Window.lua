@@ -185,7 +185,27 @@ local FOOT_ACTIONS = {
     invite      = { "UI_FactionsZ_Invite", "Convidar", "mail", "primary" },
     officer_on  = { "UI_FactionsZ_OfficerOn", "Promover", "star", "primary" },
     officer_off = { "UI_FactionsZ_OfficerOff", "Rebaixar", "close", "neutral" },
+    prizes      = { "UI_FactionsZ_Prizes", "Premios", "star", "primary" },
+    deposit     = { "UI_FactionsZ_Deposit", "Depositar", "check", "primary" },
+    buyslot     = { "UI_FactionsZ_BuySlot", "Comprar vaga", "home", "primary" },
 }
+
+-- "5/8 membros" when the faction has a slot limit, "5 membros" otherwise.
+local function membersLabel(c)
+    local n = c.memberCount or 0
+    if c.slots then return txt("UI_FactionsZ_MembersCap", "%1/%2 membros", n, c.slots) end
+    return FactionsZ.membersText(n)
+end
+
+-- Time left as a short text, from a server-sent "seconds left" and the moment (ms)
+-- the client received it.
+local function leftText(seconds, recvMs)
+    local s = (tonumber(seconds) or 0) - (recvMs and (nowMs() - recvMs) / 1000 or 0)
+    s = math.max(0, s)
+    if s >= 86400 then return math.ceil(s / 86400) .. "d" end
+    if s >= 3600 then return math.ceil(s / 3600) .. "h" end
+    return math.max(1, math.ceil(s / 60)) .. "min"
+end
 
 -- Footer button width: wide enough for the longest label (the kit button shows icon + text
 -- and truncates; larger fonts made "Pedir entrada" lose its end).
@@ -279,7 +299,7 @@ local function drawFactionCard(ui, c, x, y, w, h, selected, hover, mine)
         D.text(ui, label, right, y2, "good", "meta", "right")
     end
     local info = tierName(c.tier) .. " - " .. txt("UI_FactionsZ_CardInfo", "%1 - %2 online - Lider: %3",
-        FactionsZ.membersText(c.memberCount or 0), c.onlineCount or 0, c.owner or "?")
+        membersLabel(c), c.onlineCount or 0, c.owner or "?")
     D.text(ui, D.truncate(info, right - recruitW - nameX - 6, "meta"), nameX, y2, "label", "meta")
 
     -- Line 3: the four component bars (fraction of the server leader).
@@ -361,14 +381,22 @@ function FactionsZ_Window:requestSeekers()
     self:send("RequestSeekers", {})
 end
 
+function FactionsZ_Window:requestVault()
+    self:send("RequestVault", {})
+end
+
 -- ---- construction -------------------------------------------------------
 
 function FactionsZ_Window:tabSpec()
     local tabs = {
         { id = "ranking", label = txt("UI_FactionsZ_Tab_ranking", "Ranking"), icon = "trophy" },
         { id = "faction", label = txt("UI_FactionsZ_Tab_faction", "Faccao"), icon = "users" },
-        { id = "seek", label = txt("UI_FactionsZ_Tab_seek", "Quadro"), icon = "search" },
     }
+    -- The vault belongs to the player's own faction.
+    if self.ranking and self.ranking.mine then
+        tabs[#tabs + 1] = { id = "vault", label = txt("UI_FactionsZ_Tab_vault", "Cofre"), icon = "home" }
+    end
+    tabs[#tabs + 1] = { id = "seek", label = txt("UI_FactionsZ_Tab_seek", "Quadro"), icon = "search" }
     -- Owner and officers manage (an officer gets the recruitment half of the tab).
     if self.ranking and (self.ranking.canManage or self.ranking.isOwner) then
         tabs[#tabs + 1] = { id = "manage", label = txt("UI_FactionsZ_Tab_manage", "Gerenciar"), icon = "gear" }
@@ -420,6 +448,9 @@ local function factionMetrics(memberRows, histLines)
     m.sub = y;     y = y + T.fontH.meta + 6
     m.league = y;  m.leagueH = T.snap(T.fontH.body + T.fontH.meta + 12); y = y + m.leagueH + 6
     m.achv = y;    m.achvIcon = crestSize(); m.achvH = m.achvIcon + 4; y = y + m.achvH + 6
+    m.lineH = T.fontH.meta + 4
+    m.season = y;  y = y + m.lineH
+    m.goal = y;    y = y + m.lineH + 4
     m.desc = y;    m.descLines = 2; y = y + m.descLines * T.fontH.body + 6
     m.comp = y;    m.compRowH = T.snap(T.fontH.meta + 8); y = y + 4 * m.compRowH + 4
     m.membersLabel = y; y = y + T.fontH.meta + 4
@@ -457,7 +488,26 @@ local function manageMetrics(cw)
     m.swSize = swatchSize()
     m.style = y
     m.perRow, m.emblemRows = swatchRows(cw, m.swSize)
-    y = y + m.emblemRows * (m.swSize + SWATCH_GAP) + m.swSize    -- crest rows + colour row
+    y = y + m.emblemRows * (m.swSize + SWATCH_GAP) + m.swSize + GAP    -- crest rows + colour row
+    m.goalLabel = y; y = y + T.fontH.meta + 4
+    m.goalBtns = y;  y = y + BTN_H
+    m.need = CARD_PAD + y + CARD_PAD
+    return m
+end
+
+local function vaultMetrics()
+    local m = {}
+    local y = 0
+    m.header = y;    y = y + T.fontH.section + 6
+    m.slots = y;     y = y + T.fontH.body + 4
+    m.slotsBar = y;  y = y + 10
+    m.cost = y;      y = y + T.fontH.meta + GAP + 4
+    m.sep = y;       y = y + GAP
+    m.depLabel = y;  y = y + T.fontH.meta + 4
+    m.depEntry = y;  y = y + BTN_H + 4
+    m.depHint = y;   y = y + T.fontH.meta + GAP * 2
+    m.donorLabel = y; y = y + T.fontH.meta + 4
+    m.donors = y;    m.donorRows = 5; y = y + m.donorRows * (T.fontH.meta + 2)
     m.need = CARD_PAD + y + CARD_PAD
     return m
 end
@@ -488,7 +538,8 @@ function FactionsZ_Window:createChildren()
     local fm = factionMetrics(3, 2)
     if fm.need > maxCard then fm = factionMetrics(2, 1) end
     local mm = manageMetrics(cw)
-    local minCard = math.max(MIN_CARD_H, fm.need, mm.need)
+    local vm = vaultMetrics()
+    local minCard = math.max(MIN_CARD_H, fm.need, mm.need, vm.need)
 
     local cardH = self.height - PAD - BTN_H - 8 - self.cardY
     if cardH < minCard then
@@ -499,11 +550,12 @@ function FactionsZ_Window:createChildren()
     self.footerY = self.cardY + cardH + 8
     self:setHeight(self.footerY + BTN_H + PAD)
     self.cardBottom = self.cardY + cardH - CARD_PAD
-    self.fm, self.mm = fm, mm
+    self.fm, self.mm, self.vm = fm, mm, vm
 
     self:buildRanking()
     self:buildFaction()
     self:buildSeek()
+    self:buildVault()
     self:buildManage()
     self:buildMail()
     self:buildFooter()
@@ -546,6 +598,9 @@ function FactionsZ_Window:buildFaction()
     f.leagueY = y0 + m.league
     f.leagueH = m.leagueH
     f.achvY = y0 + m.achv
+    f.seasonY = y0 + m.season
+    f.goalY = y0 + m.goal
+    f.lineH = m.lineH
     f.descY = y0 + m.desc
     f.descLines = m.descLines
     f.compY = y0 + m.comp
@@ -565,7 +620,7 @@ function FactionsZ_Window:buildFaction()
         owner.selectedMember = item
         owner:updateFooter()
     end)
-    self.memberList:setRowRenderer(function(list, item, index, x, y, w, h)
+    self.memberList:setRowRenderer(function(list, item, index, x, y, w, h, selected, hover)
         if not item then return end
         if index % 2 == 0 then D.rect(list, x, y, w, h, "hover", 0.25) end
         local ty = y + math.floor((h - T.fontH.body) / 2)
@@ -578,10 +633,35 @@ function FactionsZ_Window:buildFaction()
             RZUI.Icons.draw(list, "pin", nx, ty - 1, isz, "info")
             nx = nx + isz + 4
         end
-        local stat = txt("UI_FactionsZ_MemberStat", "%1 vivo - %2 zumbis - %3 missoes",
-            FactionsZ.formatHours(item.hours), item.kills or 0, item.missions or 0)
-        local statW = D.textW(stat, "meta")
-        D.text(list, stat, x + w - GAP, ty + 1, "dim", "meta", "right")
+        if item.top then
+            RZUI.Icons.draw(list, "trophy", nx, ty - 1, isz, "gold")
+            nx = nx + isz + 4
+        end
+        -- Contribution of the member to the faction (share of hours alive, missions
+        -- and zombies), then the raw numbers. Hovering a row of a faction with a
+        -- weekly goal swaps the numbers for the member's progress in the week.
+        local goal = self:currentDetail() and self:currentDetail().goal or nil
+        local pct = tostring(item.contrib or 0) .. "%"
+        local pctW = D.textW("100%", "meta")
+        D.text(list, pct, x + w - GAP, ty + 1, (item.contrib or 0) > 0 and "text" or "dim", "meta", "right")
+        local stat
+        if goal and hover then
+            stat = txt("UI_FactionsZ_MemberWeek", "Semana: %1/%2 zumbis", item.week or 0, goal.kills)
+        else
+            stat = txt("UI_FactionsZ_MemberStat", "%1 vivo - %2 zumbis - %3 missoes",
+                FactionsZ.formatHours(item.hours), item.kills or 0, item.missions or 0)
+        end
+        local statW = D.textW(stat, "meta") + pctW + GAP
+        D.text(list, stat, x + w - GAP - pctW - GAP, ty + 1, (goal and hover) and "info" or "dim", "meta", "right")
+        -- Weekly goal progress: a thin line along the bottom of the row.
+        if goal and goal.kills > 0 then
+            local frac = math.max(0, math.min(1, (item.week or 0) / goal.kills))
+            D.rect(list, x + GAP, y + h - 3, w - GAP * 2, 2, "border")
+            if frac > 0 then
+                D.rect(list, x + GAP, y + h - 3, math.max(2, math.floor((w - GAP * 2) * frac)), 2,
+                    item.weekDone and "good" or "info")
+            end
+        end
         local state, color = "", "dim"
         if item.online then
             state = txt("UI_FactionsZ_Online", "online"); color = "good"
@@ -686,6 +766,24 @@ end
 
 function FactionsZ_Swatch:render() end
 
+-- Faction vault: the deposit field and its "all" shortcut (the rest is drawn).
+function FactionsZ_Window:buildVault()
+    local vm = self.vm
+    local y0 = self.cardY + CARD_PAD
+    self.vaultEntry = newEntry(self, self.cx, y0 + vm.depEntry, 200, BTN_H, 9, false)
+    pcall(function() self.vaultEntry:setOnlyNumbers(true) end)
+    local label = txt("UI_FactionsZ_DepositAll", "Tudo")
+    local bw = D.textW(label, "body") + 28
+    self.vaultAll = RZUI.Button:new(self.cx + 200 + GAP, y0 + vm.depEntry, bw, BTN_H, label, self,
+        FactionsZ_Window.onDepositAll, {})
+    self:addChild(self.vaultAll)
+end
+
+function FactionsZ_Window:onDepositAll()
+    local v = self.vault
+    if v and self.vaultEntry then self.vaultEntry:setText(tostring(math.floor(v.cash or 0))) end
+end
+
 function FactionsZ_Window:buildManage()
     local m = {}
     local mm = self.mm
@@ -724,8 +822,43 @@ function FactionsZ_Window:buildManage()
         self:addChild(s)
         self.swatches[#self.swatches + 1] = s
     end
+
+    -- Weekly goal (owner and officers): "no goal" and the preset kill counts.
+    m.goalLabelY = y0 + mm.goalLabel
+    self.goalButtons = {}
+    local values = { 0 }
+    for _, v in ipairs(FactionsZ.GOAL_OPTIONS) do values[#values + 1] = v end
+    local labels, widest = {}, 0
+    for i, v in ipairs(values) do
+        labels[i] = (v == 0) and txt("UI_FactionsZ_GoalNone", "Sem meta") or tostring(v)
+        widest = math.max(widest, D.textW(labels[i], "body"))
+    end
+    local gbw = widest + 28
+    for i, v in ipairs(values) do
+        local b = RZUI.Button:new(self.cx + (i - 1) * (gbw + SWATCH_GAP), y0 + mm.goalBtns, gbw, BTN_H, labels[i],
+            self, FactionsZ_Window.onGoalClick, {})
+        b.goalValue = v
+        self:addChild(b)
+        self.goalButtons[i] = b
+    end
     self.mg = m
     self.recruiting = false
+end
+
+function FactionsZ_Window:onGoalClick(button)
+    if not (button and button.goalValue ~= nil) then return end
+    self:send("SetGoal", { target = button.goalValue })
+end
+
+-- Highlights the goal that is active in the loaded faction.
+function FactionsZ_Window:updateGoalButtons()
+    local d = self.detail
+    local mine = self.ranking and self.ranking.mine
+    local current = 0
+    if d and mine and d.card.key == mine.key and d.goal then current = d.goal.kills or 0 end
+    for _, b in ipairs(self.goalButtons or {}) do
+        b:setKind(b.goalValue == current and "primary" or "neutral")
+    end
 end
 
 function FactionsZ_Window:buildMail()
@@ -813,12 +946,16 @@ function FactionsZ_Window:applyTabVisibility()
     vis(self.rankList, tab == "ranking")
     vis(self.memberList, tab == "faction")
     vis(self.seekList, tab == "seek")
+    vis(self.vaultEntry, tab == "vault")
+    vis(self.vaultAll, tab == "vault")
     for _, w in ipairs({ self.descEntry, self.msgEntry, self.recruitButton, self.inviteEntry, self.inviteButton }) do
         vis(w, tab == "manage")
     end
     -- The identity picker belongs to the owner only.
     local owner = self.ranking and self.ranking.isOwner
     for _, w in ipairs(self.swatches or {}) do vis(w, tab == "manage" and owner == true) end
+    local manages = self.ranking and (self.ranking.canManage or self.ranking.isOwner)
+    for _, w in ipairs(self.goalButtons or {}) do vis(w, tab == "manage" and manages == true) end
     vis(self.mailList, tab == "mail")
     self:updateFooter()
 end
@@ -834,6 +971,8 @@ function FactionsZ_Window:setTab(id)
         if key and (not self.detail or self.detail.card.key ~= key) then self:requestFaction(key) end
     elseif id == "seek" then
         self:requestSeekers()
+    elseif id == "vault" then
+        self:requestVault()
     elseif id == "manage" then
         self:fillManage()
     elseif id == "mail" then
@@ -872,21 +1011,30 @@ function FactionsZ_Window:canRequest(card)
         return false, txt("UI_FactionsZ_Why_cooldown", "Aguarde %1 h para entrar em outra faccao.", math.max(1, math.ceil(r.cooldownS / 3600)))
     end
     if not card.recruiting then return false, txt("UI_FactionsZ_Why_notRecruiting", "Esta faccao nao esta recrutando.") end
+    if card.full then return false, txt("UI_FactionsZ_Why_full", "Faccao cheia (sem vagas).") end
     return true, nil
 end
 
 function FactionsZ_Window:footerSpec()
     local tab = self.tab
     local r = self.ranking
-    if tab == "ranking" then return { "request", "details", "refresh" } end
+    local hasPrizes = r and (r.prizes or 0) > 0
+    if tab == "ranking" then
+        if hasPrizes then return { "prizes", "details", "refresh" } end
+        return { "request", "details", "refresh" }
+    end
     if tab == "faction" then
         local d = self:currentDetail()
         if d and d.isMine and d.isOwner then
             local m = self.selectedMember
-            return { (m and m.officer) and "officer_off" or "officer_on", "refresh" }
+            local spec = { (m and m.officer) and "officer_off" or "officer_on", "refresh" }
+            if hasPrizes then table.insert(spec, 1, "prizes") end
+            return spec
         end
+        if hasPrizes then return { "prizes", "request", "refresh" } end
         return { "request", "refresh" }
     end
+    if tab == "vault" then return { "deposit", "buyslot", "refresh" } end
     if tab == "seek" then
         if r and r.canManage then return { "invite", "refresh" } end
         if r and r.mine then return { "refresh" } end
@@ -916,7 +1064,19 @@ function FactionsZ_Window:actionState(id)
             return false, txt("UI_FactionsZ_Why_cooldown", "Aguarde %1 h para entrar em outra faccao.", math.max(1, math.ceil(r.cooldownS / 3600)))
         end
         return true, nil
-    elseif id == "unseek" then
+    elseif id == "unseek" or id == "prizes" then
+        return true, nil
+    elseif id == "deposit" then
+        if not self.vault then return false, txt("UI_FactionsZ_Loading", "Carregando...") end
+        return true, nil
+    elseif id == "buyslot" then
+        local v = self.vault
+        if not v then return false, txt("UI_FactionsZ_Loading", "Carregando...") end
+        if not v.limit then return false, txt("UI_FactionsZ_Why_noLimit", "O limite de vagas esta desligado.") end
+        if not v.canBuy then return false, txt("UI_FactionsZ_Why_maxSlots", "A faccao ja tem o maximo de %1 vagas.", v.slots) end
+        if (v.balance or 0) < v.cost then
+            return false, txt("UI_FactionsZ_Why_funds", "O cofre precisa de mais %1.", FactionsZ.formatMoney(v.cost - v.balance))
+        end
         return true, nil
     elseif id == "invite" then
         if not self.selectedSeek then return false, txt("UI_FactionsZ_Why_pickSeeker", "Selecione um jogador no quadro.") end
@@ -973,6 +1133,19 @@ function FactionsZ_Window:onFootClick(button)
         self:askSeekText()
     elseif id == "unseek" then
         self:send("RemoveSeek", {})
+    elseif id == "prizes" then
+        self:send("ClaimPrizes", {})
+    elseif id == "deposit" then
+        local amount = math.floor(tonumber(self.vaultEntry:getText() or "") or 0)
+        if amount <= 0 then
+            if FactionsZ.Client and FactionsZ.Client.toast then
+                FactionsZ.Client.toast(txt("UI_FactionsZ_R_bad_amount", "Valor invalido."), "warn")
+            end
+            return
+        end
+        if self:send("Deposit", { amount = amount }) then self.vaultEntry:setText("") end
+    elseif id == "buyslot" then
+        self:send("BuySlot", {})
     elseif id == "invite" then
         local ad = self.selectedSeek
         if ad then self:send("SendInvite", { target = ad.name, text = "" }) end
@@ -1064,6 +1237,7 @@ function FactionsZ_Window:fillManage()
         if self.descEntry.setEditable then self.descEntry:setEditable(owner) end
     end)
     self:updateRecruitButton()
+    self:updateGoalButtons()
 end
 
 function FactionsZ_Window:updateRecruitButton()
@@ -1105,6 +1279,7 @@ function FactionsZ_Window:applyRanking(args)
     self.waiting = false
     self.ranking = args
     self.fetchedAt = nowMs()
+    self.rankingRecvMs = self.fetchedAt
     if self.rankList then self.rankList:setItems(args.cards or {}, true) end
     if not self.focusKey and args.mine then self.focusKey = args.mine.key end
     self:refreshTabs()
@@ -1117,6 +1292,7 @@ function FactionsZ_Window:applyFaction(detail)
         return
     end
     self.detail = detail
+    self.detailRecvMs = nowMs()
     if detail.isMine then self.managedLoaded = true end
     self:applyDetail()
     if self.tab == "manage" then self:fillManage() end
@@ -1142,6 +1318,11 @@ function FactionsZ_Window:applyDetail()
     local f = self.fl
     local reserve = (d and d.history) and f.histH or 0
     self.memberList:setHeight(self.cardBottom - f.membersY - reserve)
+    self:updateFooter()
+end
+
+function FactionsZ_Window:applyVault(args)
+    self.vault = args
     self:updateFooter()
 end
 
@@ -1191,9 +1372,16 @@ function FactionsZ_Window:onResultReply(args)
         local mine = self.ranking and self.ranking.mine
         if mine then self:requestFaction(mine.key) end
         self:requestRanking()
-    elseif args.ok and (code == "officer_set" or code == "officer_removed") then
+    elseif args.ok and (code == "officer_set" or code == "officer_removed" or code == "goal_set" or code == "goal_off") then
         local mine = self.ranking and self.ranking.mine
         if mine then self:requestFaction(mine.key) end
+    elseif args.ok and (code == "deposited" or code == "slot_bought") then
+        self.fetchedAt = nil
+        self:requestVault()
+        self:requestRanking()
+    elseif code == "prizes_claimed" or code == "no_prizes" then
+        self.fetchedAt = nil
+        self:requestRanking()
     elseif args.ok and (code == "seek_posted" or code == "seek_removed") then
         self:requestSeekers()
     elseif args.ok and code == "request_sent" then
@@ -1296,6 +1484,13 @@ local HIST_KINDS = {
     officer_on  = { "UI_FactionsZ_Hist_officer_on", "%1 virou oficial" },
     officer_off = { "UI_FactionsZ_Hist_officer_off", "%1 deixou de ser oficial" },
     achievement = { "UI_FactionsZ_Hist_achievement", "Conquista: %1" },
+    goal_set    = { "UI_FactionsZ_Hist_goal_set", "Meta semanal: %1 zumbis" },
+    goal_off    = { "UI_FactionsZ_Hist_goal_off", "Meta semanal removida" },
+    goal_done   = { "UI_FactionsZ_Hist_goal_done", "%1 cumpriu a meta semanal" },
+    week_end    = { "UI_FactionsZ_Hist_week_end", "Semana encerrada: %1 cumpriram" },
+    season      = { "UI_FactionsZ_Hist_season", "Temporada encerrada: %1o lugar" },
+    deposit     = { "UI_FactionsZ_Hist_deposit", "%1 depositou %2 no cofre" },
+    slot        = { "UI_FactionsZ_Hist_slot", "Vaga comprada: %1 membros" },
 }
 
 function FactionsZ_Window:drawFactionTab()
@@ -1333,7 +1528,7 @@ function FactionsZ_Window:drawFactionTab()
         D.text(self, label, x + w, f.subY, "good", "meta", "right")
     end
     local info = txt("UI_FactionsZ_CardInfo", "%1 - %2 online - Lider: %3",
-        FactionsZ.membersText(c.memberCount), c.onlineCount, c.owner or "?")
+        membersLabel(c), c.onlineCount, c.owner or "?")
     D.text(self, D.truncate(info, w - recruitW - 8, "meta"), x, f.subY, "label", "meta")
 
     -- League strip: emblem, tier name, points and progress to the next tier.
@@ -1368,6 +1563,50 @@ function FactionsZ_Window:drawFactionTab()
         local has = earned[a.id] ~= nil
         RZUI.Icons.draw(self, a.icon, ax, ay, isz, has and "gold" or "dim", has and 1 or 0.35)
         self.achvRects[#self.achvRects + 1] = { x = ax, y = ay, s = isz, id = a.id, ts = earned[a.id] }
+    end
+
+    -- Season line: number, time left and the standing of this faction in it.
+    local season = d.season
+    if season then
+        local line = txt("UI_FactionsZ_SeasonLine", "Temporada %1 - termina em %2 - #%3 com %4 pts",
+            season.n, leftText(season.leftS, self.detailRecvMs), season.pos or "-", season.score or 0)
+        if d.isMine and (season.minDays or 0) > 0 then
+            line = line .. " - " .. txt("UI_FactionsZ_SeasonMin", "premio para quem tem %1d+ na faccao", season.minDays)
+        end
+        local rightText, rightW = nil, 0
+        if #(d.trophies or {}) > 0 then
+            rightText = txt("UI_FactionsZ_Trophies", "Titulos: %1", #d.trophies)
+            rightW = D.textW(rightText, "meta") + GAP * 2
+            D.text(self, rightText, x + w, f.seasonY, "gold", "meta", "right")
+        end
+        D.text(self, D.truncate(line, w - rightW, "meta"), x, f.seasonY, "info", "meta")
+    end
+
+    -- Weekly goal line: the target, the viewer's own progress (when a member) and
+    -- how many members already made it.
+    local goal = d.goal
+    if goal then
+        local label = txt("UI_FactionsZ_GoalLabel", "Meta semanal: %1 zumbis", goal.kills)
+        local rightText = txt("UI_FactionsZ_GoalProgress", "%1/%2 cumpriram - %3", goal.done, goal.total,
+            leftText(goal.leftS, self.detailRecvMs))
+        local rightW = D.textW(rightText, "meta")
+        D.text(self, rightText, x + w, f.goalY, "label", "meta", "right")
+        local labelW = D.textW(label, "meta")
+        D.text(self, D.truncate(label, w - rightW - GAP * 2, "meta"), x, f.goalY, "text", "meta")
+        if goal.mine ~= nil then
+            local mineText = goal.mine .. "/" .. goal.kills
+            local mineW = D.textW(mineText, "meta")
+            local barX = x + labelW + GAP * 2
+            local barW = (x + w) - rightW - GAP * 3 - mineW - GAP - barX
+            if barW >= 40 then
+                self:drawBar(barX, f.goalY + math.floor((f.lineH - 6) / 2), barW, math.min(1, goal.mine / goal.kills),
+                    goal.mine >= goal.kills and "good" or "info")
+                D.text(self, mineText, barX + barW + GAP, f.goalY, goal.mine >= goal.kills and "good" or "text", "meta")
+            end
+        end
+    elseif d.isMine and self.ranking and self.ranking.canManage then
+        D.text(self, D.truncate(txt("UI_FactionsZ_GoalHint", "Sem meta semanal - defina em Gerenciar."), w, "meta"),
+            x, f.goalY, "dim", "meta")
     end
 
     -- Description (wrapped to 2 lines).
@@ -1422,8 +1661,15 @@ function FactionsZ_Window:drawFactionTab()
             local k = HIST_KINDS[ev.kind] or HIST_KINDS.left
             local who = ev.who
             if ev.kind == "promoted" or ev.kind == "demoted" then who = tierNameById(ev.who)
-            elseif ev.kind == "achievement" then who = FactionsZ.achName(ev.who) end
-            local line = txt(k[1], k[2], who) .. " - " .. ageText(ev.ts)
+            elseif ev.kind == "achievement" then who = FactionsZ.achName(ev.who)
+            elseif ev.kind == "season" then who = tostring(ev.who):match(":(%d+)$") or ev.who end
+            local line
+            if ev.kind == "deposit" then
+                local name, amount = tostring(ev.who):match("^(.-):(%d+)$")
+                line = txt(k[1], k[2], name or ev.who, FactionsZ.formatMoney(amount)) .. " - " .. ageText(ev.ts)
+            else
+                line = txt(k[1], k[2], who) .. " - " .. ageText(ev.ts)
+            end
             D.text(self, D.truncate(line, w, "meta"), x, hy + T.fontH.meta * i, "label", "meta")
         end
     end
@@ -1480,9 +1726,63 @@ function FactionsZ_Window:drawManageTab()
             "Oficiais editam so a mensagem de recrutamento e o botao Recrutando."), w, "meta"),
             x, m.styleLabelY, "warn", "meta")
     end
+    if manages then
+        D.text(self, D.truncate(txt("UI_FactionsZ_GoalManageLabel",
+            "Meta semanal de zumbis por membro (a semana comeca ao definir a meta)"), w, "meta"),
+            x, m.goalLabelY, "label", "meta")
+    end
     if not manages then
         D.text(self, txt("UI_FactionsZ_NotOwner", "Somente o lider ou os oficiais de uma faccao usam esta aba."),
             self.width / 2, self.cardBottom - T.fontH.body, "warn", "body", "center")
+    end
+end
+
+function FactionsZ_Window:drawVaultTab()
+    local v, vm = self.vault, self.vm
+    local x, w = self.cx, self.cw
+    local y0 = self.cardY + CARD_PAD
+    if not v then
+        D.text(self, txt("UI_FactionsZ_Loading", "Carregando..."), self.width / 2,
+            self.cardY + math.floor(self.cardH / 2), "dim", "body", "center")
+        return
+    end
+    local money = FactionsZ.formatMoney
+
+    D.text(self, txt("UI_FactionsZ_VaultTitle", "Cofre da faccao"), x, y0 + vm.header, "text", "section")
+    D.text(self, money(v.balance), x + w, y0 + vm.header, "gold", "section", "right")
+
+    if v.limit then
+        local line = txt("UI_FactionsZ_SlotsLine", "Vagas: %1 de %2 ocupadas", v.members, v.slots)
+        D.text(self, line, x, y0 + vm.slots, "text", "body")
+        D.text(self, txt("UI_FactionsZ_SlotsMax", "maximo %1", v.max), x + w, y0 + vm.slots + 2, "dim", "meta", "right")
+        self:drawBar(x, y0 + vm.slotsBar, w, math.min(1, v.members / math.max(1, v.slots)),
+            v.members >= v.slots and "warn" or "info")
+        local costLine, color
+        if not v.canBuy then
+            costLine = txt("UI_FactionsZ_SlotsMaxed", "Limite de vagas atingido (%1).", v.slots); color = "dim"
+        elseif (v.balance or 0) >= v.cost then
+            costLine = txt("UI_FactionsZ_NextSlotReady", "Proxima vaga: %1 - o cofre ja tem o valor.", money(v.cost)); color = "good"
+        else
+            costLine = txt("UI_FactionsZ_NextSlot", "Proxima vaga: %1 (faltam %2)", money(v.cost), money(v.cost - v.balance)); color = "label"
+        end
+        D.text(self, D.truncate(costLine, w, "meta"), x, y0 + vm.cost, color, "meta")
+    else
+        D.text(self, txt("UI_FactionsZ_NoSlotLimit", "Este servidor nao limita os membros da faccao."), x, y0 + vm.slots, "dim", "body")
+    end
+
+    D.rect(self, x, y0 + vm.sep, w, 1, "border")
+    D.text(self, txt("UI_FactionsZ_DepositLabel", "Depositar dinheiro (notas e macos do inventario)"), x, y0 + vm.depLabel, "label", "meta")
+    local hint = txt("UI_FactionsZ_DepositHint", "No inventario: %1 - voce ja depositou: %2", money(v.cash), money(v.mine))
+    D.text(self, D.truncate(hint, w, "meta"), x, y0 + vm.depHint, "dim", "meta")
+
+    D.text(self, txt("UI_FactionsZ_DonorsLabel", "Quem mais depositou"), x, y0 + vm.donorLabel, "dim", "meta")
+    if #(v.donors or {}) == 0 then
+        D.text(self, txt("UI_FactionsZ_NoDonors", "Ninguem depositou ainda."), x, y0 + vm.donors, "label", "meta")
+    end
+    for i, donor in ipairs(v.donors or {}) do
+        local ry = y0 + vm.donors + (i - 1) * (T.fontH.meta + 2)
+        D.text(self, D.truncate(i .. ". " .. tostring(donor.name), w - 120, "meta"), x, ry, i == 1 and "gold" or "text", "meta")
+        D.text(self, money(donor.total), x + w, ry, "text", "meta", "right")
     end
 end
 
@@ -1546,7 +1846,18 @@ function FactionsZ_Window:prerender()
         local total = self.ranking and self.ranking.total or 0
         local title = txt("UI_FactionsZ_Top3", "Top 3 do servidor")
         if total > 0 then title = title .. "  -  " .. FactionsZ.factionsText(total) end
-        D.text(self, title, self.cx, self.rk.headerY + math.floor((HELP_W - T.fontH.body) / 2), "text", "body")
+        local titleY = self.rk.headerY + math.floor((HELP_W - T.fontH.body) / 2)
+        D.text(self, title, self.cx, titleY, "text", "body")
+        -- Season banner, to the left of the help button.
+        local season = self.ranking and self.ranking.season
+        if season then
+            local banner = txt("UI_FactionsZ_SeasonBanner", "Temporada %1 - %2", season.n, leftText(season.leftS, self.rankingRecvMs))
+            local bx = self.cx + self.cw - HELP_W - GAP
+            local room = bx - (self.cx + D.textW(title, "body") + GAP * 2)
+            if room > 60 then
+                D.text(self, D.truncate(banner, room, "meta"), bx, titleY + 1, "info", "meta", "right")
+            end
+        end
         self:drawPodium()
         if self.waiting then
             D.text(self, txt("UI_FactionsZ_Loading", "Carregando..."), self.width / 2,
@@ -1557,6 +1868,8 @@ function FactionsZ_Window:prerender()
         self:drawFactionTab()
     elseif tab == "seek" then
         self:drawSeekTab()
+    elseif tab == "vault" then
+        self:drawVaultTab()
     elseif tab == "manage" then
         self:drawManageTab()
     elseif tab == "mail" then
@@ -1617,6 +1930,7 @@ FactionsZ_Window.onRanking = withInstance(function(w, args) w:applyRanking(args)
 FactionsZ_Window.onFaction = withInstance(function(w, args) w:applyFaction(args) end)
 FactionsZ_Window.onMail = withInstance(function(w, args) w:applyMail(args) end)
 FactionsZ_Window.onSeekers = withInstance(function(w, args) w:applySeekers(args) end)
+FactionsZ_Window.onVault = withInstance(function(w, args) w:applyVault(args) end)
 FactionsZ_Window.onFactionNotice = withInstance(function(w) w:onFactionNoticeReply() end)
 FactionsZ_Window.onResult = withInstance(function(w, args) w:onResultReply(args) end)
 FactionsZ_Window.onMailNotice = withInstance(function(w) w:onMailNoticeReply() end)

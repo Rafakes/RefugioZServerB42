@@ -52,6 +52,20 @@ local RESULT_TEXT = {
     approved_queued        = { "good", "Aprovado. O lider precisa estar online para enviar o convite oficial de %1." },
     seek_posted            = { "good", "Anuncio publicado no quadro Procuro faccao." },
     seek_removed           = { "info", "Anuncio retirado." },
+    goal_set               = { "good", "Meta semanal definida: %1 zumbis por membro." },
+    goal_off               = { "info", "Meta semanal removida." },
+    bad_goal               = { "bad", "Meta invalida." },
+    prizes_claimed         = { "good", "Premios recebidos no inventario!" },
+    no_prizes              = { "info", "Voce nao tem premios para receber." },
+    deposited              = { "good", "Voce depositou %1 no cofre da faccao." },
+    slot_bought            = { "good", "Vaga comprada! A faccao agora comporta %1 membros." },
+    not_enough_money       = { "bad", "Voce nao tem esse dinheiro no inventario." },
+    not_enough_funds       = { "warn", "O cofre nao tem saldo para a vaga (faltam %1)." },
+    slots_max              = { "info", "A faccao ja tem o maximo de %1 vagas." },
+    slots_off              = { "info", "O limite de vagas esta desligado neste servidor." },
+    faction_full           = { "warn", "A faccao esta cheia (%1 vagas). Compre vagas no cofre." },
+    bad_amount             = { "bad", "Valor invalido." },
+    no_faction             = { "bad", "Voce nao esta em uma faccao." },
     mail_gone              = { "bad", "Essa mensagem nao existe mais." },
     duplicate              = { "warn", "Ja existe um pedido ou convite pendente." },
     too_many               = { "warn", "Limite de pedidos ou convites pendentes atingido." },
@@ -63,6 +77,7 @@ local function onResult(args)
     local code = tostring(args.code or "")
     local info = RESULT_TEXT[code]
     local arg = args.who or args.fname or args.hours
+    if code == "deposited" then arg = FactionsZ.formatMoney(args.who) end
     local text = FactionsZ.txt("UI_FactionsZ_R_" .. code, info and info[2] or code, arg)
     toast(text, (info and info[1]) or (args.ok and "good" or "bad"))
     if FactionsZ_Window and FactionsZ_Window.onResult then FactionsZ_Window.onResult(args) end
@@ -74,13 +89,32 @@ local function onDoInvite(args)
     local player = getPlayer()
     local target = tostring(args.target or "")
     if not player or target == "" then return end
+    FactionsZ.Client.inviteFromMod = true      -- the server already checked the slots
     local ok, err = pcall(function()
         local faction = Faction.getPlayerFaction(player)
         if faction and sendFactionInvite then
             sendFactionInvite(faction, player:getUsername(), target)
         end
     end)
+    FactionsZ.Client.inviteFromMod = false
     if not ok then print("[FactionsZ] ERRO ao enviar convite nativo: " .. tostring(err)) end
+end
+
+-- The engine's own faction screen can still invite anybody. When the player's
+-- faction is full (known from the last ranking reply) that invite is stopped here;
+-- the mod's own invites are checked by the server and pass through.
+local function installInviteGuard()
+    if FactionsZ.Client.guardInstalled or type(sendFactionInvite) ~= "function" then return end
+    local original = sendFactionInvite
+    FactionsZ.Client.guardInstalled = true
+    sendFactionInvite = function(...)
+        if FactionsZ.Client.slotFull and not FactionsZ.Client.inviteFromMod then
+            toast(FactionsZ.txt("UI_FactionsZ_R_faction_full_ui",
+                "A faccao esta cheia. Compre vagas no cofre da faccao antes de convidar."), "warn")
+            return
+        end
+        return original(...)
+    end
 end
 
 -- A faction event pushed to its online members (see FactionsZ_15_Notify.lua).
@@ -93,11 +127,22 @@ local NOTICE_TEXT = {
     officer_off  = "%1 deixou de ser oficial.",
     achievement  = "Nova conquista da faccao: %1!",
     achievements = "A faccao ganhou %1 conquistas novas!",
+    goal_set     = "Meta semanal da faccao: %1 zumbis por membro.",
+    goal_off     = "A meta semanal da faccao foi removida.",
+    goal_done    = "%1 cumpriu a meta semanal!",
+    goal_self    = "Voce cumpriu a meta semanal de %1 zumbis!",
+    week_end     = "Semana encerrada: %1 membros cumpriram a meta.",
+    season       = "Temporada encerrada: a faccao ficou em %1o lugar!",
+    prize        = "Voce ganhou premios da temporada (%1o lugar)! Receba no Ranking.",
+    deposit      = "%1 depositou %2 no cofre da faccao.",
+    slot         = "O cofre comprou uma vaga: a faccao agora comporta %1 membros.",
 }
 
 local NOTICE_KIND = {
     joined = "info", left = "info", promoted = "good", demoted = "warn",
     officer_on = "info", officer_off = "info", achievement = "good", achievements = "good",
+    goal_set = "info", goal_off = "info", goal_done = "good", goal_self = "good", week_end = "info",
+    season = "good", prize = "good", deposit = "info", slot = "good",
 }
 
 local function onFactionNotice(args)
@@ -106,8 +151,17 @@ local function onFactionNotice(args)
     if not fallback then return end
     local who = tostring(args.who or "")
     if kind == "promoted" or kind == "demoted" then who = FactionsZ.tierName(who)
-    elseif kind == "achievement" then who = FactionsZ.achName(who) end
-    toast(FactionsZ.txt("UI_FactionsZ_FNotice_" .. kind, fallback, who), NOTICE_KIND[kind] or "info")
+    elseif kind == "achievement" then who = FactionsZ.achName(who)
+    elseif kind == "season" then who = who:match(":(%d+)$") or who end
+    local text
+    if kind == "deposit" then
+        -- "name:amount"
+        local name, amount = who:match("^(.-):(%d+)$")
+        text = FactionsZ.txt("UI_FactionsZ_FNotice_deposit", fallback, name or who, FactionsZ.formatMoney(amount))
+    else
+        text = FactionsZ.txt("UI_FactionsZ_FNotice_" .. kind, fallback, who)
+    end
+    toast(text, NOTICE_KIND[kind] or "info")
     -- Keep an open window honest: the faction data just changed.
     if FactionsZ_Window and FactionsZ_Window.onFactionNotice then FactionsZ_Window.onFactionNotice(args) end
 end
@@ -117,6 +171,7 @@ local function onServerCommand(module, command, args)
     args = args or {}
 
     if command == "Ranking" then
+        FactionsZ.Client.slotFull = args.mine ~= nil and args.mine.full == true
         setUnread(args.unread)
         if FactionsZ_Window and FactionsZ_Window.onRanking then FactionsZ_Window.onRanking(args) end
     elseif command == "Faction" then
@@ -128,8 +183,13 @@ local function onServerCommand(module, command, args)
             if (args.unread or 0) > 0 then
                 toast(FactionsZ.txt("UI_FactionsZ_Notice_login", "Voce tem %1 mensagem(ns) nao lida(s) na caixa de faccoes.", args.unread), "info")
             end
+            if (args.prizes or 0) > 0 then
+                toast(FactionsZ.txt("UI_FactionsZ_Notice_prizes", "Voce tem premios de temporada esperando no Ranking de faccoes."), "good")
+            end
         end
         if FactionsZ_Window and FactionsZ_Window.onMail then FactionsZ_Window.onMail(args) end
+    elseif command == "Vault" then
+        if FactionsZ_Window and FactionsZ_Window.onVault then FactionsZ_Window.onVault(args) end
     elseif command == "Seekers" then
         if FactionsZ_Window and FactionsZ_Window.onSeekers then FactionsZ_Window.onSeekers(args) end
     elseif command == "FactionNotice" then
@@ -173,6 +233,7 @@ end
 
 local function onGameStart()
     ensureHUD()
+    installInviteGuard()
     initialTicks = 0
     Events.OnTick.Add(initialMailCheck)
 end

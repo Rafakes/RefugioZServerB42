@@ -49,6 +49,7 @@ local function collect(roster)
             msg = rec.msg or "",
             style = FactionsZ.cleanStyle(rec.style, entry.key),
             createdTs = rec.createdTs,
+            slots = FactionsZ.Vault and FactionsZ.Vault.capacity(entry) or nil,
             raw = { alive = 0, kills = 0, missions = 0 },
             outpost = { count = 0, levels = 0, npcs = 0, hours = tonumber(rec.outpostHours) or 0 },
         }
@@ -261,6 +262,11 @@ function K.build(force)
     K.score(rows)
     K.applyLeague(rows)
     K.applyAchievements(rows)
+    -- Season standings, season rollover and weekly goals (FactionsZ_35_Season.lua).
+    if FactionsZ.Season then
+        local ok, err = pcall(FactionsZ.Season.apply, rows)
+        if not ok then print("[FactionsZ] ERRO na temporada: " .. tostring(err)) end
+    end
     cached = { at = nowMs(), rows = rows, outpostsKnown = outpostsKnown }
     return rows, outpostsKnown
 end
@@ -287,6 +293,7 @@ function K.card(row)
         score = row.score, recruiting = row.recruiting,
         tier = row.tier, lp = row.lp, tierPct = (tierProgress(row)),
         style = row.style, achvCount = row.achvCount or 0,
+        slots = row.slots, full = row.slots ~= nil and row.memberCount >= row.slots,
         fracs = {
             alive = math.floor(row.fracs.alive * 100 + 0.5),
             outpost = math.floor(row.fracs.outpost * 100 + 0.5),
@@ -336,8 +343,44 @@ function K.bundle(player)
         canManage = isOwner or isOfficer,
         outpostsKnown = outpostsKnown,
         weights = weights,
+        season = FactionsZ.Season and FactionsZ.Season.info() or nil,
+        prizes = FactionsZ.Season and FactionsZ.Season.pendingCount(string.lower(username)) or 0,
     }
 end
+
+-- Share of each member in what the faction has done (0..100). It uses the same
+-- components as the ranking (hours alive, missions, zombies) with their weights,
+-- each as the member's fraction of the faction total; components the faction has
+-- nothing of are left out and the weights are shared out.
+local function applyContribution(members)
+    local totals = { alive = 0, missions = 0, kills = 0 }
+    for _, m in ipairs(members) do
+        totals.alive = totals.alive + m.hours
+        totals.missions = totals.missions + m.missions
+        totals.kills = totals.kills + m.kills
+    end
+    local parts, weight = {}, 0
+    for _, id in ipairs({ "alive", "missions", "kills" }) do
+        local component = FactionsZ.getComponent(id)
+        if component and totals[id] > 0 then
+            parts[#parts + 1] = { id = id, weight = component.weight }
+            weight = weight + component.weight
+        end
+    end
+    local top, topIndex = 0, nil
+    for i, m in ipairs(members) do
+        local share = 0
+        if weight > 0 then
+            local key = { alive = m.hours, missions = m.missions, kills = m.kills }
+            for _, p in ipairs(parts) do share = share + (p.weight / weight) * (key[p.id] / totals[p.id]) end
+        end
+        m.contrib = math.floor(share * 100 + 0.5)
+        if m.contrib > top then top, topIndex = m.contrib, i end
+    end
+    -- The standout of the faction (only when there is somebody to stand out from).
+    if topIndex and #members >= 2 then members[topIndex].top = true end
+end
+K.applyContribution = applyContribution
 
 -- Payload of "RequestFaction": everything about one faction.
 function K.detail(player, key)
@@ -368,11 +411,16 @@ function K.detail(player, key)
                 missions = m and (m.gainM or 0) or 0,
                 inactive = m ~= nil and online[lower] ~= true
                     and (stamp - (m.seenTs or 0)) > FactionsZ.INACTIVE_AFTER_S or false,
+                week = m and (m.wk or 0) or 0,
+                weekDone = m ~= nil and m.wkDone == true or false,
+                days = m and math.floor((stamp - (m.joinedTs or stamp)) / 86400) or 0,
             }
         end
+        applyContribution(members)
         table.sort(members, function(a, b)
             if a.owner ~= b.owner then return a.owner end
             if a.officer ~= b.officer then return a.officer end
+            if a.contrib ~= b.contrib then return a.contrib > b.contrib end
             if a.hours ~= b.hours then return a.hours > b.hours end
             return a.name:lower() < b.name:lower()
         end)
@@ -400,8 +448,18 @@ function K.detail(player, key)
     end
     table.sort(achv, function(x, y) return x.ts < y.ts end)
 
+    -- Season standing of this faction, its trophies and its weekly goal.
+    local season = FactionsZ.Season and FactionsZ.Season.info() or nil
+    if season then season.pos, season.score = row.seasonPos, row.seasonScore end
+    local trophies = {}
+    for _, t in ipairs(frec.trophies or {}) do trophies[#trophies + 1] = { n = t.n, pos = t.pos } end
+    local goal = (entry and FactionsZ.Season) and FactionsZ.Season.goalInfo(entry, string.lower(username)) or nil
+
     return {
         card = K.card(row),
+        season = season,
+        trophies = trophies,
+        goal = goal,
         achv = achv,
         nextMin = select(2, tierProgress(row)),
         desc = row.desc, msg = row.msg, recruiting = row.recruiting,

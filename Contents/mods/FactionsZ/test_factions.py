@@ -19,6 +19,8 @@ FILES = [
     "server/FactionsZ_15_Notify.lua",
     "server/FactionsZ_20_Tracker.lua",
     "server/FactionsZ_30_Ranking.lua",
+    "server/FactionsZ_35_Season.lua",
+    "server/FactionsZ_38_Vault.lua",
     "server/FactionsZ_40_Mail.lua",
     "server/FactionsZ_45_Seek.lua",
     "server/FactionsZ_50_Server.lua",
@@ -137,6 +139,8 @@ def run():
     lua = build()
     ev = lua.eval
     ex = lua.execute
+    # Os testes antigos recrutam sem limite de vagas; a secao do cofre liga o limite.
+    ex("SandboxVars = { FactionsZ = { SlotLimit = false } }")
 
     print("== ranking: zero progresso = zero ==")
     ex("""
@@ -485,6 +489,260 @@ def run():
     check("quadro limitado a 40 anuncios",
           ev("(function() local n = 0 for _ in pairs(FactionsZ.Tracker.data().seekers) do n = n + 1 end return n end)()") == 40)
     check("o anuncio novo sobrevive ao corte", ev("FactionsZ.Seek.has('nova')") is True)
+
+    print("== contribuicao por membro ==")
+    check("contribuicao pondera horas e zumbis (missoes zeradas ficam de fora)",
+          ev("(function() local m = { { hours = 10, missions = 0, kills = 30 }, { hours = 10, missions = 0, kills = 10 } } "
+             "FactionsZ.Ranking.applyContribution(m) return m[1].contrib .. ',' .. m[2].contrib end)()") == "56,44")
+    check("o maior contribuinte e marcado (so com 2+ membros)",
+          ev("(function() local m = { { hours = 1, missions = 0, kills = 5 }, { hours = 1, missions = 0, kills = 1 } } "
+             "FactionsZ.Ranking.applyContribution(m) return tostring(m[1].top) .. tostring(m[2].top) end)()") == "truenil"
+          and ev("(function() local m = { { hours = 1, missions = 0, kills = 5 } } "
+                 "FactionsZ.Ranking.applyContribution(m) return tostring(m[1].top) end)()") == "nil")
+    check("faccao sem nada: todos em 0%",
+          ev("(function() local m = { { hours = 0, missions = 0, kills = 0 }, { hours = 0, missions = 0, kills = 0 } } "
+             "FactionsZ.Ranking.applyContribution(m) return m[1].contrib + m[2].contrib end)()") == 0)
+
+    print("== metas semanais ==")
+    ex("""
+        __added = {}
+        function sendAddItemToContainer(inv, item) table.insert(__added, item.type) end
+        local inv = { AddItem = function(self, t) return { type = t } end }
+        pIvo.getInventory = function(self) return inv end
+        pDan.getInventory = pIvo.getInventory; pUla.getInventory = pIvo.getInventory
+        __players = { pIvo, pUla, pNova, pDan }
+        pIvo.kills = 0
+        FactionsZ.Tracker.refresh(true)
+    """)
+    gkey = ev("FactionsZ.Roster.read().byUser.ivo.key")
+    ex("clearSent(); cmd(pNova, 'SetGoal', { target = 500 })")
+    check("so lider/oficial define a meta", code() == "not_manager")
+    ex("clearSent(); cmd(pIvo, 'SetGoal', { target = 77 })")
+    check("meta fora das opcoes e recusada", code() == "bad_goal")
+    ex("clearSent(); cmd(pIvo, 'SetGoal', { target = 500 })")
+    check("lider define a meta semanal", code() == "goal_set")
+    check("a meta fica guardada", ev(f"FactionsZ.Tracker.factionRec('{gkey}').goal.kills") == 500)
+    ex("pIvo.kills = 120; fire('EveryTenMinutes')")
+    check("progresso semanal conta os zumbis", ev("FactionsZ.Tracker.data().members.ivo.wk") == 120)
+    check("meta ainda nao cumprida", ev("FactionsZ.Tracker.data().members.ivo.wkDone") is None)
+    ex("clearSent(); pIvo.kills = 600; fire('EveryTenMinutes')")
+    check("meta cumprida marca o membro", ev("FactionsZ.Tracker.data().members.ivo.wkDone") is True)
+    check("o proprio jogador recebe o aviso da meta",
+          ev("(function() for _, s in ipairs(__sent) do if s.command == 'FactionNotice' and s.to == 'ivo' and s.args.kind == 'goal_self' then return true end end return false end)()") is True)
+    ex(f"clearSent(); cmd(pIvo, 'RequestFaction', {{ key = '{gkey}' }})")
+    det = ev("lastSent('Faction').args")
+    check("detalhe traz a meta, o progresso do jogador e quantos cumpriram",
+          det.goal.kills == 500 and det.goal.mine == 600 and det.goal.done == 1 and det.goal.total == 6)
+    check("membro mostra a contribuicao e o progresso da semana",
+          det.members[1].contrib == 100 and det.members[1].week == 600 and det.members[1].weekDone is True)
+    check("o destaque da faccao e marcado", any(m.top is True for m in det.members.values()))
+    ex("clearSent(); cmd(pIvo, 'SetGoal', { target = 1000 })")
+    check("trocar a meta mantem a semana e reavalia", ev("FactionsZ.Tracker.data().members.ivo.wkDone") is None
+          and ev("FactionsZ.Tracker.data().members.ivo.wk") == 600)
+    ex("__clock = __clock + 8*86400; RK()")
+    check("a semana vira: progresso zera", ev("FactionsZ.Tracker.data().members.ivo.wk") == 0)
+    check("a semana encerrada vai ao historico (quantos cumpriram)",
+          ev(f"(function() for _, e in ipairs(FactionsZ.Tracker.data().history['{gkey}']) do if e.kind == 'week_end' then return e.who end end end)()") == "0/6")
+    ex("clearSent(); cmd(pIvo, 'SetGoal', { target = 0 })")
+    check("meta removida", code() == "goal_off" and ev(f"FactionsZ.Tracker.factionRec('{gkey}').goal") is None)
+
+    print("== temporadas e premios ==")
+    check("itens de premio sao lidos do texto do sandbox",
+          ev("#FactionsZ.parseItems('Base.Money:500, Base.Bandage:5')") == 2
+          and ev("FactionsZ.parseItems('Base.Money:500, Base.Bandage:5')[2].amount") == 5
+          and ev("#FactionsZ.parseItems('lixo sem modulo')") == 0
+          and ev("FactionsZ.parseItems('Base.Axe')[1].amount") == 1)
+    ex("""
+        SandboxVars = { FactionsZ = { SlotLimit = false, SeasonDays = 10, SeasonMinMemberDays = 3, SeasonTopFactions = 2,
+                                      SeasonPrize1 = 'Base.Money:5,Base.Bandage:2', SeasonPrize2 = 'Base.Axe', SeasonPrize3 = '' } }
+        local d = FactionsZ.Tracker.data()
+        d.season = nil
+        for _, m in pairs(d.members) do m.s = { k = 0, m = 0, h = 0 } end
+        for _, f in pairs(d.factions) do f.sOutpost = 0 end
+        pIvo.kills = 700; pUla.kills = 20
+        RK()                                                   -- abre a temporada 1
+        fire('EveryTenMinutes')
+        pIvo.kills = 750; pUla.kills = 30
+        fire('EveryTenMinutes')
+        clearSent(); cmd(pIvo, 'RequestRanking')
+    """)
+    rk = ev("lastSent('Ranking').args")
+    check("ranking informa a temporada em andamento", rk.season is not None and rk.season.n == 1 and rk.season.leftS > 9 * 86400)
+    ex(f"clearSent(); cmd(pIvo, 'RequestFaction', {{ key = '{gkey}' }})")
+    sd = ev("lastSent('Faction').args.season")
+    check("detalhe traz a posicao na temporada", sd.pos == 1 and sd.score > 0)
+    check("so conta o que foi feito dentro da temporada",
+          ev("FactionsZ.Tracker.data().members.ivo.s.k") == 150 and ev("FactionsZ.Tracker.data().members.ivo.gainK") > 150)
+    ex("clearSent(); __clock = __clock + 11*86400; FactionsZ.Tracker.data().members.dan.joinedTs = __clock - 86400; RK()")
+    check("a temporada encerra e a seguinte comeca", ev("FactionsZ.Tracker.data().season.n") == 2)
+    check("contadores da temporada zeram", ev("FactionsZ.Tracker.data().members.ivo.s.k") == 0)
+    check("campea ganha o titulo", ev(f"FactionsZ.Tracker.factionRec('{gkey}').trophies[1].pos") == 1)
+    check("membro com dias suficientes tem premio esperando", ev("FactionsZ.Season.pendingCount('ivo')") == 1)
+    check("membro com poucos dias na faccao nao ganha", ev("FactionsZ.Season.pendingCount('dan')") == 0)
+    check("o 2o lugar tambem e premiado", ev("FactionsZ.Season.pendingCount('ula')") == 1)
+    check("membros online sao avisados do premio",
+          ev("(function() for _, s in ipairs(__sent) do if s.command == 'FactionNotice' and s.to == 'ivo' and s.args.kind == 'prize' then return true end end return false end)()") is True)
+    ex("clearSent(); cmd(pIvo, 'RequestRanking')")
+    check("ranking avisa que ha premios", ev("lastSent('Ranking').args.prizes") == 1)
+    ex("clearSent(); __added = {}; cmd(pIvo, 'ClaimPrizes')")
+    check("premios entregues no inventario", code() == "prizes_claimed"
+          and ev("#__added") == 7 and ev("__added[1]") == "Base.Money")
+    ex("clearSent(); cmd(pIvo, 'ClaimPrizes')")
+    check("nao da para receber duas vezes", code() == "no_prizes")
+    ex("clearSent(); __added = {}; cmd(pUla, 'ClaimPrizes')")
+    check("o premio do 2o lugar vem do sandbox", ev("#__added") == 1 and ev("__added[1]") == "Base.Axe")
+    ex("SandboxVars.FactionsZ.SeasonDays = 0; clearSent(); cmd(pIvo, 'RequestRanking')")
+    check("com SeasonDays = 0 as temporadas ficam desligadas", ev("lastSent('Ranking').args.season") is None)
+    ex("SandboxVars = { FactionsZ = { SlotLimit = false } }")
+
+    print("== cofre e vagas ==")
+    check("dinheiro formatado com separador de milhar",
+          ev("FactionsZ.formatMoney(1250)") == "1.250" and ev("FactionsZ.formatMoney(999)") == "999"
+          and ev("FactionsZ.formatMoney(1000000)") == "1.000.000")
+    check("moeda do sandbox: itens e valores, menor valor primeiro",
+          ev("FactionsZ.parseCurrency('Base.MoneyBundle=100, Base.Money=1')[1].item") == "Base.Money"
+          and ev("FactionsZ.parseCurrency('Base.MoneyBundle=100, Base.Money=1')[2].value") == 100
+          and ev("#FactionsZ.parseCurrency('lixo')") == 0)
+    ex("""
+        __sentRemoved = 0
+        function sendRemoveItemFromContainer(inv, item) __sentRemoved = __sentRemoved + 1 end
+        function mkInv()
+            local inv = { items = {} }
+            function inv:getAllTypeRecurse(t)
+                local out = {}
+                for _, it in ipairs(self.items) do if it.type == t then out[#out + 1] = it end end
+                return { size = function() return #out end, get = function(_, i) return out[i + 1] end }
+            end
+            function inv:Remove(item) for i, it in ipairs(self.items) do if it == item then table.remove(self.items, i) return end end end
+            function inv:AddItem(t)
+                local it = { type = t, getContainer = function() return inv end }
+                table.insert(self.items, it); return it
+            end
+            function inv:give(t, n) for _ = 1, n do self:AddItem(t) end end
+            function inv:count(t) local n = 0 for _, it in ipairs(self.items) do if it.type == t then n = n + 1 end end return n end
+            return inv
+        end
+        function withInv(p) p._inv = mkInv(); p.getInventory = function(self) return self._inv end; return p end
+
+        SandboxVars = { FactionsZ = { SlotLimit = true, BaseSlots = 3, MaxSlots = 5, SlotUpgradeCost = 100 } }
+        clearFactions()
+        addFaction('Vega', 'vic', {'vic', 'wes'})
+        addFaction('Grande', 'gil', {'gil', 'g1', 'g2', 'g3', 'g4'})   -- ja tinha mais que o minimo
+        pVic = withInv(mkPlayer('vic', 0, 0)); pWes = withInv(mkPlayer('wes', 0, 0))
+        pGil = withInv(mkPlayer('gil', 0, 0)); pNox = withInv(mkPlayer('nox', 0, 0)); pLiv = withInv(mkPlayer('liv', 0, 0))
+        __players = { pVic, pWes, pGil, pNox, pLiv }
+        FactionsZ.Roster.invalidate(); fire('EveryTenMinutes')
+        vkey = FactionsZ.Roster.read().byUser.vic.key
+        gkey2 = FactionsZ.Roster.read().byUser.gil.key
+        FactionsZ.Tracker.factionRec(vkey).recruiting = true
+        FactionsZ.Tracker.factionRec(gkey2).recruiting = true
+    """)
+    check("faccao nova comeca com 3 vagas", ev("FactionsZ.Tracker.factionRec(vkey).slots") == 3)
+    check("faccao que ja tinha mais que o minimo e aceita (capacidade = tamanho atual)",
+          ev("FactionsZ.Tracker.factionRec(gkey2).slots") == 5 and ev("FactionsZ.Vault.hasRoom(FactionsZ.Roster.read().byKey[gkey2])") is False)
+    ex("clearSent(); cmd(pVic, 'RequestRanking')")
+    cards = {c.name: c for c in ev("lastSent('Ranking').args.cards").values()}
+    check("card informa vagas e se esta cheia", cards["Vega"].slots == 3 and cards["Vega"].full is False
+          and cards["Grande"].slots == 5 and cards["Grande"].full is True)
+    ex("clearSent(); cmd(pNox, 'SendJoinRequest', { key = gkey2, text = 'oi' })")
+    check("pedido a faccao cheia e recusado", code() == "faction_full" and ev("lastSent('Result').args.hours") == 5)
+    ex("clearSent(); cmd(pNox, 'SendJoinRequest', { key = vkey, text = 'oi' })")
+    check("pedido a faccao com vaga passa", code() == "request_sent")
+
+    # lotar a Vega (3/3) e testar os outros caminhos de entrada
+    ex("""
+        clearFactions()
+        addFaction('Vega', 'vic', {'vic', 'wes', 'liv'})
+        addFaction('Grande', 'gil', {'gil', 'g1', 'g2', 'g3', 'g4'})
+        FactionsZ.Roster.invalidate(); fire('EveryTenMinutes')
+        FactionsZ.Tracker.data().cooldown['liv'] = nil
+    """)
+    ex("clearSent(); cmd(pVic, 'RequestMail')")
+    rid = ev("lastSent('Mail').args.items[1].id")
+    ex(f"clearSent(); cmd(pVic, 'AnswerRequest', {{ id = {rid}, accept = true }})")
+    check("aprovar pedido com a faccao cheia e recusado", code() == "faction_full" and ev("lastSent('Result').args.hours") == 3)
+    ex("clearSent(); cmd(pVic, 'SendInvite', { target = 'nox' })")
+    check("convidar com a faccao cheia e recusado", code() == "faction_full")
+    ex("clearSent(); cmd(pNox, 'SendJoinRequest', { key = vkey, text = 'oi' })")
+    check("novo pedido a faccao cheia e recusado", code() == "faction_full")
+
+    print("== cofre: deposito de dinheiro ==")
+    ex("pWes._inv:give('Base.Money', 40); pWes._inv:give('Base.MoneyBundle', 1)")
+    ex("clearSent(); cmd(pWes, 'RequestVault')")
+    vi = ev("lastSent('Vault').args")
+    check("cofre informa saldo, vagas, preco e o dinheiro que o jogador carrega",
+          vi.balance == 0 and vi.slots == 3 and vi.members == 3 and vi.max == 5 and vi.cost == 100 and vi.cash == 140
+          and vi.canBuy is True)
+    ex("clearSent(); cmd(pNox, 'Deposit', { amount = 10 })")
+    check("quem nao tem facao nao deposita", code() == "no_faction")
+    ex("clearSent(); cmd(pWes, 'Deposit', { amount = 0 })")
+    check("valor invalido e recusado", code() == "bad_amount")
+    ex("clearSent(); cmd(pWes, 'Deposit', { amount = 500 })")
+    check("deposito maior que o dinheiro carregado e recusado", code() == "not_enough_money" and ev("FactionsZ.Tracker.factionRec(vkey).vault or 0") == 0)
+    ex("clearSent(); cmd(pWes, 'Deposit', { amount = 30 })")
+    check("deposito tira as notas do inventario e soma no cofre",
+          code() == "deposited" and ev("FactionsZ.Tracker.factionRec(vkey).vault") == 30
+          and ev("pWes._inv:count('Base.Money')") == 10 and ev("pWes._inv:count('Base.MoneyBundle')") == 1)
+    check("os outros membros online sao avisados do deposito",
+          ev("(function() for _, s in ipairs(__sent) do if s.command == 'FactionNotice' and s.to == 'vic' and s.args.kind == 'deposit' and s.args.who == 'wes:30' then return true end end return false end)()") is True)
+    check("o depositante nao recebe aviso do proprio deposito",
+          ev("(function() for _, s in ipairs(__sent) do if s.command == 'FactionNotice' and s.to == 'wes' then return true end end return false end)()") is False)
+    ex("pWes._inv:give('Base.MoneyBundle', 3); clearSent(); cmd(pWes, 'Deposit', { amount = 150 })")
+    check("maco maior que o valor devolve o troco em notas",
+          code() == "deposited" and ev("FactionsZ.Tracker.factionRec(vkey).vault") == 180
+          and ev("pWes._inv:count('Base.Money')") == 60 and ev("pWes._inv:count('Base.MoneyBundle')") == 2)
+
+    print("== cofre: comprar vagas ==")
+    ex("clearSent(); cmd(pVic, 'BuySlot')")
+    check("qualquer membro compra uma vaga com o saldo do cofre",
+          code() == "slot_bought" and ev("lastSent('Result').args.who") == 4
+          and ev("FactionsZ.Tracker.factionRec(vkey).slots") == 4 and ev("FactionsZ.Tracker.factionRec(vkey).vault") == 80)
+    ex("clearSent(); cmd(pVic, 'BuySlot')")
+    check("sem saldo para outra vaga", code() == "not_enough_funds" and ev("lastSent('Result').args.who") == "20")
+    ex("pOva = withInv(mkPlayer('ova', 0, 0)); __players = { pVic, pWes, pGil, pNox, pLiv, pOva }")
+    ex("clearSent(); cmd(pOva, 'SendJoinRequest', { key = vkey, text = 'oi' })")
+    check("com a vaga nova a faccao volta a aceitar", code() == "request_sent")
+    ex("pWes._inv:give('Base.Money', 0); clearSent(); cmd(pWes, 'Deposit', { amount = 20 }); clearSent(); cmd(pVic, 'BuySlot')")
+    check("segunda vaga comprada (5)", code() == "slot_bought" and ev("FactionsZ.Tracker.factionRec(vkey).slots") == 5)
+    ex("clearSent(); cmd(pVic, 'BuySlot')")
+    check("limite do sandbox: nao compra alem do maximo", code() == "slots_max")
+    ex("clearSent(); cmd(pGil, 'BuySlot')")
+    check("faccao que ja estava no maximo nao compra mais", code() == "slots_max")
+    ex("clearSent(); cmd(pWes, 'RequestVault')")
+    vi = ev("lastSent('Vault').args")
+    check("ranking do cofre: quem mais depositou", vi.mine == 200 and vi.donors[1].name == "wes" and vi.donors[1].total == 200)
+    check("o historico registra deposito e vaga",
+          ev("(function() local k = {} for _, e in ipairs(FactionsZ.Tracker.data().history[vkey]) do k[e.kind] = true end return tostring(k.deposit) .. tostring(k.slot) end)()") == "truetrue")
+
+    print("== cofre: preco dobra a partir de 5 vagas ==")
+    ex("SandboxVars = { FactionsZ = { SlotLimit = true, BaseSlots = 3, MaxSlots = 8, SlotUpgradeCost = 100 } }")
+    check("a Vega esta com 5 vagas e o cofre vazio",
+          ev("FactionsZ.Tracker.factionRec(vkey).slots") == 5 and ev("FactionsZ.Tracker.factionRec(vkey).vault") == 0)
+    ex("clearSent(); cmd(pWes, 'RequestVault')")
+    check("o cofre mostra o preco dobrado da proxima vaga (200)", ev("lastSent('Vault').args.cost") == 200)
+    ex("clearSent(); cmd(pVic, 'BuySlot')")
+    check("sem 200 no cofre nao compra a 6a vaga", code() == "not_enough_funds" and ev("lastSent('Result').args.who") == "200")
+    ex("clearSent(); cmd(pWes, 'Deposit', { amount = 150 }); clearSent(); cmd(pVic, 'BuySlot')")
+    check("150 nao basta: continua em 5 vagas", code() == "not_enough_funds" and ev("lastSent('Result').args.who") == "50"
+          and ev("FactionsZ.Tracker.factionRec(vkey).slots") == 5)
+    ex("clearSent(); cmd(pWes, 'Deposit', { amount = 50 }); clearSent(); cmd(pVic, 'BuySlot')")
+    check("com 200 compra a 6a vaga e gasta 200",
+          code() == "slot_bought" and ev("FactionsZ.Tracker.factionRec(vkey).slots") == 6
+          and ev("FactionsZ.Tracker.factionRec(vkey).vault") == 0)
+    ex("clearSent(); cmd(pWes, 'RequestVault')")
+    check("a vaga seguinte continua custando o dobro", ev("lastSent('Vault').args.cost") == 200)
+    ex("SandboxVars.FactionsZ.SlotDoubleAfter = 0; clearSent(); cmd(pWes, 'RequestVault')")
+    check("SlotDoubleAfter = 0: o preco nunca dobra", ev("lastSent('Vault').args.cost") == 100)
+    ex("SandboxVars.FactionsZ.SlotDoubleAfter = 7; clearSent(); cmd(pWes, 'RequestVault')")
+    check("SlotDoubleAfter = 7: com 6 vagas ainda custa o preco base", ev("lastSent('Vault').args.cost") == 100)
+
+    print("== cofre: limite desligado ==")
+    ex("SandboxVars = { FactionsZ = { SlotLimit = false } }; clearSent(); cmd(pGil, 'BuySlot')")
+    check("com o limite desligado nao ha vagas para comprar", code() == "slots_off")
+    check("sem limite sempre ha vaga", ev("FactionsZ.Vault.hasRoom(FactionsZ.Roster.read().byKey[gkey2])") is True
+          and ev("FactionsZ.Vault.capacity(FactionsZ.Roster.read().byKey[gkey2])") is None)
+    ex("pGil._inv:give('Base.Money', 5); clearSent(); cmd(pGil, 'Deposit', { amount = 5 })")
+    check("o cofre continua recebendo dinheiro", code() == "deposited")
 
     print("== textos ==")
     check("plural: 1 membro", ev("FactionsZ.membersText(1)") == "1 membro")

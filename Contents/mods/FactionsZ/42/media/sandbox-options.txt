@@ -1,0 +1,111 @@
+VERSION = 1,
+
+option FactionsZ.SeasonDays
+{
+    type = integer,
+    min = 0,
+    max = 365,
+    default = 30,
+    page = FactionsZ,
+    translation = FactionsZ_SeasonDays,
+}
+
+option FactionsZ.SeasonMinMemberDays
+{
+    type = integer,
+    min = 0,
+    max = 365,
+    default = 7,
+    page = FactionsZ,
+    translation = FactionsZ_SeasonMinMemberDays,
+}
+
+option FactionsZ.SeasonTopFactions
+{
+    type = integer,
+    min = 1,
+    max = 3,
+    default = 3,
+    page = FactionsZ,
+    translation = FactionsZ_SeasonTopFactions,
+}
+
+option FactionsZ.SeasonPrize1
+{
+    type = string,
+    default = Base.Money:500,
+    page = FactionsZ,
+    translation = FactionsZ_SeasonPrize1,
+}
+
+option FactionsZ.SeasonPrize2
+{
+    type = string,
+    default = Base.Money:300,
+    page = FactionsZ,
+    translation = FactionsZ_SeasonPrize2,
+}
+
+option FactionsZ.SeasonPrize3
+{
+    type = string,
+    default = Base.Money:150,
+    page = FactionsZ,
+    translation = FactionsZ_SeasonPrize3,
+}
+
+option FactionsZ.SlotLimit
+{
+    type = boolean,
+    default = true,
+    page = FactionsZ,
+    translation = FactionsZ_SlotLimit,
+}
+
+option FactionsZ.BaseSlots
+{
+    type = integer,
+    min = 1,
+    max = 100,
+    default = 3,
+    page = FactionsZ,
+    translation = FactionsZ_BaseSlots,
+}
+
+option FactionsZ.MaxSlots
+{
+    type = integer,
+    min = 1,
+    max = 100,
+    default = 10,
+    page = FactionsZ,
+    translation = FactionsZ_MaxSlots,
+}
+
+option FactionsZ.SlotUpgradeCost
+{
+    type = integer,
+    min = 1,
+    max = 100000000,
+    default = 1000,
+    page = FactionsZ,
+    translation = FactionsZ_SlotUpgradeCost,
+}
+
+option FactionsZ.SlotDoubleAfter
+{
+    type = integer,
+    min = 0,
+    max = 100,
+    default = 5,
+    page = FactionsZ,
+    translation = FactionsZ_SlotDoubleAfter,
+}
+
+option FactionsZ.CurrencyItems
+{
+    type = string,
+    default = ,
+    page = FactionsZ,
+    translation = FactionsZ_CurrencyItems,
+}

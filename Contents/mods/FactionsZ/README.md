@@ -16,8 +16,9 @@ no botão mostra quantas mensagens não lidas o jogador tem.
 |---|---|---|
 | **Ranking** | todos | Pódio (top 3) e todas as facções em **cards**: posição, brasão, nome, tag colorida, pontos, membros/online, líder, selo "Recrutando" e 4 barras (Vivos, Outposts, Missões, Zumbis). Duplo clique ou **Detalhes** abre a facção. |
 | **Facção** | todos | Detalhes da facção selecionada (a sua por padrão): descrição, **conquistas**, valor de cada componente, membros (online/inativo/oficial, tempo vivo, zumbis, missões) e, na sua, histórico recente. O líder seleciona um membro e usa **Promover/Rebaixar** para os oficiais. |
+| **Cofre** | quem tem facção | Saldo da facção, vagas (ocupadas/total), preço da próxima vaga, depósito de dinheiro e quem mais depositou. |
 | **Quadro** | todos | **"Procuro facção"**: anúncios de jogadores sem facção. Quem não tem facção usa **Anunciar/Retirar**; o líder e os oficiais selecionam um anúncio e **Convidam**. |
-| **Gerenciar** | líder e oficiais | Descrição pública, mensagem de recrutamento, chave **Recrutando** e **convidar jogador pelo nome**. O líder também escolhe **brasão e cor**. |
+| **Gerenciar** | líder e oficiais | Descrição pública, mensagem de recrutamento, chave **Recrutando**, **convidar jogador pelo nome** e **meta semanal**. O líder também escolhe **brasão e cor**. |
 | **Caixa** | todos | Pedidos de entrada (líder e oficiais) e convites de recrutamento (todos), com Aceitar / Recusar / Apagar. |
 
 ## Regras do ranking
@@ -108,6 +109,48 @@ Selos permanentes, avaliados a cada ranking recalculado (ao abrir a janela e **u
 
 A **primeira avaliação** de cada facção grava em silêncio tudo que ela já tinha (instalar o mod num servidor rodando não gera enxurrada de avisos). A lista e as metas estão em `FactionsZ.Achievements` ([FactionsZ_Core.lua](42/media/lua/shared/FactionsZ_Core.lua)).
 
+## Cofre e vagas
+
+A facção tem um **cofre** e um **limite de membros (vagas)**.
+
+- **Depositar:** qualquer membro deposita dinheiro **do inventário** na aba *Cofre* (digite o valor ou use **Tudo**). Conta como dinheiro o que estiver em `CurrencyItems` no Sandbox (padrão `Base.Money=1,Base.MoneyBundle=100`); usa as notas menores primeiro e devolve o troco em notas se um maço for maior que o depósito. O dinheiro é da facção e **só serve para comprar vagas** (não dá para sacar).
+- **Vagas:** toda facção começa com **3** vagas (`BaseSlots`). **Qualquer membro** pode comprar **uma vaga por vez** com o saldo do cofre, pelo preço `SlotUpgradeCost`, até o limite `MaxSlots`. **A partir de `SlotDoubleAfter` vagas (padrão 5) cada vaga nova custa o dobro** (a aba *Cofre* sempre mostra o preço da próxima). Facções que já começam com 5 vagas ou mais pagam o preço dobrado.
+- **Facções que já têm mais membros que o inicial** são aceitas: a capacidade delas começa no tamanho atual (nenhum membro é removido). Se já passam de `MaxSlots`, mantêm os membros mas não compram mais vagas.
+- **Onde o limite vale:** pedido de entrada, convite pelo Quadro/nome, aprovação na caixa e aceite de convite. Facção cheia aparece como `5/5 membros` no ranking e não aceita pedidos.
+- **Convite nativo:** a tela de facção do próprio jogo não passa pelo servidor do mod. Por isso o cliente do líder **bloqueia `sendFactionInvite` quando a facção está cheia** (só os convites feitos pelo mod, já checados pelo servidor, passam). É uma proteção do lado do cliente: quem burlar o cliente consegue convidar pela tela do jogo, e os membros extras ficam na facção (nada é removido) até o admin resolver.
+- **Sandbox (página *Factions Z*):** `SlotLimit` (liga/desliga o limite; desligado, o cofre só junta dinheiro), `BaseSlots`, `MaxSlots`, `SlotUpgradeCost`, `SlotDoubleAfter` (0 = o preço nunca dobra) e `CurrencyItems`.
+- Depósitos e vagas compradas vão para o histórico e avisam os membros online.
+
+## Contribuição por membro
+
+Na lista de membros da aba *Facção* cada linha mostra o **% de contribuição** do membro: a fração dele em horas vivo, missões e zumbis dentro da facção, com os mesmos pesos do ranking (componentes em que a facção ainda não tem nada ficam de fora). A lista é ordenada por contribuição (líder e oficiais primeiro) e o maior contribuinte ganha um troféu (só com 2+ membros).
+
+## Metas semanais
+
+O **líder ou um oficial** define, na aba *Gerenciar*, uma meta de **zumbis por membro** na semana: **100, 500, 1000 ou 5000** (ou "Sem meta").
+
+- A semana tem **7 dias reais** e começa quando a meta é definida; depois recomeça sozinha a cada 7 dias. Trocar o valor no meio da semana mantém o progresso.
+- A aba *Facção* mostra a meta, a sua barra de progresso (se você é membro), quantos já cumpriram e o tempo que falta. Na lista, cada membro tem uma linha fina de progresso (verde = cumpriu); passar o mouse mostra os números da semana.
+- Quem cumpre a meta recebe um aviso e os colegas online também. Ao fim da semana o histórico registra "X/Y cumpriram".
+
+## Temporadas e prêmios
+
+Opções no **Sandbox** (página *Factions Z*):
+
+| Opção | Padrão | O que faz |
+|---|---|---|
+| `SeasonDays` | 30 | Duração da temporada em **dias reais**. `0` desliga as temporadas. |
+| `SeasonMinMemberDays` | 7 | Dias reais mínimos na facção para receber o prêmio ao fim da temporada. |
+| `SeasonTopFactions` | 3 | Quantas facções do topo são premiadas (1 a 3). |
+| `SeasonPrize1/2/3` | `Base.Money:500` / `300` / `150` | Itens do 1º/2º/3º lugar: `Modulo.Item:quantidade` separados por vírgula (ex.: `Base.Money:500,Base.Bandage:5`). **Ajuste para os itens do seu servidor.** |
+
+- O ranking da temporada conta **só o que foi feito dentro da temporada** (zumbis, missões, horas vivo e horas de outpost), com as mesmas regras e pesos do ranking geral. O ranking geral, as ligas e as conquistas **não mudam**: nada é zerado, só os contadores da temporada recomeçam.
+- Ao fim da temporada as facções premiadas ganham um **título** (aparece na aba *Facção*) e cada membro que está na facção há `SeasonMinMemberDays` dias ou mais ganha o prêmio do lugar da facção. Só conta facção com pontos na temporada.
+- O prêmio fica guardado até o jogador **recebê-lo** (botão **Prêmios** no Ranking/Facção; aviso ao logar). Os itens vão direto para o inventário; um item inválido no Sandbox é ignorado com um aviso no log do servidor.
+- O Ranking mostra "Temporada N - tempo restante" e a aba *Facção* mostra a posição da facção na temporada.
+- Quem já estava na facção quando o mod foi instalado conta os dias a partir da instalação.
+- O fim da temporada é verificado quando o ranking é recalculado (a cada hora de jogo, ~5 min reais); mudar `SeasonDays` vale na hora para a temporada em andamento.
+
 ## Identidade visual
 
 O líder escolhe um **brasão** (24: escudo, caveira, estrela, coroa, raio, chama, espadas, castelo, lobo, asas, radiação, âncora, machado, mira, gema, cruz médica, sol, lua, pinheiro, pata, aranha, engrenagem, elmo viking, tridente) e uma **cor** (8) na aba *Gerenciar*. O brasão e a tag aparecem coloridos nos cards, no pódio e no cabeçalho da facção. Sem escolha, a facção recebe um padrão estável derivado da sua chave. Arte: silhuetas brancas geradas por [gen_crest_icons.py](gen_crest_icons.py) (`media/ui/FactionsZ/crest_<n>_<16|24|48>.png`), tingidas na hora de desenhar.
@@ -185,5 +228,7 @@ python .claude/skills/refugioz-ui/scripts/rzui_lint.py Contents/mods/FactionsZ
 > **Nada disto foi testado dentro do jogo ainda.** Pontos que só o jogo confirma: a API `Faction`
 > (`getFactions`/`getPlayers`/`getOwner`), `sendFactionInvite` a partir do cliente do dono (inclusive quando quem
 > aprovou foi um oficial), `ISTextEntryBox` multilinha e `setEditable` (descrição travada para oficial), os ids
-> estáveis do ZonesRefugioZ e o tamanho real da janela com a sua escala de fonte (a altura da aba *Facção* é
+> estáveis do ZonesRefugioZ, o depósito do cofre (`getAllTypeRecurse` + `Remove` + `sendRemoveItemFromContainer`), o bloqueio de
+> `sendFactionInvite` no cliente com a facção cheia, a entrega dos prêmios (`AddItem` + `sendAddItemToContainer` com os itens do seu Sandbox), a página
+> *Factions Z* do Sandbox e o tamanho real da janela com a sua escala de fonte (a altura da aba *Facção* é
 > calculada pela fonte; o teste offline cobre fontes grandes).

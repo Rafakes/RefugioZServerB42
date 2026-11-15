@@ -4,8 +4,9 @@
 --
 -- One tiny "FactionNotice" packet per ONLINE member, only when something
 -- happened (a member joined/left, the league changed, a badge was earned, an
--- officer was appointed). Nothing is polled and nothing goes to players who are
--- not in the faction. The client turns it into a toast.
+-- officer was appointed, a weekly goal or a season ended, a prize is waiting).
+-- Nothing is polled and nothing goes to players who are not in the faction.
+-- The client turns it into a toast.
 -- ============================================================
 
 if isClient() then return end
@@ -18,7 +19,17 @@ local N = FactionsZ.Notify
 local NOTICED = {
     joined = true, left = true, promoted = true, demoted = true,
     officer_on = true, officer_off = true,
+    goal_set = true, goal_off = true, goal_done = true, week_end = true, season = true,
+    deposit = true, slot = true,
 }
+
+-- Kinds whose notice skips the member the event is about (they get their own text).
+local SKIP_SUBJECT = { joined = true, goal_done = true }
+
+-- One notice to one online player (a prize, a goal reached).
+function N.toPlayer(player, payload)
+    if player and sendServerCommand then sendServerCommand(player, FactionsZ.MODULE, "FactionNotice", payload) end
+end
 
 -- Sends `payload` to every online member of faction `key` (except `exceptLower`).
 function N.toFaction(key, payload, exceptLower)
@@ -44,7 +55,9 @@ end
 function N.event(key, kind, who)
     if not NOTICED[kind] then return end
     -- The newcomer does not need to be told that they joined.
-    local except = (kind == "joined") and string.lower(tostring(who or "")) or nil
+    local except = SKIP_SUBJECT[kind] and string.lower(tostring(who or "")) or nil
+    -- A deposit is "name:amount": the depositor already got the result of the action.
+    if kind == "deposit" then except = string.lower(tostring(who or ""):match("^(.-):") or "") end
     N.toFaction(key, { kind = kind, who = tostring(who or "") }, except)
 end
 

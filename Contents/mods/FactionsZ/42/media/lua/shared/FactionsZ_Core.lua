@@ -170,6 +170,130 @@ FactionsZ.SEEK_TTL_S = 7 * 24 * 3600
 FactionsZ.SEEK_MAX = 40
 
 -- ------------------------------------------------------------
+-- Weekly goal: the owner or an officer sets a zombie-kill goal that EVERY member
+-- tries to reach during a week (7 real days, counted from the moment it was set).
+-- ------------------------------------------------------------
+FactionsZ.WEEK_S = 7 * 24 * 3600
+FactionsZ.GOAL_OPTIONS = { 100, 500, 1000, 5000 }
+
+function FactionsZ.isGoalOption(n)
+    n = tonumber(n)
+    if not n then return false end
+    for _, v in ipairs(FactionsZ.GOAL_OPTIONS) do
+        if v == n then return true end
+    end
+    return false
+end
+
+-- ------------------------------------------------------------
+-- Seasons and prizes (server sandbox, page "Factions Z").
+--   SeasonDays           length of a season in REAL days; 0 turns seasons off
+--   SeasonMinMemberDays  days a member must have spent in the faction (real days)
+--                        to receive the prize when the season ends
+--   SeasonTopFactions    how many factions get prizes (1..3)
+--   SeasonPrize1..3      items for the 1st/2nd/3rd place: "Base.Money:500,Base.Bandage:5"
+-- The season ranking counts only what was done INSIDE the season (zombies,
+-- missions, hours alive, outpost hours), so old factions have no head start.
+-- ------------------------------------------------------------
+--
+-- Faction vault and member slots (same sandbox page):
+--   SlotLimit            false = no member limit at all (the vault only collects money)
+--   BaseSlots            members every faction can hold at the start (3)
+--   MaxSlots             most slots a faction can reach by buying upgrades
+--   SlotUpgradeCost      price of ONE more slot, in currency units
+--   SlotDoubleAfter      from this many slots on every new slot costs DOUBLE (0 = never)
+--   CurrencyItems        what counts as money when depositing: "Base.Money=1,Base.MoneyBundle=100"
+-- A faction that already has more members than BaseSlots keeps them: its capacity
+-- starts at its current size (see Vault.capacity).
+FactionsZ.SANDBOX_DEFAULTS = {
+    SeasonDays = 30, SeasonMinMemberDays = 7, SeasonTopFactions = 3,
+    SeasonPrize1 = "Base.Money:500", SeasonPrize2 = "Base.Money:300", SeasonPrize3 = "Base.Money:150",
+    SlotLimit = true, BaseSlots = 3, MaxSlots = 10, SlotUpgradeCost = 1000, SlotDoubleAfter = 5,
+    CurrencyItems = "Base.Money=1,Base.MoneyBundle=100",
+}
+FactionsZ.DEPOSIT_MAX = 1000000   -- most money moved by one deposit
+FactionsZ.PRIZES_MAX = 10   -- pending prizes kept per player
+
+local function sandboxInt(vars, name, lo, hi)
+    local n = tonumber(vars and vars[name])
+    if n == nil then n = FactionsZ.SANDBOX_DEFAULTS[name] end
+    n = math.floor(n)
+    return math.max(lo, math.min(hi, n))
+end
+
+local function sandboxText(vars, name)
+    local s = vars and vars[name]
+    if type(s) ~= "string" then s = FactionsZ.SANDBOX_DEFAULTS[name] end
+    return s
+end
+
+-- "Base.Money:500, Base.Bandage:5" -> { { item = "Base.Money", amount = 500 }, ... }
+function FactionsZ.parseItems(text)
+    local list = {}
+    for part in tostring(text or ""):gmatch("[^,;]+") do
+        local item, amount = part:match("^%s*([%w_%.%-]+)%s*:?%s*(%d*)%s*$")
+        if item and item:find(".", 1, true) and #list < 8 then
+            list[#list + 1] = { item = item, amount = math.max(1, math.min(100, tonumber(amount) or 1)) }
+        end
+    end
+    return list
+end
+
+-- "Base.Money=1, Base.MoneyBundle=100" -> { { item, value } ... } sorted by value (smallest first).
+function FactionsZ.parseCurrency(text)
+    local list = {}
+    for part in tostring(text or ""):gmatch("[^,;]+") do
+        local item, value = part:match("^%s*([%w_%.%-]+)%s*=%s*(%d+)%s*$")
+        value = tonumber(value)
+        if item and item:find(".", 1, true) and value and value >= 1 and #list < 6 then
+            list[#list + 1] = { item = item, value = math.floor(value) }
+        end
+    end
+    table.sort(list, function(a, b) return a.value < b.value end)
+    return list
+end
+
+function FactionsZ.sandbox()
+    local vars = SandboxVars and SandboxVars.FactionsZ or nil
+    local baseSlots = sandboxInt(vars, "BaseSlots", 1, 100)
+    local slotLimit = vars and vars.SlotLimit
+    if slotLimit == nil then slotLimit = FactionsZ.SANDBOX_DEFAULTS.SlotLimit end
+    local currency = FactionsZ.parseCurrency(sandboxText(vars, "CurrencyItems"))
+    if #currency == 0 then currency = FactionsZ.parseCurrency(FactionsZ.SANDBOX_DEFAULTS.CurrencyItems) end
+    return {
+        seasonDays = sandboxInt(vars, "SeasonDays", 0, 365),
+        minMemberDays = sandboxInt(vars, "SeasonMinMemberDays", 0, 365),
+        topFactions = sandboxInt(vars, "SeasonTopFactions", 1, 3),
+        prizes = {
+            sandboxText(vars, "SeasonPrize1"), sandboxText(vars, "SeasonPrize2"), sandboxText(vars, "SeasonPrize3"),
+        },
+        slotLimit = slotLimit == true,
+        baseSlots = baseSlots,
+        maxSlots = math.max(baseSlots, sandboxInt(vars, "MaxSlots", 1, 100)),
+        slotCost = sandboxInt(vars, "SlotUpgradeCost", 1, 100000000),
+        slotDoubleAfter = sandboxInt(vars, "SlotDoubleAfter", 0, 100),
+        currency = currency,
+    }
+end
+
+-- Price of the NEXT slot for a faction that holds `capacity` slots now: the base
+-- price, doubled once the faction has reached SlotDoubleAfter slots.
+function FactionsZ.slotPrice(opt, capacity)
+    if opt.slotDoubleAfter > 0 and (tonumber(capacity) or 0) >= opt.slotDoubleAfter then
+        return opt.slotCost * 2
+    end
+    return opt.slotCost
+end
+
+-- Thousands separator for money shown in the UI: 1250 -> "1.250".
+function FactionsZ.formatMoney(n)
+    local s = tostring(math.floor(tonumber(n) or 0))
+    local out = s:reverse():gsub("(%d%d%d)", "%1."):reverse()
+    if out:sub(1, 1) == "." then out = out:sub(2) end
+    return out
+end
+
+-- ------------------------------------------------------------
 -- Visual identity: the owner picks a crest (silhouette) and a colour.
 -- media/ui/FactionsZ/crest_<n>_<16|24|48>.png are white silhouettes that the UI
 -- tints with the colour (gen_crest_icons.py). A faction that never chose gets a

@@ -283,7 +283,7 @@ print("5) Pedir entrada: so em faccao recrutando, sem faccao propria e sem coold
 
 # ---------- 6) gerenciar (dono) ----------------------------------------------------------------------
 lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
-check(lua.eval("#FactionsZ_Window.instance.tabBar.tabs") == 5, "dono deveria ter 5 abas (com Gerenciar)")
+check(lua.eval("#FactionsZ_Window.instance.tabBar.tabs") == 6, "dono deveria ter 6 abas (com Cofre e Gerenciar)")
 advance(1000)
 clear_sent()
 lua.execute("FactionsZ_Window.instance:setTab('manage')")
@@ -341,7 +341,7 @@ check(any(o_[0] == "tex" and "crest_2_" in o_[1] for o_ in o), "brasao do seleto
 check(any("Identidade" in t for t in texts(o)), "rotulo da identidade visual ausente")
 
 lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=False, officer=True)})")
-check(lua.eval(f"#{W}.tabBar.tabs") == 5, "oficial tambem deveria ter a aba Gerenciar")
+check(lua.eval(f"#{W}.tabBar.tabs") == 6, "oficial tambem deveria ter a aba Gerenciar")
 lua.execute(f"{W}:setTab('manage')")
 check(lua.eval(f"{W}.swatches[1]:getIsVisible()") is False, "oficial nao deveria ver o seletor de identidade")
 advance(1000)
@@ -457,6 +457,157 @@ check(footer_state("invite") == "hidden" and footer_state("seek") == "hidden" an
 lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
 lua.execute(f"{W}:setTab('ranking')")
 print("6d) Quadro Procuro faccao: anunciar/retirar, cooldown, convidar pelo anuncio, papeis")
+
+# ---------- 6e) contribuicao, meta semanal, temporada e premios ----------------------------------------
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+advance(1000)
+lua.execute(f"{W}:openDetails('stable:1')")
+detail_goal = (detail_own
+               .replace("kills=400,missions=5,inactive=false", "kills=400,missions=5,contrib=70,top=true,week=500,weekDone=true,inactive=false")
+               .replace("isMine=true,isOwner=true,maxOfficers=3}",
+                        "season={n=2,leftS=864000,minDays=7,pos=1,score=420},trophies={{n=1,pos=1}},"
+                        "goal={kills=500,leftS=172800,done=1,total=3,mine=120},isMine=true,isOwner=true,maxOfficers=3}"))
+lua.execute(f"serverSays('Faction', {detail_goal})")
+lua.execute(f"{W}:setTab('faction')")
+tx = texts(frame_window())
+check(any("Temporada 2" in t and "#1 com 420 pts" in t for t in tx), "linha da temporada nao apareceu na aba Faccao")
+check(any("7d+" in t for t in tx), "a linha da temporada deveria explicar os dias minimos para o premio")
+check(any("Titulos: 1" in t for t in tx), "titulos da facao nao apareceram")
+check(any("Meta semanal: 500 zumbis" in t for t in tx), "linha da meta semanal nao apareceu")
+check(any("1/3 cumpriram" in t for t in tx), "contagem de quem cumpriu a meta nao apareceu")
+check(any(t == "120/500" for t in tx), "progresso do proprio jogador na meta nao apareceu")
+check(any(t == "70%" for t in tx), "contribuicao do membro (70%) nao apareceu na lista")
+print_hits = [t for t in tx if "Meta" in t or "Temporada" in t]
+lua.execute(f"serverSays('Faction', {detail_own})")
+tx = texts(frame_window())
+check(any("Sem meta semanal" in t for t in tx), "dono sem meta deveria ver a dica para definir em Gerenciar")
+check(not any("Temporada" in t for t in tx), "sem temporada (desligada) nao deveria desenhar a linha")
+
+lua.execute(f"serverSays('Faction', {detail_goal})")
+lua.execute(f"{W}:setTab('manage')")
+check(lua.eval(f"#{W}.goalButtons") == 5, "a aba Gerenciar deveria ter 5 botoes de meta (sem meta, 100, 500, 1000, 5000)")
+check(lua.eval(f"{W}.goalButtons[3]:getIsVisible()") is True, "botoes de meta deveriam estar visiveis para o dono")
+gb_ok = lua.eval(f"(function() for _, b in ipairs({W}.goalButtons) do "
+                 f"if b.x < {W}.cx or b.x + b.width > {W}.cx + {W}.cw or b.y + b.height > {W}.cardBottom + 1 then return false end end "
+                 f"return true end)()")
+check(gb_ok, "algum botao de meta saiu do cartao da aba Gerenciar")
+check(any("Meta semanal de zumbis" in t for t in texts(frame_window())), "rotulo da meta semanal ausente em Gerenciar")
+advance(1000)
+clear_sent()
+lua.execute(f"{W}.goalButtons[3].onclick({W}.goalButtons[3].target, {W}.goalButtons[3])")
+check(sent("SetGoal") == ["SetGoal"] and lua.eval("__sent[1].args.target") == 500, "botao 500 deveria enviar SetGoal 500")
+advance(1000)
+clear_sent()
+lua.execute(f"{W}.goalButtons[1].onclick({W}.goalButtons[1].target, {W}.goalButtons[1])")
+check(lua.eval("__sent[1].args.target") == 0, "botao Sem meta deveria enviar SetGoal 0")
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=False, officer=True)})")
+lua.execute(f"{W}:setTab('manage')")
+check(lua.eval(f"{W}.goalButtons[3]:getIsVisible()") is True, "oficial tambem deveria ver os botoes de meta")
+
+# premios de temporada e banner no Ranking
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+lua.execute(f"{W}:setTab('ranking')")
+check(footer_state("prizes") == "hidden", "sem premios, o botao Premios nao deveria existir")
+with_prizes = ranking_payload(mine=CARDS[0], is_owner=True).replace(
+    "cooldownS=", "prizes=2,season={n=2,leftS=864000},cooldownS=")
+lua.execute(f"serverSays('Ranking', {with_prizes})")
+check(footer_state("prizes") != "hidden", "com premios pendentes, o botao Premios deveria aparecer")
+check(any("Temporada 2" in t for t in texts(frame_window())), "banner da temporada ausente no Ranking")
+advance(1000)
+clear_sent()
+click_footer("prizes")
+check(sent("ClaimPrizes") == ["ClaimPrizes"], "o botao Premios deveria enviar ClaimPrizes")
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+print("6e) Contribuicao, meta semanal (linha, barra, botoes), temporada (linha, banner) e botao Premios")
+
+# ---------- 6f) cofre da faccao e vagas ------------------------------------------------------------------
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+lua.execute(f"{W}:setTab('ranking')")
+check(lua.eval(f"{W}.tabBar.tabs[3].id") == "vault", "a aba Cofre deveria ficar depois de Faccao")
+lua.execute(f"serverSays('Ranking', {ranking_payload()})")
+tab_ids = lua.eval(f"(function() local t = {{}} for _, tb in ipairs({W}.tabBar.tabs) do t[#t + 1] = tb.id end return table.concat(t, ',') end)()")
+check("vault" not in tab_ids, "quem nao tem faccao nao deveria ter a aba Cofre")
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+
+lua.execute(f"{W}:setTab('vault')")
+advance(1000)
+check(sent("RequestVault") == ["RequestVault"], "abrir a aba Cofre deveria pedir o cofre ao servidor")
+tx = texts(frame_window())
+check(any("Carregando" in t for t in tx), "cofre sem dados deveria mostrar Carregando")
+vault_payload = ("{key='stable:1',balance=1250,limit=true,slots=5,members=5,max=8,cost=2000,canBuy=true,mine=300,cash=640,"
+                 "donors={{name='Ana',total=800},{name='Beto',total=450}}}")
+lua.execute(f"serverSays('Vault', {vault_payload})")
+tx = texts(frame_window())
+check(any(t == "1.250" for t in tx), "saldo do cofre (1.250) nao apareceu")
+check(any("Vagas: 5 de 5" in t for t in tx), "linha de vagas nao apareceu")
+check(any("Proxima vaga: 2.000 (faltam 750)" in t for t in tx), "preco e falta para a proxima vaga nao apareceram")
+check(any("No inventario: 640" in t and "depositou: 300" in t for t in tx), "dinheiro do inventario / ja depositado nao apareceu")
+check(any("1. Ana" in t for t in tx) and any(t == "800" for t in tx), "lista de quem mais depositou nao apareceu")
+check(lua.eval(f"{W}.vaultEntry:getIsVisible()") is True and lua.eval(f"{W}.vaultAll:getIsVisible()") is True,
+      "campo de deposito e botao Tudo deveriam estar visiveis")
+check(footer_state("deposit") == "on", "Depositar deveria estar habilitado")
+check(footer_state("buyslot") == "off", "Comprar vaga deve ficar desabilitado sem saldo")
+ve_ok = lua.eval(f"(function() local e, b = {W}.vaultEntry, {W}.vaultAll "
+                 f"return e.x >= {W}.cx and b.x + b.width <= {W}.cx + {W}.cw and e.y + e.height <= {W}.cardBottom + 1 end)()")
+check(ve_ok, "campo/botao do cofre sairam do cartao")
+lua.execute(f"{W}:onDepositAll()")
+check(lua.eval(f"{W}.vaultEntry:getText()") == "640", "Tudo deveria preencher o dinheiro do inventario")
+advance(1000)
+clear_sent()
+click_footer("deposit")
+check(sent("Deposit") == ["Deposit"] and lua.eval("__sent[1].args.amount") == 640, "Depositar deveria enviar Deposit 640")
+check(lua.eval(f"{W}.vaultEntry:getText()") == "", "o campo deveria limpar depois de depositar")
+advance(1000)
+clear_sent()
+click_footer("deposit")
+check(sent("Deposit") == [], "campo vazio nao deveria enviar deposito")
+
+rich = vault_payload.replace("balance=1250", "balance=2500")
+lua.execute(f"serverSays('Vault', {rich})")
+tx = texts(frame_window())
+check(any("o cofre ja tem o valor" in t for t in tx), "com saldo suficiente deveria avisar que a vaga pode ser comprada")
+check(footer_state("buyslot") == "on", "Comprar vaga deveria habilitar com saldo")
+advance(1000)
+clear_sent()
+click_footer("buyslot")
+check(sent("BuySlot") == ["BuySlot"], "Comprar vaga deveria enviar BuySlot")
+
+maxed = vault_payload.replace("canBuy=true", "canBuy=false")
+lua.execute(f"serverSays('Vault', {maxed})")
+check(footer_state("buyslot") == "off" and any("Limite de vagas atingido" in t for t in texts(frame_window())),
+      "no limite de vagas nao deveria comprar mais")
+unlimited = vault_payload.replace("limit=true", "limit=false")
+lua.execute(f"serverSays('Vault', {unlimited})")
+check(footer_state("buyslot") == "off" and any("nao limita" in t for t in texts(frame_window())),
+      "sem limite de vagas o texto deveria explicar e a compra ficar desligada")
+
+# resultados do servidor atualizam o cofre
+lua.execute(f"serverSays('Vault', {vault_payload})")
+advance(1000)
+clear_sent()
+lua.execute("serverSays('Result', {ok=true, code='deposited', who=300})")
+check("RequestVault" in sent(), "depois de depositar a janela deveria pedir o cofre de novo")
+
+# cartao com vagas e faccao cheia
+lua.execute(f"{W}:setTab('ranking')")
+lua.execute(f"serverSays('Ranking', {ranking_payload()})")
+lua.execute("""
+  local w = FactionsZ_Window.instance
+  local list = w.rankList.items
+  for _, c in ipairs(list) do if c.key == 'stable:2' then c.slots = 3; c.full = true; c.recruiting = true; c.memberCount = 3 end end
+  w.rankList:setItems(list, true)
+  w.selectedKey = 'stable:2'
+  w:updateFooter()
+""")
+tx = texts(frame_window())
+check(any("3/3 membros" in t for t in tx), "o card deveria mostrar membros/vagas (3/3 membros)")
+check(footer_state("request") == "off", "pedir entrada numa faccao cheia deveria ficar desabilitado")
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+check(lua.eval("FactionsZ.Client.slotFull") is False, "faccao com vaga nao deveria acionar o bloqueio de convite")
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0].replace('memberCount=', 'full=true,memberCount='), is_owner=True)})")
+check(lua.eval("FactionsZ.Client.slotFull") is True, "faccao cheia deveria acionar o bloqueio do convite nativo")
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+print("6f) Cofre: saldo, vagas, deposito, compra de vaga, limites; card com vagas e faccao cheia")
 
 # ---------- 7) caixa de entrada --------------------------------------------------------------------
 advance(1000)
@@ -625,12 +776,15 @@ def previews(outdir):
     lua.execute(f"{w}:setTab('ranking')")
     shot("factionsz_ranking.png")
     lua.execute(f"{w}:openDetails('stable:1')")
-    lua.execute(f"serverSays('Faction', {detail_own})")
+    lua.execute(f"serverSays('Faction', {detail_goal})")
     lua.execute(f"{w}.memberList:setSelected(3)")
     shot("factionsz_faccao.png")
     lua.execute(f"{w}:setTab('seek')")
     lua.execute(f"serverSays('Seekers', {seekers})")
     shot("factionsz_quadro.png")
+    lua.execute(f"{w}:setTab('vault')")
+    lua.execute(f"serverSays('Vault', {vault_payload.replace('balance=1250', 'balance=1750')})")
+    shot("factionsz_cofre.png")
     lua.execute(f"{w}:setTab('manage')")
     shot("factionsz_gerenciar.png")
     lua.execute(f"{w}:setTab('ranking')")

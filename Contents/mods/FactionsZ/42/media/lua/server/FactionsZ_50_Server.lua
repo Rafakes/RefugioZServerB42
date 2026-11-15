@@ -111,6 +111,7 @@ handlers.RequestMail = function(player)
     local items, unread = Mail.listFor(lower, managed and managed.key or nil)
     sendServerCommand(player, FactionsZ.MODULE, "Mail", {
         items = items, unread = unread, isOwner = managed ~= nil, cooldownS = Mail.cooldownRemaining(lower),
+        prizes = FactionsZ.Season and FactionsZ.Season.pendingCount(lower) or 0,
     })
 end
 
@@ -133,6 +134,9 @@ handlers.SendJoinRequest = function(player, args)
     local rec = entry and FactionsZ.Tracker.factionRec(key) or nil
     if not entry or not rec then return reply(player, false, "faction_gone") end
     if rec.recruiting ~= true then return reply(player, false, "not_recruiting") end
+    if not FactionsZ.Vault.hasRoom(entry) then
+        return reply(player, false, "faction_full", { hours = FactionsZ.Vault.capacity(entry) })
+    end
 
     local pending, toThis = Mail.pendingFrom(lower, key)
     if toThis then return reply(player, false, "duplicate") end
@@ -178,6 +182,9 @@ handlers.AnswerRequest = function(player, args)
     if Mail.cooldownRemaining(applicantLower) > 0 then
         return reply(player, false, "applicant_cooldown", { who = applicant })
     end
+    if not FactionsZ.Vault.hasRoom(entry) then
+        return reply(player, false, "faction_full", { hours = FactionsZ.Vault.capacity(entry) })
+    end
     -- The engine's invitation reaches online players only.
     if not Roster.findOnline(applicantLower) then
         return reply(player, false, "applicant_offline", { who = applicant })
@@ -216,6 +223,46 @@ handlers.SetProfile = function(player, args)
     end
     FactionsZ.Ranking.invalidate()
     reply(player, true, "profile_saved")
+end
+
+-- The owner or an officer sets the weekly zombie goal (0 = no goal).
+handlers.SetGoal = function(player, args)
+    local entry = managedFaction(player)
+    if not entry then return reply(player, false, "not_manager") end
+    local target = math.floor(tonumber(args.target) or -1)
+    if target ~= 0 and not FactionsZ.isGoalOption(target) then return reply(player, false, "bad_goal") end
+    if not FactionsZ.Season.setGoal(entry, target, usernameOf(player)) then return reply(player, false, "bad_goal") end
+    FactionsZ.Ranking.invalidate()
+    reply(player, true, target == 0 and "goal_off" or "goal_set", { who = target })
+end
+
+-- ------------------------------------------------------------
+-- Faction vault and slots
+-- ------------------------------------------------------------
+
+handlers.RequestVault = function(player)
+    local entry = Roster.userFaction(usernameOf(player))
+    if not entry then return reply(player, false, "no_faction") end
+    sendServerCommand(player, FactionsZ.MODULE, "Vault", FactionsZ.Vault.info(player, entry))
+end
+
+handlers.Deposit = function(player, args)
+    local ok, code, extra = FactionsZ.Vault.deposit(player, args.amount)
+    if ok then FactionsZ.Ranking.invalidate() end
+    reply(player, ok, code, extra)
+end
+
+handlers.BuySlot = function(player)
+    local ok, code, extra = FactionsZ.Vault.buySlot(player)
+    if ok then FactionsZ.Ranking.invalidate() end
+    reply(player, ok, code, extra)
+end
+
+-- A player collects the season prizes waiting for them.
+handlers.ClaimPrizes = function(player)
+    local count = FactionsZ.Season.claim(player)
+    if count <= 0 then return reply(player, false, "no_prizes") end
+    reply(player, true, "prizes_claimed", { who = count })
 end
 
 -- The owner appoints or removes an officer (a member, never the owner).
@@ -265,6 +312,9 @@ handlers.SendInvite = function(player, args)
     local targetLower = string.lower(target)
     if targetLower == lowerOf(player) then return reply(player, false, "bad_name") end
 
+    if not FactionsZ.Vault.hasRoom(owned) then
+        return reply(player, false, "faction_full", { hours = FactionsZ.Vault.capacity(owned) })
+    end
     local roster = FactionsZ.Tracker.refresh(false)
     if roster.byUser[targetLower] then return reply(player, false, "target_in_faction", { who = target }) end
     if Mail.cooldownRemaining(targetLower) > 0 then return reply(player, false, "target_cooldown", { who = target }) end
@@ -302,6 +352,9 @@ handlers.AnswerInvite = function(player, args)
     if not entry then
         Mail.remove(boxKey, m.id)
         return reply(player, false, "faction_gone")
+    end
+    if not FactionsZ.Vault.hasRoom(entry) then
+        return reply(player, false, "faction_full", { hours = FactionsZ.Vault.capacity(entry) })
     end
 
     Mail.remove(boxKey, m.id)
