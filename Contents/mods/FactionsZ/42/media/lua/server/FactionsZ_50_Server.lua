@@ -1,0 +1,324 @@
+-- ============================================================
+-- FactionsZ_50_Server.lua - Client command router (server)
+-- Mod: Factions Z | Build 42
+--
+-- Performance contract (same as RankingZ):
+--   * The ranking is built only when a client asks and is cached.
+--   * Nothing is broadcast. The only unsolicited packets are one tiny
+--     "MailNotice" to the recipient of a new message.
+--   * Per (player, command) cooldown; unknown commands share ONE cooldown key.
+--
+-- Every permission is re-checked here: the client hides buttons, the server
+-- decides. "Owner" always means the engine's own faction owner.
+-- ============================================================
+
+if isClient() then return end
+
+FactionsZ = FactionsZ or {}
+FactionsZ.Server = FactionsZ.Server or {}
+local S = FactionsZ.Server
+
+local Roster = FactionsZ.Roster
+local Mail = FactionsZ.Mail
+
+local function nowMs()
+    return getTimestampMs and getTimestampMs() or (os.time() * 1000)
+end
+
+local function usernameOf(player)
+    return tostring(player and player:getUsername() or "")
+end
+
+local function lowerOf(player)
+    return string.lower(usernameOf(player))
+end
+
+local function reply(player, ok, code, extra)
+    local args = extra or {}
+    args.ok = ok
+    args.code = code
+    sendServerCommand(player, FactionsZ.MODULE, "Result", args)
+end
+
+-- The faction the player OWNS (entry) or nil.
+local function ownedFaction(player)
+    local entry = Roster.userFaction(usernameOf(player))
+    if entry and Roster.isOwner(usernameOf(player), entry) then return entry end
+    return nil
+end
+
+local function notify(targetLower, kind, from)
+    local target = Roster.findOnline(targetLower)
+    if target then
+        sendServerCommand(target, FactionsZ.MODULE, "MailNotice", { kind = kind, from = from })
+    end
+end
+
+local function ceilHours(seconds)
+    return math.max(1, math.ceil((tonumber(seconds) or 0) / 3600))
+end
+
+-- Safe username text for the invite target.
+local function cleanName(value)
+    local s = FactionsZ.clipText(value, 40)
+    if #s < 2 then return nil end
+    return s
+end
+
+-- ------------------------------------------------------------
+-- Commands
+-- ------------------------------------------------------------
+
+local handlers = {}
+
+handlers.RequestRanking = function(player)
+    local payload = FactionsZ.Ranking.bundle(player)
+    local lower = lowerOf(player)
+    local owned = ownedFaction(player)
+    payload.cooldownS = Mail.cooldownRemaining(lower)
+    payload.unread = Mail.unread(lower, owned and owned.key or nil)
+    sendServerCommand(player, FactionsZ.MODULE, "Ranking", payload)
+end
+
+handlers.RequestFaction = function(player, args)
+    local key = tostring(args.key or "")
+    if key == "" or #key > 120 then return end
+    local detail = FactionsZ.Ranking.detail(player, key)
+    if not detail then
+        reply(player, false, "faction_gone")
+        return
+    end
+    sendServerCommand(player, FactionsZ.MODULE, "Faction", detail)
+end
+
+handlers.RequestMail = function(player)
+    local lower = lowerOf(player)
+    local owned = ownedFaction(player)
+    local items, unread = Mail.listFor(lower, owned and owned.key or nil)
+    sendServerCommand(player, FactionsZ.MODULE, "Mail", {
+        items = items, unread = unread, isOwner = owned ~= nil, cooldownS = Mail.cooldownRemaining(lower),
+    })
+end
+
+handlers.MarkRead = function(player)
+    local owned = ownedFaction(player)
+    Mail.markAllRead(lowerOf(player), owned and owned.key or nil)
+end
+
+-- A player asks a recruiting faction to take them in.
+handlers.SendJoinRequest = function(player, args)
+    local lower = lowerOf(player)
+    local roster = FactionsZ.Tracker.refresh(false)
+    if roster.byUser[lower] then return reply(player, false, "already_in_faction") end
+
+    local left = Mail.cooldownRemaining(lower)
+    if left > 0 then return reply(player, false, "cooldown", { hours = ceilHours(left) }) end
+
+    local key = tostring(args.key or "")
+    local entry = roster.byKey[key]
+    local rec = entry and FactionsZ.Tracker.factionRec(key) or nil
+    if not entry or not rec then return reply(player, false, "faction_gone") end
+    if rec.recruiting ~= true then return reply(player, false, "not_recruiting") end
+
+    local pending, toThis = Mail.pendingFrom(lower, key)
+    if toThis then return reply(player, false, "duplicate") end
+    if pending >= FactionsZ.MAX_PENDING_REQUESTS_PER_USER then return reply(player, false, "too_many") end
+
+    Mail.add(Mail.factionBox(key), {
+        kind = "request", from = usernameOf(player), fkey = key, fname = entry.name,
+        text = FactionsZ.clipText(args.text, FactionsZ.TEXT_MAX.request),
+    })
+    notify(entry.ownerLower, "request", usernameOf(player))
+    reply(player, true, "request_sent", { fname = entry.name })
+end
+
+-- The owner answers a join request.
+handlers.AnswerRequest = function(player, args)
+    local owned = ownedFaction(player)
+    if not owned then return reply(player, false, "not_owner") end
+
+    local boxKey = Mail.factionBox(owned.key)
+    local m = Mail.find(boxKey, args.id)
+    if not m or m.kind ~= "request" then return reply(player, false, "mail_gone") end
+
+    local applicant = tostring(m.from or "")
+    local applicantLower = string.lower(applicant)
+
+    if args.accept ~= true then
+        Mail.remove(boxKey, m.id)
+        Mail.add(Mail.userBox(applicantLower), {
+            kind = "declined", from = usernameOf(player), fkey = owned.key, fname = owned.name, text = "",
+        })
+        notify(applicantLower, "declined", owned.name)
+        return reply(player, true, "declined")
+    end
+
+    local roster = FactionsZ.Tracker.refresh(false)
+    if roster.byUser[applicantLower] then
+        Mail.remove(boxKey, m.id)
+        return reply(player, false, "applicant_in_faction")
+    end
+    if Mail.cooldownRemaining(applicantLower) > 0 then
+        return reply(player, false, "applicant_cooldown", { who = applicant })
+    end
+    -- The engine's invitation reaches online players only.
+    if not Roster.findOnline(applicantLower) then
+        return reply(player, false, "applicant_offline", { who = applicant })
+    end
+
+    Mail.remove(boxKey, m.id)
+    Mail.add(Mail.userBox(applicantLower), {
+        kind = "accepted", from = usernameOf(player), fkey = owned.key, fname = owned.name, text = "",
+    })
+    notify(applicantLower, "accepted", owned.name)
+    -- The OWNER's client sends the engine invite (only the owner is allowed to).
+    sendServerCommand(player, FactionsZ.MODULE, "DoInvite", { target = applicant })
+    reply(player, true, "invite_sent", { who = applicant })
+end
+
+-- The owner edits the public profile of the faction.
+handlers.SetProfile = function(player, args)
+    local owned = ownedFaction(player)
+    if not owned then return reply(player, false, "not_owner") end
+    local rec = FactionsZ.Tracker.factionRec(owned.key, owned)
+    rec.desc = FactionsZ.clipText(args.desc, FactionsZ.TEXT_MAX.desc)
+    rec.msg = FactionsZ.clipText(args.msg, FactionsZ.TEXT_MAX.msg)
+    rec.recruiting = args.recruiting == true
+    FactionsZ.Ranking.invalidate()
+    reply(player, true, "profile_saved")
+end
+
+-- The owner recruits a named player by mail.
+handlers.SendInvite = function(player, args)
+    local owned = ownedFaction(player)
+    if not owned then return reply(player, false, "not_owner") end
+
+    local target = cleanName(args.target)
+    if not target then return reply(player, false, "bad_name") end
+    local targetLower = string.lower(target)
+    if targetLower == lowerOf(player) then return reply(player, false, "bad_name") end
+
+    local roster = FactionsZ.Tracker.refresh(false)
+    if roster.byUser[targetLower] then return reply(player, false, "target_in_faction", { who = target }) end
+    if Mail.cooldownRemaining(targetLower) > 0 then return reply(player, false, "target_cooldown", { who = target }) end
+
+    local total, toTarget = Mail.invitesFrom(owned.key, targetLower)
+    if toTarget then return reply(player, false, "duplicate") end
+    if total >= 10 then return reply(player, false, "too_many") end
+
+    Mail.add(Mail.userBox(targetLower), {
+        kind = "invite", from = usernameOf(player), fkey = owned.key, fname = owned.name,
+        text = FactionsZ.clipText(args.text, FactionsZ.TEXT_MAX.invite),
+    })
+    notify(targetLower, "invite", owned.name)
+    reply(player, true, "invite_mailed", { who = target })
+end
+
+-- A player answers a recruitment invitation from their own box.
+handlers.AnswerInvite = function(player, args)
+    local lower = lowerOf(player)
+    local boxKey = Mail.userBox(lower)
+    local m = Mail.find(boxKey, args.id)
+    if not m or m.kind ~= "invite" then return reply(player, false, "mail_gone") end
+
+    if args.accept ~= true then
+        Mail.remove(boxKey, m.id)
+        return reply(player, true, "declined")
+    end
+
+    local roster = FactionsZ.Tracker.refresh(false)
+    if roster.byUser[lower] then return reply(player, false, "already_in_faction") end
+    local left = Mail.cooldownRemaining(lower)
+    if left > 0 then return reply(player, false, "cooldown", { hours = ceilHours(left) }) end
+
+    local entry = roster.byKey[m.fkey]
+    if not entry then
+        Mail.remove(boxKey, m.id)
+        return reply(player, false, "faction_gone")
+    end
+
+    Mail.remove(boxKey, m.id)
+    local owner = Roster.findOnline(entry.ownerLower)
+    if owner then
+        sendServerCommand(owner, FactionsZ.MODULE, "DoInvite", { target = usernameOf(player) })
+        reply(player, true, "invite_accepted_wait", { fname = entry.name })
+    else
+        -- Owner offline: park a pre-approved request, one click for them later.
+        Mail.add(Mail.factionBox(entry.key), {
+            kind = "request", pre = true, from = usernameOf(player), fkey = entry.key, fname = entry.name,
+            text = FactionsZ.clipText(m.text, FactionsZ.TEXT_MAX.request),
+        })
+        reply(player, true, "invite_accepted_queued", { fname = entry.name })
+    end
+end
+
+handlers.DeleteMail = function(player, args)
+    local lower = lowerOf(player)
+    if args.box == "faction" then
+        local owned = ownedFaction(player)
+        if not owned then return reply(player, false, "not_owner") end
+        Mail.remove(Mail.factionBox(owned.key), args.id)
+    else
+        Mail.remove(Mail.userBox(lower), args.id)
+    end
+    reply(player, true, "mail_deleted")
+end
+
+-- ------------------------------------------------------------
+-- Router
+-- ------------------------------------------------------------
+
+local lastCommandAt = {}
+local lastCommandUsers = 0
+local PRUNE_AT_USERS = 64
+
+local function prune(now, cooldown)
+    local kept = 0
+    for username, perPlayer in pairs(lastCommandAt) do
+        local newest = 0
+        for _, at in pairs(perPlayer) do
+            if at > newest then newest = at end
+        end
+        if (now - newest) >= cooldown then lastCommandAt[username] = nil else kept = kept + 1 end
+    end
+    lastCommandUsers = kept
+end
+
+local function commandAllowed(player, command)
+    local username = usernameOf(player)
+    local now = nowMs()
+    local cooldown = FactionsZ.COMMAND_COOLDOWN_MS or 500
+    local perPlayer = lastCommandAt[username]
+    if not perPlayer then
+        if lastCommandUsers >= PRUNE_AT_USERS then prune(now, cooldown) end
+        perPlayer = {}
+        lastCommandAt[username] = perPlayer
+        lastCommandUsers = lastCommandUsers + 1
+    end
+    local last = perPlayer[command]
+    if last and (now - last) < cooldown then return false end
+    perPlayer[command] = now
+    return true
+end
+
+local function onClientCommand(module, command, player, args)
+    if module ~= FactionsZ.MODULE then return end
+    if not player then return end
+
+    local handler = handlers[command]
+    local cooldownKey = handler and command or "__unknown__"
+    if not commandAllowed(player, cooldownKey) then return end
+    if not handler then
+        print("[FactionsZ] Comando desconhecido de " .. usernameOf(player) .. ": " .. tostring(command):sub(1, 80))
+        return
+    end
+
+    local ok, err = pcall(handler, player, type(args) == "table" and args or {})
+    if not ok then
+        print("[FactionsZ] ERRO em " .. tostring(command) .. ": " .. tostring(err))
+    end
+end
+
+Events.OnClientCommand.Add(onClientCommand)
+
+print("[FactionsZ] FactionsZ_50_Server.lua carregado.")

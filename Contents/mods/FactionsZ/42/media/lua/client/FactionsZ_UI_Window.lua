@@ -1,0 +1,1070 @@
+-- ============================================================
+-- FactionsZ_UI_Window.lua - Factions window (ranking cards, faction, manage, mail)
+-- Mod: Factions Z | Build 42
+--
+-- Tabs:
+--   Ranking   top 3 podium + every faction as a card (score and 4 component bars)
+--   Faction   details of the selected faction (yours by default): description,
+--             what each component is worth, members, recent history
+--   Manage    (owner only) description, recruiting flag, invite a player by name
+--   Mail      recruitment inbox: join requests (owner) and invitations (everyone)
+--
+-- Network behaviour (same contract as RankingZ): data is requested when the
+-- window opens, when a tab needing fresh data is entered and on refresh. The
+-- window never polls.
+--
+-- Look: the Refugio Z kit (RZ_UIKit). Neutral surfaces, red only as a detail,
+-- green/yellow only as state with text. Every colour, font and spacing comes
+-- from RZUI.T. Soft dependency on the kit (CLIENT only) - see README.
+-- ============================================================
+
+require "ISUI/ISCollapsableWindow"
+require "ISUI/ISTextEntryBox"
+require "ISUI/ISTextBox"
+
+FactionsZ = FactionsZ or {}
+
+if FactionsZ.isModActive(FactionsZ.UIKIT_ID or "RZ_UIKit") ~= false then
+    pcall(require, "RZUI/Window")
+    pcall(require, "RZUI/TabBar")
+    pcall(require, "RZUI/Button")
+    pcall(require, "RZUI/List")
+    pcall(require, "RZUI/Icons")
+    pcall(require, "RZUI/Toast")
+end
+
+if not (RZUI and RZUI.Window and RZUI.TabBar and RZUI.Button and RZUI.List and RZUI.Icons) then
+    print("[FactionsZ] RZ_UIKit nao esta ativo: janela de faccoes desativada (o servidor continua normal).")
+    return
+end
+
+local T = RZUI.T
+local D = RZUI.Draw
+local txt = FactionsZ.txt
+
+-- ------------------------------------------------------------
+-- Layout constants
+-- ------------------------------------------------------------
+local PAD = T.pad
+local CARD_PAD = T.pad
+local BTN_H = T.btnH
+local WIN_W = 600
+local WIN_H = 650
+local MIN_CARD_H = 440
+local FOOT_BTN_W = 140
+local FOOT_GAP = 6
+local HELP_W = 24
+local GAP = T.space.sm
+
+local COMP_LABEL = {
+    alive    = { "UI_FactionsZ_Comp_alive", "Vivos" },
+    outpost  = { "UI_FactionsZ_Comp_outpost", "Outposts" },
+    missions = { "UI_FactionsZ_Comp_missions", "Missoes" },
+    kills    = { "UI_FactionsZ_Comp_kills", "Zumbis" },
+}
+
+local MEDAL = { [1] = "gold", [2] = "silver", [3] = "bronze" }
+
+local CARD_H = T.snap(GAP + T.fontH.body + 4 + T.fontH.meta + 6 + T.fontH.meta + 2 + 6 + GAP + 6)
+local PODIUM_RAISE = 10
+local PODIUM_H = T.snap(GAP + T.fontH.body + 4 + T.fontH.section + 4 + T.fontH.body + 4 + T.fontH.meta + GAP) + PODIUM_RAISE
+local MAIL_ROW_H = T.snap(GAP + T.fontH.body + 4 + T.fontH.meta + GAP)
+
+local function nowMs()
+    return getTimestampMs and getTimestampMs() or (os.time() * 1000)
+end
+
+local function nowS()
+    return getTimestamp and getTimestamp() or os.time()
+end
+
+local function compLabel(id)
+    local l = COMP_LABEL[id]
+    return l and txt(l[1], l[2]) or tostring(id)
+end
+
+-- ------------------------------------------------------------
+-- Text helpers
+-- ------------------------------------------------------------
+
+-- Greedy word wrap to at most `maxLines`; the last line ends in "..." if cut.
+local function wrap(text, maxW, font, maxLines)
+    local lines, line, cut = {}, "", false
+    for word in tostring(text or ""):gmatch("%S+") do
+        local try = (line == "") and word or (line .. " " .. word)
+        if line == "" or D.textW(try, font) <= maxW then
+            line = try
+        else
+            lines[#lines + 1] = line
+            line = word
+            if #lines >= maxLines then cut = true; line = ""; break end
+        end
+    end
+    if line ~= "" then
+        if #lines < maxLines then lines[#lines + 1] = line else cut = true end
+    end
+    for i, l in ipairs(lines) do lines[i] = D.truncate(l, maxW, font) end
+    if cut and #lines > 0 then
+        lines[#lines] = D.truncate(lines[#lines] .. "...", maxW, font)
+    end
+    return lines
+end
+
+local function ageText(ts)
+    local age = math.max(0, nowS() - (tonumber(ts) or 0))
+    if age < 60 then return txt("UI_FactionsZ_Age_now", "agora") end
+    if age < 3600 then return txt("UI_FactionsZ_Age_min", "ha %1 min", math.floor(age / 60)) end
+    if age < 86400 then return txt("UI_FactionsZ_Age_h", "ha %1 h", math.floor(age / 3600)) end
+    return txt("UI_FactionsZ_Age_d", "ha %1 d", math.floor(age / 86400))
+end
+
+local function rulesText(weights)
+    local parts = {}
+    for _, w in ipairs(weights or {}) do
+        parts[#parts + 1] = compLabel(w.id) .. " " .. math.floor((w.weight or 0) * 100 + 0.5) .. "%"
+    end
+    return txt("UI_FactionsZ_Rules",
+        "Pontuacao de 0 a 1000. Cada item e medido contra a faccao lider do servidor: %1. Outposts = tempo ativo, nivel e NPCs. Vivos = horas dos personagens atuais dos membros. Missoes e zumbis contam so depois que o jogador entrou na faccao. Itens que ninguem pontuou ainda sao ignorados.",
+        table.concat(parts, ", "))
+end
+
+-- ------------------------------------------------------------
+-- Faction card (ranking list row)
+-- ------------------------------------------------------------
+
+local function drawFactionCard(ui, c, x, y, w, h, selected, hover, mine)
+    if not c then return end
+    local ix, iy, iw, ih = x + 3, y + 3, w - 6, h - 6
+    if not (selected or hover) then
+        D.fill(ui, ix, iy, iw, ih, "card", "card")
+        D.outline(ui, ix, iy, iw, ih, "card", "border")
+    end
+    if mine then D.rect(ui, ix, iy + 4, T.accentBar, ih - 8, "accent") end
+
+    local px = ix + GAP + (mine and T.accentBar or 0)
+    local right = ix + iw - GAP
+    local y1 = iy + GAP
+
+    -- Line 1: position, name [tag], score.
+    D.text(ui, "#" .. tostring(c.pos or 0), px, y1, MEDAL[c.pos] or "dim", "body")
+    local nameX = px + 34
+    local scoreText = tostring(c.score or 0) .. " " .. txt("UI_FactionsZ_Pts", "pts")
+    local scoreW = D.textW(scoreText, "body")
+    D.text(ui, scoreText, right, y1, "text", "body", "right")
+    local nameMax = right - scoreW - 12 - nameX
+    local name = D.truncate(tostring(c.name or "?"), nameMax, "body")
+    D.text(ui, name, nameX, y1, "text", "body")
+    if c.tag and c.tag ~= "" then
+        local tagX = nameX + D.textW(name, "body") + 6
+        if tagX + D.textW(c.tag, "meta") < right - scoreW - 12 then
+            D.text(ui, "[" .. c.tag .. "]", tagX, y1 + 1, "label", "meta")
+        end
+    end
+
+    -- Line 2: members / online / leader, recruiting badge on the right.
+    local y2 = y1 + T.fontH.body + 4
+    local recruitW = 0
+    if c.recruiting then
+        local label = txt("UI_FactionsZ_Recruiting", "Recrutando")
+        recruitW = D.textW(label, "meta") + 22
+        RZUI.Icons.draw(ui, "mail", right - recruitW, y2 - 1, 16, "good")
+        D.text(ui, label, right, y2, "good", "meta", "right")
+    end
+    local info = txt("UI_FactionsZ_CardInfo", "%1 membros - %2 online - Lider: %3",
+        c.memberCount or 0, c.onlineCount or 0, c.owner or "?")
+    D.text(ui, D.truncate(info, right - recruitW - nameX - 6, "meta"), nameX, y2, "label", "meta")
+
+    -- Line 3: the four component bars (fraction of the server leader).
+    local y3 = y2 + T.fontH.meta + 6
+    local gap = GAP
+    local colW = math.floor((iw - GAP * 2 - gap * 3) / 4)
+    local order = { "alive", "outpost", "missions", "kills" }
+    for i, id in ipairs(order) do
+        local cx = ix + GAP + (i - 1) * (colW + gap)
+        local frac = math.max(0, math.min(100, (c.fracs and c.fracs[id]) or 0))
+        D.text(ui, D.truncate(compLabel(id), colW - 30, "meta"), cx, y3, "dim", "meta")
+        D.text(ui, frac .. "%", cx + colW, y3, "dim", "meta", "right")
+        local by = y3 + T.fontH.meta + 2
+        D.rect(ui, cx, by, colW, 6, "hover")
+        if frac > 0 then D.rect(ui, cx, by, math.max(2, math.floor(colW * frac / 100)), 6, "info") end
+    end
+end
+
+-- ------------------------------------------------------------
+-- Window
+-- ------------------------------------------------------------
+
+FactionsZ_Window = RZUI.Window:derive("FactionsZ_Window")
+FactionsZ_Window.instance = nil
+
+local lastWindowX, lastWindowY = nil, nil
+
+function FactionsZ_Window:new(x, y)
+    local o = RZUI.Window.new(self, x, y, WIN_W, WIN_H, txt("UI_FactionsZ_Window_Title", "Faccoes"))
+    o.tab = "ranking"
+    o.waiting = true
+    o.ranking = nil
+    o.detail = nil
+    o.mail = nil
+    o.focusKey = nil
+    o.selectedKey = nil
+    o.selectedMail = nil
+    o.lastSent = {}
+    return o
+end
+
+-- ---- networking -------------------------------------------------------
+
+function FactionsZ_Window:send(command, args)
+    local player = getPlayer()
+    if not player then return false end
+    local now = nowMs()
+    if (now - (self.lastSent[command] or 0)) < (FactionsZ.COMMAND_COOLDOWN_MS or 500) then return false end
+    self.lastSent[command] = now
+    sendClientCommand(player, FactionsZ.MODULE, command, args or {})
+    return true
+end
+
+function FactionsZ_Window:requestRanking()
+    if not self.ranking then self.waiting = true end
+    return self:send("RequestRanking", {})
+end
+
+function FactionsZ_Window:requestIfStale()
+    if self.ranking and self.fetchedAt and (nowMs() - self.fetchedAt) < (FactionsZ.BUNDLE_TTL_MS or 30000) then
+        return false
+    end
+    return self:requestRanking()
+end
+
+function FactionsZ_Window:requestFaction(key)
+    if key then self:send("RequestFaction", { key = key }) end
+end
+
+function FactionsZ_Window:requestMail()
+    self:send("RequestMail", {})
+end
+
+-- ---- construction -------------------------------------------------------
+
+function FactionsZ_Window:tabSpec()
+    local tabs = {
+        { id = "ranking", label = txt("UI_FactionsZ_Tab_ranking", "Ranking"), icon = "trophy" },
+        { id = "faction", label = txt("UI_FactionsZ_Tab_faction", "Faccao"), icon = "users" },
+    }
+    if self.ranking and self.ranking.isOwner then
+        tabs[#tabs + 1] = { id = "manage", label = txt("UI_FactionsZ_Tab_manage", "Gerenciar"), icon = "gear" }
+    end
+    tabs[#tabs + 1] = {
+        -- Trailing spaces: the kit centres the label but draws the unread badge at the
+        -- right edge without reserving room, so pad the label to keep them apart.
+        id = "mail", label = txt("UI_FactionsZ_Tab_mail", "Caixa") .. "     ", icon = "mail",
+        badge = FactionsZ.Client and FactionsZ.Client.unread or 0,
+    }
+    return tabs
+end
+
+function FactionsZ_Window:refreshTabs()
+    if not self.tabBar then return end
+    local tabs = self:tabSpec()
+    local found = false
+    for _, t in ipairs(tabs) do if t.id == self.tab then found = true end end
+    if not found then self.tab = "ranking" end
+    self.tabBar:setTabs(tabs)
+    self.tabBar:setActive(self.tab, true)
+    self:applyTabVisibility()
+end
+
+local function newEntry(parent, x, y, w, h, maxLen, multi)
+    local e = ISTextEntryBox:new("", x, y, w, h)
+    e:initialise()
+    e:instantiate()
+    if maxLen then e:setMaxTextLength(maxLen) end
+    if multi then e:setMultipleLine(true) end
+    parent:addChild(e)
+    return e
+end
+
+function FactionsZ_Window:createChildren()
+    RZUI.Window.createChildren(self)
+    -- A leaderboard window must not auto-collapse when the mouse leaves it.
+    self.collapseButton:setVisible(false)
+    self.pinButton:setVisible(false)
+
+    local innerX, innerW = PAD, self.width - PAD * 2
+    local tabsY = self:titleBarHeight() + PAD
+
+    self.tabBar = RZUI.TabBar:new(innerX, tabsY, innerW)
+    self.tabBar:setTabs(self:tabSpec())
+    self.tabBar:setOnChange(self, function(owner, id) owner:setTab(id) end)
+    self:addChild(self.tabBar)
+
+    self.cardX, self.cardY, self.cardW = innerX, tabsY + BTN_H, innerW
+    local cx, cw = self.cardX + CARD_PAD, self.cardW - CARD_PAD * 2
+    self.cx, self.cw = cx, cw
+
+    -- Height: the card absorbs the difference, but never below MIN_CARD_H.
+    local cardH = self.height - PAD - BTN_H - 8 - self.cardY
+    if cardH < MIN_CARD_H then
+        self:setHeight(self.height + (MIN_CARD_H - cardH))
+        cardH = MIN_CARD_H
+    end
+    self.cardH = cardH
+    self.footerY = self.cardY + cardH + 8
+    self:setHeight(self.footerY + BTN_H + PAD)
+    self.cardBottom = self.cardY + cardH - CARD_PAD
+
+    self:buildRanking()
+    self:buildFaction()
+    self:buildManage()
+    self:buildMail()
+    self:buildFooter()
+    self:applyTabVisibility()
+end
+
+function FactionsZ_Window:buildRanking()
+    local headerY = self.cardY + CARD_PAD
+    self.rk = { headerY = headerY }
+    self.helpButton = RZUI.Button:new(self.cx + self.cw - HELP_W, headerY, HELP_W, HELP_W, "", nil, nil, { icon = "info" })
+    self:addChild(self.helpButton)
+
+    self.rk.podiumY = headerY + HELP_W + 6
+    self.rk.listY = self.rk.podiumY + PODIUM_H + GAP
+    local listH = self.cardBottom - self.rk.listY
+    self.rankList = RZUI.List:new(self.cx, self.rk.listY, self.cw, listH)
+    self.rankList.rowH = CARD_H
+    self.rankList:setBackground("content")
+    self.rankList:setEmptyText(txt("UI_FactionsZ_Empty", "Nenhuma faccao no servidor ainda."))
+    self.rankList:setRowRenderer(function(list, item, index, x, y, w, h, selected, hover)
+        local mine = self.ranking and self.ranking.mine and item and self.ranking.mine.key == item.key
+        drawFactionCard(list, item, x, y, w, h, selected, hover, mine)
+    end)
+    self.rankList:setOnSelect(self, function(owner, item)
+        owner.selectedKey = item and item.key or nil
+        owner:updateFooter()
+    end)
+    self.rankList:setOnDoubleClick(self, function(owner, item)
+        if item then owner:openDetails(item.key) end
+    end)
+    self:addChild(self.rankList)
+end
+
+function FactionsZ_Window:buildFaction()
+    local fy0 = self.cardY + CARD_PAD
+    local f = {}
+    f.headerY = fy0
+    f.subY = f.headerY + T.fontH.section + 2
+    f.descY = f.subY + T.fontH.meta + 6
+    f.descLines = 3
+    f.compY = f.descY + f.descLines * T.fontH.body + 8
+    f.compRowH = T.snap(T.fontH.meta + 8)
+    f.membersLabelY = f.compY + 4 * f.compRowH + 6
+    f.membersY = f.membersLabelY + T.fontH.meta + 4
+    f.histH = T.fontH.meta * 4 + 8
+    self.fl = f
+
+    self.memberList = RZUI.List:new(self.cx, f.membersY, self.cw, self.cardBottom - f.membersY - f.histH)
+    self.memberList.rowH = T.snap(T.fontH.body + T.rowPad)
+    self.memberList:setSelectable(false)
+    self.memberList:setBackground("content")
+    self.memberList:setEmptyText(txt("UI_FactionsZ_NoMembers", "Sem dados de membros."))
+    self.memberList:setRowRenderer(function(list, item, index, x, y, w, h)
+        if not item then return end
+        if index % 2 == 0 then D.rect(list, x, y, w, h, "hover", 0.25) end
+        local ty = y + math.floor((h - T.fontH.body) / 2)
+        local nx = x + GAP
+        if item.owner then
+            RZUI.Icons.draw(list, "star", nx, ty - 1, 16, "gold")
+            nx = nx + 20
+        end
+        local stat = txt("UI_FactionsZ_MemberStat", "%1 vivo - %2 zumbis - %3 missoes",
+            FactionsZ.formatHours(item.hours), item.kills or 0, item.missions or 0)
+        local statW = D.textW(stat, "meta")
+        D.text(list, stat, x + w - GAP, ty + 1, "dim", "meta", "right")
+        local state, color = "", "dim"
+        if item.online then
+            state = txt("UI_FactionsZ_Online", "online"); color = "good"
+        elseif item.inactive then
+            state = txt("UI_FactionsZ_Inactive", "inativo"); color = "warn"
+        end
+        local stateW = state ~= "" and (D.textW(state, "meta") + 10) or 0
+        local nameMax = w - (nx - x) - statW - stateW - GAP * 3
+        local name = D.truncate(tostring(item.name or "?"), nameMax, "body")
+        D.text(list, name, nx, ty, "text", "body")
+        if state ~= "" then D.text(list, state, nx + D.textW(name, "body") + 8, ty + 1, color, "meta") end
+    end)
+    self:addChild(self.memberList)
+end
+
+function FactionsZ_Window:buildManage()
+    local m = {}
+    local y = self.cardY + CARD_PAD
+    m.descLabelY = y
+    y = y + T.fontH.meta + 4
+    m.descH = T.fontH.body * 3 + 10
+    self.descEntry = newEntry(self, self.cx, y, self.cw, m.descH, FactionsZ.TEXT_MAX.desc, true)
+    y = y + m.descH + GAP
+    m.msgLabelY = y
+    y = y + T.fontH.meta + 4
+    self.msgEntry = newEntry(self, self.cx, y, self.cw, BTN_H, FactionsZ.TEXT_MAX.msg, false)
+    y = y + BTN_H + GAP
+    self.recruitButton = RZUI.Button:new(self.cx, y, 240, BTN_H, "", self, FactionsZ_Window.onToggleRecruiting, { icon = "mail" })
+    self:addChild(self.recruitButton)
+    y = y + BTN_H + GAP * 2
+    m.sepY = y
+    y = y + GAP
+    m.inviteLabelY = y
+    y = y + T.fontH.meta + 4
+    local btnW = FOOT_BTN_W
+    self.inviteEntry = newEntry(self, self.cx, y, self.cw - btnW - GAP, BTN_H, 32, false)
+    self.inviteButton = RZUI.Button:new(self.cx + self.cw - btnW, y, btnW, BTN_H,
+        txt("UI_FactionsZ_Invite", "Convidar"), self, FactionsZ_Window.onInvite, { icon = "mail" })
+    self:addChild(self.inviteButton)
+    m.hintY = y + BTN_H + 6
+    self.mg = m
+    self.recruiting = false
+end
+
+function FactionsZ_Window:buildMail()
+    local detailLines = 4
+    local detailH = T.snap(T.fontH.body * detailLines + T.fontH.meta + GAP * 2)
+    local ml = { detailH = detailH, detailLines = detailLines }
+    ml.listY = self.cardY + CARD_PAD
+    ml.listH = self.cardBottom - ml.listY - detailH - GAP
+    ml.detailY = ml.listY + ml.listH + GAP
+    self.ml = ml
+
+    self.mailList = RZUI.List:new(self.cx, ml.listY, self.cw, ml.listH)
+    self.mailList.rowH = MAIL_ROW_H
+    self.mailList:setBackground("content")
+    self.mailList:setEmptyText(txt("UI_FactionsZ_MailEmpty", "Caixa de entrada vazia."))
+    self.mailList:setRowRenderer(function(list, item, index, x, y, w, h, selected, hover)
+        if not item then return end
+        local ICON = { request = { "user", "text" }, invite = { "mail", "text" }, accepted = { "check", "good" },
+                       declined = { "close", "bad" }, info = { "info", "text" } }
+        local ic = ICON[item.kind] or ICON.info
+        local ix = x + GAP
+        RZUI.Icons.draw(list, ic[1], ix, y + math.floor((h - 16) / 2), 16, ic[2])
+        local tx = ix + 24
+        local right = x + w - GAP
+        local ageStr = ageText(item.ts)
+        D.text(list, ageStr, right, y + GAP, "dim", "meta", "right")
+        local rightW = D.textW(ageStr, "meta") + 8
+        if not item.read then
+            local nl = txt("UI_FactionsZ_New", "novo")
+            local nw = D.textW(nl, "meta") + 8
+            D.fill(list, right - rightW - nw, y + GAP - 1, nw, T.fontH.meta + 2, "chip", "accent")
+            D.text(list, nl, right - rightW - nw + math.floor(nw / 2), y + GAP, "text", "meta", "center")
+            rightW = rightW + nw + 6
+        end
+        D.text(list, D.truncate(self:mailTitle(item), right - rightW - tx, "body"), tx, y + GAP, "text", "body")
+        local preview = item.text ~= "" and item.text or ""
+        if item.box == "faction" and item.kind == "request" then
+            preview = (preview ~= "") and preview or txt("UI_FactionsZ_NoMessage", "(sem mensagem)")
+        end
+        D.text(list, D.truncate(preview, right - tx, "meta"), tx, y + GAP + T.fontH.body + 4, "label", "meta")
+    end)
+    self.mailList:setOnSelect(self, function(owner, item)
+        owner.selectedMail = item
+        owner:updateFooter()
+    end)
+    self:addChild(self.mailList)
+end
+
+function FactionsZ_Window:mailTitle(item)
+    if item.kind == "request" then
+        if item.pre then return txt("UI_FactionsZ_Mail_request_pre", "%1 aceitou seu convite", item.from or "?") end
+        return txt("UI_FactionsZ_Mail_request", "%1 quer entrar na faccao", item.from or "?")
+    elseif item.kind == "invite" then
+        return txt("UI_FactionsZ_Mail_invite", "%1 convidou voce", item.fname or "?")
+    elseif item.kind == "accepted" then
+        return txt("UI_FactionsZ_Mail_accepted", "%1 aceitou seu pedido", item.fname or "?")
+    elseif item.kind == "declined" then
+        return txt("UI_FactionsZ_Mail_declined", "%1 recusou seu pedido", item.fname or "?")
+    end
+    return item.text or ""
+end
+
+-- Footer: three slots, right to left. What they do depends on the tab.
+function FactionsZ_Window:buildFooter()
+    self.footBtns = {}
+    for i = 1, 3 do
+        local x = self.width - PAD - i * FOOT_BTN_W - (i - 1) * FOOT_GAP
+        local b = RZUI.Button:new(x, self.footerY, FOOT_BTN_W, BTN_H, "", self, FactionsZ_Window.onFootClick, {})
+        b.slot = i
+        self:addChild(b)
+        self.footBtns[i] = b
+    end
+end
+
+-- ---- tabs -------------------------------------------------------------------
+
+function FactionsZ_Window:applyTabVisibility()
+    local tab = self.tab
+    local function vis(w, on) if w then w:setVisible(on) end end
+    vis(self.helpButton, tab == "ranking")
+    vis(self.rankList, tab == "ranking")
+    vis(self.memberList, tab == "faction")
+    for _, w in ipairs({ self.descEntry, self.msgEntry, self.recruitButton, self.inviteEntry, self.inviteButton }) do
+        vis(w, tab == "manage")
+    end
+    vis(self.mailList, tab == "mail")
+    self:updateFooter()
+end
+
+function FactionsZ_Window:setTab(id)
+    if self.tab == id then return end
+    self.tab = id
+    if self.tabBar then self.tabBar:setActive(id, true) end
+    self:applyTabVisibility()
+    if id == "faction" then
+        local key = self.focusKey or (self.ranking and self.ranking.mine and self.ranking.mine.key)
+        self.focusKey = key
+        if key and (not self.detail or self.detail.card.key ~= key) then self:requestFaction(key) end
+    elseif id == "manage" then
+        self:fillManage()
+    elseif id == "mail" then
+        self:requestMail()
+    end
+end
+
+function FactionsZ_Window:openDetails(key)
+    if not key then return end
+    self.focusKey = key
+    if self.detail and self.detail.card.key ~= key then self.detail = nil; self:applyDetail() end
+    self:setTab("faction")
+    if self.detail == nil or self.detail.card.key ~= key then self:requestFaction(key) end
+end
+
+-- ---- footer actions ----------------------------------------------------------
+
+function FactionsZ_Window:selectedCard()
+    if not (self.ranking and self.selectedKey) then return nil end
+    for _, c in ipairs(self.ranking.cards or {}) do
+        if c.key == self.selectedKey then return c end
+    end
+    return nil
+end
+
+-- Can the player ask to join `card`? -> ok, reason (already translated)
+function FactionsZ_Window:canRequest(card)
+    if not card then return false, nil end
+    local r = self.ranking
+    if not r then return false, nil end
+    if r.mine then
+        if r.mine.key == card.key then return false, txt("UI_FactionsZ_Why_own", "Esta e a sua faccao.") end
+        return false, txt("UI_FactionsZ_Why_inFaction", "Voce ja esta em uma faccao.")
+    end
+    if (r.cooldownS or 0) > 0 then
+        return false, txt("UI_FactionsZ_Why_cooldown", "Aguarde %1 h para entrar em outra faccao.", math.max(1, math.ceil(r.cooldownS / 3600)))
+    end
+    if not card.recruiting then return false, txt("UI_FactionsZ_Why_notRecruiting", "Esta faccao nao esta recrutando.") end
+    return true, nil
+end
+
+local FOOT_ACTIONS = {
+    refresh = { "UI_FactionsZ_Refresh", "Atualizar", "refresh", "neutral" },
+    details = { "UI_FactionsZ_Details", "Detalhes", "users", "neutral" },
+    request = { "UI_FactionsZ_Request", "Pedir entrada", "mail", "primary" },
+    save    = { "UI_FactionsZ_Save", "Salvar", "check", "primary" },
+    accept  = { "UI_FactionsZ_Accept", "Aceitar", "check", "primary" },
+    decline = { "UI_FactionsZ_Decline", "Recusar", "close", "danger" },
+    delete  = { "UI_FactionsZ_Delete", "Apagar", "trash", "neutral" },
+}
+
+function FactionsZ_Window:footerSpec()
+    local tab = self.tab
+    if tab == "ranking" then return { "request", "details", "refresh" } end
+    if tab == "faction" then return { "request", "refresh" } end
+    if tab == "manage" then return { "save" } end
+    if tab == "mail" then
+        local m = self.selectedMail
+        if m and (m.kind == "request" or m.kind == "invite") then return { "accept", "decline", "delete" } end
+        return { "delete" }
+    end
+    return {}
+end
+
+function FactionsZ_Window:actionState(id)
+    if id == "request" then
+        local card = (self.tab == "faction") and (self:currentDetail() and self:currentDetail().card) or self:selectedCard()
+        local ok, why = self:canRequest(card)
+        if not card then return false, txt("UI_FactionsZ_Why_pick", "Selecione uma faccao.") end
+        return ok, why
+    elseif id == "details" then
+        return self.selectedKey ~= nil, nil
+    elseif id == "delete" then
+        return self.selectedMail ~= nil, nil
+    elseif id == "accept" or id == "decline" then
+        return self.selectedMail ~= nil, nil
+    end
+    return true, nil
+end
+
+function FactionsZ_Window:updateFooter()
+    if not self.footBtns then return end
+    local spec = self:footerSpec()
+    for i, b in ipairs(self.footBtns) do
+        local id = spec[i]
+        if not id then
+            b:setVisible(false)
+        else
+            local a = FOOT_ACTIONS[id]
+            local enabled, why = self:actionState(id)
+            b.actionId = id
+            b:setTitle(txt(a[1], a[2]))
+            b:setIcon(a[3])
+            b:setKind(a[4])
+            b:setEnable(enabled)
+            b.tooltip = (not enabled) and why or nil
+            b:setVisible(true)
+        end
+    end
+end
+
+function FactionsZ_Window:onFootClick(button)
+    local id = button and button.actionId
+    if id == "refresh" then
+        if self.tab == "faction" and self.focusKey then self:requestFaction(self.focusKey) end
+        self:requestRanking()
+    elseif id == "details" then
+        self:openDetails(self.selectedKey)
+    elseif id == "request" then
+        local card = (self.tab == "faction") and (self:currentDetail() and self:currentDetail().card) or self:selectedCard()
+        if card and self:canRequest(card) then self:askRequestText(card) end
+    elseif id == "save" then
+        self:onSaveProfile()
+    elseif id == "accept" or id == "decline" then
+        local m = self.selectedMail
+        if not m then return end
+        local accept = (id == "accept")
+        if m.kind == "request" then
+            self:send("AnswerRequest", { id = m.id, accept = accept })
+        elseif m.kind == "invite" then
+            self:send("AnswerInvite", { id = m.id, accept = accept })
+        end
+    elseif id == "delete" then
+        local m = self.selectedMail
+        if m then self:send("DeleteMail", { id = m.id, box = m.box }) end
+    end
+end
+
+-- Optional message that travels with the join request (vanilla text prompt).
+function FactionsZ_Window:askRequestText(card)
+    local w, h = 320, 170
+    local modal = ISTextBox:new(
+        math.floor((getCore():getScreenWidth() - w) / 2), math.floor((getCore():getScreenHeight() - h) / 2), w, h,
+        txt("UI_FactionsZ_RequestPrompt", "Mensagem para o lider (opcional):"), "", self,
+        FactionsZ_Window.onRequestText, nil, card.key)
+    modal:initialise()
+    modal:addToUIManager()
+    modal.entry:setMaxTextLength(FactionsZ.TEXT_MAX.request)
+end
+
+function FactionsZ_Window:onRequestText(button, key)
+    if button.internal ~= "OK" then return end
+    local text = ""
+    if button.parent and button.parent.entry then text = button.parent.entry:getText() or "" end
+    self:send("SendJoinRequest", { key = key, text = text })
+end
+
+-- ---- manage tab --------------------------------------------------------------
+
+function FactionsZ_Window:fillManage()
+    local d = self.detail
+    local mine = self.ranking and self.ranking.mine
+    if d and mine and d.card.key == mine.key then
+        self.descEntry:setText(d.desc or "")
+        self.msgEntry:setText(d.msg or "")
+        self.recruiting = d.recruiting == true
+    elseif mine and not self.managedLoaded then
+        self:requestFaction(mine.key)
+    end
+    self:updateRecruitButton()
+end
+
+function FactionsZ_Window:updateRecruitButton()
+    if not self.recruitButton then return end
+    local label = self.recruiting
+        and txt("UI_FactionsZ_RecruitingOn", "Recrutando: SIM")
+        or txt("UI_FactionsZ_RecruitingOff", "Recrutando: NAO")
+    self.recruitButton:setTitle(label)
+    self.recruitButton:setKind(self.recruiting and "primary" or "neutral")
+end
+
+function FactionsZ_Window:onToggleRecruiting()
+    self.recruiting = not self.recruiting
+    self:updateRecruitButton()
+end
+
+function FactionsZ_Window:onSaveProfile()
+    self:send("SetProfile", {
+        desc = self.descEntry:getText() or "",
+        msg = self.msgEntry:getText() or "",
+        recruiting = self.recruiting == true,
+    })
+end
+
+function FactionsZ_Window:onInvite()
+    local name = self.inviteEntry:getText() or ""
+    if name == "" then return end
+    if self:send("SendInvite", { target = name, text = "" }) then self.inviteEntry:setText("") end
+end
+
+-- ---- data from the server -----------------------------------------------------
+
+function FactionsZ_Window:applyRanking(args)
+    self.waiting = false
+    self.ranking = args
+    self.fetchedAt = nowMs()
+    if self.rankList then self.rankList:setItems(args.cards or {}, true) end
+    if not self.focusKey and args.mine then self.focusKey = args.mine.key end
+    self:refreshTabs()
+    self:updateFooter()
+end
+
+function FactionsZ_Window:applyFaction(detail)
+    if not (detail and detail.card) then return end
+    if detail.card.key ~= self.focusKey and not (self.ranking and self.ranking.mine and detail.card.key == self.ranking.mine.key) then
+        return
+    end
+    self.detail = detail
+    if detail.isMine then self.managedLoaded = true end
+    self:applyDetail()
+    if self.tab == "manage" then self:fillManage() end
+    self:updateFooter()
+end
+
+-- The detail only counts while it belongs to the faction being looked at (the
+-- manage tab can load the player's own faction while another one is focused).
+function FactionsZ_Window:currentDetail()
+    local d = self.detail
+    if d and d.card and d.card.key == self.focusKey then return d end
+    return nil
+end
+
+function FactionsZ_Window:applyDetail()
+    if not self.memberList then return end
+    local d = self:currentDetail()
+    self.memberList:setItems(d and d.members or {})
+    local f = self.fl
+    local reserve = (d and d.history) and f.histH or 0
+    self.memberList:setHeight(self.cardBottom - f.membersY - reserve)
+end
+
+function FactionsZ_Window:applyMail(args)
+    self.mail = args
+    local keepId = self.selectedMail and self.selectedMail.id
+    self.mailList:setItems(args.items or {})
+    self.selectedMail = nil
+    if keepId then
+        for i, item in ipairs(args.items or {}) do
+            if item.id == keepId then self.mailList:setSelected(i, true); self.selectedMail = item end
+        end
+    end
+    -- Opening the tab reads the mail: tell the server and drop the badge.
+    if self.tab == "mail" and (args.unread or 0) > 0 then
+        self:send("MarkRead", {})
+        if FactionsZ.Client then FactionsZ.Client.unread = 0 end
+        self:updateBadge()
+    end
+    self:updateFooter()
+end
+
+function FactionsZ_Window:updateBadge()
+    if self.tabBar then self.tabBar:setBadge("mail", FactionsZ.Client and FactionsZ.Client.unread or 0) end
+end
+
+-- A reply to something the player did: refresh whatever it changed.
+local MAIL_CODES = { invite_sent = true, declined = true, mail_deleted = true, invite_accepted_wait = true,
+                     invite_accepted_queued = true, applicant_in_faction = true, mail_gone = true,
+                     applicant_offline = false }
+
+function FactionsZ_Window:onResultReply(args)
+    local code = args.code
+    if args.ok and (code == "profile_saved") then
+        self.fetchedAt = nil
+        self.managedLoaded = nil
+        local mine = self.ranking and self.ranking.mine
+        if mine then self:requestFaction(mine.key) end
+        self:requestRanking()
+    elseif args.ok and code == "request_sent" then
+        self.fetchedAt = nil
+    elseif MAIL_CODES[code] and self.tab == "mail" then
+        self:requestMail()
+    end
+end
+
+function FactionsZ_Window:onMailNoticeReply()
+    self:updateBadge()
+    if self.tab == "mail" then self:requestMail() end
+end
+
+-- ---- drawing -----------------------------------------------------------------
+
+function FactionsZ_Window:drawPodium()
+    local r = self.ranking
+    local cards = r and r.cards or {}
+    local gap = GAP
+    -- Visual order 2 - 1 - 3 (the winner in the middle, wider and taller).
+    local avail = self.cw - gap * 2
+    local sideW = math.floor(avail * 0.29)
+    local widths = { sideW, avail - sideW * 2, sideW }
+    local slots = { 2, 1, 3 }
+    local cursor = self.cx
+    for col, pos in ipairs(slots) do
+        local w3 = widths[col]
+        local x = cursor
+        cursor = cursor + w3 + gap
+        local raise = (pos == 1) and 0 or PODIUM_RAISE
+        local y = self.rk.podiumY + raise
+        local h = PODIUM_H - raise
+        local c = cards[pos]
+        local color = MEDAL[pos]
+        D.fill(self, x, y, w3, h, "card", "card")
+        D.outline(self, x, y, w3, h, "card", c and color or "border")
+        local ty = y + GAP
+        RZUI.Icons.draw(self, "trophy", x + GAP, ty, 16, c and color or "dim")
+        D.text(self, "#" .. pos, x + GAP + 22, ty, c and color or "dim", "body")
+        if c then
+            local scoreText = tostring(c.score) .. " " .. txt("UI_FactionsZ_Pts", "pts")
+            D.text(self, scoreText, x + w3 - GAP, ty, "text", "body", "right")
+            ty = ty + T.fontH.body + 4
+            D.text(self, D.truncate(c.name, w3 - GAP * 2, "section"), x + GAP, ty, "text", "section")
+            ty = ty + T.fontH.section + 4
+            local sub = c.tag and c.tag ~= "" and ("[" .. c.tag .. "]") or ""
+            D.text(self, D.truncate(sub, w3 - GAP * 2, "body"), x + GAP, ty, "label", "body")
+            ty = ty + T.fontH.body + 4
+            D.text(self, D.truncate(txt("UI_FactionsZ_Members", "%1 membros", c.memberCount), w3 - GAP * 2, "meta"),
+                x + GAP, ty, "dim", "meta")
+        else
+            D.text(self, "-", x + w3 / 2, ty + T.fontH.body + 4, "dim", "section", "center")
+        end
+    end
+end
+
+function FactionsZ_Window:drawBar(x, y, w, frac, color)
+    D.rect(self, x, y, w, 6, "hover")
+    frac = math.max(0, math.min(1, frac or 0))
+    if frac > 0 then D.rect(self, x, y, math.max(2, math.floor(w * frac)), 6, color or "info") end
+end
+
+function FactionsZ_Window:drawFactionTab()
+    local d = self:currentDetail()
+    local f = self.fl
+    local x, w = self.cx, self.cw
+    if not d then
+        local msg = self.focusKey and txt("UI_FactionsZ_Loading", "Carregando...")
+            or txt("UI_FactionsZ_PickFaction", "Selecione uma faccao no ranking para ver os detalhes.")
+        D.text(self, msg, self.width / 2, self.cardY + math.floor(self.cardH / 2), "dim", "body", "center")
+        return
+    end
+    local c = d.card
+
+    -- Header: name [tag], position and score.
+    local scoreText = "#" .. c.pos .. "  " .. c.score .. " " .. txt("UI_FactionsZ_Pts", "pts")
+    D.text(self, scoreText, x + w, f.headerY, MEDAL[c.pos] or "text", "section", "right")
+    local nameMax = w - D.textW(scoreText, "section") - 12
+    local name = D.truncate(c.name, nameMax, "section")
+    D.text(self, name, x, f.headerY, "text", "section")
+    if c.tag and c.tag ~= "" then
+        D.text(self, "[" .. c.tag .. "]", x + D.textW(name, "section") + 8, f.headerY + 4, "label", "meta")
+    end
+
+    -- Sub line: leader / members / recruiting.
+    local recruitW = 0
+    if d.recruiting then
+        local label = txt("UI_FactionsZ_Recruiting", "Recrutando")
+        recruitW = D.textW(label, "meta") + 22
+        RZUI.Icons.draw(self, "mail", x + w - recruitW, f.subY - 2, 16, "good")
+        D.text(self, label, x + w, f.subY, "good", "meta", "right")
+    end
+    local info = txt("UI_FactionsZ_CardInfo", "%1 membros - %2 online - Lider: %3", c.memberCount, c.onlineCount, c.owner or "?")
+    D.text(self, D.truncate(info, w - recruitW - 8, "meta"), x, f.subY, "label", "meta")
+
+    -- Description (wrapped to 3 lines) or the recruiting message.
+    local desc = d.desc ~= "" and d.desc or nil
+    local lines = wrap(desc or txt("UI_FactionsZ_NoDesc", "Esta faccao ainda nao escreveu uma descricao."), w, "body", f.descLines)
+    for i, line in ipairs(lines) do
+        D.text(self, line, x, f.descY + (i - 1) * T.fontH.body, desc and "text" or "dim", "body")
+    end
+
+    -- Component rows: label, bar (fraction of the leader), raw value.
+    local order = { "alive", "outpost", "missions", "kills" }
+    local labelW = 90
+    local valueW = math.floor(w * 0.42)
+    for i, id in ipairs(order) do
+        local ry = f.compY + (i - 1) * f.compRowH
+        local ty = ry + math.floor((f.compRowH - T.fontH.meta) / 2)
+        D.text(self, compLabel(id), x, ty, "label", "meta")
+        local barX = x + labelW
+        local barW = w - labelW - valueW - GAP
+        self:drawBar(barX, ry + math.floor((f.compRowH - 6) / 2), barW, (c.fracs[id] or 0) / 100)
+        local value
+        if id == "alive" then
+            value = FactionsZ.formatHours(d.raw.alive)
+        elseif id == "outpost" then
+            value = txt("UI_FactionsZ_OutpostStat", "%1 outposts - nv %2 - %3 NPCs - %4",
+                d.outpost.count, d.outpost.levels, d.outpost.npcs, FactionsZ.formatHours(d.outpost.hours))
+        elseif id == "missions" then
+            value = tostring(d.raw.missions)
+        else
+            value = tostring(d.raw.kills)
+        end
+        D.text(self, D.truncate(value, valueW, "meta"), x + w, ty, "text", "meta", "right")
+    end
+
+    D.text(self, txt("UI_FactionsZ_MembersLabel", "Membros"), x, f.membersLabelY, "dim", "meta")
+
+    -- History (own faction only).
+    if d.history then
+        local hy = self.cardBottom - f.histH + 4
+        D.text(self, txt("UI_FactionsZ_HistoryLabel", "Historico recente"), x, hy, "dim", "meta")
+        if #d.history == 0 then
+            D.text(self, txt("UI_FactionsZ_HistoryEmpty", "Nada registrado ainda."), x, hy + T.fontH.meta, "label", "meta")
+        end
+        for i = 1, math.min(3, #d.history) do
+            local ev = d.history[i]
+            local key = ev.kind == "joined" and "UI_FactionsZ_Hist_joined" or "UI_FactionsZ_Hist_left"
+            local fb = ev.kind == "joined" and "%1 entrou" or "%1 saiu"
+            local line = txt(key, fb, ev.who) .. " - " .. ageText(ev.ts)
+            D.text(self, D.truncate(line, w, "meta"), x, hy + T.fontH.meta * i, "label", "meta")
+        end
+    end
+end
+
+function FactionsZ_Window:drawManageTab()
+    local m = self.mg
+    local x, w = self.cx, self.cw
+    D.text(self, txt("UI_FactionsZ_DescLabel", "Descricao publica da faccao"), x, m.descLabelY, "label", "meta")
+    D.text(self, txt("UI_FactionsZ_MsgLabel", "Mensagem de recrutamento"), x, m.msgLabelY, "label", "meta")
+    D.rect(self, x, m.sepY, w, 1, "border")
+    D.text(self, txt("UI_FactionsZ_InviteLabel", "Convidar jogador pelo nome"), x, m.inviteLabelY, "label", "meta")
+    local hint = txt("UI_FactionsZ_InviteHint",
+        "O jogador recebe o convite na caixa dele. Se aceitar, o jogo envia o convite oficial da faccao. Quem saiu de uma faccao espera 24 h.")
+    for i, line in ipairs(wrap(hint, w, "meta", 3)) do
+        D.text(self, line, x, m.hintY + (i - 1) * T.fontH.meta, "dim", "meta")
+    end
+    if not (self.ranking and self.ranking.mine) then
+        D.text(self, txt("UI_FactionsZ_NotOwner", "Somente o lider de uma faccao usa esta aba."),
+            self.width / 2, self.cardBottom - T.fontH.body, "warn", "body", "center")
+    end
+end
+
+function FactionsZ_Window:drawMailTab()
+    local ml = self.ml
+    local x, w = self.cx, self.cw
+    D.fill(self, x, ml.detailY, w, ml.detailH, "card", "content")
+    D.outline(self, x, ml.detailY, w, ml.detailH, "card", "border")
+    local m = self.selectedMail
+    local ty = ml.detailY + GAP
+    if not m then
+        D.text(self, txt("UI_FactionsZ_MailPick", "Selecione uma mensagem."), x + GAP, ty, "dim", "body")
+        return
+    end
+    D.text(self, D.truncate(self:mailTitle(m), w - GAP * 2, "body"), x + GAP, ty, "text", "body")
+    ty = ty + T.fontH.body + 2
+    local body = m.text
+    if body == nil or body == "" then
+        if m.kind == "accepted" then
+            body = txt("UI_FactionsZ_Body_accepted", "O lider vai enviar o convite oficial da faccao. Aceite-o na tela do jogo para entrar.")
+        elseif m.kind == "declined" then
+            body = txt("UI_FactionsZ_Body_declined", "Seu pedido nao foi aceito desta vez.")
+        else
+            body = txt("UI_FactionsZ_NoMessage", "(sem mensagem)")
+        end
+    end
+    for i, line in ipairs(wrap(body, w - GAP * 2, "body", ml.detailLines - 1)) do
+        D.text(self, line, x + GAP, ty + (i - 1) * T.fontH.body, "label", "body")
+    end
+    local box = m.box == "faction" and txt("UI_FactionsZ_Box_faction", "Caixa da faccao") or txt("UI_FactionsZ_Box_me", "Sua caixa")
+    D.text(self, box .. " - " .. ageText(m.ts), x + GAP, ml.detailY + ml.detailH - T.fontH.meta - 4, "dim", "meta")
+    if (self.mail and self.mail.cooldownS or 0) > 0 and m.kind == "invite" then
+        D.text(self, txt("UI_FactionsZ_Why_cooldown", "Aguarde %1 h para entrar em outra faccao.",
+            math.max(1, math.ceil(self.mail.cooldownS / 3600))), x + w - GAP, ml.detailY + ml.detailH - T.fontH.meta - 4,
+            "warn", "meta", "right")
+    end
+end
+
+function FactionsZ_Window:prerender()
+    RZUI.Window.prerender(self)
+    if self.isCollapsed or not self.cardY then return end
+
+    D.fill(self, self.cardX, self.cardY, self.cardW, self.cardH, "card", "card")
+    D.outline(self, self.cardX, self.cardY, self.cardW, self.cardH, "card", "border")
+
+    local tab = self.tab
+    if tab == "ranking" then
+        local total = self.ranking and self.ranking.total or 0
+        local title = txt("UI_FactionsZ_Top3", "Top 3 do servidor")
+        if total > 0 then title = title .. "  -  " .. txt("UI_FactionsZ_Total", "%1 faccoes", total) end
+        D.text(self, title, self.cx, self.rk.headerY + math.floor((HELP_W - T.fontH.body) / 2), "text", "body")
+        self:drawPodium()
+        if self.waiting then
+            D.text(self, txt("UI_FactionsZ_Loading", "Carregando..."), self.width / 2,
+                self.rk.listY + math.floor(self.rankList.height / 2), "dim", "body", "center")
+        end
+        if self.helpButton and self.ranking then self.helpButton.tooltip = rulesText(self.ranking.weights) end
+    elseif tab == "faction" then
+        self:drawFactionTab()
+    elseif tab == "manage" then
+        self:drawManageTab()
+    elseif tab == "mail" then
+        self:drawMailTab()
+    end
+
+    -- Refresh button: the same cooldown the server enforces.
+    local ready = (nowMs() - (self.lastSent.RequestRanking or 0)) >= (FactionsZ.COMMAND_COOLDOWN_MS or 500)
+    for _, b in ipairs(self.footBtns or {}) do
+        if b.actionId == "refresh" and b:getIsVisible() then b:setEnable(ready) end
+    end
+end
+
+function FactionsZ_Window:render()
+    RZUI.Window.render(self)
+end
+
+function FactionsZ_Window:close()
+    ISCollapsableWindow.close(self)
+    lastWindowX, lastWindowY = self:getX(), self:getY()
+end
+
+-- ---- public entry points -----------------------------------------------------
+
+function FactionsZ_Window.open()
+    local instance = FactionsZ_Window.instance
+    if not instance or not instance.javaObject then
+        local x = lastWindowX or math.floor((getCore():getScreenWidth() - WIN_W) / 2)
+        local y = lastWindowY or math.floor((getCore():getScreenHeight() - WIN_H) / 2)
+        instance = FactionsZ_Window:new(x, y)
+        instance:initialise()
+        instance:addToUIManager()
+        FactionsZ_Window.instance = instance
+    end
+    instance:setVisible(true)
+    instance:bringToTop()
+    instance:requestIfStale()
+end
+
+function FactionsZ_Window.toggle()
+    local instance = FactionsZ_Window.instance
+    if instance and instance.javaObject and instance:getIsVisible() then
+        instance:close()
+        return
+    end
+    FactionsZ_Window.open()
+end
+
+local function withInstance(fn)
+    return function(...)
+        local instance = FactionsZ_Window.instance
+        if instance and instance.javaObject then return fn(instance, ...) end
+    end
+end
+
+FactionsZ_Window.onRanking = withInstance(function(w, args) w:applyRanking(args) end)
+FactionsZ_Window.onFaction = withInstance(function(w, args) w:applyFaction(args) end)
+FactionsZ_Window.onMail = withInstance(function(w, args) w:applyMail(args) end)
+FactionsZ_Window.onResult = withInstance(function(w, args) w:onResultReply(args) end)
+FactionsZ_Window.onMailNotice = withInstance(function(w) w:onMailNoticeReply() end)
+FactionsZ_Window.onUnreadChanged = withInstance(function(w) w:updateBadge() end)
