@@ -84,8 +84,23 @@ FactionsZ.OutpostParts = {
 -- DEMOTE_MARGIN below the `min` of the current tier, so a faction hovering at a
 -- border does not flicker between two emblems.
 --
--- THE GOALS ARE A FIRST GUESS: tune them to how fast your server really plays.
--- Reaching every goal at once = 1000 LP; Diamond (850) means "nearly everything".
+-- HOW THE GOALS WERE SET (re-check with real faction data, see README):
+--   Source: the production Ranking Z export of 2026-11-15 (854 players, world
+--   age 26893 game hours) and DayLength = 4 (2 real hours per game day, so ONE
+--   GAME HOUR IS ~5 REAL MINUTES and one real month is ~8640 game hours).
+--   Best players of the server today: 1900-3400 alive-hours, 7k-31k zombies and
+--   47-70 missions each (the median active player is far below that).
+--   * Reference faction: 6 active members. A typical one does ~2400 alive-hours,
+--     ~15k zombies and ~60 missions in its first month; a top one ~6600 alive-
+--     hours, ~48k zombies and fills the mission pool of its members.
+--   * Target pace: first week ~ Bronze, a typical month ~ Silver/Gold, Diamond
+--     takes about 2-3 months of EVERYTHING at once for the best factions.
+--   * Outposts: AllowMultipleOutpostsPerFaction = false, max outpost level 10,
+--     up to 3 NPCs per outpost (keeper, mercenary, clerk): level/NPC goals are
+--     PER OUTPOST SLOT and get doubled when the sandbox allows several outposts
+--     per faction (FactionsZ_30_Ranking). 14000 outpost-hours = ~1.6 real months
+--     holding one outpost.
+--   * Reaching every goal at once = 1000 LP; Diamond (850) is ~85% of each.
 -- ------------------------------------------------------------
 FactionsZ.League = {
     demoteMargin = 25,
@@ -99,12 +114,12 @@ FactionsZ.League = {
     },
     -- Value that earns 100% of a component (the outpost parts are goals too).
     goals = {
-        alive    = 300,   -- hours alive in the faction, summed over members
-        missions = 60,    -- TsT missions completed while in the faction
-        kills    = 3000,  -- zombies killed while in the faction
-        outpostHours = 400, -- outpost-hours held (each outpost counts on its own)
-        outpostLevels = 12, -- sum of the levels of the outposts owned now
-        outpostNpcs = 8,    -- NPCs on duty at the outposts owned now
+        alive         = 10000,  -- game hours alive in the faction, summed over members
+        missions      = 240,    -- TsT missions completed while in the faction (175 exist per player)
+        kills         = 50000,  -- zombies killed while in the faction
+        outpostHours  = 14000,  -- outpost-hours held (each outpost counts on its own)
+        outpostLevels = 10,     -- per slot: the sandbox's MaxOutpostLevel
+        outpostNpcs   = 3,      -- per slot: keeper + mercenary + clerk
     },
 }
 

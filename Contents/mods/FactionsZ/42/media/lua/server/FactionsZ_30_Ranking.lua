@@ -149,7 +149,14 @@ function K.leaguePoints(row)
         return math.max(0, math.min(1, (tonumber(value) or 0) / goal))
     end
     local outpost = 0
-    local partGoal = { hours = goals.outpostHours, level = goals.outpostLevels, npcs = goals.outpostNpcs }
+    -- Level and NPC goals are per outpost slot; a server that lets one faction own
+    -- several outposts doubles them (ZonesRefugioZ sandbox option).
+    local slots = 1
+    pcall(function()
+        local opts = ZonesRefugioZ.getOutpostSandboxOptions()
+        if opts and opts.allowMultipleOutpostsPerFaction then slots = 2 end
+    end)
+    local partGoal = { hours = goals.outpostHours, level = goals.outpostLevels * slots, npcs = goals.outpostNpcs * slots }
     local partValue = { hours = row.outpost.hours, level = row.outpost.levels, npcs = row.outpost.npcs }
     for _, part in ipairs(FactionsZ.OutpostParts) do
         outpost = outpost + part.weight * frac(partValue[part.id], partGoal[part.id])

@@ -56,9 +56,21 @@ aparece no card, no pódio e na aba Facção (com barra de progresso até a pró
   100% e ponderado com os mesmos pesos do ranking. Por isso uma facção sozinha não vira Diamante só por ser a 1ª.
 - **Sobe na hora**; só **desce** se o LP cair **25 pontos abaixo** do mínimo da liga (evita oscilar na fronteira).
   Subidas e descidas entram no histórico da facção.
-- **As metas são um palpite inicial — calibre pelo ritmo do seu servidor** em `FactionsZ.League.goals`
-  ([FactionsZ_Core.lua](42/media/lua/shared/FactionsZ_Core.lua)): 300 h vivos, 60 missões, 3000 zumbis e, nos
-  outposts, 400 h / nível 12 / 8 NPCs. Atingir todas = 1000 LP.
+- **Metas calibradas com o export real do servidor (15/11/2026, 854 jogadores)** em
+  `FactionsZ.League.goals` ([FactionsZ_Core.lua](42/media/lua/shared/FactionsZ_Core.lua)):
+
+  | Item | Meta (100%) | Base |
+  |---|---|---|
+  | Vivos | 10.000 h somadas | melhores jogadores: 1.900–3.400 h; `DayLength=4` → 1 h de jogo = 5 min reais |
+  | Missões | 240 | melhores: 47–70 cada; existem 175 por jogador |
+  | Zumbis | 50.000 | melhores: 7 mil–31 mil cada |
+  | Outposts: tempo | 14.000 h | ≈ 1,6 mês real segurando 1 outpost |
+  | Outposts: nível / NPCs | 10 / 3 **por vaga** | `MaxOutpostLevel=10`; keeper + mercenário + clerk; dobra se o sandbox liberar vários outposts por facção |
+
+  Ritmo previsto para uma facção de **6 membros ativos**: 1ª semana ≈ Bronze; um mês típico ≈ Prata/Ouro
+  (com outpost); Diamante ≈ 2–3 meses de tudo ao mesmo tempo, só para as melhores. **Isto é uma estimativa
+  a partir de dados por jogador** (o export não traz facções nem outposts): depois de 2–3 semanas rodando,
+  confira as facções reais e ajuste as metas.
 - Emblemas: arte própria gerada por [gen_tier_icons.py](gen_tier_icons.py) (formas diferentes por liga:
   liso, 1/2/3 divisas + coroa, estrela, gema), em `42/media/ui/FactionsZ/` nos tamanhos 16, 24 e 48.
 
