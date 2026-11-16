@@ -20,6 +20,7 @@ require "DAMN_Armor_Shared";
 DAMN.Armor:add("Base.92nissanGTRExclusive", R32.activeArmor);
 DAMN.Armor:add("Base.92nissanGTRMilitar", R32.activeArmor);
 DAMN.Armor:add("Base.92nissanGTRExclusive1", R32.activeArmor);
+DAMN.Armor:add("Base.92nissanGTRPulseGlow", R32.activeArmor);
 
 -- 89trooper (ISZ89.activeArmor)
 DAMN.Armor:add("Base.89trooperOPRefugioZ", ISZ89.activeArmor);

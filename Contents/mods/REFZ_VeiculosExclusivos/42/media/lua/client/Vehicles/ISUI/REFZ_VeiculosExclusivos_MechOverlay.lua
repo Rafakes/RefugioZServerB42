@@ -26,6 +26,7 @@
 ISCarMechanicsOverlay.CarList["Base.92nissanGTRExclusive"] = {imgPrefix = "92nissanGTR_", x=10, y=30};
 ISCarMechanicsOverlay.CarList["Base.92nissanGTRExclusive1"] = {imgPrefix = "92nissanGTR_", x=10, y=30};
 ISCarMechanicsOverlay.CarList["Base.92nissanGTRMilitar"] = {imgPrefix = "92nissanGTR_", x=10, y=30};
+ISCarMechanicsOverlay.CarList["Base.92nissanGTRPulseGlow"] = {imgPrefix = "92nissanGTR_", x=10, y=30};
 ISCarMechanicsOverlay.CarList["Base.89trooperOPRefugioZ"] = {imgPrefix = "89trooper_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.89trooperOPRefugioZWorn"] = {imgPrefix = "89trooper_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.89trooperOPRefugioZMilitar"] = {imgPrefix = "89trooper_", x=10, y=0};

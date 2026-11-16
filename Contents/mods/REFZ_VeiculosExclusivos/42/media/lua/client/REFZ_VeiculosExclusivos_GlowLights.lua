@@ -1,4 +1,4 @@
--- Luz no chao das skins com glow (Countach Vice Neon e Miami Glow, LP400 / LP400S / LP400Scb).
+-- Luz no chao dos veiculos com glow.
 --
 -- O brilho das listras e truque de shader: a mascara marca aqueles pixels como zona de farol
 -- e o vehicle.frag desenha eles pelo mapa de lights. Isso so colore o carro -- luz no asfalto
@@ -12,6 +12,7 @@
 -- Client only: farol e skin ja sincronizam sozinhos, a luz e local.
 
 local COLOURS = {
+	["Base.92nissanGTRPulseGlow"]           = { 62, 239, 255 },
 	["Base.78lamboCountachLP400ViceNeon"]      = { 255, 45, 150 },
 	["Base.78lamboCountachLP400SViceNeon"]     = { 255, 45, 150 },
 	["Base.78lamboCountachLP400ScbViceNeon"]   = { 255, 45, 150 },
