@@ -497,7 +497,7 @@ local function payload(record, player)
     for index, entry in ipairs(inv.list) do
         items[#items + 1] = {
             i = index, t = entry.t, n = entry.n, w = entry.w, nm = entry.nm,
-            c = entry.c, a = entry.a, f = entry.f, fu = entry.fu, wu = entry.wu, ca = entry.ca,
+            c = entry.c, a = entry.a, f = entry.f, ft = entry.ft, fc = entry.fc, d = entry.d, fu = entry.fu, wu = entry.wu, ca = entry.ca,
             k = entry.k, iss = entry.iss,
         }
     end

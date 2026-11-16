@@ -28,6 +28,7 @@ local UI = NPCZ and NPCZ.RosterUI
 if not (RZUI and RZUI.Window and RZUI.Button and RZUI.List and UI and UI.URGENCY) then return end
 
 require "ISUI/ISTextBox"
+require "ISUI/ISTextEntryBox"
 
 NPCZ.Interact = NPCZ.Interact or {}
 
@@ -62,14 +63,26 @@ local ROW_H = math.max(32, up4(FH_BODY + FH_META + 8))
 local ICON = 24
 local BAR_H = 8
 local NOTE_H = FH_META + 8
--- Admin, left: name, state chip, weapon line, wallet line. Right: four bars, pantry.
+-- Admin, left: name, state chip, weapon line, wallet line. Right: four bars
+-- (two by two), pantry chips.
+local VITAL_H = FH_BODY + 8
 local ADMIN_HEADER_H = up4(math.max(
     CARD_PAD + FH_TITLE + 4 + CHIP_H + 4 + FH_META + 4 + FH_META + CARD_PAD,
-    CARD_PAD + (FH_BODY + 8) * 4 + FH_META + 4 + CARD_PAD))
+    CARD_PAD + VITAL_H * 2 + CHIP_H + CARD_PAD))
 -- Visitor: name, where they work, how they seem.
 local VISIT_HEADER_H = up4(CARD_PAD + FH_TITLE + 4 + FH_BODY + 4 + FH_BODY + CARD_PAD)
-local ADMIN_LIST_H = ROW_H * 8
+local ADMIN_LIST_H = ROW_H * 7
 local VISIT_LIST_H = ROW_H * 5
+-- Admin tabs: the bar, then a card whose height depends on the tab (the
+-- window follows it). Inventory card: filter row, column titles, the NPC's
+-- load bar, both lists, the note row, the buttons.
+local TAB_H = T.btnH
+local LOAD_BAR_H = BAR_H
+local INV_CARD_H = CARD_PAD + BTN_H + GAP + FH_BODY + SMALL_GAP + LOAD_BAR_H + SMALL_GAP
+    + ADMIN_LIST_H + NOTE_H + BTN_H + CARD_PAD
+-- Orders card: one row per order, then the rename button.
+local ORDER_ROWS = 3
+local ORDERS_CARD_H = CARD_PAD + (BTN_H + GAP) * ORDER_ROWS + BTN_H + CARD_PAD
 local BANNER_H = up4(FH_BODY + 12)
 -- The captions in front of the button rows ("Acoes", "Ordens", "Conversa").
 local CAPTION_W = up4(math.max(textW("body", "Acoes"), textW("body", "Ordens"), textW("body", "Conversa")) + 12)
@@ -104,6 +117,26 @@ local function itemName(fullType, given)
     return name
 end
 
+-- The filter chips over the lists, and the category every row is filed under.
+local CATS = {
+    { id = "all", label = "Tudo" }, { id = "gun", label = "Armas" }, { id = "ammo", label = "Municao" },
+    { id = "med", label = "Medico" }, { id = "food", label = "Comida" }, { id = "other", label = "Outros" },
+}
+
+-- `kind`: what Items.acceptance called the item (the player's side) or the
+-- weapon mark the server kept (the NPC's); `entry`: the NPC's saved item.
+local function catOf(kind, fullType, entry)
+    if kind == "gun" or kind == "melee" then return "gun" end
+    if kind == "ammo" then return "ammo" end
+    if kind == "bandage" then return "med" end
+    if kind == "food" or kind == "water" then return "food" end
+    if kind ~= nil then return "other" end
+    if Items.bandageGain(fullType) then return "med" end
+    if Items.isAmmo(fullType) then return "ammo" end
+    if entry and (entry.fu or entry.wu) then return "food" end
+    return "other"
+end
+
 -- The player's own items, one group per type: { key, name, count, ids,
 -- weight, tex }. Only the main inventory, nothing in the hands or worn, and
 -- only what the NPC takes from this player -- all it uses for whoever is in
@@ -127,7 +160,7 @@ local function playerGroups(playerObj, weaponType, kinds, who)
                     group = {
                         key = key,
                         name = tostring(NPCZ.invoke(item, "getDisplayName") or key),
-                        count = 0, ids = {}, weight = 0,
+                        count = 0, ids = {}, weight = 0, cat = catOf(kind, key),
                         tex = NPCZ.invoke(item, "getTex"),
                     }
                     groups[key] = group
@@ -141,6 +174,33 @@ local function playerGroups(playerObj, weaponType, kinds, who)
     end
     table.sort(order, function(a, b) return a.name < b.name end)
     return order
+end
+
+local FLUID_NAMES = { Petrol = "gasolina", Water = "agua", TaintedWater = "agua suja" }
+
+-- How full a container is, as the player reads it: "gasolina 60%", "vazio",
+-- or nil for what holds no fluid (and plain water, which "com agua" covers).
+-- Second result: the percentage (0-100) when the capacity is known, for the bar.
+local function fillLevel(entry)
+    local amount, capacity = tonumber(entry.f), tonumber(entry.fc)
+    if amount ~= nil then
+        if amount <= 0 then return "vazio", 0 end
+        local fluid = tostring(entry.ft or "Water")
+        if fluid == "Water" then return nil end
+        local label = FLUID_NAMES[fluid] or string.lower(fluid)
+        if capacity and capacity > 0 then
+            local pct = math.max(1, math.min(100, math.floor(amount / capacity * 100 + 0.5)))
+            return string.format("%s %d%%", label, pct), pct
+        end
+        return string.format("%s %.1f L", label, amount)
+    end
+    local delta = tonumber(entry.d)
+    if delta ~= nil then
+        if delta <= 0.001 then return "vazio", 0 end
+        local pct = math.max(1, math.floor(delta * 100 + 0.5))
+        return string.format("%d%%", pct), pct
+    end
+    return nil
 end
 
 -- The NPC's items, one group per type: { key, name, count, idx, weight,
@@ -157,6 +217,7 @@ local function npcGroups(inv)
             group = {
                 key = key, t = entry.t, name = itemName(entry.t, entry.nm), count = 0, idx = {}, weight = 0,
                 tex = tex, worn = 0, water = 0, kind = entry.k, iss = entry.iss == true,
+                cat = catOf(entry.k, entry.t, entry),
             }
             groups[key] = group
             order[#order + 1] = group
@@ -167,9 +228,29 @@ local function npcGroups(inv)
         for _ = 1, math.min(n, 300) do group.idx[#group.idx + 1] = entry.i end
         if entry.c then group.worn = group.worn + n end
         if entry.wu then group.water = group.water + n end
+        local level, pct = fillLevel(entry)
+        if level then
+            group.levels = group.levels or {}
+            if group.levels[level] == nil then
+                group.levels[level] = 0
+                group.levelOrder = group.levelOrder or {}
+                group.levelOrder[#group.levelOrder + 1] = level
+                group.levelPct = group.levelPct or {}
+                group.levelPct[level] = pct
+            end
+            group.levels[level] = group.levels[level] + n
+        end
     end
     for _, group in ipairs(order) do
         local notes = {}
+        -- How full each can / bottle is ("gasolina 60%", "vazio"), apart when
+        -- the stack holds several levels; one level (and a known capacity)
+        -- also gets a bar on the row.
+        for _, level in ipairs(group.levelOrder or {}) do
+            local many = group.levels[level]
+            notes[#notes + 1] = (many > 1 and (many .. "x ") or "") .. level
+        end
+        if group.levelOrder and #group.levelOrder == 1 then group.fillPct = group.levelPct[group.levelOrder[1]] end
         if group.iss then notes[#notes + 1] = "arma de servico" end
         if inv and inv.melee and group.t == inv.melee and group.kind == "melee" then
             notes[#notes + 1] = inv.held == inv.melee and "EM USO (sem municao)" or "usa se faltar municao"
@@ -188,7 +269,7 @@ local function npcGroups(inv)
         if gun.c then notes[#notes + 1] = "desgastada" end
         table.insert(order, 1, {
             key = "$gun", t = gun.t, name = "Em uso: " .. itemName(gun.t, gun.nm), count = 1,
-            idx = {}, weight = 0, tex = tex, equipped = true, note = table.concat(notes, ", "),
+            idx = {}, weight = 0, tex = tex, equipped = true, note = table.concat(notes, ", "), cat = "gun",
         })
     end
     -- The wallet, first, when there is a wage and cash in it: taken back as
@@ -198,7 +279,7 @@ local function npcGroups(inv)
         local _, tex = Items.scriptInfo("Base.Money")
         table.insert(order, 1, {
             key = "$wallet", name = "Dinheiro na carteira", count = wallet, money = true,
-            idx = {}, weight = 0, tex = tex,
+            idx = {}, weight = 0, tex = tex, cat = "other",
             note = string.format("paga %.1f dia(s)", wallet / inv.wage),
         })
     end
@@ -227,7 +308,13 @@ local function drawItemRow(list, group, index, x, y, w, h, selected, hover)
     -- No weight for cash, nor for what the server could not weigh.
     local meta = (group.money or (tonumber(group.weight) or 0) <= 0) and "" or string.format("%.2f kg", group.weight)
     if group.note and group.note ~= "" then meta = (meta ~= "" and (meta .. "  ") or "") .. group.note end
-    D.text(list, D.truncate(meta, nameW, "meta"), tx, y + 4 + FH_BODY, "label", "meta")
+    -- A can or bottle with a known level: a small bar before the count.
+    local barW = group.fillPct ~= nil and 48 or 0
+    D.text(list, D.truncate(meta, nameW - (barW > 0 and (barW + 8) or 0), "meta"), tx, y + 4 + FH_BODY, "label", "meta")
+    if barW > 0 then
+        D.bar(list, x + w - 8 - countW - 8 - barW, y + 4 + FH_BODY + math.floor((FH_META - 6) / 2), barW, 6,
+            group.fillPct, group.fillPct <= 25 and "warn" or "info")
+    end
     D.text(list, countText, x + w - 8, y + math.floor((h - FH_BODY) / 2), "text", "body", "right")
 end
 
@@ -276,8 +363,9 @@ function NPCZ_InteractWindow:new(x, y, playerObj, npc, mode)
     o.actionButtons = {}
     local top = o:titleBarHeight() + PAD
     if admin then
-        o.height = top + ADMIN_HEADER_H + GAP + BANNER_H + GAP + (BTN_H + GAP) * 2
-            + FH_BODY + SMALL_GAP + ADMIN_LIST_H + NOTE_H + BTN_H + PAD
+        o.tabId = "inv"
+        o.cat = "all"
+        o.height = top + ADMIN_HEADER_H + GAP + BANNER_H + GAP + BTN_H + GAP + TAB_H + INV_CARD_H + PAD
     else
         -- The big button only when they have a main service to offer.
         o.hasFeature = false
@@ -320,40 +408,130 @@ function NPCZ_InteractWindow:createAdmin()
     self:buildActions()
     y = y + BTN_H + GAP
 
-    -- Standing orders, one button each; a click moves to the next choice.
-    self.ordersY = y
-    self:buildOrders()
-    y = y + BTN_H + GAP
+    -- Two tabs under them: the inventories and the standing orders.
+    self.tabBar = RZUI.TabBar:new(PAD, y, self.width - PAD * 2)
+    self.tabBar:setTabs({ { id = "inv", label = "Inventario" }, { id = "orders", label = "Ordens" } })
+    self.tabBar:setOnChange(self, NPCZ_InteractWindow.onTab)
+    self:addChild(self.tabBar)
+    y = y + TAB_H
+    self.cardY = y
+    self:buildInventoryTab(y)
+    self:buildOrders(y)
+    self:setTab("inv")
+end
 
-    -- The two inventories.
-    local colW = math.floor((self.width - PAD * 2 - GAP) / 2)
+-- Inventory tab: search and category chips, then both lists side by side
+-- with the buttons that act on each. Children are kept in self.invKids so
+-- the tab can hide them.
+function NPCZ_InteractWindow:buildInventoryTab(cardY)
+    self.invKids = {}
+    local function kid(el) self.invKids[#self.invKids + 1] = el return el end
+    local x0 = PAD + CARD_PAD
+    local right = self.width - PAD - CARD_PAD
+    local rowY = cardY + CARD_PAD
+
+    -- Category chips on the right of the row, the search takes the rest.
+    self.filterButtons = {}
+    local chipsW = 0
+    for _, cat in ipairs(CATS) do chipsW = chipsW + buttonW(cat.label) + SMALL_GAP end
+    local cx = right - chipsW + SMALL_GAP
+    for _, cat in ipairs(CATS) do
+        local w = buttonW(cat.label)
+        local b = addButton(self, cx, rowY, w, BTN_H, cat.label, NPCZ_InteractWindow.onFilter,
+            { kind = cat.id == "all" and "primary" or "neutral" })
+        b.internal = cat.id
+        self.filterButtons[#self.filterButtons + 1] = kid(b)
+        cx = cx + w + SMALL_GAP
+    end
+    self.search = ISTextEntryBox:new("", x0, rowY, math.max(96, right - chipsW - GAP - x0), BTN_H)
+    self.search.font = T.font.body
+    self.search:initialise()
+    self.search:instantiate()
+    self.search:setPlaceholderText("Buscar item...")
+    self.search:setClearButton(true)
+    UI.styleEntry(self.search)
+    self:addChild(self.search)
+    kid(self.search)
+
+    -- The two inventories, with their titles above (the NPC's load bar too).
+    local colW = math.floor((self.width - PAD * 2 - CARD_PAD * 2 - GAP) / 2)
     self.colW = colW
+    self.colX = x0
+    local y = rowY + BTN_H + GAP
     self.listsTitleY = y
     y = y + FH_BODY + SMALL_GAP
-    self.mine = makeList(PAD, y, colW, ADMIN_LIST_H,
+    self.loadBarY = y
+    y = y + LOAD_BAR_H + SMALL_GAP
+    self.mine = kid(makeList(x0, y, colW, ADMIN_LIST_H,
         "Nada que ele aceite: comida, agua, bandagem, armas ou a municao dele.",
-        NPCZ_InteractWindow.onPutOne, self)
+        NPCZ_InteractWindow.onPutOne, self))
     self:addChild(self.mine)
-    self.theirs = makeList(PAD + colW + GAP, y, colW, ADMIN_LIST_H, "Inventario vazio.",
-        NPCZ_InteractWindow.onTheirsDouble, self)
+    self.theirs = kid(makeList(x0 + colW + GAP, y, colW, ADMIN_LIST_H, "Inventario vazio.",
+        NPCZ_InteractWindow.onTheirsDouble, self))
     self:addChild(self.theirs)
     y = y + ADMIN_LIST_H
     self.noteY = y + math.floor((NOTE_H - FH_META) / 2)
     y = y + NOTE_H
 
     local half = math.floor((colW - SMALL_GAP) / 2)
-    self.putOne = addButton(self, PAD, y, half, BTN_H, "Guardar 1", NPCZ_InteractWindow.onPutOne,
-        { icon = "chevron_right" })
-    self.putAll = addButton(self, PAD + half + SMALL_GAP, y, colW - half - SMALL_GAP, BTN_H, "Guardar todos",
-        NPCZ_InteractWindow.onPutAll)
-    local rightX = PAD + colW + GAP
+    self.putOne = kid(addButton(self, x0, y, half, BTN_H, "Guardar 1", NPCZ_InteractWindow.onPutOne,
+        { icon = "chevron_right" }))
+    self.putAll = kid(addButton(self, x0 + half + SMALL_GAP, y, colW - half - SMALL_GAP, BTN_H, "Guardar todos",
+        NPCZ_InteractWindow.onPutAll))
+    local rightX = x0 + colW + GAP
     local third = math.floor((colW - SMALL_GAP * 2) / 3)
-    self.takeOne = addButton(self, rightX, y, third, BTN_H, "Retirar 1", NPCZ_InteractWindow.onTakeOne,
-        { icon = "chevron_left" })
-    self.takeAll = addButton(self, rightX + third + SMALL_GAP, y, third, BTN_H, "Retirar todos",
-        NPCZ_InteractWindow.onTakeAll)
-    self.equip = addButton(self, rightX + (third + SMALL_GAP) * 2, y, colW - (third + SMALL_GAP) * 2, BTN_H,
-        "Equipar", NPCZ_InteractWindow.onEquip, { icon = "check" })
+    self.takeOne = kid(addButton(self, rightX, y, third, BTN_H, "Retirar 1", NPCZ_InteractWindow.onTakeOne,
+        { icon = "chevron_left" }))
+    self.takeAll = kid(addButton(self, rightX + third + SMALL_GAP, y, third, BTN_H, "Retirar todos",
+        NPCZ_InteractWindow.onTakeAll))
+    self.equip = kid(addButton(self, rightX + (third + SMALL_GAP) * 2, y, colW - (third + SMALL_GAP) * 2, BTN_H,
+        "Equipar", NPCZ_InteractWindow.onEquip, { icon = "check" }))
+end
+
+-- One category chip: filters both lists (and the chip turns primary).
+function NPCZ_InteractWindow:onFilter(button)
+    self.cat = button.internal or "all"
+    for _, b in ipairs(self.filterButtons or {}) do
+        b:setKind(b.internal == self.cat and "primary" or "neutral")
+    end
+    self.filterDirty = true
+end
+
+-- The tab bar: the inventories or the orders.
+function NPCZ_InteractWindow:onTab(id)
+    self:setTab(id)
+end
+
+-- Show one tab: its children, and a window as tall as its card.
+function NPCZ_InteractWindow:setTab(id)
+    self.tabId = id == "orders" and "orders" or "inv"
+    local inv = self.tabId == "inv"
+    for _, el in ipairs(self.invKids or {}) do el:setVisible(inv) end
+    for _, el in ipairs(self.orderKids or {}) do el:setVisible(not inv) end
+    self.cardH = inv and INV_CARD_H or ORDERS_CARD_H
+    self:setHeight(self.cardY + self.cardH + PAD)
+    if self.tabBar then self.tabBar:setActive(self.tabId, true) end
+end
+
+-- The lists show what the category chip and the search box let through.
+function NPCZ_InteractWindow:filtered(groups)
+    if self.mode ~= "admin" then return groups end
+    local cat = self.cat or "all"
+    -- The kit's search (no accents, several terms) when it is loaded; a plain
+    -- lowercase match otherwise.
+    local text = self.search and self.search:getText() or ""
+    local Search = RZUI.Search
+    local terms = Search and Search.parse(text) or nil
+    local plain = (Search == nil and text ~= "") and string.lower(text) or nil
+    if cat == "all" and terms == nil and plain == nil then return groups end
+    local out = {}
+    for _, group in ipairs(groups) do
+        local ok = cat == "all" or group.cat == cat
+        if ok and terms then ok = Search.matches(terms, group.name, "") end
+        if ok and plain then ok = string.find(string.lower(group.name), plain, 1, true) ~= nil end
+        if ok then out[#out + 1] = group end
+    end
+    return out
 end
 
 -- A visit: header, their main service, a chat, what they need, a donation.
@@ -470,31 +648,25 @@ function NPCZ_InteractWindow:actionButton(spec, x, y, w, h)
     return b
 end
 
--- The order buttons. Their labels follow the NPC's summary; clicking asks
--- the server, which answers with a sync (and a toast).
-local ORDER_CYCLE = {
-    move = { "patrol", "hold" },
-    fire = { "defend", "never" },
-    zombies = { "auto", true, false },
+-- The standing orders, one row each with every choice in sight (the one in
+-- force is the primary button). Clicking asks the server, which answers with
+-- a sync (and a toast). The first choice of a row is its default.
+local ORDER_ROWS_DEF = {
+    { key = "move", caption = "Mover", choices = {
+        { "patrol", "Patrulha", "Anda pela area do posto." },
+        { "hold", "Parado", "Fica parado no posto." },
+    } },
+    { key = "fire", caption = "Pessoas", choices = {
+        { "defend", "So revida", "Atira em quem atacar primeiro." },
+        { "never", "Nunca atira", "Nunca atira em pessoas." },
+    } },
+    { key = "zombies", caption = "Zumbis", choices = {
+        { "auto", "Padrao", "Segue o padrao do posto." },
+        { true, "Ataca", "Atira em zumbis ao alcance." },
+        { false, "Ignora", "Nao atira em zumbis." },
+    } },
 }
-
-local ORDER_TIPS = {
-    move = "Patrulhar a area do posto, ou ficar parado nele.",
-    fire = "Atirar em quem atacar primeiro, ou nunca atirar em pessoas.",
-    zombies = "Atirar em zumbis ao alcance, ignorar, ou o padrao do posto.",
-}
-
-local function orderLabel(key, value, row)
-    if key == "move" then
-        return value == "hold" and "Mover: parado" or "Mover: patrulha"
-    elseif key == "fire" then
-        return value == "never" and "Pessoas: nunca atira" or "Pessoas: so revida"
-    end
-    if value == true then return "Zumbis: ataca" end
-    if value == false then return "Zumbis: ignora" end
-    local auto = NPCZ.shootsWalkers({ defend = row and row.defend })
-    return "Zumbis: padrao (" .. (auto and "ataca" or "ignora") .. ")"
-end
+local ORDER_SEG_W = 148
 
 local function currentOrder(row, key)
     local order = type(row and row.order) == "table" and row.order or {}
@@ -502,44 +674,51 @@ local function currentOrder(row, key)
         if order.zombies == true or order.zombies == false then return order.zombies end
         return "auto"
     end
-    return order[key] or ORDER_CYCLE[key][1]
+    for _, def in ipairs(ORDER_ROWS_DEF) do
+        if def.key == key then return order[key] or def.choices[1][1] end
+    end
+    return order[key]
 end
 
-function NPCZ_InteractWindow:buildOrders()
+-- "Padrao" says what the default does here: the post's own rule for zombies.
+local function orderTitle(key, choice, row)
+    if key == "zombies" and choice[1] == "auto" then
+        local auto = NPCZ.shootsWalkers({ defend = row and row.defend })
+        return "Padrao (" .. (auto and "ataca" or "ignora") .. ")"
+    end
+    return choice[2]
+end
+
+function NPCZ_InteractWindow:buildOrders(cardY)
     self.orderButtons = {}
-    local keys = { "move", "fire", "zombies" }
-    -- The rename button closes the row, the orders share the rest.
-    local renameW = buttonW("Renomear", "edit")
-    local x0 = PAD + CAPTION_W
-    local colW = math.floor((self.width - PAD - x0 - renameW - SMALL_GAP * #keys) / #keys)
-    self.renameButton = addButton(self, self.width - PAD - renameW, self.ordersY, renameW, BTN_H, "Renomear",
+    self.orderKids = {}
+    local x0 = PAD + CARD_PAD
+    self.orderCaptionW = up4(math.max(textW("body", "Mover"), textW("body", "Pessoas"), textW("body", "Zumbis")) + 12)
+    for rowIndex, def in ipairs(ORDER_ROWS_DEF) do
+        local rowY = cardY + CARD_PAD + (rowIndex - 1) * (BTN_H + GAP)
+        for index, choice in ipairs(def.choices) do
+            local b = addButton(self, x0 + self.orderCaptionW + (index - 1) * (ORDER_SEG_W + SMALL_GAP), rowY,
+                ORDER_SEG_W, BTN_H, choice[2], function()
+                    C.send("order", { id = self.id, key = def.key, value = choice[1] })
+                end)
+            b.orderKey, b.orderValue, b.orderChoice = def.key, choice[1], choice
+            b.tooltip = choice[3]
+            self.orderButtons[#self.orderButtons + 1] = b
+            self.orderKids[#self.orderKids + 1] = b
+        end
+    end
+    -- The rename button closes the card.
+    local renameY = cardY + CARD_PAD + #ORDER_ROWS_DEF * (BTN_H + GAP)
+    self.renameButton = addButton(self, x0, renameY, buttonW("Renomear", "edit"), BTN_H, "Renomear",
         NPCZ_InteractWindow.onRename, { icon = "edit" })
-    for index, key in ipairs(keys) do
-        local b = addButton(self, x0 + (index - 1) * (colW + SMALL_GAP), self.ordersY, colW, BTN_H, "", function()
-            self:nextOrder(key)
-        end)
-        b.orderKey = key
-        self.orderButtons[#self.orderButtons + 1] = b
-    end
-end
-
-function NPCZ_InteractWindow:nextOrder(key)
-    local row = C.get(self.id)
-    local cycle = ORDER_CYCLE[key]
-    local now = currentOrder(row, key)
-    local nextValue = cycle[1]
-    for index = 1, #cycle do
-        if cycle[index] == now then nextValue = cycle[index % #cycle + 1] break end
-    end
-    C.send("order", { id = self.id, key = key, value = nextValue })
+    self.orderKids[#self.orderKids + 1] = self.renameButton
 end
 
 function NPCZ_InteractWindow:paintOrders()
     local row = C.get(self.id)
     for _, b in ipairs(self.orderButtons or {}) do
-        -- The button truncates a title that does not fit; the tooltip has it whole.
-        b:setTitle(orderLabel(b.orderKey, currentOrder(row, b.orderKey), row))
-        b.tooltip = ORDER_TIPS[b.orderKey] .. " Clique para trocar."
+        b:setTitle(orderTitle(b.orderKey, b.orderChoice, row))
+        b:setKind(currentOrder(row, b.orderKey) == b.orderValue and "primary" or "neutral")
     end
     if self.renameButton then self.renameButton.tooltip = "Dar outro nome a este NPC." end
 end
@@ -575,7 +754,7 @@ function NPCZ_InteractWindow:refreshPlayer(force)
     if not force and now - self.playerAt < 750 and now >= self.playerAt then return end
     self.playerAt = now
     local kinds = self.mode == "visitor" and Items.VISITOR_KINDS or nil
-    fill(self.mine, playerGroups(self.playerObj, self:weapon(), kinds, C.get(self.id)))
+    fill(self.mine, self:filtered(playerGroups(self.playerObj, self:weapon(), kinds, C.get(self.id))))
 end
 
 function NPCZ_InteractWindow:weapon()
@@ -583,38 +762,36 @@ function NPCZ_InteractWindow:weapon()
     return (summary and summary.weapon) or (self.npc.stamp and self.npc.stamp.weapon)
 end
 
--- The admin banner: level (0 fine, 1 low, 2 out) and its text. Always says
--- what can be handed over, because that is all the left list will ever show.
+-- The admin banner: level (0 fine, 1 low, 2 out) and its text. At level 0
+-- there is no text: the window shows what the NPC accepts as chips instead.
 function NPCZ_InteractWindow:adminBanner()
     local inv = inventoryOf(self.id)
     local weapon = self:weapon()
     local ammo = ammoWhat(weapon)
     local wage = tonumber(inv and inv.wage) or 0
-    local accepts = "Aceita: comida, agua, bandagem, armas" .. (ammo and (", " .. ammo) or "")
-        .. (wage > 0 and " e dinheiro vivo" or "") .. "."
     -- Unpaid comes first: it is the one that makes them leave soonest.
     local summary = C.get(self.id)
     if summary and summary.unpaid then
         local leaves = summary.forecast and summary.forecast.leavesInHours
         return 2, "SEM PAGAMENTO - entregue dinheiro vivo ($" .. wage .. "/dia)"
-            .. (leaves and (", vai embora em " .. Roster.hoursText(leaves)) or "") .. ". " .. accepts
+            .. (leaves and (", vai embora em " .. Roster.hoursText(leaves)) or "") .. "."
     end
     if inv == nil or not inv.usesAmmo or ammo == nil then
         if summary and Roster.walletWarning(summary) == 1 then
-            return 1, "Carteira acabando: " .. select(2, Roster.walletWarning(summary)) .. ". " .. accepts
+            return 1, "Carteira acabando: " .. select(2, Roster.walletWarning(summary)) .. "."
         end
-        return 0, accepts
+        return 0, ""
     end
     local level = Roster.ammoWarning({ rounds = inv.rounds, weapon = weapon })
     if level >= 2 then
-        return 2, "SEM MUNICAO - falta " .. ammo .. ". " .. accepts
+        return 2, "SEM MUNICAO - falta " .. ammo .. "."
     elseif level == 1 then
-        return 1, "Pouca municao (" .. tostring(inv.rounds) .. ") - falta " .. ammo .. ". " .. accepts
+        return 1, "Pouca municao (" .. tostring(inv.rounds) .. ") - falta " .. ammo .. "."
     end
     if summary and Roster.walletWarning(summary) == 1 then
-        return 1, "Carteira acabando: " .. select(2, Roster.walletWarning(summary)) .. ". " .. accepts
+        return 1, "Carteira acabando: " .. select(2, Roster.walletWarning(summary)) .. "."
     end
-    return 0, accepts
+    return 0, ""
 end
 
 -- The visitor banner: what they are short of, as a hint of what to give;
@@ -758,6 +935,19 @@ function NPCZ_InteractWindow:update()
     if synced and synced.name and synced.name ~= self.title then self.title = tostring(synced.name) end
     if now - self.viewAt >= 5000 or now < self.viewAt then self:askInventory() end
     if now - (self.actionsAt or 0) >= 5000 or now < (self.actionsAt or 0) then self:buildActions() end
+    -- A new chip or search text: both lists are filled again.
+    if self.search then
+        local needle = self.search:getText() or ""
+        if needle ~= self.shownNeedle then
+            self.shownNeedle = needle
+            self.filterDirty = true
+        end
+        if self.filterDirty then
+            self.filterDirty = false
+            self.shownRev = -1
+            self.playerAt = -1e12
+        end
+    end
     self:refreshPlayer(false)
 
     local canPut = selectedGroup(self.mine) ~= nil
@@ -767,7 +957,7 @@ function NPCZ_InteractWindow:update()
 
     if inv and inv.rev ~= self.shownRev then
         self.shownRev = inv.rev
-        fill(self.theirs, npcGroups(inv))
+        fill(self.theirs, self:filtered(npcGroups(inv)))
     end
     local group = selectedGroup(self.theirs)
     local why = takeWhy(group)
@@ -825,6 +1015,11 @@ function NPCZ_InteractWindow:prerender()
     local h = self.mode == "admin" and ADMIN_HEADER_H or VISIT_HEADER_H
     D.fill(self, x, y, w, h, "card", "card")
     D.outline(self, x, y, w, h, "card", "border")
+    -- Under the tab bar, the card the active tab sits on.
+    if self.mode == "admin" and self.cardY then
+        D.fill(self, x, self.cardY, w, self.cardH, "card", "card")
+        D.outline(self, x, self.cardY, w, self.cardH, "card", "border")
+    end
 end
 
 function NPCZ_InteractWindow:renderVisitor()
@@ -855,6 +1050,34 @@ function NPCZ_InteractWindow:renderVisitor()
     local ly = self.listsTitleY
     D.text(self, D.truncate("Doar para " .. self.title, math.floor(w * 0.5), "body"), x, ly, "text", "body")
     D.text(self, "comida, agua, bandagem e municao dele", x + w, ly + FH_BODY - FH_META, "label", "meta", "right")
+end
+
+-- The quiet strip when nothing needs doing: what the NPC takes, as chips.
+function NPCZ_InteractWindow:acceptStrip(inv)
+    local x, w = PAD, self.width - PAD * 2
+    D.fill(self, x, self.bannerY, w, BANNER_H, "card", "content")
+    D.outline(self, x, self.bannerY, w, BANNER_H, "card", "border")
+    local ty = self.bannerY + math.floor((BANNER_H - FH_BODY) / 2)
+    local cx = x + CARD_PAD
+    D.text(self, "Aceita", cx, ty, "label", "body")
+    cx = cx + textW("body", "Aceita") + T.space.sm
+    local items = { "comida", "agua", "bandagem", "armas" }
+    local roundName = Roster.ammoNames(self:weapon())
+    if roundName then items[#items + 1] = roundName end
+    if (tonumber(inv and inv.wage) or 0) > 0 then items[#items + 1] = "dinheiro vivo" end
+    local limit = x + w - CARD_PAD
+    for _, text in ipairs(items) do
+        if cx + textW("body", text) + 2 * T.space.sm > limit then break end
+        cx = cx + D.chip(self, cx, self.bannerY + math.floor((BANNER_H - CHIP_H) / 2), text, "label") + SMALL_GAP
+    end
+end
+
+-- A pantry count as a chip: quiet while it lasts, yellow when low, red when out.
+local function pantryChip(ui, x, y, text, have)
+    local ratio = (tonumber(have) or 0) / math.max(1, NPCZ.SUPPLY_CAP)
+    if ratio <= 0 then return D.chip(ui, x, y, text, "bad", "warning") end
+    if ratio < 0.25 then return D.chip(ui, x, y, text, "warn", "warning") end
+    return D.chip(ui, x, y, text, "label")
 end
 
 function NPCZ_InteractWindow:renderAdmin()
@@ -900,53 +1123,79 @@ function NPCZ_InteractWindow:renderAdmin()
         D.text(self, D.truncate("Carteira: " .. walletText, leftW - CARD_PAD, "meta"), tx, ty, c, "meta")
     end
 
-    -- Right half: the four bars and the pantry.
+    -- Right half: the four bars two by two, then the pantry as chips.
     local bx = x + leftW + GAP
+    local cellW = math.floor((x + w - CARD_PAD - bx - GAP) / 2)
     local labelW = up4(math.max(textW("body", "Comida"), textW("body", "Agua"), textW("body", "Vida"),
         textW("body", "Confianca")) + 8)
     local pctW = up4(textW("body", "100%") + 8)
-    local barW = x + w - CARD_PAD - bx - labelW - pctW
-    local by = y + CARD_PAD
-    local lineH = math.floor((ADMIN_HEADER_H - CARD_PAD * 2 - FH_META - 4) / 4)
-    local function bar(label, value, color, marks)
-        D.text(self, label, bx, by, "label", "body")
-        D.bar(self, bx + labelW, by + math.floor((FH_BODY - BAR_H) / 2), barW, BAR_H, value, color, marks)
-        D.text(self, tostring(math.floor(tonumber(value) or 0)) .. "%", x + w - CARD_PAD, by, "text", "body", "right")
-        by = by + lineH
+    local barW = cellW - labelW - pctW
+    local function bar(col, row, label, value, color, marks)
+        local cx = bx + (col - 1) * (cellW + GAP)
+        local by = y + CARD_PAD + (row - 1) * VITAL_H
+        D.text(self, label, cx, by, "label", "body")
+        D.bar(self, cx + labelW, by + math.floor((FH_BODY - BAR_H) / 2), barW, BAR_H, value, color, marks)
+        D.text(self, tostring(math.floor(tonumber(value) or 0)) .. "%", cx + cellW, by, "text", "body", "right")
     end
-    bar("Vida", summary.hp, UI.hpColor(summary.hp))
-    bar("Comida", summary.food, UI.needColor(summary.food), UI.NEED_MARKS)
-    bar("Agua", summary.water, UI.needColor(summary.water), UI.NEED_MARKS)
-    bar("Confianca", summary.trust, "info")
+    bar(1, 1, "Vida", summary.hp, UI.hpColor(summary.hp))
+    bar(2, 1, "Comida", summary.food, UI.needColor(summary.food), UI.NEED_MARKS)
+    bar(1, 2, "Agua", summary.water, UI.needColor(summary.water), UI.NEED_MARKS)
+    bar(2, 2, "Confianca", summary.trust, "info")
     local supplies = summary.supplies or {}
-    D.text(self, "Despensa: comida " .. tostring(supplies.food or 0) .. "/" .. NPCZ.SUPPLY_CAP
-        .. "   agua " .. tostring(supplies.water or 0) .. "/" .. NPCZ.SUPPLY_CAP,
-        bx, y + ADMIN_HEADER_H - CARD_PAD - FH_META, "label", "meta")
+    local chipY = y + ADMIN_HEADER_H - CARD_PAD - CHIP_H
+    local foodW = pantryChip(self, bx, chipY, "Despensa: comida " .. tostring(supplies.food or 0) .. "/" .. NPCZ.SUPPLY_CAP,
+        supplies.food)
+    pantryChip(self, bx + foodW + SMALL_GAP, chipY, "agua " .. tostring(supplies.water or 0) .. "/" .. NPCZ.SUPPLY_CAP,
+        supplies.water)
 
-    self:banner(self:adminBanner())
+    local level, text = self:adminBanner()
+    if level > 0 then self:banner(level, text) else self:acceptStrip(inv) end
     self:caption("Acoes", self.actionsY)
-    self:caption("Ordens", self.ordersY)
 
-    -- Column titles over the two lists, with the NPC's load.
+    if self.tabId == "inv" then self:renderInventoryTab(inv) else self:renderOrdersTab(summary) end
+end
+
+-- Column titles over the two lists, the NPC's load as a bar, and under each
+-- list the reason a button is off (or the double-click hint).
+function NPCZ_InteractWindow:renderInventoryTab(inv)
     local ly = self.listsTitleY
-    D.text(self, "Seu inventario (o que ele aceita)", PAD, ly, "text", "body")
-    local rightX = PAD + self.colW + GAP
+    local leftX = self.colX
+    local rightX = leftX + self.colW + GAP
+    D.text(self, "Seu inventario", leftX, ly, "text", "body")
+    D.text(self, "o que ele aceita", leftX + self.colW, ly + FH_BODY - FH_META, "dim", "meta", "right")
+
     local load = inv and string.format("%.1f / %.0f kg", tonumber(inv.weight) or 0, tonumber(inv.cap) or 0)
         or "carregando..."
-    local loadW = textW("body", load) + GAP
+    local full = inv and (tonumber(inv.weight) or 0) / math.max(1, tonumber(inv.cap) or 1) or 0
+    local tone = full >= 0.9 and "bad" or (full >= 0.7 and "warn" or "good")
+    local suffix = full >= 0.9 and "cheio" or (full >= 0.7 and "quase cheio" or nil)
+    local loadText = suffix and (load .. "  " .. suffix) or load
+    local loadW = textW("body", loadText) + GAP
     D.text(self, D.truncate("Inventario de " .. self.title, self.colW - loadW, "body"), rightX, ly, "text", "body")
-    if inv then
-        local full = (tonumber(inv.weight) or 0) / math.max(1, tonumber(inv.cap) or 1)
-        local c = full >= 0.9 and "bad" or (full >= 0.7 and "warn" or "label")
-        D.text(self, load, rightX + self.colW, ly, c, "body", "right")
-    else
-        D.text(self, load, rightX + self.colW, ly, "dim", "body", "right")
-    end
+    D.text(self, loadText, rightX + self.colW, ly, inv and (tone == "good" and "label" or tone) or "dim", "body", "right")
+    if inv then D.bar(self, rightX, self.loadBarY, self.colW, LOAD_BAR_H, full * 100, tone) end
 
-    -- Under each list: the reason a button is off, or the double-click hint.
-    D.text(self, "Duplo clique: guarda 1", PAD, self.noteY, "dim", "meta")
+    D.text(self, "Duplo clique: guarda 1", leftX, self.noteY, "dim", "meta")
     D.text(self, D.truncate(self.theirsNote or "Duplo clique: retira 1 (arma: equipa)", self.colW, "meta"),
         rightX, self.noteY, self.theirsNote and "warn" or "dim", "meta")
+end
+
+-- Each order's caption, and what the choice in force does.
+function NPCZ_InteractWindow:renderOrdersTab(summary)
+    local x0 = PAD + CARD_PAD
+    local right = self.width - PAD - CARD_PAD
+    local descX = x0 + self.orderCaptionW + 3 * (ORDER_SEG_W + SMALL_GAP) + GAP
+    for rowIndex, def in ipairs(ORDER_ROWS_DEF) do
+        local rowY = self.cardY + CARD_PAD + (rowIndex - 1) * (BTN_H + GAP)
+        D.text(self, def.caption, x0, rowY + math.floor((BTN_H - FH_BODY) / 2), "label", "body")
+        local now = currentOrder(summary, def.key)
+        for _, choice in ipairs(def.choices) do
+            if choice[1] == now then
+                D.text(self, D.truncate(choice[3], right - descX, "meta"), descX,
+                    rowY + math.floor((BTN_H - FH_META) / 2), "label", "meta")
+            end
+        end
+    end
 end
 
 function NPCZ_InteractWindow:close()

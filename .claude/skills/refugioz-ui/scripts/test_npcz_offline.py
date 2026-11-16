@@ -139,7 +139,12 @@ __toasts = {{}}
 NPCZ.Items = {{
   VISITOR_KINDS = {{ food = true, water = true }},
   scriptInfo = function(t) return (tostring(t):gsub("^.-%.", "")), {{ path = "item/" .. tostring(t) }} end,
-  acceptance = function(item, weaponType, who) return "food" end,
+  acceptance = function(item, weaponType, who)
+    if NPCZ.invoke(item, "getFullType") == "Base.Bandage" then return "bandage" end
+    return "food"
+  end,
+  bandageGain = function(t) return t == "Base.Bandage" and 0.4 or nil end,
+  isAmmo = function(t) return false end,
   ammoFor = function(weapon)
     if weapon == "Base.Pistol" then return "Base.Bullets9mm", "Base.Box9mm" end
     return nil
@@ -226,6 +231,7 @@ def row_of(list_expr, id_):
 
 # ---------- 0) D.bar e D.chip -----------------------------------------------------------------------
 lua.execute('require "RZUI/Draw"')
+lua.execute('require "RZUI/Search"')     # a busca do inventario usa a do kit (sem acento, varios termos)
 lua.execute("__t = ISPanel:new(0, 0, 400, 100)")
 ops.clear()
 lua.execute("RZUI.Draw.bar(__t, 10, 10, 100, 8, 40, 'good', { 12, 45 })")
@@ -486,12 +492,79 @@ select_theirs("$gun")
 check(lua.eval(f"{x}.takeOne.enable") is False and any("arma na mao" in s.lower() for s in texts(frame(x))),
       "a arma na mao nao sai e o motivo aparece")
 
+# nivel do galao, carga do NPC, filtros por categoria e busca
+lua.execute("__handlers.inv({ id = 1, canTake = true, rev = 9, usesAmmo = true, ammo = true, rounds = 3, weight = 21, cap = 25, "
+            "melee = 'Base.Bat', held = 'Base.Pistol', wage = 10, wallet = 25, gun = { t = 'Base.Pistol' }, items = { "
+            "{ t = 'Base.PetrolCan', n = 1, i = 1, w = 3.2, nm = 'Gas Can', f = 3, ft = 'Petrol', fc = 5 }, "
+            "{ t = 'Base.PetrolCan', n = 1, i = 2, w = 3.2, nm = 'Gas Can', f = 0, fc = 5 }, "
+            "{ t = 'Base.Apple', n = 3, i = 3, w = 0.2, fu = 1 }, { t = 'Base.Rifle', n = 1, i = 4, w = 3, k = 'gun' } } })")
+o = frame(x)
+t = texts(o)
+check(any("gasolina 60%" in s and "vazio" in s for s in t), f"o galao deveria mostrar o nivel (gasolina 60%, vazio): {[s for s in t if 'kg' in s]}")
+check(any("quase cheio" in s for s in t), "a carga perto do limite deveria dizer 'quase cheio'")
+total = lua.eval(f"{x}.theirs.count")
+check(total == 5, f"grupos do NPC: carteira, arma em uso, galao, maca, rifle = 5: {total}")
+
+
+def chip(cat):
+    n = lua.eval(f"#{x}.filterButtons")
+    for i in range(1, n + 1):
+        if lua.eval(f"{x}.filterButtons[{i}].internal") == cat:
+            btn(f"{x}.filterButtons[{i}]")
+            frame(x)
+            frame(x)
+            return
+    raise AssertionError(f"chip {cat} nao encontrado")
+
+
+for cat, want_theirs in (("gun", 2), ("ammo", 0), ("med", 0), ("food", 1), ("other", 2), ("all", 5)):
+    chip(cat)
+    got = lua.eval(f"{x}.theirs.count")
+    check(got == want_theirs, f"filtro {cat}: esperava {want_theirs} grupos do NPC, veio {got}")
+chip("food")
+check(lua.eval(f"{x}.mine.count") == 1 and lua.eval(f"{x}.filterButtons[5].kind") == "primary",
+      "filtro Comida: 1 grupo do jogador (maca) e o chip em vigor fica primario")
+chip("all")
+lua.execute(f'{x}.search:setText("gas")')
+frame(x)
+check(lua.eval(f"{x}.theirs.count") == 1, "busca 'gas' deveria deixar so o galao")
+lua.execute(f'{x}.search:setText("")')
+frame(x)
+check(lua.eval(f"{x}.theirs.count") == 5 and lua.eval(f"{x}.mine.count") == 2, "limpar a busca devolve as listas")
+
 # ordens: ciclo e envio
+check(lua.eval(f"{x}.tabId") == "inv" and lua.eval(f"{x}.search:getIsVisible()") is True
+      and lua.eval(f"{x}.orderButtons[1]:getIsVisible()") is False, "a aba Inventario abre primeiro e esconde as ordens")
+inv_h = lua.eval(f"{x}.height")
+lua.execute(f"{x}.tabBar:setActive('orders')")   # o clique na aba dispara onChange
+lua.execute(f"{x}:setTab('orders')")
+o = frame(x)
+check(lua.eval(f"{x}.orderButtons[1]:getIsVisible()") is True and lua.eval(f"{x}.search:getIsVisible()") is False,
+      "a aba Ordens mostra as ordens e esconde a busca")
+check(lua.eval(f"{x}.height") < inv_h, "a janela deveria encolher na aba Ordens")
+t = texts(o)
+for needed in ("Mover", "Pessoas", "Zumbis", "Patrulha", "Parado", "So revida", "Nunca atira", "Ataca", "Ignora"):
+    check(needed in t, f"'{needed}' ausente da aba Ordens")
+check(any(s.startswith("Padrao (") for s in t), "o 'Padrao' dos zumbis deveria dizer o que faz no posto")
+n_orders = lua.eval(f"#{x}.orderButtons")
+check(n_orders == 7, f"7 botoes de ordem (2 + 2 + 3): {n_orders}")
+# a escolha em vigor e o botao primario (patrulha); as outras, neutras
+check(lua.eval(f"{x}.orderButtons[1].kind") == "primary" and lua.eval(f"{x}.orderButtons[2].kind") == "neutral",
+      "a ordem em vigor deveria ser o botao primario")
 clear_sent()
-btn(f"{x}.orderButtons[1]")
+btn(f"{x}.orderButtons[2]")    # Parado
 check(sent("order") == ["order"] and lua.eval("__sent[1].args.key") == "move" and lua.eval("__sent[1].args.value") == "hold",
       "ordem 'mover' deveria ir de patrulha para parado")
-check("Mover" in lua.eval(f"{x}.orderButtons[1]:getTitle()"), "o titulo do botao de ordem deveria descrever a ordem")
+clear_sent()
+btn(f"{x}.orderButtons[7]")    # Zumbis: ignora
+check(lua.eval("__sent[1].args.key") == "zombies" and lua.eval("__sent[1].args.value") == False, "zumbis: ignora = false")
+wx, wy, ww, wh = [lua.eval(f"{x}.{k}") for k in ("x", "y", "width", "height")]
+for op in o:
+    if op[0] == "text" and op[9] == "l":
+        check(wx - 1 <= op[2] <= wx + ww and wy <= op[3] <= wy + wh, f"texto fora da aba Ordens: {op[1]!r} em {op[2]},{op[3]}")
+lua.execute(f"{x}:setTab('inv')")
+check(lua.eval(f"{x}.height") == inv_h, "voltar a Inventario devolve a altura")
+frame(x)
 # acoes
 btn(f"{x}.actionButtons[1]")
 check(lua.eval("__menu.deliver") == 1, "a primeira acao (Entregar comida e agua) deveria chamar o menu")
@@ -743,11 +816,16 @@ def previews(outdir):
     # interacao admin
     lua.execute("__bodies['1'].zed.getX = function() return 101 end")
     lua.execute(f"NPCZ.Interact.open(__player, {{ zed = __bodies['1'].zed, stamp = __bodies['1'].stamp }})")
-    lua.execute(f"__handlers.inv({inv})")
+    lua.execute("__handlers.inv({ id = 1, canTake = true, rev = 11, usesAmmo = true, ammo = true, rounds = 12, weight = 19.5, cap = 25, "
+                "melee = 'Base.Bat', held = 'Base.Pistol', wage = 10, wallet = 25, gun = { t = 'Base.Pistol' }, items = { "
+                "{ t = 'Base.PetrolCan', n = 1, i = 1, w = 3.2, nm = 'Gas Can', f = 3, ft = 'Petrol', fc = 5 }, "
+                "{ t = 'Base.Apple', n = 3, i = 3, w = 0.2, fu = 1 }, { t = 'Base.Rifle', n = 1, i = 4, w = 3, k = 'gun' } } })")
     lua.execute("NPCZ.Interact.window:setX(40); NPCZ.Interact.window:setY(10)")
     frame("NPCZ.Interact.window")
     list_click("NPCZ.Interact.window.theirs", 3)
     shot("NPCZ.Interact.window", "npcz_interacao_admin.png")
+    lua.execute("NPCZ.Interact.window:setTab('orders')")
+    shot("NPCZ.Interact.window", "npcz_interacao_ordens.png")
     lua.execute("NPCZ.Interact.window:close(); __featured = true")
     lua.execute(f"NPCZ.Interact.open(__player, {{ zed = __bodies['1'].zed, stamp = __bodies['1'].stamp }})")
     lua.execute("__handlers.inv({ id = 1, canTake = false, rev = 1, items = {}, weight = 1, cap = 20, usesAmmo = true, ammo = true, rounds = 0 })")

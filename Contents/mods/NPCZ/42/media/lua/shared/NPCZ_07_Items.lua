@@ -255,6 +255,11 @@ local function isAnyAmmo(fullType)
     return tostring(category or "") == "Ammo"
 end
 
+-- Is this a round or a box of rounds (any calibre)? The panel files it under "Municao".
+function I.isAmmo(fullType)
+    return isAnyAmmo(tostring(fullType or ""))
+end
+
 -- Bandages, best first, and the share of the NPC's health each gives back:
 -- a player patching them up (NPCZ_17_Combat.handlePatch) or the NPC using
 -- one it carries (NPCZ_17_Combat.selfPatch).
@@ -344,6 +349,9 @@ function I.snapshot(item, kind)
         else
             entry.f = 0
         end
+        -- How much it holds when full, so the panel can say "gasolina 60%".
+        local capacity = NPCZ.invoke(container, "getCapacity") or 0
+        if capacity > 0 then entry.fc = round(capacity, 0.001) end
     elseif isA(item, "DrainableComboItem") then
         local delta = NPCZ.invoke(item, "getCurrentUsesFloat") or NPCZ.invoke(item, "getUsedDelta")
         if delta ~= nil and delta < 1 then entry.d = round(delta, 0.001) end

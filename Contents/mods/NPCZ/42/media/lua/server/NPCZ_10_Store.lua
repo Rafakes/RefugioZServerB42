@@ -43,6 +43,7 @@ local function sanitizeEntry(entry)
         h = num(entry.h, -10, 10),
         f = num(entry.f, 0, 100),
         ft = entry.ft and NPCZ.trim(entry.ft, 40) or nil,
+        fc = num(entry.fc, 0, 1000),
         d = num(entry.d, 0, 1),
         ca = entry.ca and math.floor(NPCZ.clamp(entry.ca, 0, 1000, 0)) or nil,
         cl = entry.cl == true or nil,
