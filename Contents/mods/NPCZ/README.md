@@ -328,7 +328,7 @@ servidor desligado não custa nada.
 | `TrustRealDaysToMax` | 10 | dias reais até confiança 100 |
 
 Despensa cheia (40 porções de cada): ~14 dias reais de comida e ~10 de água.
-No ZonesRefugioZ, o salário em rubis do posto também é por dia real, no mesmo
+No ZonesRefugioZ, o salário em OutCoin do posto também é por dia real, no mesmo
 relógio. Registros de antes da mudança têm os contadores reiniciados uma vez.
 
 ## Confiança e salário

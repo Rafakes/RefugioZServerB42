@@ -3876,7 +3876,7 @@ function placeContestBid(player, args)
     end
     local okSpend, spendErr = spendFactionRuby(factionInfo.id, bidAmount, "spentOnBids")
     if not okSpend then
-        reject(player, spendErr == "insufficient_ruby" and "insufficient_ruby" or "contest_bid_failed", "Ruby insuficiente")
+        reject(player, spendErr == "insufficient_ruby" and "insufficient_ruby" or "contest_bid_failed", "OutCoin insuficiente")
         return
     end
 
@@ -3903,7 +3903,7 @@ function placeContestBid(player, args)
     local winner = recomputeContestWinner(runtime, definition, opts)
     commit("contest_bid", player, outpostId, tostring(factionInfo.name) .. ":" .. tostring(bidAmount))
     broadcastFactionUpdate(factionInfo.id)
-    info(player, "Lance registrado: " .. tostring(existing.ruby) .. " ruby" .. (winner and winner.factionId == factionInfo.id and " (liderando)" or ""))
+    info(player, "Lance registrado: " .. tostring(existing.ruby) .. " OutCoin" .. (winner and winner.factionId == factionInfo.id and " (liderando)" or ""))
 end
 
 function pumpCoordinates(fuelPump)
@@ -4600,7 +4600,7 @@ function maintainOutpost(player, args)
         okSpend, spendErr = spendFactionRuby(factionInfo.id, cost, "spentOnMaintenance")
     end
     if not okSpend then
-        reject(player, spendErr == "insufficient_ruby" and "insufficient_ruby" or "maintenance_failed", "Ruby insuficiente")
+        reject(player, spendErr == "insufficient_ruby" and "insufficient_ruby" or "maintenance_failed", "OutCoin insuficiente")
         return
     end
 
@@ -4673,7 +4673,7 @@ function upgradeOutpostLevel(player, args)
         okSpend, spendErr = spendFactionRuby(factionInfo.id, upgradeCost, "spentOnLevels")
     end
     if not okSpend then
-        reject(player, spendErr == "insufficient_ruby" and "insufficient_ruby" or "level_upgrade_failed", "Ruby insuficiente")
+        reject(player, spendErr == "insufficient_ruby" and "insufficient_ruby" or "level_upgrade_failed", "OutCoin insuficiente")
         return
     end
 
