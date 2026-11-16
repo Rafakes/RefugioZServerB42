@@ -29,7 +29,9 @@ Mod `Contents/mods/RZ_UIKit` (id `RZ_UIKit`, sem dependências):
 | `Tokens.lua` | cores, fontes, espaçamento, raios, formas |
 | `Textures.lua` | cantos sob demanda; textura ausente = nil, nunca erro |
 | `Draw.lua` | `fill`, `outline`, `panel`, `rect`, `accentLine`, `text`, `textW`, `truncate` |
-| `Icons.lua` | `RZUI.Icons.draw(ui, nome, x, y, tam, cor)` · 34 ícones (16 e 24 px) |
+| `Icons.lua` | `RZUI.Icons.draw(ui, nome, x, y, tam, cor)` · 56 ícones (16 e 24 px) |
+| `Skin/Mechanics.lua` | **Janela de mecânica**: ícones, barras de condição, cartão do carro e faixa de ações (opção `skin_mechanics`) |
+| `Equip/*.lua` | **Painel de equipamento + guarda-roupa** (opção `skin_equip`; ver abaixo) |
 | `Window.lua` | `RZUI.Window`: moldura padrão (deriva de `ISCollapsableWindow`) |
 | `Button.lua` | `RZUI.Button` (neutral / primary / danger / ghost, com ícone) |
 | `TabBar.lua` | `RZUI.TabBar` (topo arredondado, indicador vermelho, selo) |
@@ -41,6 +43,20 @@ Mod `Contents/mods/RZ_UIKit` (id `RZ_UIKit`, sem dependências):
 | `SkinButton.lua` | `RZUI.reskinButton(btn, skin, kind, icon)`: veste um ISButton existente (cai no vanilla se a skin for desligada/der erro) |
 | `Skin/Inventory.lua` `Skin/ContextMenu.lua` `Skin/Tooltip.lua` `Skin/Dialogs.lua` `Skin/Windows.lua` `Skin/Panels.lua` | as skins (opções `skin_inventory`, `skin_menu`, `skin_tooltip`, `skin_dialogs`, `skin_windows`, `skin_lists`, `skin_panels`) |
 | `Demo.lua` | janela de demonstração com todos os widgets (debug: F8 ou `RZUI.openDemo()`) |
+
+### Painel de equipamento e guarda-roupa (`RZUI/Equip/`)
+
+Botão com o boneco na barra do **inventário do jogador** abre `RZUI.EquipPanel`: boneco 3D (o mesmo `ISUI3DModel` da tela do personagem), 14 caixas de roupa (7 por lado; camadas extras viram chips + lista), 2 mãos, pontos do hotbar do jogo, faixa "Soltar no chão", e botões olho (esconde o grupo `equipped:` da lista de itens), camisa (tirar tudo / vestir de volta), cabide (guarda-roupa) e corrente (acoplar ao inventário / soltar, mover e redimensionar). Arrastar/soltar segue o protocolo `ISMouseDrag` do jogo, nos dois sentidos com o painel de itens; clique duplo tira; clique direito = menu do inventário. O `RZUI.Wardrobe` salva conjuntos (nome, símbolo, com/sem mochila e cinto) em `getModData().RZUI_Outfits`, acha as peças por id e por tipo no que está ao alcance, veste, troca (guardando cada peça onde as da mesma categoria ficam), substitui, renomeia, exclui e mostra proteção/calor.
+
+| Arquivo | Papel |
+|---|---|
+| `Catalog.lua` | PURO: local de corpo → caixa, `collect(player)`, `hands`, `stats` |
+| `Actions.lua` | vestir/tirar/mãos/hotbar/chão/tirar tudo sobre as funções do jogo (nenhuma regra nova) |
+| `Outfits.lua` | PURO + ações: conjuntos salvos, achar peças, vestir, trocar, guardar |
+| `Slot.lua` · `Panel.lua` · `Wardrobe.lua` | widgets |
+| `Entry.lua` | botão no inventário, reabrir ao carregar, filtro do olho, opção liga/desliga |
+
+**Teste:** `python .claude/skills/refugioz-ui/scripts/test_equip_offline.py` (+ constantes do jogo em `check_vanilla_skins.py`). **Limites conhecidos:** sem joypad; a prévia 3D de um conjunto *salvo* não existe (só o personagem como está agora; conjunto salvo mostra as peças em ícones); nada disto foi visto dentro do jogo. Esta é uma implementação **própria** das funções do mod NeatUI Equipment (que tem licença "all rights reserved"): código e arte são nossos, nada copiado.
 
 Texturas: `media/ui/RZUI/corners/` (`gen_ui_textures.py`) e `media/ui/RZUI/icons/` (`gen_ui_icons.py`). Traduções do kit: `media/lua/shared/Translate/{PTBR,EN}/UI.json`.
 Referências: `references/migration.md` (**migrar mod existente**), `references/design-tokens.md`, `references/widgets-api.md`, `references/icons.md`, `references/skin-recipes.md` (**ler antes de mexer em janela vanilla**), `references/b42-pitfalls.md`.
@@ -58,6 +74,7 @@ Modelo de janela nova: `templates/window.lua`.
    - `python .claude/skills/refugioz-ui/scripts/test_search_offline.py`: barra de busca (busca pura, caixa, layout estável por 50 quadros, filtro + seleção, Transferir tudo/Pegar tudo filtrados, ligar/desligar, erro forçado).
    - `python .claude/skills/refugioz-ui/scripts/test_rankingz_offline.py`: exemplo de teste de **mod migrado** (carrega o Lua real do RankingZ sobre o motor simulado; fluxo, gates, botões, kit ausente, prévias).
    - `python .claude/skills/refugioz-ui/scripts/test_npcz_offline.py`: o mesmo para o **NPCZ** (roster, interação admin/visita, eventos, HUD; stubs mínimos do resto do mod; `D.bar`/`D.chip`; kit ausente sem tentar `require`).
+   - `python .claude/skills/refugioz-ui/scripts/test_tst_offline.py`: o mesmo para o **TheSurvivalTriade** (HUD, quadro de missões com todas as páginas, boas-vindas, foco, monitor, painel de admin; **kit ausente** sem tentar `require`).
    - `python .claude/skills/refugioz-ui/scripts/check_vanilla_skins.py`: confere no **jogo instalado** que as constantes que as skins reconhecem ainda existem (rode a cada atualização do jogo e ao mexer numa skin; tem de dar tudo `OK`).
    - Se mexeu nos PNGs: `gen_ui_textures.py` / `gen_ui_icons.py` e rode o teste de novo.
    - No jogo (debug): abrir a tela, conferir `console.txt` sem erro Lua, testar com fonte pequena e grande.

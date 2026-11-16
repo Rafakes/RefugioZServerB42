@@ -1,6 +1,6 @@
 # Ícones do kit
 
-34 ícones planos e brancos (tingidos pela cor do token), em `media/ui/RZUI/icons/<nome>_16.png` e `_24.png`. Arte original gerada por `scripts/gen_ui_icons.py` (grade de 24 unidades, traço de 2, pontas redondas). Para ver todos: `python scripts/gen_ui_icons.py --sheet folha.png`.
+56 ícones planos e brancos (tingidos pela cor do token), em `media/ui/RZUI/icons/<nome>_16.png` e `_24.png`. Arte original gerada por `scripts/gen_ui_icons.py` (grade de 24 unidades, traço de 2, pontas redondas). Para ver todos: `python scripts/gen_ui_icons.py --sheet folha.png`.
 
 Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ausente = nada é desenhado (nunca erro).
 
@@ -12,6 +12,8 @@ Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ause
 | Estado / vida | `heart` `drop` `clock` `lock` `pin` | saúde, sede, cooldown, bloqueado, fixado |
 | Economia | `coin` `trophy` `star` | loja, ranking, fama |
 | Social / mundo | `user` `users` `home` `map_pin` `mail` `bell` `chat` | jogador, facção, safehouse, local, caixa de entrada, avisos, chat |
+| Mecânica | `engine` `battery` `tire` `fuel` `door` `window` `bulb` `seat` `trunk` `brake` `suspension` `exhaust` | categorias e peças do veículo (janela de mecânica) |
+| Equipamento | `figure` `shirt` `hanger` `backpack` `hand` `swap` `eye` `eye_off` `link` `unlink` | painel de equipamento (boneco, roupa, guarda-roupa, mochila, mão, trocar mãos, esconder/mostrar, acoplar/soltar) |
 | Veículo / sistema | `car` `wrench` `gear` | mecânica, configuração |
 
 ## Regras de uso

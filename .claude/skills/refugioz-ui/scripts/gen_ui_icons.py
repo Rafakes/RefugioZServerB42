@@ -181,6 +181,74 @@ def car(c):
 def chat(c):
     c.rrect(3, 4, 21, 16.5, 3, w=2); c.poly([(7, 15), (7, 20.6), (12.4, 15.4)])
     c.line([(7, 8.2), (17, 8.2)], 1.6); c.line([(7, 11.8), (13, 11.8)], 1.6)
+def figure(c):
+    c.dot((12, 5.4), 2.7); c.line([(12, 9.2), (12, 15)], 2.6)
+    c.line([(6, 11), (12, 9.6), (18, 11)]); c.line([(12, 15), (8.4, 21)]); c.line([(12, 15), (15.6, 21)])
+def hanger(c):
+    c.arc((12, 6.4), 2.3, 150, 360); c.line([(12, 8.7), (12, 11.2)])
+    c.line([(12, 11.2), (3.6, 18.6), (20.4, 18.6), (12, 11.2)])
+def shirt(c):
+    c.poly([(8, 4), (10.4, 5.6), (13.6, 5.6), (16, 4), (21, 8), (18.4, 11.2), (17, 10), (17, 20), (7, 20), (7, 10),
+            (5.6, 11.2), (3, 8)])
+    c.pie((12, 3.6), 3, 0, 180, erase=True)
+def eye(c):
+    pts = []
+    for i in range(-10, 11):
+        t = i / 10.0
+        pts.append((12 + 9.4 * t, 12 - 5.6 * (1 - t * t)))
+    c.line(pts); c.line([(p[0], 24 - p[1]) for p in pts]); c.dot((12, 12), 2.8)
+def eye_off(c):
+    eye(c); c.line([(5, 20), (19, 4)], 4.4, erase=True); c.line([(5, 20), (19, 4)], 2.0)
+def link(c):
+    c.rrect(2.6, 8.4, 13.4, 15.6, 3.6, w=2); c.rrect(10.6, 8.4, 21.4, 15.6, 3.6, w=2)
+def unlink(c):
+    c.rrect(1.6, 8.4, 10.6, 15.6, 3.6, w=2); c.rrect(13.4, 8.4, 22.4, 15.6, 3.6, w=2)
+def hand(c):
+    c.rrect(6, 10.5, 18, 20.5, 3.2)
+    for x in (7.6, 10.5, 13.5, 16.4):
+        c.line([(x, 11), (x, 5.2)], 2.2)
+    c.line([(6.4, 14), (3.4, 11.6)], 2.4)
+def backpack(c):
+    c.arc((12, 5.4), 2.4, 180, 360, 1.8); c.rrect(4.5, 6.4, 19.5, 21.4, 5.0)
+    c.line([(4.5, 12.2), (19.5, 12.2)], 1.4, erase=True)
+    c.rrect(8.4, 15, 15.6, 19.4, 1.2, w=1.5, erase=True)
+def swap(c):
+    c.line([(4, 8), (18, 8)]); arrow_head(c, (21, 8), (1, 0), 3.6)
+    c.line([(20, 16), (6, 16)]); arrow_head(c, (3, 16), (-1, 0), 3.6)
+# --- mecanica de veiculo ---
+def engine(c):
+    c.rrect(6, 9, 18, 19, 2, w=2); c.line([(9, 9), (9, 6), (15, 6)]); c.line([(12, 6), (12, 9)])
+    c.line([(3, 12), (6, 12)]); c.line([(3, 16.5), (6, 16.5)]); c.line([(18, 14), (21, 14)])
+def battery(c):
+    c.rrect(3, 8, 21, 19.5, 2, w=2); c.rrect(6, 5, 9.2, 8.4, 0.8); c.rrect(14.8, 5, 18, 8.4, 0.8)
+    c.line([(7.5, 13.8), (11.5, 13.8)], 1.6); c.line([(9.5, 11.8), (9.5, 15.8)], 1.6); c.line([(14, 13.8), (17.5, 13.8)], 1.6)
+def tire(c):
+    c.ring((12, 12), 8.4, 3.6); c.ring((12, 12), 2.6, 1.6)
+    for k in range(4):
+        a = math.radians(45 + k * 90)
+        c.line([(12 + 3.4 * math.cos(a), 12 + 3.4 * math.sin(a)), (12 + 6.2 * math.cos(a), 12 + 6.2 * math.sin(a))], 1.4)
+def fuel(c):
+    c.rrect(4.5, 3.5, 15, 21, 2, w=2); c.rrect(7.4, 6.6, 12.1, 11.2, 0.8)
+    c.line([(15, 9), (18.6, 9), (18.6, 16.4)], 1.8); c.dot((18.6, 17.6), 1.5)
+def door(c):
+    c.line([(5, 20.5), (5, 9), (9.6, 4.2), (19, 4.2), (19, 20.5), (5, 20.5)]); c.line([(8, 9), (16, 9)])
+    c.line([(14, 14), (16.4, 14)], 1.8)
+def window(c):
+    c.rrect(3.6, 5, 20.4, 19, 2.4, w=2); c.line([(8, 14.8), (12.6, 9.2)], 1.6); c.line([(12, 15.8), (15.4, 11.7)], 1.6)
+def bulb(c):
+    c.ring((12, 9.6), 5.6, 2); c.line([(9.6, 14.6), (9.6, 17.4), (14.4, 17.4), (14.4, 14.6)])
+    c.line([(10.2, 20.4), (13.8, 20.4)]); c.line([(10.6, 9.8), (12, 12.4), (13.4, 9.8)], 1.4)
+def seat(c):
+    c.rrect(6.6, 3.5, 13, 15, 2.4); c.rrect(6.6, 13.4, 19.6, 18.6, 2); c.line([(9, 18.6), (9, 21.6)]); c.line([(17.4, 18.6), (17.4, 21.6)])
+def trunk(c):
+    c.rrect(3, 8, 21, 20, 2.2, w=2); c.line([(3, 12.6), (21, 12.6)], 1.6); c.line([(9.6, 16.4), (14.4, 16.4)], 2)
+def brake(c):
+    c.ring((12, 12), 8.2, 2.4); c.ring((12, 12), 2.4, 1.6); c.arc((12, 12), 5.2, 300, 60, 3.6)
+def suspension(c):
+    c.line([(12, 3), (12, 5), (6.8, 7.4), (17.2, 10.2), (6.8, 13), (17.2, 15.8), (12, 18.4), (12, 21)])
+def exhaust(c):
+    c.rrect(5.4, 7.6, 17.4, 16.6, 3.4, w=2); c.line([(2.6, 12), (5.4, 12)]); c.line([(17.4, 12), (21, 12)])
+    c.dot((21.6, 7.6), 1.2); c.dot((19.4, 4.6), 1.0)
 
 
 ICONS = {
@@ -191,6 +259,10 @@ ICONS = {
     "clock": clock, "coin": coin, "user": user, "users": users, "home": home, "map_pin": map_pin,
     "wrench": wrench, "gear": gear, "bell": bell, "mail": mail, "star": star, "trophy": trophy,
     "car": car, "chat": chat,
+    "figure": figure, "hanger": hanger, "shirt": shirt, "eye": eye, "eye_off": eye_off, "link": link,
+    "unlink": unlink, "hand": hand, "backpack": backpack, "swap": swap,
+    "engine": engine, "battery": battery, "tire": tire, "fuel": fuel, "door": door, "window": window,
+    "bulb": bulb, "seat": seat, "trunk": trunk, "brake": brake, "suspension": suspension, "exhaust": exhaust,
 }
 SIZES = (16, 24)
 
