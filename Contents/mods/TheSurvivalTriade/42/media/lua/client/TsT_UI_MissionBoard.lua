@@ -8,8 +8,12 @@ require "ISUI/ISScrollingListBox"
 require "ISUI/ISButton"
 require "ISUI/ISLabel"
 require "ISUI/ISPanel"
+require "TsT_UI_Style"
 
-TsT_MissionBoard = ISCollapsableWindow:derive("TsT_MissionBoard")
+-- Visual: the Refugio Z kit when RZ_UIKit is active, the old look otherwise (TsT_UI_Style.lua).
+local S = TsT_Style
+
+TsT_MissionBoard = S.WindowBase:derive("TsT_MissionBoard")
 TsT_MissionBoard.instance = nil
 
 local PANEL_W = 900
@@ -60,14 +64,19 @@ local camilaTexture = nil
 -- stale pick is dropped, so every tab snaps back to following the new focus.
 local selectedPathTab = {}
 
-local C_BG = { r = 0.08, g = 0.08, b = 0.10, a = 0.97 }
-local C_BORDER = { r = 0.38, g = 0.38, b = 0.38, a = 1 }
-local C_GOLD = { r = 0.95, g = 0.80, b = 0.20, a = 1 }
-local C_GREEN = { r = 0.20, g = 0.80, b = 0.20, a = 1 }
-local C_ORANGE = { r = 1.00, g = 0.55, b = 0.10, a = 1 }
-local C_RED = { r = 0.80, g = 0.20, b = 0.10, a = 1 }
-local C_ACCENT = { r = 0.35, g = 0.60, b = 0.95, a = 1 }
-local C_MUTED = { r = 0.60, g = 0.60, b = 0.60, a = 1 }
+-- Colours come from the style layer (tokens of the kit, or the old palette).
+-- C_GOLD is currency / fame; C_TITLE is headings; green / orange / red are STATE.
+local C_BG = S.c.bg
+local C_BORDER = S.c.border
+local C_GOLD = S.c.gold
+local C_TITLE = S.c.title
+local C_TEXT = S.c.text
+local C_GREEN = S.c.green
+local C_ORANGE = S.c.orange
+local C_RED = S.c.red
+local C_ACCENT = S.c.accent
+local C_MUTED = S.c.muted
+local C_DIM = S.c.dim
 
 local WINDOW_PADDING = 12
 -- Layout: header strip on top, navigation sidebar on the left, page on the right.
@@ -87,10 +96,10 @@ local MISSION_BUTTON_W = 112
 local MISSION_BUTTON_H = 30
 local ITEM_ICON_SIZE = 22
 local ITEM_ICON_GAP = 7
-local FONT_PANEL_TITLE = UIFont.Medium
-local FONT_SECTION = UIFont.Medium
-local FONT_BODY = UIFont.Small
-local FONT_BUTTON = UIFont.Small
+local FONT_PANEL_TITLE = S.font.title
+local FONT_SECTION = S.font.title
+local FONT_BODY = S.font.body
+local FONT_BUTTON = S.font.body
 local FONT_LIST_TITLE = FONT_PANEL_TITLE
 local FONT_LIST_META = FONT_BODY
 -- Real line heights of the two fonts in use. They are taller than their point
@@ -226,7 +235,7 @@ end
 local function fontHeight(font, text)
     local ok, h = pcall(function() return getTextManager():MeasureStringY(font or FONT_BODY, text or "ABC") end)
     if ok and h and h > 0 then return h end
-    return font == UIFont.Medium and 20 or 16
+    return font == S.font.title and 20 or 16
 end
 
 local function drawButtonTextCentered(target, text, x, y, w, h, font, r, g, b, a)
@@ -239,24 +248,20 @@ local function addMissionMonitorButton(target, owner, x, y)
     if not TsT or not TsT.MissionMonitor or not TsT.MissionMonitor.toggle then return end
     local enabled = TsT.MissionMonitor.isEnabled and TsT.MissionMonitor.isEnabled()
     local label = enabled and txt("UI_TsT_Button_HideMissionMonitor", "OCULTAR HUD") or txt("UI_TsT_Button_ShowMissionMonitor", "MONITOR")
-    local btn = ISButton:new(x, y, 132, MISSION_BUTTON_H, label, owner, function()
+    local btn = S.button(x, y, 132, MISSION_BUTTON_H, label, owner, function()
         if TsT.MissionMonitor and TsT.MissionMonitor.toggle then
             TsT.MissionMonitor.toggle()
         end
         if TsT_MissionBoard and TsT_MissionBoard.instance then
             TsT_MissionBoard.instance:refreshContent()
         end
-    end)
-    btn.backgroundColor = enabled and { r = 0.20, g = 0.18, b = 0.10, a = 1 } or { r = 0.10, g = 0.16, b = 0.24, a = 1 }
-    btn.borderColor = enabled and { r = 0.75, g = 0.55, b = 0.18, a = 1 } or { r = 0.28, g = 0.50, b = 0.80, a = 1 }
-    btn.font = FONT_BUTTON
+    end, { kind = enabled and "warn" or "info", icon = "pin" })
     btn:initialise()
     target:addChild(btn)
 end
 
 local function renderPanelFrame(target, x, y, w, h, bgAlpha)
-    target:drawRect(x, y, w, h, bgAlpha or 0.10, 0.05, 0.05, 0.05)
-    target:drawRectBorder(x, y, w, h, 0.55, C_BORDER.r, C_BORDER.g, C_BORDER.b)
+    S.frame(target, x, y, w, h, bgAlpha)
 end
 
 -- White line icons shipped with the mod (media/ui/TsT/icons, 20x20; the two
@@ -316,24 +321,23 @@ local function renderSurvivorGuidePanel(target, x, y, w, h, briefingText)
     local portraitH = portraitW
     local portraitX = x + 8
     local portraitY = y + math.floor((h - portraitH) / 2)
-    target:drawRect(portraitX, portraitY, portraitW, portraitH, 0.22, 0.05, 0.05, 0.07)
-    target:drawRectBorder(portraitX, portraitY, portraitW, portraitH, 0.60, 0.44, 0.44, 0.50)
+    S.quiet(target, portraitX, portraitY, portraitW, portraitH)
     local tex = getCamilaTexture()
     if tex then
         drawTextureAspectFit(target, tex, portraitX + 2, portraitY + 2, portraitW - 4, portraitH - 4, 1)
     else
-        target:drawTextCentre("CAMILA", portraitX + math.floor(portraitW / 2), portraitY + math.floor((portraitH - fontHeight(FONT_BODY, "CAMILA")) / 2), 0.78, 0.78, 0.78, 1, FONT_BODY)
+        target:drawTextCentre("CAMILA", portraitX + math.floor(portraitW / 2), portraitY + math.floor((portraitH - fontHeight(FONT_BODY, "CAMILA")) / 2), C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
     end
 
     local textX = portraitX + portraitW + 10
     local textW = w - textX - 10
-    target:drawText(txt("UI_TsT_Welcome_Camila_Name", "Camila | Guia de Sobrevivencia"), textX, y + 9, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_SECTION)
+    target:drawText(txt("UI_TsT_Welcome_Camila_Name", "Camila | Guia de Sobrevivencia"), textX, y + 9, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
     local lines = wrapText(briefingText, textW, FONT_BODY)
     local maxLines = 3
     for i = 1, math.min(#lines, maxLines) do
         local line = lines[i]
         if i == maxLines and #lines > maxLines then line = line .. " ..." end
-        target:drawText(ellipsizeText(line, FONT_BODY, textW), textX, y + 30 + ((i - 1) * 18), 0.78, 0.78, 0.78, 1, FONT_BODY)
+        target:drawText(ellipsizeText(line, FONT_BODY, textW), textX, y + 30 + ((i - 1) * 18), C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
     end
 end
 
@@ -427,20 +431,17 @@ end
 local function stylePrimaryMissionButton(button, action, enabled)
     if enabled == false then
         button.enable = false
-        button.backgroundColor = { r = 0.16, g = 0.16, b = 0.16, a = 1 }
-        button.borderColor = { r = 0.32, g = 0.32, b = 0.32, a = 1 }
+        S.setKind(button, "neutral")
         return
     end
 
     button.enable = true
     if action == "deliver" then
-        button.backgroundColor = { r = 0.06, g = 0.26, b = 0.50, a = 1 }
-        button.borderColor = { r = 0.10, g = 0.58, b = 0.88, a = 1 }
+        S.setKind(button, "info")
         return
     end
 
-    button.backgroundColor = { r = 0.08, g = 0.38, b = 0.08, a = 1 }
-    button.borderColor = { r = 0.10, g = 0.70, b = 0.10, a = 1 }
+    S.setKind(button, "primary")
 end
 
 local function drawItemIcon(target, itemType, x, y, size, alpha)
@@ -453,8 +454,7 @@ local function drawItemIcon(target, itemType, x, y, size, alpha)
             return
         end
     end
-    target:drawRect(x, y, size, size, 0.45, 0.10, 0.10, 0.12)
-    target:drawRectBorder(x, y, size, size, 0.55, 0.35, 0.35, 0.38)
+    S.quiet(target, x, y, size, size)
 end
 
 local function rewardItemSummary(item)
@@ -618,19 +618,13 @@ local function addPathSelector(cp, owner, pos, y, key, selectedId, options, onSe
         local optionId = option.id
         local color = option.color or C_BORDER
         local isSelected = optionId == selectedId
-        local btn = ISButton:new((i - 1) * (btnW + PATH_TAB_GAP), y, btnW, PATH_TAB_H,
+        local btn = S.button((i - 1) * (btnW + PATH_TAB_GAP), y, btnW, PATH_TAB_H,
             ellipsizeText(option.label, FONT_BUTTON, btnW - 10), owner, function()
                 setSelected(pos, key, optionId)
                 if onSelect then onSelect(optionId) end
                 if TsT_MissionBoard.instance then TsT_MissionBoard.instance:refreshContent() end
             end)
-        btn.backgroundColor = isSelected
-            and { r = color.r * 0.42, g = color.g * 0.42, b = color.b * 0.42, a = 1 }
-            or { r = 0.09, g = 0.09, b = 0.11, a = 1 }
-        btn.borderColor = isSelected
-            and { r = color.r, g = color.g, b = color.b, a = 1 }
-            or { r = 0.24, g = 0.24, b = 0.26, a = 1 }
-        btn.font = FONT_BUTTON
+        S.tabButton(btn, color, isSelected)
         btn:initialise()
         cp:addChild(btn)
     end
@@ -653,11 +647,12 @@ end
 -- left and an optional short text (tier, pending count) on the right.
 local function addNavItem(parent, owner, y, opts)
     local selected = opts.selected == true
-    local btn = ISButton:new(0, y, parent:getWidth(), NAV_ITEM_H, "", owner, opts.onClick)
-    btn.backgroundColor = selected and { r = 0.14, g = 0.19, b = 0.28, a = 1 } or { r = 0.09, g = 0.09, b = 0.11, a = 1 }
-    btn.backgroundColorMouseOver = selected and { r = 0.17, g = 0.23, b = 0.34, a = 1 } or { r = 0.14, g = 0.14, b = 0.18, a = 1 }
-    btn.borderColor = selected and { r = C_ACCENT.r, g = C_ACCENT.g, b = C_ACCENT.b, a = 1 } or { r = 0.24, g = 0.24, b = 0.26, a = 1 }
-    btn.font = FONT_BUTTON
+    local btn = S.button(0, y, parent:getWidth(), NAV_ITEM_H, "", owner, opts.onClick)
+    if not S.kit then
+        btn.backgroundColor = selected and { r = 0.14, g = 0.19, b = 0.28, a = 1 } or { r = 0.09, g = 0.09, b = 0.11, a = 1 }
+        btn.backgroundColorMouseOver = selected and { r = 0.17, g = 0.23, b = 0.34, a = 1 } or { r = 0.14, g = 0.14, b = 0.18, a = 1 }
+        btn.borderColor = selected and { r = C_ACCENT.r, g = C_ACCENT.g, b = C_ACCENT.b, a = 1 } or { r = 0.24, g = 0.24, b = 0.26, a = 1 }
+    end
     btn.navLabel = tostring(opts.label or "")
     btn.navRightText = opts.rightText
     btn.navRightColor = opts.rightColor or C_MUTED
@@ -665,8 +660,10 @@ local function addNavItem(parent, owner, y, opts)
     btn.navSelected = selected
     btn.navIcon = getIconTexture(opts.icon)
     btn.render = function(self)
-        ISButton.render(self)
+        S.ButtonClass.render(self)
         local w, h = self:getWidth(), self:getHeight()
+        -- Kit: the selected entry is lifted and outlined (the button's own body is neutral).
+        if S.kit and self.navSelected then S.selectedRow(self, 0, 0, w, h) end
         local strip = self.navStripColor
         self:drawRect(0, 0, 4, h, 1, strip.r, strip.g, strip.b)
         local textY = math.floor((h - fontHeight(FONT_BODY, self.navLabel)) / 2)
@@ -704,14 +701,7 @@ local function goToPage(pageId, pos)
 end
 
 function TsT_MissionBoard:new(x, y, w, h)
-    local o = ISCollapsableWindow:new(x, y, w, h)
-    setmetatable(o, self)
-    self.__index = self
-    o.title = txt("UI_TsT_MissionBoard_Title", "Survival Triade")
-    o.resizable = false
-    o.backgroundColor = C_BG
-    o.borderColor = C_BORDER
-    return o
+    return S.newWindow(self, x, y, w, h, txt("UI_TsT_MissionBoard_Title", "Survival Triade"))
 end
 
 function TsT_MissionBoard:openPanel()
@@ -862,6 +852,8 @@ function TsT_MissionBoard.onFishingSync(data)
 end
 
 function TsT_MissionBoard:createChildren()
+    -- Kit: the title-bar buttons (close / collapse) come from the base window.
+    if S.kit then S.baseCreateChildren(self) end
     self:refreshContent()
 end
 
@@ -885,8 +877,8 @@ function TsT_MissionBoard:buildHeader(pos)
     header.render = function(self)
         local w, h = self:getWidth(), self:getHeight()
         renderPanelFrame(self, 0, 0, w, h, 0.18)
-        self:drawText(self.leftText, 12, math.floor((h - fontHeight(FONT_SECTION, self.leftText)) / 2), C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_SECTION)
-        self:drawTextRight(self.rightText, w - 12, math.floor((h - fontHeight(FONT_BODY, self.rightText)) / 2), 0.85, 0.85, 0.85, 1, FONT_BODY)
+        self:drawText(self.leftText, 12, math.floor((h - fontHeight(FONT_SECTION, self.leftText)) / 2), C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
+        self:drawTextRight(self.rightText, w - 12, math.floor((h - fontHeight(FONT_BODY, self.rightText)) / 2), C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
         if self.rightIcon then
             local textW = getTextManager():MeasureStringX(FONT_BODY, self.rightText)
             self:drawTexture(self.rightIcon, w - 12 - textW - 26, math.floor((h - 20) / 2), 0.85)
@@ -959,12 +951,9 @@ function TsT_MissionBoard:buildSidebar(pos)
         end
     end
 
-    local btn = ISButton:new(0, h - 28, SIDEBAR_W, 28, txt("UI_TsT_Button_Close", "FECHAR"), self, function()
+    local btn = S.button(0, h - 28, SIDEBAR_W, 28, txt("UI_TsT_Button_Close", "FECHAR"), self, function()
         if TsT_MissionBoard.instance then TsT_MissionBoard.instance:close() end
-    end)
-    btn.backgroundColor = { r = 0.14, g = 0.14, b = 0.18, a = 1 }
-    btn.borderColor = { r = 0.46, g = 0.46, b = 0.52, a = 1 }
-    btn.font = FONT_BUTTON
+    end, { icon = "close" })
     btn:initialise()
     sidebar:addChild(btn)
 end
@@ -983,6 +972,7 @@ function TsT_MissionBoard:refreshContent()
     end
     self.eventViewport = nil
     self:clearChildren()
+    if S.kit then S.restoreTitleButtons(self) end
     local player = getPlayer()
     if not player then return end
     local pos = TsT.getModData(player)
@@ -1029,7 +1019,7 @@ end
 -- the selected mission on the right.
 -- ============================================================
 
-local TYPE_COLORS = { KILL = C_RED, LOOT = C_GREEN, MIXED = C_ORANGE, NPC = { r = 0.70, g = 0.45, b = 0.95, a = 1 } }
+local TYPE_COLORS = { KILL = C_RED, LOOT = C_GREEN, MIXED = C_ORANGE, NPC = S.c.purple }
 local uiTextureCache = {}
 
 -- Loose vanilla UI textures (16x16), looked up once. Missing ones stay nil and
@@ -1155,8 +1145,7 @@ end
 
 local function drawEntryIcon(target, entry, x, y, size, alpha)
     local c = entry.color
-    target:drawRect(x, y, size, size, 0.30 * alpha, c.r, c.g, c.b)
-    target:drawRectBorder(x, y, size, size, 0.75 * alpha, c.r, c.g, c.b)
+    S.box(target, x, y, size, size, c, 0.30 * alpha, 0.75 * alpha)
     local inset = math.floor((size - 16) / 2)
     if entry.state == "done" then
         local tick = getUiTexture("media/ui/Tick_Mark-10.png")
@@ -1195,10 +1184,9 @@ local function drawEntryRow(target, entry, y, w, selected)
     local c = entry.color
     local dim = entry.state == "locked" or entry.state == "done"
     if selected then
-        target:drawRect(0, y, w, LIST_ROW_H, 0.28, C_ACCENT.r, C_ACCENT.g, C_ACCENT.b)
-        target:drawRectBorder(0, y, w, LIST_ROW_H, 0.95, C_ACCENT.r, C_ACCENT.g, C_ACCENT.b)
+        S.selectedRow(target, 0, y + 1, w, LIST_ROW_H - 2)
     else
-        target:drawRect(0, y + LIST_ROW_H - 1, w, 1, 0.35, C_BORDER.r, C_BORDER.g, C_BORDER.b)
+        S.divider(target, 0, y + LIST_ROW_H - 1, w)
     end
     target:drawRect(0, y, 4, LIST_ROW_H, dim and 0.40 or 1, c.r, c.g, c.b)
     drawEntryIcon(target, entry, 12, y + math.floor((LIST_ROW_H - 28) / 2), 28, dim and 0.45 or 1)
@@ -1215,9 +1203,8 @@ local function drawEntryRow(target, entry, y, w, selected)
         local pct = entryProgress(entry)
         local barW = textW - 44
         local barY = subY + math.floor((FONT_HGT_BODY - 6) / 2)
-        target:drawRect(textX, barY, barW, 6, 1, 0.22, 0.22, 0.25)
-        target:drawRect(textX, barY, math.floor(barW * pct), 6, 1, c.r, c.g, c.b)
-        target:drawTextRight(tostring(math.floor(pct * 100 + 0.5)) .. "%", w - 20, subY, 0.80, 0.80, 0.80, 1, FONT_BODY)
+        S.bar(target, textX, barY, barW, 6, pct, c)
+        target:drawTextRight(tostring(math.floor(pct * 100 + 0.5)) .. "%", w - 20, subY, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
         return
     end
 
@@ -1380,8 +1367,8 @@ local function addTierTrack(cp, pos, pathId, y)
         renderPanelFrame(self, 0, 0, w, h, 0.13)
         self:drawRect(0, 0, 4, h, 1, c.r, c.g, c.b)
         local fameW = getTextManager():MeasureStringX(FONT_BODY, self.fameText)
-        self:drawText(ellipsizeText(self.titleText, FONT_PANEL_TITLE, w - fameW - 68), 16, 8, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_PANEL_TITLE)
-        self:drawTextRight(self.fameText, w - 12, 8 + math.floor((FONT_HGT_TITLE - FONT_HGT_BODY) / 2), 0.80, 0.80, 0.80, 1, FONT_BODY)
+        self:drawText(ellipsizeText(self.titleText, FONT_PANEL_TITLE, w - fameW - 68), 16, 8, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_PANEL_TITLE)
+        self:drawTextRight(self.fameText, w - 12, 8 + math.floor((FONT_HGT_TITLE - FONT_HGT_BODY) / 2), C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
         local starIcon = getIconTexture("star_16")
         if starIcon then
             self:drawTexture(starIcon, w - 12 - fameW - 22, 8 + math.floor((FONT_HGT_TITLE - 16) / 2), 0.80)
@@ -1394,10 +1381,9 @@ local function addTierTrack(cp, pos, pathId, y)
             local segW = math.floor(step)
             for i = 1, count - 1 do
                 local sx = math.floor(x0 + (i - 1) * step)
-                self:drawRect(sx, lineY - 2, segW, 4, 1, 0.22, 0.22, 0.25)
                 local fill = 0
                 if i < self.tier then fill = 1 elseif i == self.tier then fill = self.progress end
-                if fill > 0 then self:drawRect(sx, lineY - 2, math.floor(segW * fill), 4, 1, c.r, c.g, c.b) end
+                S.bar(self, sx, lineY - 2, segW, 4, fill, c)
             end
             local numberY = lineY - math.floor(fontHeight(FONT_BODY, "1") / 2)
             for i = 1, count do
@@ -1405,20 +1391,14 @@ local function addTierTrack(cp, pos, pathId, y)
                 local bx, by = nx - node / 2, lineY - node / 2
                 local reached = i <= self.tier
                 local current = i == self.tier
-                if reached then
-                    self:drawRect(bx, by, node, node, 1, c.r, c.g, c.b)
-                else
-                    self:drawRect(bx, by, node, node, 1, 0.10, 0.10, 0.12)
-                end
-                local edge = current and 1 or 0.45
-                self:drawRectBorder(bx, by, node, node, 1, edge, edge, edge)
+                S.node(self, bx, by, node, c, reached, current)
                 local numShade = reached and 0.05 or 0.60
                 self:drawTextCentre(tostring(i), nx, numberY, numShade, numShade, numShade, 1, FONT_BODY)
                 local nameShade = current and 1 or 0.60
                 self:drawTextCentre(self.levelNames[i] or "", nx, TIER_NAMES_Y, nameShade, nameShade, nameShade, 1, FONT_BODY)
             end
         end
-        self:drawText(ellipsizeText(self.unlockText, FONT_BODY, w - 32), 16, TIER_UNLOCK_Y, 0.72, 0.72, 0.72, 1, FONT_BODY)
+        self:drawText(ellipsizeText(self.unlockText, FONT_BODY, w - 32), 16, TIER_UNLOCK_Y, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
     end
     panel:initialise()
     cp:addChild(panel)
@@ -1639,15 +1619,14 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
         for _, tag in ipairs(self.tags) do
             local tagW = tm:MeasureStringX(FONT_BODY, tag.text) + 12
             local tc = tag.color
-            self:drawRect(tagX, 12, tagW, TAG_H, 0.30, tc.r, tc.g, tc.b)
-            self:drawRectBorder(tagX, 12, tagW, TAG_H, 0.80, tc.r, tc.g, tc.b)
-            self:drawText(tag.text, tagX + 6, 12 + math.floor((TAG_H - FONT_HGT_BODY) / 2), 0.92, 0.92, 0.92, 1, FONT_BODY)
+            S.tag(self, tagX, 12, tagW, TAG_H, tc)
+            self:drawText(tag.text, tagX + 6, 12 + math.floor((TAG_H - FONT_HGT_BODY) / 2), C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
             tagX = tagX + tagW + 6
         end
 
-        self:drawText(ellipsizeText(self.titleText, FONT_PANEL_TITLE, inner - self.titleReserve), pad, self.titleY, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_PANEL_TITLE)
+        self:drawText(ellipsizeText(self.titleText, FONT_PANEL_TITLE, inner - self.titleReserve), pad, self.titleY, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_PANEL_TITLE)
         for i, line in ipairs(self.descLines) do
-            self:drawText(ellipsizeText(line, FONT_BODY, inner), pad, self.descY + (i - 1) * LINE_STEP, 0.78, 0.78, 0.78, 1, FONT_BODY)
+            self:drawText(ellipsizeText(line, FONT_BODY, inner), pad, self.descY + (i - 1) * LINE_STEP, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
         end
 
         if #self.objectives > 0 then
@@ -1666,7 +1645,7 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
                 end
                 local countText = tostring(current) .. " / " .. tostring(objective.required)
                 local rightUsed = tm:MeasureStringX(FONT_BODY, countText) + 12
-                self:drawTextRight(countText, pw - pad, textY, 1, 1, 1, 1, FONT_BODY)
+                self:drawTextRight(countText, pw - pad, textY, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
                 local note = objective.note
                 if objective.zoneMission and TsT.ZoneMarker and TsT.ZoneMarker.getDistanceText then
                     note = TsT.ZoneMarker.getDistanceText(objective.zoneMission)
@@ -1675,15 +1654,14 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
                     self:drawTextRight(note, pw - pad - rightUsed, textY, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
                     rightUsed = rightUsed + tm:MeasureStringX(FONT_BODY, note) + 12
                 end
-                self:drawText(ellipsizeText(objective.label, FONT_BODY, pw - pad - rightUsed - labelX), labelX, textY, 0.90, 0.90, 0.90, 1, FONT_BODY)
+                self:drawText(ellipsizeText(objective.label, FONT_BODY, pw - pad - rightUsed - labelX), labelX, textY, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
 
                 local frac = 1
                 if objective.required > 0 then frac = math.max(0, math.min(1, current / objective.required)) end
                 local bc = self.barColor
                 if self.liveBars then bc = objectiveColorForProgress(current, objective.required) end
                 local barY = oy + OBJECTIVE_TEXT_H + 4
-                self:drawRect(pad, barY, inner, 8, 1, 0.22, 0.22, 0.25)
-                if frac > 0 then self:drawRect(pad, barY, math.floor(inner * frac), 8, 1, bc.r, bc.g, bc.b) end
+                S.bar(self, pad, barY, inner, 8, frac, bc)
             end
         end
 
@@ -1691,8 +1669,7 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
             self:drawText(self.rewardsLabel, pad, self.rewardsY, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
             for _, chip in ipairs(self.chips) do
                 local cx, cy = pad + chip.x, self.rewardsY + self.labelH + chip.y
-                self:drawRect(cx, cy, chip.w, CHIP_H, 0.55, 0.10, 0.10, 0.12)
-                self:drawRectBorder(cx, cy, chip.w, CHIP_H, 0.70, C_BORDER.r, C_BORDER.g, C_BORDER.b)
+                S.quiet(self, cx, cy, chip.w, CHIP_H)
                 if chip.itemType then
                     drawItemIcon(self, chip.itemType, cx + 6, cy + math.floor((CHIP_H - 18) / 2), 18, 1)
                 else
@@ -1706,7 +1683,7 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
                         self:drawRect(cx + 8, cy + math.floor((CHIP_H - 10) / 2), 10, 10, 1, sw.r, sw.g, sw.b)
                     end
                 end
-                self:drawText(chip.text, cx + 8 + chip.iconW, cy + math.floor((CHIP_H - FONT_HGT_BODY) / 2), 0.90, 0.90, 0.90, 1, FONT_BODY)
+                self:drawText(chip.text, cx + 8 + chip.iconW, cy + math.floor((CHIP_H - FONT_HGT_BODY) / 2), C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
             end
         end
 
@@ -1721,14 +1698,12 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
     if showMapButton then
         -- Opens the world map centered on the zone. The board is closed first:
         -- it would otherwise sit on top of the full-screen map.
-        local btnMap = ISButton:new(x + w - DETAIL_PAD - mapButtonW, y + titleY, mapButtonW, math.max(24, FONT_HGT_TITLE), txt("UI_TsT_Button_ShowOnMap", "VER NO MAPA"), owner, function()
+        local btnMap = S.button(x + w - DETAIL_PAD - mapButtonW, y + titleY, mapButtonW, math.max(24, FONT_HGT_TITLE), txt("UI_TsT_Button_ShowOnMap", "VER NO MAPA"), owner, function()
             if TsT.ZoneMarker.showOnMap(mission) and TsT_MissionBoard.instance then
                 TsT_MissionBoard.instance:close()
             end
         end)
-        btnMap.backgroundColor = { r = 0.30, g = 0.10, b = 0.08, a = 1 }
-        btnMap.borderColor = { r = 0.92, g = 0.28, b = 0.22, a = 1 }
-        btnMap.font = FONT_BUTTON
+        S.setKind(btnMap, "danger")
         btnMap:initialise()
         cp:addChild(btnMap)
     end
@@ -1739,7 +1714,7 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
 
     if not active then
         local acceptDaily = entry.kind == "offer"
-        local btnAccept = ISButton:new(buttonX, buttonY, 150, MISSION_BUTTON_H, txt("UI_TsT_Button_Accept", "ACEITAR"), owner, function()
+        local btnAccept = S.button(buttonX, buttonY, 150, MISSION_BUTTON_H, txt("UI_TsT_Button_Accept", "ACEITAR"), owner, function()
             if isClient() then
                 sendClientCommand(player, "TsT", acceptDaily and "acceptDailyMission" or "acceptMission", { missionId = mission.id })
             elseif acceptDaily then
@@ -1748,16 +1723,14 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
                 TsT.MissionManager.aceitarMissao(player, mission.id)
             end
         end)
-        btnAccept.backgroundColor = { r = 0.05, g = 0.30, b = 0.05, a = 1 }
-        btnAccept.borderColor = { r = 0.08, g = 0.65, b = 0.08, a = 1 }
-        btnAccept.font = FONT_BUTTON
+        S.setKind(btnAccept, "primary")
         btnAccept:initialise()
         cp:addChild(btnAccept)
         return
     end
 
     local actionState = buildMissionActionState(player, mission, entry.missionData)
-    local btnPrimary = ISButton:new(buttonX, buttonY, MISSION_BUTTON_W, MISSION_BUTTON_H, missionPrimaryButtonTitle(actionState.primaryAction), owner, function()
+    local btnPrimary = S.button(buttonX, buttonY, MISSION_BUTTON_W, MISSION_BUTTON_H, missionPrimaryButtonTitle(actionState.primaryAction), owner, function()
         if actionState.primaryAction == "deliver" then
             if isClient() then
                 sendClientCommand(player, "TsT", isDaily and "depositDailyMissionItems" or "depositMissionItems", { missionId = mission.id })
@@ -1779,12 +1752,11 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
         end
     end)
     stylePrimaryMissionButton(btnPrimary, actionState.primaryAction, actionState.primaryEnabled)
-    btnPrimary.font = FONT_BUTTON
     btnPrimary:initialise()
     cp:addChild(btnPrimary)
 
     local abandonKey = isDaily and "UI_TsT_Button_AbandonDailyMission" or "UI_TsT_Button_AbandonMission"
-    local btnAbandon = ISButton:new(buttonX + MISSION_BUTTON_W + 8, buttonY, MISSION_BUTTON_W, MISSION_BUTTON_H, txt(abandonKey, "ABANDONAR"), owner, function()
+    local btnAbandon = S.button(buttonX + MISSION_BUTTON_W + 8, buttonY, MISSION_BUTTON_W, MISSION_BUTTON_H, txt(abandonKey, "ABANDONAR"), owner, function()
         if isClient() then
             sendClientCommand(player, "TsT", isDaily and "abandonDailyMission" or "abandonMission", { missionId = mission.id })
         elseif isDaily then
@@ -1793,9 +1765,7 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
             TsT.MissionManager.abandonarMissao(player, mission.id)
         end
     end)
-    btnAbandon.backgroundColor = { r = 0.38, g = 0.08, b = 0.06, a = 1 }
-    btnAbandon.borderColor = { r = 0.70, g = 0.10, b = 0.08, a = 1 }
-    btnAbandon.font = FONT_BUTTON
+    S.setKind(btnAbandon, "danger")
     btnAbandon:initialise()
     cp:addChild(btnAbandon)
 
@@ -1809,9 +1779,7 @@ end
 -- ============================================================
 
 local function drawBar(target, x, y, w, h, frac, color)
-    target:drawRect(x, y, w, h, 1, 0.22, 0.22, 0.25)
-    frac = math.max(0, math.min(1, tonumber(frac) or 0))
-    if frac > 0 then target:drawRect(x, y, math.floor(w * frac), h, 1, color.r, color.g, color.b) end
+    S.bar(target, x, y, w, h, frac, color)
 end
 
 -- One-line framed strip that opens a page: a statement on the left, a quieter
@@ -1834,7 +1802,7 @@ local function addInfoStrip(cp, y, leftText, rightText, color)
             rightW = getTextManager():MeasureStringX(FONT_BODY, self.rightText) + 16
             self:drawTextRight(self.rightText, w - 12, textY, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
         end
-        self:drawText(ellipsizeText(self.leftText, FONT_BODY, w - 28 - rightW), 16, textY, 0.92, 0.92, 0.92, 1, FONT_BODY)
+        self:drawText(ellipsizeText(self.leftText, FONT_BODY, w - 28 - rightW), 16, textY, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
     end
     strip:initialise()
     cp:addChild(strip)
@@ -1861,8 +1829,8 @@ local function addProgressRow(cp, x, y, w, label, current, required, itemType)
         end
         local countText = tostring(math.min(self.current, self.required)) .. " / " .. tostring(self.required)
         local countW = getTextManager():MeasureStringX(FONT_BODY, countText)
-        self:drawTextRight(countText, rw, textY, 1, 1, 1, 1, FONT_BODY)
-        self:drawText(ellipsizeText(self.label, FONT_BODY, rw - countW - 12 - labelX), labelX, textY, 0.90, 0.90, 0.90, 1, FONT_BODY)
+        self:drawTextRight(countText, rw, textY, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
+        self:drawText(ellipsizeText(self.label, FONT_BODY, rw - countW - 12 - labelX), labelX, textY, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
         local frac = 1
         if self.required > 0 then frac = self.current / self.required end
         drawBar(self, 0, OBJECTIVE_TEXT_H + 4, rw, 8, frac, objectiveColorForProgress(self.current, self.required))
@@ -1912,11 +1880,10 @@ local function drawShopRow(target, shopItem, y, w, h, money)
     local price = tonumber(shopItem.preco) or 0
     local affordable = money >= price
     local alpha = locked and 0.45 or 1
-    target:drawRect(0, y + h - 1, w, 1, 0.35, C_BORDER.r, C_BORDER.g, C_BORDER.b)
+    S.divider(target, 0, y + h - 1, w)
 
     local boxY = y + math.floor((h - 28) / 2)
-    target:drawRect(12, boxY, 28, 28, 0.25 * alpha, C_GOLD.r, C_GOLD.g, C_GOLD.b)
-    target:drawRectBorder(12, boxY, 28, 28, 0.60 * alpha, C_GOLD.r, C_GOLD.g, C_GOLD.b)
+    S.box(target, 12, boxY, 28, 28, C_GOLD, 0.25 * alpha, 0.60 * alpha)
     if shopItem.itemType then drawItemIcon(target, shopItem.itemType, 15, boxY + 3, 22, alpha) end
 
     local btnX = shopButtonX(w)
@@ -1939,13 +1906,11 @@ local function drawShopRow(target, shopItem, y, w, h, money)
     target:drawText(ellipsizeText(displayType .. " x" .. tostring(shopItem.count or 1), FONT_BODY, textW), textX, y + 5 + FONT_HGT_BODY + 2, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
 
     if locked then
-        target:drawRect(btnX, btnY, MISSION_BUTTON_W, btnH, 1, 0.16, 0.16, 0.16)
-        target:drawRectBorder(btnX, btnY, MISSION_BUTTON_W, btnH, 1, 0.35, 0.35, 0.35)
-        drawButtonTextCentered(target, txt("UI_TsT_Button_Locked", "BLOQUEADO"), btnX, btnY, MISSION_BUTTON_W, btnH, FONT_BUTTON, 0.70, 0.70, 0.70, 1)
+        S.fakeButton(target, btnX, btnY, MISSION_BUTTON_W, btnH, "neutral", false)
+        drawButtonTextCentered(target, txt("UI_TsT_Button_Locked", "BLOQUEADO"), btnX, btnY, MISSION_BUTTON_W, btnH, FONT_BUTTON, C_DIM.r, C_DIM.g, C_DIM.b, 1)
     else
-        target:drawRect(btnX, btnY, MISSION_BUTTON_W, btnH, 1, 0.05, 0.30, 0.05)
-        target:drawRectBorder(btnX, btnY, MISSION_BUTTON_W, btnH, 1, 0.08, 0.65, 0.08)
-        drawButtonTextCentered(target, txt("UI_TsT_Button_Buy", "COMPRAR"), btnX, btnY, MISSION_BUTTON_W, btnH, FONT_BUTTON, 1, 1, 1, 1)
+        S.fakeButton(target, btnX, btnY, MISSION_BUTTON_W, btnH, "primary", true)
+        drawButtonTextCentered(target, txt("UI_TsT_Button_Buy", "COMPRAR"), btnX, btnY, MISSION_BUTTON_W, btnH, FONT_BUTTON, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1)
     end
 end
 
@@ -1960,9 +1925,9 @@ end
 local function drawShopTierHeader(target, tierRow, y, w, h)
     local unlocked = tierRow.unlocked == true
     local textY = y + math.floor((h - FONT_HGT_BODY) / 2)
-    target:drawRect(0, y, w, h, 0.55, 0.13, 0.13, 0.16)
+    S.band(target, 0, y, w, h)
     local title = (tierRow.expanded and "[-] " or "[+] ") .. "Tier " .. tostring(tierRow.tier) .. " - " .. tostring(tierRow.tierName or "?")
-    target:drawText(ellipsizeText(title, FONT_BODY, w - 260), 10, textY, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_BODY)
+    target:drawText(ellipsizeText(title, FONT_BODY, w - 260), 10, textY, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_BODY)
 
     local status = tostring(tierRow.itemCount or 0) .. " " .. txt("UI_TsT_Label_ItemsWord", "itens") .. " | "
     local statusColor = C_GREEN
@@ -1989,10 +1954,9 @@ local MEDAL_COLORS = {
 -- fame. isSelf highlights the local player's own line.
 local function drawRankingRow(target, entry, y, w, h, isSelf)
     if isSelf then
-        target:drawRect(0, y, w, h, 0.28, C_ACCENT.r, C_ACCENT.g, C_ACCENT.b)
-        target:drawRectBorder(0, y, w, h, 0.95, C_ACCENT.r, C_ACCENT.g, C_ACCENT.b)
+        S.selectedRow(target, 0, y + 1, w, h - 2)
     else
-        target:drawRect(0, y + h - 1, w, 1, 0.35, C_BORDER.r, C_BORDER.g, C_BORDER.b)
+        S.divider(target, 0, y + h - 1, w)
     end
 
     local position = tonumber(entry.pos) or 0
@@ -2001,11 +1965,10 @@ local function drawRankingRow(target, entry, y, w, h, isSelf)
     local textY = y + math.floor((h - FONT_HGT_BODY) / 2)
     if medal then
         target:drawRect(12, y + 5, boxW, boxH, 0.90, medal.r, medal.g, medal.b)
-        target:drawTextCentre("#" .. tostring(position), 12 + boxW / 2, textY, 0.05, 0.05, 0.05, 1, FONT_BODY)
+        target:drawTextCentre("#" .. tostring(position), 12 + boxW / 2, textY, C_DIM.r, C_DIM.g, C_DIM.b, 1, FONT_BODY)
     else
-        target:drawRect(12, y + 5, boxW, boxH, 0.60, 0.12, 0.12, 0.14)
-        target:drawRectBorder(12, y + 5, boxW, boxH, 0.60, C_BORDER.r, C_BORDER.g, C_BORDER.b)
-        target:drawTextCentre("#" .. tostring(position), 12 + boxW / 2, textY, 0.75, 0.75, 0.75, 1, FONT_BODY)
+        S.quiet(target, 12, y + 5, boxW, boxH)
+        target:drawTextCentre("#" .. tostring(position), 12 + boxW / 2, textY, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
     end
 
     local fameText = tostring(entry.fame or 0) .. " " .. txt("UI_TsT_Label_FameWord", "fama")
@@ -2014,7 +1977,7 @@ local function drawRankingRow(target, entry, y, w, h, isSelf)
     local starIcon = getIconTexture("star_16")
     if starIcon then target:drawTexture(starIcon, w - 20 - fameW - 22, y + math.floor((h - 16) / 2), 0.90) end
 
-    target:drawText(ellipsizeText(tostring(entry.username or "?"), FONT_BODY, w - 64 - fameW - 60), 64, textY, 0.95, 0.95, 0.95, 1, FONT_BODY)
+    target:drawText(ellipsizeText(tostring(entry.username or "?"), FONT_BODY, w - 64 - fameW - 60), 64, textY, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
 end
 
 -- ------------------------------------------------------------
@@ -2080,11 +2043,11 @@ local function addStatusSpecRows(cp, pos, y)
             local c = row.color
             local line1 = ry + 6
             local line2 = line1 + FONT_HGT_BODY + 4
-            if i > 1 then self:drawRect(4, ry, w - 4, 1, 0.35, C_BORDER.r, C_BORDER.g, C_BORDER.b) end
+            if i > 1 then S.divider(self, 4, ry, w - 4) end
             self:drawRect(0, ry, 4, STATUS_ROW_H, 1, c.r, c.g, c.b)
             local icon = getIconTexture(row.icon)
             if icon then self:drawTexture(icon, 14, line1 + math.floor((FONT_HGT_BODY - 20) / 2), 1) end
-            self:drawText(row.name, 42, line1, 0.95, 0.95, 0.95, 1, FONT_BODY)
+            self:drawText(row.name, 42, line1, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
             self:drawTextRight(row.tierText, w - 16, line1, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_BODY)
             local detailW = tm:MeasureStringX(FONT_BODY, row.detailText)
             self:drawTextRight(row.detailText, w - 16, line2, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
@@ -2127,15 +2090,14 @@ local function addHistoryPanel(cp, history, y, maxRows)
             local textY = ry + 4
             local c = row.color
             local tagW = tm:MeasureStringX(FONT_BODY, row.kind) + 12
-            self:drawRect(0, ry + 2, tagW, rowH - 4, 0.30, c.r, c.g, c.b)
-            self:drawRectBorder(0, ry + 2, tagW, rowH - 4, 0.80, c.r, c.g, c.b)
-            self:drawText(row.kind, 6, textY, 0.92, 0.92, 0.92, 1, FONT_BODY)
+            S.tag(self, 0, ry + 2, tagW, rowH - 4, c)
+            self:drawText(row.kind, 6, textY, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
             local rewardW = 0
             if row.reward then
                 rewardW = tm:MeasureStringX(FONT_BODY, row.reward) + 12
-                self:drawTextRight(row.reward, w, textY, 0.85, 0.75, 0.25, 1, FONT_BODY)
+                self:drawTextRight(row.reward, w, textY, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_BODY)
             end
-            self:drawText(ellipsizeText(row.title, FONT_BODY, w - tagW - 10 - rewardW), tagW + 10, textY, 0.85, 0.85, 0.85, 1, FONT_BODY)
+            self:drawText(ellipsizeText(row.title, FONT_BODY, w - tagW - 10 - rewardW), tagW + 10, textY, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
         end
     end
     panel:initialise()
@@ -2158,7 +2120,7 @@ local function addPendingRewardCard(cp, owner, y, cache, opts)
     local card = beginCard(cp, y, C_GREEN)
     local x, w = 16, cp:getWidth() - 32
     local cy = y + 10
-    cp:addChild(ISLabel:new(x, cy, 20, opts.title .. ": " .. tostring(cache.pendingRewardTitle or "premiacao"), C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_SECTION, true))
+    cp:addChild(ISLabel:new(x, cy, 20, opts.title .. ": " .. tostring(cache.pendingRewardTitle or "premiacao"), C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION, true))
     cy = cy + FONT_HGT_TITLE + 6
     for _, item in ipairs(cache.pendingRewardItems or {}) do
         cy = addIconTextRow(cp, item.type, TsT.getItemDisplayName(item.type) .. " x" .. tostring(item.count or 1), x, cy, w, C_GOLD, FONT_BODY)
@@ -2179,14 +2141,12 @@ local function addPendingRewardCard(cp, owner, y, cache, opts)
     end
     cy = cy + FONT_HGT_BODY + 8
 
-    local claim = ISButton:new(x, cy, 230, 32, "RESGATAR PREMIACAO", owner, function()
+    local claim = S.button(x, cy, 230, 32, "RESGATAR PREMIACAO", owner, function()
         local p = getPlayer()
         if not p then return end
         if isClient() then sendClientCommand(p, opts.module, "ClaimReward", {}) end
     end)
-    claim.backgroundColor = { r = 0.08, g = 0.38, b = 0.08, a = 1 }
-    claim.borderColor = { r = 0.10, g = 0.70, b = 0.10, a = 1 }
-    claim.font = FONT_BUTTON
+    S.setKind(claim, "primary")
     claim:initialise()
     cp:addChild(claim)
     cy = cy + 32
@@ -2257,7 +2217,7 @@ function TsT_MissionBoard:renderMissions(cp, pos)
         local w = this:getWidth()
         if row.isHeader then
             local textY = rowY + math.floor((LIST_GROUP_H - fontHeight(FONT_BODY, row.text)) / 2)
-            this:drawRect(0, rowY, w, LIST_GROUP_H, 0.55, 0.13, 0.13, 0.16)
+            S.band(this, 0, rowY, w, LIST_GROUP_H)
             this:drawText(row.text, 10, textY, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
             if row.rightText then
                 this:drawTextRight(row.rightText, w - 20, textY, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
@@ -2266,7 +2226,7 @@ function TsT_MissionBoard:renderMissions(cp, pos)
         end
         if row.isInfo then
             local textY = rowY + math.floor((LIST_INFO_H - fontHeight(FONT_BODY, row.text)) / 2)
-            this:drawText(ellipsizeText(row.text, FONT_BODY, w - 36), 12, textY, 0.62, 0.62, 0.62, 1, FONT_BODY)
+            this:drawText(ellipsizeText(row.text, FONT_BODY, w - 36), 12, textY, C_DIM.r, C_DIM.g, C_DIM.b, 1, FONT_BODY)
             return rowY + LIST_INFO_H
         end
         drawEntryRow(this, row, rowY, w, row.key == this.selectedKey)
@@ -2455,12 +2415,10 @@ function TsT_MissionBoard:renderStatus(cp, pos)
 
         -- Focus is purely cosmetic now (it is listed first in the sidebar and
         -- pre-selected), so it is always offered and never resets anything.
-        local btn = ISButton:new(0, y, 240, 32, txt("UI_TsT_Button_SetFocus", "DEFINIR FOCO"), self, function()
+        local btn = S.button(0, y, 240, 32, txt("UI_TsT_Button_SetFocus", "DEFINIR FOCO"), self, function()
             if TsT_PathSelect then TsT_PathSelect:openPanel(true) end
         end)
-        btn.backgroundColor = { r = 0.36, g = 0.22, b = 0.06, a = 1 }
-        btn.borderColor = { r = 0.70, g = 0.45, b = 0.10, a = 1 }
-        btn.font = FONT_BUTTON
+        S.setKind(btn, "warn")
         btn.tooltip = txt("UI_TsT_Tooltip_SetFocus",
             "O foco so decide qual especializacao aparece primeiro na barra lateral e ja vem selecionada ao abrir o quadro.\n" ..
             "Nao reseta fama, tampinhas ou missoes concluidas, e todas as especializacoes ja estao liberadas - trocar o foco e so um atalho de navegacao.")
@@ -2491,7 +2449,7 @@ function TsT_MissionBoard:renderRanking(cp, pos)
 
     local cacheScope = rankingCache and (rankingCache.scope == "geral" and "geral" or rankingCache.pathId) or nil
     if not rankingCache or cacheScope ~= scope then
-        cp:addChild(ISLabel:new(16, topY + 20, 18, "Carregando ranking...", 0.65, 0.65, 0.65, 1, FONT_BODY, true))
+        cp:addChild(ISLabel:new(16, topY + 20, 18, "Carregando ranking...", C_DIM.r, C_DIM.g, C_DIM.b, 1, FONT_BODY, true))
         return
     end
 
@@ -2539,30 +2497,24 @@ function TsT_MissionBoard:renderRanking(cp, pos)
 
     if totalPages > 1 then
         local pagerY = cp:getHeight() - 34
-        local prevBtn = ISButton:new(0, pagerY, 112, 30, txt("UI_TsT_Button_PreviousPage", "ANTERIOR"), self, function()
+        local prevBtn = S.button(0, pagerY, 112, 30, txt("UI_TsT_Button_PreviousPage", "ANTERIOR"), self, function()
             if rankingPage <= 1 then return end
             rankingPage = math.max(1, rankingPage - 1)
             if TsT_MissionBoard.instance then TsT_MissionBoard.instance:refreshContent() end
         end)
         prevBtn.enable = rankingPage > 1
-        prevBtn.backgroundColor = prevBtn.enable and { r = 0.14, g = 0.14, b = 0.18, a = 1 } or { r = 0.08, g = 0.08, b = 0.10, a = 1 }
-        prevBtn.borderColor = prevBtn.enable and { r = 0.46, g = 0.46, b = 0.52, a = 1 } or { r = 0.24, g = 0.24, b = 0.28, a = 1 }
-        prevBtn.font = FONT_BUTTON
         prevBtn:initialise()
         cp:addChild(prevBtn)
 
         local pageText = "Pagina " .. tostring(rankingPage) .. "/" .. tostring(totalPages)
-        cp:addChild(ISLabel:new(126, pagerY + 6, 18, pageText, 0.74, 0.74, 0.74, 1, FONT_BODY, true))
+        cp:addChild(ISLabel:new(126, pagerY + 6, 18, pageText, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY, true))
 
-        local nextBtn = ISButton:new(cp:getWidth() - 112, pagerY, 112, 30, txt("UI_TsT_Button_NextPage", "PROXIMA"), self, function()
+        local nextBtn = S.button(cp:getWidth() - 112, pagerY, 112, 30, txt("UI_TsT_Button_NextPage", "PROXIMA"), self, function()
             if rankingPage >= totalPages then return end
             rankingPage = math.min(totalPages, rankingPage + 1)
             if TsT_MissionBoard.instance then TsT_MissionBoard.instance:refreshContent() end
         end)
         nextBtn.enable = rankingPage < totalPages
-        nextBtn.backgroundColor = nextBtn.enable and { r = 0.14, g = 0.14, b = 0.18, a = 1 } or { r = 0.08, g = 0.08, b = 0.10, a = 1 }
-        nextBtn.borderColor = nextBtn.enable and { r = 0.46, g = 0.46, b = 0.52, a = 1 } or { r = 0.24, g = 0.24, b = 0.28, a = 1 }
-        nextBtn.font = FONT_BUTTON
         nextBtn:initialise()
         cp:addChild(nextBtn)
     end
@@ -2577,7 +2529,7 @@ end
 function TsT_MissionBoard:renderCommunityEvent(cp, y)
     local cache = eventCache
     if not cache or not cache.eventDef then
-        cp:addChild(ISLabel:new(16, y + 4, 18, "Carregando evento...", 0.65, 0.65, 0.65, 1, FONT_BODY, true))
+        cp:addChild(ISLabel:new(16, y + 4, 18, "Carregando evento...", C_DIM.r, C_DIM.g, C_DIM.b, 1, FONT_BODY, true))
         return y + FONT_HGT_BODY + 12
     end
     local eventDef = cache.eventDef or {}
@@ -2590,10 +2542,10 @@ function TsT_MissionBoard:renderCommunityEvent(cp, y)
     local x, w = 16, cp:getWidth() - 32
     local cy = y + 10
 
-    cp:addChild(ISLabel:new(x, cy, 22, ellipsizeText(eventDef.title or txt("UI_TsT_Label_DefaultEventTitle", "Evento Global"), FONT_PANEL_TITLE, w - 110), C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_PANEL_TITLE, true))
+    cp:addChild(ISLabel:new(x, cy, 22, ellipsizeText(eventDef.title or txt("UI_TsT_Label_DefaultEventTitle", "Evento Global"), FONT_PANEL_TITLE, w - 110), C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_PANEL_TITLE, true))
     if cache.poolSize and cache.poolIndex then
         local poolText = "Evento " .. tostring(cache.poolIndex) .. "/" .. tostring(cache.poolSize)
-        cp:addChild(ISLabel:new(x + w - getTextManager():MeasureStringX(FONT_BODY, poolText), cy + 4, 18, poolText, 0.62, 0.62, 0.62, 1, FONT_BODY, true))
+        cp:addChild(ISLabel:new(x + w - getTextManager():MeasureStringX(FONT_BODY, poolText), cy + 4, 18, poolText, C_DIM.r, C_DIM.g, C_DIM.b, 1, FONT_BODY, true))
     end
     cy = cy + FONT_HGT_TITLE + 6
     cy = addWrappedLabel(cp, eventDef.description or "", x, cy, w, 0.72, 0.72, 0.72, FONT_BODY) + 6
@@ -2612,7 +2564,7 @@ function TsT_MissionBoard:renderCommunityEvent(cp, y)
 
     cp:addChild(ISLabel:new(x, cy, 18, "Recompensa", C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY, true))
     cy = cy + FONT_HGT_BODY + 4
-    cp:addChild(ISLabel:new(x, cy, 18, eventRewardSummary(rewards), 0.85, 0.75, 0.25, 1, FONT_BODY, true))
+    cp:addChild(ISLabel:new(x, cy, 18, eventRewardSummary(rewards), C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_BODY, true))
     cy = cy + FONT_HGT_BODY + 4
     for _, item in ipairs(rewards.bonusItems or {}) do
         cy = addIconTextRow(cp, item.type, rewardItemSummary(item), x, cy, w, C_GOLD, FONT_BODY)
@@ -2625,21 +2577,19 @@ function TsT_MissionBoard:renderCommunityEvent(cp, y)
     cy = cy + FONT_HGT_BODY + 6
 
     if cache.hasPendingReward then
-        local claim = ISButton:new(x, cy, 230, 32, "RESGATAR RECOMPENSA", self, function()
+        local claim = S.button(x, cy, 230, 32, "RESGATAR RECOMPENSA", self, function()
             local p = getPlayer()
             if not p then return end
             if isClient() then sendClientCommand(p, "TsT", "claimEventReward", {})
             else TsT.EventManager.claimEventReward(p) end
         end)
-        claim.backgroundColor = { r = 0.08, g = 0.38, b = 0.08, a = 1 }
-        claim.borderColor = { r = 0.10, g = 0.70, b = 0.10, a = 1 }
-        claim.font = FONT_BUTTON
+        S.setKind(claim, "primary")
         claim:initialise()
         cp:addChild(claim)
         cy = cy + 32 + 8
     end
 
-    cp:addChild(ISLabel:new(x, cy, 18, "Contribuidores: " .. tostring(cache.contributorCount or #contributors), 0.75, 0.75, 0.75, 1, FONT_BODY, true))
+    cp:addChild(ISLabel:new(x, cy, 18, "Contribuidores: " .. tostring(cache.contributorCount or #contributors), C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY, true))
     cy = cy + FONT_HGT_BODY + 2
     cy = addWrappedLabel(cp, eventContributorsSummary(contributors), x, cy, w, 0.66, 0.66, 0.66, FONT_BODY) + 6
 
@@ -2647,7 +2597,7 @@ function TsT_MissionBoard:renderCommunityEvent(cp, y)
         cp:addChild(ISLabel:new(x, cy, 20, txt("UI_TsT_Label_EventCompletedSoon", "Evento concluido. Proximo ciclo em breve."), C_GREEN.r, C_GREEN.g, C_GREEN.b, 1, FONT_BODY, true))
         cy = cy + FONT_HGT_BODY + 4
         if (cache.cooldownRestante or 0) > 0 then
-            cp:addChild(ISLabel:new(x, cy, 18, "Reabre em: " .. formatCooldownTime(cache.cooldownRestante), 0.72, 0.72, 0.72, 1, FONT_BODY, true))
+            cp:addChild(ISLabel:new(x, cy, 18, "Reabre em: " .. formatCooldownTime(cache.cooldownRestante), C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY, true))
             cy = cy + FONT_HGT_BODY + 4
         end
         return finishCard(card, cy + 8)
@@ -2656,7 +2606,7 @@ function TsT_MissionBoard:renderCommunityEvent(cp, y)
     local player = getPlayer()
     local hasButtons = false
     if goal.items and #goal.items > 0 then
-        local btn = ISButton:new(x, cy, 230, 32, txt("UI_TsT_Button_DepositItems", "DEPOSITAR ITENS"), self, function()
+        local btn = S.button(x, cy, 230, 32, txt("UI_TsT_Button_DepositItems", "DEPOSITAR ITENS"), self, function()
             local p = getPlayer()
             if not p then return end
             local inv = p:getInventory()
@@ -2669,9 +2619,7 @@ function TsT_MissionBoard:renderCommunityEvent(cp, y)
             if isClient() then sendClientCommand(p, "TsT", "depositEventItems", { depositos = deps })
             else TsT.EventManager.depositarItens(p, deps) end
         end)
-        btn.backgroundColor = { r = 0.05, g = 0.30, b = 0.55, a = 1 }
-        btn.borderColor = { r = 0.10, g = 0.60, b = 0.90, a = 1 }
-        btn.font = FONT_BUTTON
+        S.setKind(btn, "info")
         btn:initialise()
         cp:addChild(btn)
         hasButtons = true
@@ -2679,13 +2627,11 @@ function TsT_MissionBoard:renderCommunityEvent(cp, y)
 
     local access = player and player:getAccessLevel() or ""
     if access == "admin" or access == "moderator" then
-        local reset = ISButton:new(x + w - 150, cy, 150, 32, "RESETAR EVENTO", self, function()
+        local reset = S.button(x + w - 150, cy, 150, 32, "RESETAR EVENTO", self, function()
             if isClient() then sendClientCommand(player, "TsT", "resetEvent", {})
             else TsT.EventManager.resetarEvento(false) end
         end)
-        reset.backgroundColor = { r = 0.45, g = 0.08, b = 0.06, a = 1 }
-        reset.borderColor = { r = 0.80, g = 0.10, b = 0.08, a = 1 }
-        reset.font = FONT_BUTTON
+        S.setKind(reset, "danger")
         reset:initialise()
         cp:addChild(reset)
         hasButtons = true

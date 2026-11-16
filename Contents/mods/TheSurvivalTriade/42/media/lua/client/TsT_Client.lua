@@ -5,6 +5,7 @@
 
 require "ISUI/ISPanel"
 require "ISUI/ISButton"
+require "TsT_UI_Style"
 
 TsT = TsT or {}
 TsT.Client = {}
@@ -371,8 +372,8 @@ function TsT_HUDIcon:new(x, y)
     local o = ISPanel:new(x, y, ICON_SIZE, ICON_SIZE)
     setmetatable(o, self)
     self.__index = self
-    o.backgroundColor = { r = 0.05, g = 0.05, b = 0.09, a = 0.92 }
-    o.borderColor = { r = 0.62, g = 0.52, b = 0.18, a = 1.00 }
+    o.background = false          -- the body is drawn in render() (TsT_UI_Style)
+    o.borderColor = { r = 0, g = 0, b = 0, a = 0 }
     o._dragging = false
     o._hasMoved = false
     return o
@@ -402,23 +403,25 @@ function TsT_HUDIcon:render()
     local targetW = showHint and (ICON_SIZE + HINT_GAP + HINT_W) or ICON_SIZE
     if self:getWidth() ~= targetW then self:setWidth(targetW) end
 
-    self:drawRect(0, 0, ICON_SIZE, ICON_SIZE, self.backgroundColor.a, self.backgroundColor.r, self.backgroundColor.g, self.backgroundColor.b)
-    self:drawRectBorder(0, 0, ICON_SIZE, ICON_SIZE, self.borderColor.a, self.borderColor.r, self.borderColor.g, self.borderColor.b)
+    local hovered = self._dragging or (self.isMouseOver and self:isMouseOver() and self:getMouseX() <= ICON_SIZE)
+    TsT_Style.hudBody(self, ICON_SIZE, hovered)
+    -- The mod's own mission icon, as it always was (kept on purpose).
     local tex = getTexture("media/textures/UI/TsT_MissionsIcon.png")
     if tex then
         self:drawTextureScaled(tex, 2, 2, ICON_SIZE - 4, ICON_SIZE - 4, 1)
     else
-        self:drawTextCentre("TsT", ICON_SIZE / 2, ICON_SIZE / 2 - 8, 0.95, 0.82, 0.22, 1, UIFont.Medium)
+        local gc = TsT_Style.c.gold
+        self:drawTextCentre("TsT", ICON_SIZE / 2, ICON_SIZE / 2 - 8, gc.r, gc.g, gc.b, 1, TsT_Style.font.title)
     end
 
     if showHint then
         local hintX = ICON_SIZE + HINT_GAP
         local hintY = math.floor((ICON_SIZE - HINT_H) / 2)
         local hintCenterX = hintX + math.floor(HINT_W / 2)
-        self:drawRect(hintX, hintY, HINT_W, HINT_H, 0.88, 0.10, 0.08, 0.02)
-        self:drawRectBorder(hintX, hintY, HINT_W, HINT_H, 1, 0.95, 0.82, 0.22)
-        self:drawTextCentre("Clique aqui!", hintCenterX, hintY + 4, 0.95, 0.82, 0.22, 1, UIFont.Small)
-        self:drawTextCentre("Missoes", hintCenterX, hintY + 20, 0.90, 0.90, 0.90, 1, UIFont.Small)
+        TsT_Style.hudHint(self, hintX, hintY, HINT_W, HINT_H)
+        local gc, tc = TsT_Style.c.gold, TsT_Style.c.text
+        self:drawTextCentre("Clique aqui!", hintCenterX, hintY + 4, gc.r, gc.g, gc.b, 1, TsT_Style.font.body)
+        self:drawTextCentre("Missoes", hintCenterX, hintY + 20, tc.r, tc.g, tc.b, 1, TsT_Style.font.body)
     end
 end
 
