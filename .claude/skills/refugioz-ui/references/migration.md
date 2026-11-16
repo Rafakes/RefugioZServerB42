@@ -59,7 +59,7 @@ Mods novos, sem esse histórico, podem usar `require=RZ_UIKit` no `mod.info`.
 | RefugioZChat | 2 | W010 5, W011 7 | não | não | candidato 4 (chat próprio; ver `skin-recipes.md`: chat ainda sem skin) |
 | SurvivalJournalZ | 1 | W010 14, W011 48 | **sim** (server/shared) | não | depois de commitar |
 | ZonesRefugioZ | 12 | W010 86, W011 124 | 1 arquivo | não | maior; depois de commitar |
-| TheSurvivalTriade | 8 | W010 116, W011 47 | **sim** (UI e lógica) | não | depois de commitar |
+| **TheSurvivalTriade** | 8 | migrado (camada `TsT_UI_Style.lua`) | **sim** (as alterações do dono estão na mesma árvore) | não usa | pronto (testar no jogo); `TsT_ZoneMarker` (rótulo no mapa) e `TsT_ShopNpcClient` não foram tocados |
 | WeaponSkinShop | 1 | W010 48 | **sim** (Window.lua) | não | depois de commitar |
 | **NPCZ** | 4 | migrado (24/25/26/31) | **sim** (`NPCZ_24_Roster`, `NPCZ_26_Interact`: alterações do dono + as minhas na mesma árvore) | **não mais** | pronto (testar no jogo) (inclui `NPCZ_30_EventsClient`: alerta e mapa) |
 | REFZ07_EVE | 1 | W010 12, W011 69 | **sim** | não | depois de commitar |

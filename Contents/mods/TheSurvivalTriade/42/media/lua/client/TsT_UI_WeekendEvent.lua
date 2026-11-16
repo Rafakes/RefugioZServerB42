@@ -27,6 +27,9 @@
 require "ISUI/ISPanel"
 require "ISUI/ISCollapsableWindow"
 require "ISUI/ISButton"
+require "TsT_UI_Style"
+
+local S = TsT_Style
 
 local MODULE = "TsT_Weekend"
 local ICON_SIZE = 44
@@ -55,17 +58,18 @@ local TAB_H = 24
 
 -- Two roles only: section headings and body copy. Matches the scale
 -- TsT_UI_MissionBoard.lua already uses (FONT_SECTION/FONT_BODY).
-local FONT_SECTION = UIFont.Medium
-local FONT_BODY = UIFont.Small
+local FONT_SECTION = S.font.title
+local FONT_BODY = S.font.body
 
 -- Same palette as TsT_UI_MissionBoard.lua so the window does not look foreign
 -- next to the rest of the mod.
-local C_BG = { r = 0.08, g = 0.08, b = 0.10, a = 0.97 }
-local C_BORDER = { r = 0.38, g = 0.38, b = 0.38, a = 1 }
-local C_GOLD = { r = 0.95, g = 0.80, b = 0.20, a = 1 }
-local C_GREEN = { r = 0.20, g = 0.80, b = 0.20, a = 1 }
-local C_TEXT = { r = 0.88, g = 0.88, b = 0.84, a = 1 }
-local C_MUTED = { r = 0.58, g = 0.58, b = 0.58, a = 1 }
+local C_BG = S.c.bg
+local C_BORDER = S.c.border
+local C_GOLD = S.c.gold
+local C_TITLE = S.c.title
+local C_GREEN = S.c.green
+local C_TEXT = S.c.text
+local C_MUTED = S.c.muted
 
 -- Defined further down; declared here so the icon's click handler (and the
 -- Ranking tab button) can reach them as upvalues.
@@ -294,28 +298,26 @@ function TsT_WeekendIcon:render()
     if not shouldShow() then return end
 
     local completed = WeekendState.completed
-    local borderColor = completed and { r = 0.35, g = 0.85, b = 0.35 } or { r = 0.88, g = 0.70, b = 0.20 }
+    local borderColor = completed and S.c.green or S.c.gold
 
-    self:drawRect(0, 0, ICON_SIZE, ICON_SIZE, 0.92, 0.05, 0.05, 0.09)
-    self:drawRectBorder(0, 0, ICON_SIZE, ICON_SIZE, 1, borderColor.r, borderColor.g, borderColor.b)
+    S.hudBox(self, 0, 0, ICON_SIZE, ICON_SIZE, borderColor)
     if iconTexture == nil then
         iconTexture = getTexture("media/textures/UI/TsT_WeekendIcon.png") or false
     end
     if iconTexture then
         self:drawTextureScaled(iconTexture, 2, 2, ICON_SIZE - 4, ICON_SIZE - 4, 1)
     else
-        self:drawTextCentre("2X", ICON_SIZE / 2, ICON_SIZE / 2 - 8, 0.95, 0.82, 0.22, 1, UIFont.Medium)
+        self:drawTextCentre("2X", ICON_SIZE / 2, ICON_SIZE / 2 - 8, 0.95, 0.82, 0.22, 1, S.font.title)
     end
 
     local boxX = ICON_SIZE + GAP
-    self:drawRect(boxX, 0, BOX_W, BOX_H, 0.85, 0.05, 0.05, 0.08)
-    self:drawRectBorder(boxX, 0, BOX_W, BOX_H, 1, borderColor.r, borderColor.g, borderColor.b)
+    S.hudBox(self, boxX, 0, BOX_W, BOX_H, borderColor)
 
     local title = completed and "Concluido!" or (WeekendState.title or "Desafio Global")
-    title = ellipsizeText(title, UIFont.Small, BOX_W - 8)
-    self:drawTextCentre(title, boxX + BOX_W / 2, 4, borderColor.r, borderColor.g, borderColor.b, 1, UIFont.Small)
+    title = ellipsizeText(title, S.font.body, BOX_W - 8)
+    self:drawTextCentre(title, boxX + BOX_W / 2, 4, borderColor.r, borderColor.g, borderColor.b, 1, S.font.body)
     local line = tostring(WeekendState.progress) .. " / " .. tostring(WeekendState.goal) .. " zumbis"
-    self:drawTextCentre(line, boxX + BOX_W / 2, 22, 0.9, 0.9, 0.9, 1, UIFont.Small)
+    self:drawTextCentre(line, boxX + BOX_W / 2, 22, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, S.font.body)
 end
 
 -- Drag/click handling copied from TsT_HUDIcon in TsT_Client.lua so both HUD
@@ -365,17 +367,11 @@ end
 -- Info panel: what the event is, what the reward is, where it stands.
 -- ------------------------------------------------------------
 
-local TsT_WeekendInfo = ISCollapsableWindow:derive("TsT_WeekendInfo")
+local TsT_WeekendInfo = S.WindowBase:derive("TsT_WeekendInfo")
 TsT_WeekendInfo.instance = nil
 
 function TsT_WeekendInfo:new(x, y, w, h)
-    local o = ISCollapsableWindow:new(x, y, w, h)
-    setmetatable(o, self)
-    self.__index = self
-    o.title = WeekendState.title or "Desafio Global"
-    o.resizable = false
-    o.backgroundColor = C_BG
-    o.borderColor = C_BORDER
+    local o = S.newWindow(self, x, y, w, h, WeekendState.title or "Desafio Global")
     o.activeTab = "info"
     return o
 end
@@ -385,7 +381,7 @@ end
 -- clickable) added once here; the vanilla close/collapse chrome is preserved
 -- by chaining into ISCollapsableWindow.createChildren first.
 function TsT_WeekendInfo:createChildren()
-    ISCollapsableWindow.createChildren(self)
+    S.baseCreateChildren(self)
 
     local window = self
     local function setTab(tab)
@@ -400,12 +396,12 @@ function TsT_WeekendInfo:createChildren()
     local tabY = self:titleBarHeight() + TAB_TOP_GAP
     local tabW = math.floor((self:getWidth() - PANEL_PAD * 2 - GAP) / 2)
 
-    self.tabInfoBtn = ISButton:new(PANEL_PAD, tabY, tabW, TAB_H, "Informacoes", self, function() setTab("info") end)
+    self.tabInfoBtn = S.button(PANEL_PAD, tabY, tabW, TAB_H, "Informacoes", self, function() setTab("info") end)
     self.tabInfoBtn:initialise()
     self.tabInfoBtn:instantiate()
     self:addChild(self.tabInfoBtn)
 
-    self.tabRankingBtn = ISButton:new(PANEL_PAD + tabW + GAP, tabY, tabW, TAB_H, "Ranking", self, function() setTab("ranking") end)
+    self.tabRankingBtn = S.button(PANEL_PAD + tabW + GAP, tabY, tabW, TAB_H, "Ranking", self, function() setTab("ranking") end)
     self.tabRankingBtn:initialise()
     self.tabRankingBtn:instantiate()
     self:addChild(self.tabRankingBtn)
@@ -416,8 +412,7 @@ end
 function TsT_WeekendInfo:updateTabStyles()
     local function style(btn, active)
         if not btn then return end
-        btn.backgroundColor = active and { r = 0.22, g = 0.22, b = 0.30, a = 1 } or { r = 0.10, g = 0.10, b = 0.13, a = 1 }
-        btn.borderColor = active and C_GOLD or C_BORDER
+        S.tabButton(btn, S.c.brand, active)
     end
     style(self.tabInfoBtn, self.activeTab ~= "ranking")
     style(self.tabRankingBtn, self.activeTab == "ranking")
@@ -431,12 +426,11 @@ function TsT_WeekendInfo:drawSection(title, lines, y)
     local lineH = fontHeight(FONT_BODY)
     local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + (#lines * lineH)
 
-    self:drawRect(PANEL_PAD, y, innerW, boxH, 0.42, 0.07, 0.07, 0.08)
-    self:drawRectBorder(PANEL_PAD, y, innerW, boxH, 0.28, C_BORDER.r, C_BORDER.g, C_BORDER.b)
+    S.frame(self, PANEL_PAD, y, innerW, boxH)
 
     local tx = PANEL_PAD + SECTION_PAD
     local ty = y + SECTION_PAD
-    self:drawText(title, tx, ty, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_SECTION)
+    self:drawText(title, tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
     ty = ty + headerH + SECTION_GAP
     for _, line in ipairs(lines) do
         self:drawText(line, tx, ty, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
@@ -465,12 +459,11 @@ function TsT_WeekendInfo:drawRewardItemsSection(y)
         FONT_BODY, innerW - SECTION_PAD * 2)
     local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + (#items * rowH) + SECTION_GAP + (#noteLines * lineH)
 
-    self:drawRect(PANEL_PAD, y, innerW, boxH, 0.42, 0.07, 0.07, 0.08)
-    self:drawRectBorder(PANEL_PAD, y, innerW, boxH, 0.28, C_BORDER.r, C_BORDER.g, C_BORDER.b)
+    S.frame(self, PANEL_PAD, y, innerW, boxH)
 
     local tx = PANEL_PAD + SECTION_PAD
     local ty = y + SECTION_PAD
-    self:drawText("ITENS DE PREMIACAO", tx, ty, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_SECTION)
+    self:drawText("ITENS DE PREMIACAO", tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
     ty = ty + headerH + SECTION_GAP
 
     for _, it in ipairs(items) do
@@ -478,8 +471,7 @@ function TsT_WeekendInfo:drawRewardItemsSection(y)
         if tex then
             self:drawTextureScaled(tex, tx, ty, ITEM_ICON_SIZE, ITEM_ICON_SIZE, 1)
         else
-            self:drawRect(tx, ty, ITEM_ICON_SIZE, ITEM_ICON_SIZE, 0.45, 0.10, 0.10, 0.12)
-            self:drawRectBorder(tx, ty, ITEM_ICON_SIZE, ITEM_ICON_SIZE, 0.55, 0.35, 0.35, 0.38)
+            S.quiet(self, tx, ty, ITEM_ICON_SIZE, ITEM_ICON_SIZE)
         end
         local name = (TsT.getItemDisplayName and TsT.getItemDisplayName(it.type)) or tostring(it.type)
         local label = name .. "  x" .. tostring(it.count or 1) .. (it.top3Only and "  (TOP 3)" or "")
@@ -512,12 +504,11 @@ function TsT_WeekendInfo:drawRankingSection(y)
     local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + (rowCount * lineH)
         + SECTION_GAP + 1 + SECTION_GAP + lineH
 
-    self:drawRect(PANEL_PAD, y, innerW, boxH, 0.42, 0.07, 0.07, 0.08)
-    self:drawRectBorder(PANEL_PAD, y, innerW, boxH, 0.28, C_BORDER.r, C_BORDER.g, C_BORDER.b)
+    S.frame(self, PANEL_PAD, y, innerW, boxH)
 
     local tx = PANEL_PAD + SECTION_PAD
     local ty = y + SECTION_PAD
-    self:drawText("MAIORES CONTRIBUINTES", tx, ty, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_SECTION)
+    self:drawText("MAIORES CONTRIBUINTES", tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
     ty = ty + headerH + SECTION_GAP
 
     local player = getPlayer()
@@ -543,7 +534,7 @@ function TsT_WeekendInfo:drawRankingSection(y)
     -- 60th. Drawn even when they ARE in the top 5, so the row is always in
     -- the same place instead of appearing and vanishing between cycles.
     ty = ty + SECTION_GAP
-    self:drawRect(tx, ty, innerW - SECTION_PAD * 2, 1, 0.35, C_BORDER.r, C_BORDER.g, C_BORDER.b)
+    S.divider(self, tx, ty, innerW - SECTION_PAD * 2)
     ty = ty + 1 + SECTION_GAP
 
     if WeekendState.selfRank then
@@ -560,7 +551,7 @@ function TsT_WeekendInfo:drawRankingSection(y)
 end
 
 function TsT_WeekendInfo:render()
-    ISCollapsableWindow.render(self)
+    S.WindowBase.render(self)
 
     local innerW = self:getWidth() - PANEL_PAD * 2
     local textW = innerW - SECTION_PAD * 2
@@ -589,12 +580,11 @@ function TsT_WeekendInfo:render()
         local extraLine = hasTimeLimit and 1 or 0
         local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + lineH * (1 + extraLine) + SECTION_GAP + BAR_H
 
-        self:drawRect(PANEL_PAD, y, innerW, boxH, 0.42, 0.07, 0.07, 0.08)
-        self:drawRectBorder(PANEL_PAD, y, innerW, boxH, 0.28, C_BORDER.r, C_BORDER.g, C_BORDER.b)
+        S.frame(self, PANEL_PAD, y, innerW, boxH)
 
         local tx = PANEL_PAD + SECTION_PAD
         local ty = y + SECTION_PAD
-        self:drawText("PROGRESSO", tx, ty, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_SECTION)
+        self:drawText("PROGRESSO", tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
         ty = ty + headerH + SECTION_GAP
 
         local statusColor = WeekendState.completed and C_GREEN or C_TEXT
@@ -605,18 +595,15 @@ function TsT_WeekendInfo:render()
         ty = ty + lineH
 
         if hasTimeLimit then
-            local timeColor = (WeekendState.timeRemaining or 0) <= 0 and { r = 0.85, g = 0.35, b = 0.35 } or C_MUTED
+            local timeColor = (WeekendState.timeRemaining or 0) <= 0 and S.c.red or C_MUTED
             self:drawText("Tempo restante: " .. formatDuration(WeekendState.timeRemaining), tx, ty, timeColor.r, timeColor.g, timeColor.b, 1, FONT_BODY)
             ty = ty + lineH
         end
         ty = ty + SECTION_GAP
 
         local barW = textW
-        self:drawRect(tx, ty, barW, BAR_H, 0.50, 0.12, 0.12, 0.13)
-        if pct > 0 then
-            local fill = WeekendState.completed and C_GREEN or C_GOLD
-            self:drawRect(tx, ty, math.max(2, math.floor(barW * pct)), BAR_H, 0.88, fill.r, fill.g, fill.b)
-        end
+        local fill = WeekendState.completed and C_GREEN or C_GOLD
+        S.bar(self, tx, ty, barW, BAR_H, pct, fill)
 
         y = y + boxH
     end

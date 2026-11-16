@@ -18,6 +18,9 @@ require "ISUI/ISScrollingListBox"
 require "ISUI/ISTextEntryBox"
 require "ISUI/ISComboBox"
 require "ISUI/ISButton"
+require "TsT_UI_Style"
+
+local S = TsT_Style
 require "ISUI/ISLabel"
 require "ISUI/ISPanel"
 
@@ -47,22 +50,22 @@ local LIST_ROW_H = 56
 local HDR_ROW_H  = 24
 
 -- Typographic hierarchy: exactly three roles, one font each.
-local FONT_SECTION = UIFont.Medium
-local FONT_BODY    = UIFont.Small
-local FONT_META    = UIFont.NewSmall or UIFont.Small
+local FONT_SECTION = S.font.title
+local FONT_BODY    = S.font.body
+local FONT_META    = S.font.meta
 
-local C_BG = { r = 0.08, g = 0.08, b = 0.10, a = 0.97 }
-local C_BORDER = { r = 0.38, g = 0.38, b = 0.38, a = 1 }
-local C_GOLD = { r = 0.95, g = 0.80, b = 0.20, a = 1 }
-local C_TEXT = { r = 0.92, g = 0.92, b = 0.92, a = 1 }
-local C_LABEL = { r = 0.72, g = 0.72, b = 0.72, a = 1 }
-local C_MUTED = { r = 0.54, g = 0.54, b = 0.54, a = 1 }
+local C_BG = S.c.bg
+local C_BORDER = S.c.border
+local C_GOLD = S.c.title    -- headings (was gold)
+local C_TEXT = S.c.text
+local C_LABEL = S.c.muted
+local C_MUTED = S.c.dim
 local C_TAB_ON = { r = 0.22, g = 0.22, b = 0.30, a = 1 }
 local C_TAB_OFF = { r = 0.10, g = 0.10, b = 0.13, a = 1 }
 -- One accent for the whole window: selection is gold everywhere, matching the
 -- active tab. (It used to be gold on tabs and green on list rows.)
-local C_SELECTED_ROW = { a = 0.26, r = 0.62, g = 0.50, b = 0.12 }
-local C_DIVIDER = { r = 0.30, g = 0.30, b = 0.34, a = 1 }
+local C_SELECTED_ROW = S.kit and { a = 0.55, r = S.c.border.r, g = S.c.border.g, b = S.c.border.b } or { a = 0.26, r = 0.62, g = 0.50, b = 0.12 }
+local C_DIVIDER = S.c.border
 
 local TABS = {
     { id = "missions", title = "Missoes" },
@@ -270,10 +273,7 @@ local function addLabel(panel, x, y, text, r, g, b, font)
 end
 
 local function addButton(panel, x, y, w, h, text, onclick)
-    local btn = ISButton:new(x, y, w, h, text, panel, onclick)
-    btn.backgroundColor = { r = 0.14, g = 0.14, b = 0.18, a = 1 }
-    btn.borderColor = { r = 0.46, g = 0.46, b = 0.52, a = 1 }
-    btn.font = FONT_BODY
+    local btn = S.button(x, y, w, h, text, panel, onclick)
     btn:initialise()
     panel:addChild(btn)
     return btn
@@ -297,7 +297,7 @@ end
 
 local function addDivider(panel, y)
     local line = ISPanel:new(0, y, panel:getWidth(), 1)
-    line.backgroundColor = C_DIVIDER
+    line.backgroundColor = S.c.border
     line.borderColor = { r = 0, g = 0, b = 0, a = 0 }
     line:initialise()
     panel:addChild(line)
@@ -389,8 +389,7 @@ local function pathButtonsRow(panel, y, pathIds, selectedId, onSelect)
             y = y + BTN_H + GAP_SM
         end
         local btn = addButton(panel, x, y, w, BTN_H, label, function() onSelect(pid) end)
-        btn.backgroundColor = (pid == selectedId) and C_TAB_ON or C_TAB_OFF
-        btn.borderColor = (pid == selectedId) and C_GOLD or C_BORDER
+        S.tabButton(btn, S.c.brand, (pid == selectedId))
         x = x + w + GAP_SM
     end
     return y + BTN_H + GAP
@@ -561,8 +560,7 @@ local function drawPreviewItemIcon(target, itemType, x, y, size)
         target:drawTextureScaled(tex, x, y, size, size, 1)
         return
     end
-    target:drawRect(x, y, size, size, 0.45, 0.10, 0.10, 0.12)
-    target:drawRectBorder(x, y, size, size, 0.55, 0.35, 0.35, 0.38)
+    S.quiet(target, x, y, size, size)
 end
 
 TsT_AdminPreviewCard = ISPanel:derive("TsT_AdminPreviewCard")
@@ -582,8 +580,7 @@ function TsT_AdminPreviewCard:render()
     if not ok or type(fields) ~= "table" then return end
 
     local w, h = self:getWidth(), self:getHeight()
-    self:drawRect(0, 0, w, h, 0.85, 0.05, 0.05, 0.05)
-    self:drawRectBorder(0, 0, w, h, 0.55, C_BORDER.r, C_BORDER.g, C_BORDER.b)
+    S.frame(self, 0, 0, w, h, 0.85)
 
     local padX = 12
     local textMaxW = w - padX * 2
@@ -778,8 +775,7 @@ local function renderMissionCrudCore(cp, isDaily)
     listbox.doDrawItem = function(this, y, item, alt)
         local row = item.item
         if row.isHeader then
-            this:drawRect(0, y, this.width, item.height, 0.55, 0.16, 0.14, 0.06)
-            this:drawRectBorder(0, y, this.width, item.height, 0.7, 0.55, 0.45, 0.18)
+            S.band(this, 0, y, this.width, item.height)
             this:drawText("TIER " .. tostring(row.tier), 8, y + math.floor((item.height - 14) / 2), C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_BODY)
             return y + item.height
         end
@@ -877,8 +873,7 @@ local function renderMissionCrudCore(cp, isDaily)
     for _, t in ipairs({ "KILL", "LOOT", "MIXED" }) do
         local w = snap4(textW(t, FONT_BODY) + BTN_TEXT_PAD)
         local b = addButton(cp, tx, rowY, w, FIELD_H, t, function() setFormType(t) end)
-        b.backgroundColor = currentType == t and C_TAB_ON or C_TAB_OFF
-        b.borderColor = currentType == t and C_GOLD or C_BORDER
+        S.tabButton(b, S.c.brand, currentType == t)
         tx = tx + w + GAP_SM
     end
 
@@ -1137,12 +1132,10 @@ local function renderEventsTab(cp)
         local b = addButton(cp, tx, rowY, w, FIELD_H, t, function()
             typeState.value = t
             for tt, bb in pairs(typeBtns) do
-                bb.backgroundColor = (tt == t) and C_TAB_ON or C_TAB_OFF
-                bb.borderColor = (tt == t) and C_GOLD or C_BORDER
+                S.tabButton(bb, S.c.brand, (tt == t))
             end
         end)
-        b.backgroundColor = (t == typeState.value) and C_TAB_ON or C_TAB_OFF
-        b.borderColor = (t == typeState.value) and C_GOLD or C_BORDER
+        S.tabButton(b, S.c.brand, (t == typeState.value))
         typeBtns[t] = b
         tx = tx + w + GAP_SM
     end
@@ -1649,37 +1642,30 @@ end
 -- Main window
 -- ------------------------------------------------------------
 
-TsT_AdminWindow = ISCollapsableWindow:derive("TsT_AdminWindow")
+TsT_AdminWindow = S.WindowBase:derive("TsT_AdminWindow")
 TsT_AdminWindow.instance = nil
 
 function TsT_AdminWindow:new(x, y, w, h)
-    local o = ISCollapsableWindow:new(x, y, w, h)
-    setmetatable(o, self)
-    self.__index = self
-    o.title = "The Survival Triade - Painel Administrativo"
-    o.resizable = false
-    o.backgroundColor = C_BG
-    o.borderColor = C_BORDER
-    return o
+    return S.newWindow(self, x, y, w, h, "The Survival Triade - Painel Administrativo")
 end
 
 function TsT_AdminWindow:addCloseButton()
-    local btn = ISButton:new(self:getWidth() - PAD - 104, self:getHeight() - PAD - BTN_H, 104, BTN_H, "FECHAR", self, function()
+    local btn = S.button(self:getWidth() - PAD - 104, self:getHeight() - PAD - BTN_H, 104, BTN_H, "FECHAR", self, function()
         if TsT_AdminWindow.instance then TsT_AdminWindow.instance:close() end
-    end)
-    btn.backgroundColor = { r = 0.14, g = 0.14, b = 0.18, a = 1 }
-    btn.borderColor = { r = 0.46, g = 0.46, b = 0.52, a = 1 }
-    btn.font = FONT_BODY
+    end, { icon = "close" })
     btn:initialise()
     self:addChild(btn)
 end
 
 function TsT_AdminWindow:createChildren()
+    -- Kit: the title-bar buttons come from the base window.
+    if S.kit then S.baseCreateChildren(self) end
     self:refreshContent()
 end
 
 function TsT_AdminWindow:refreshContent()
     self:clearChildren()
+    if S.kit then S.restoreTitleButtons(self) end
 
     local topY = self:titleBarHeight() + PAD
     local tabH = 32
@@ -1687,7 +1673,7 @@ function TsT_AdminWindow:refreshContent()
     local tabW = math.floor((self:getWidth() - PAD * 2 - gap * (#TABS - 1)) / #TABS)
     for i, tab in ipairs(TABS) do
         local btnX = PAD + (i - 1) * (tabW + gap)
-        local btn = ISButton:new(btnX, topY, tabW, tabH, tab.title, self, function()
+        local btn = S.button(btnX, topY, tabW, tabH, tab.title, self, function()
             abaAtiva = tab.id
             if tab.id == "events" and not eventsCache then
                 requestEvents()
@@ -1703,8 +1689,7 @@ function TsT_AdminWindow:refreshContent()
             end
             if TsT_AdminWindow.instance then TsT_AdminWindow.instance:refreshContent() end
         end)
-        btn.backgroundColor = (tab.id == abaAtiva) and C_TAB_ON or C_TAB_OFF
-        btn.borderColor = (tab.id == abaAtiva) and C_GOLD or C_BORDER
+        S.tabButton(btn, S.c.brand, (tab.id == abaAtiva))
         btn.font = FONT_BODY
         btn:initialise()
         self:addChild(btn)

@@ -54,18 +54,18 @@ local D = S.kit and RZUI.Draw or nil
 
 -- The old look (used when the kit is not active).
 local LEGACY = {
-    bg = { r = 0.08, g = 0.08, b = 0.10, a = 0.97 },
-    border = { r = 0.38, g = 0.38, b = 0.38, a = 1 },
-    gold = { r = 0.95, g = 0.80, b = 0.20, a = 1 },
-    green = { r = 0.20, g = 0.80, b = 0.20, a = 1 },
-    orange = { r = 1.00, g = 0.55, b = 0.10, a = 1 },
-    red = { r = 0.80, g = 0.20, b = 0.10, a = 1 },
-    accent = { r = 0.35, g = 0.60, b = 0.95, a = 1 },
-    muted = { r = 0.60, g = 0.60, b = 0.60, a = 1 },
-    text = { r = 0.92, g = 0.92, b = 0.92, a = 1 },
-    title = { r = 0.95, g = 0.80, b = 0.20, a = 1 },
-    dim = { r = 0.62, g = 0.62, b = 0.62, a = 1 },
-    purple = { r = 0.70, g = 0.45, b = 0.95, a = 1 },
+    bg = { r = 0.08, g = 0.08, b = 0.10, a = 0.97 },  -- rzui-lint: ok (visual de reserva sem o kit)
+    border = { r = 0.38, g = 0.38, b = 0.38, a = 1 },  -- rzui-lint: ok (visual de reserva sem o kit)
+    gold = { r = 0.95, g = 0.80, b = 0.20, a = 1 },  -- rzui-lint: ok (visual de reserva sem o kit)
+    green = { r = 0.20, g = 0.80, b = 0.20, a = 1 },  -- rzui-lint: ok (visual de reserva sem o kit)
+    orange = { r = 1.00, g = 0.55, b = 0.10, a = 1 },  -- rzui-lint: ok (visual de reserva sem o kit)
+    red = { r = 0.80, g = 0.20, b = 0.10, a = 1 },  -- rzui-lint: ok (visual de reserva sem o kit)
+    accent = { r = 0.35, g = 0.60, b = 0.95, a = 1 },  -- rzui-lint: ok (visual de reserva sem o kit)
+    muted = { r = 0.60, g = 0.60, b = 0.60, a = 1 },  -- rzui-lint: ok (visual de reserva sem o kit)
+    text = { r = 0.92, g = 0.92, b = 0.92, a = 1 },  -- rzui-lint: ok (visual de reserva sem o kit)
+    title = { r = 0.95, g = 0.80, b = 0.20, a = 1 },  -- rzui-lint: ok (visual de reserva sem o kit)
+    dim = { r = 0.62, g = 0.62, b = 0.62, a = 1 },  -- rzui-lint: ok (visual de reserva sem o kit)
+    purple = { r = 0.70, g = 0.45, b = 0.95, a = 1 },  -- rzui-lint: ok (visual de reserva sem o kit)
 }
 
 -- Name -> colour table ({r,g,b,a}). `gold` is currency/fame/podium, `title` is headings.
@@ -84,14 +84,16 @@ if S.kit then
     S.c.title = k.text
     S.c.dim = k.dim
     S.c.purple = LEGACY.purple   -- hunt missions: a game-data colour, like the path colours
+    S.c.brand = k.accent          -- the red: DETAILS only (active tab outline)
 else
     for name, c in pairs(LEGACY) do S.c[name] = c end
+    S.c.brand = LEGACY.gold
 end
 
 S.font = {
-    title = S.kit and T.font.title or UIFont.Medium,
-    body = S.kit and T.font.body or UIFont.Small,
-    meta = S.kit and T.font.meta or UIFont.NewSmall,
+    title = S.kit and T.font.title or UIFont.Medium,  -- rzui-lint: ok (visual de reserva sem o kit)
+    body = S.kit and T.font.body or UIFont.Small,  -- rzui-lint: ok (visual de reserva sem o kit)
+    meta = S.kit and T.font.meta or UIFont.NewSmall,  -- rzui-lint: ok (visual de reserva sem o kit)
 }
 
 --- r, g, b, a of a colour table, with the alpha scaled.
@@ -210,11 +212,11 @@ end
 
 -- Legacy colours of a button kind (kit off): { background, border }.
 local LEGACY_KIND = {
-    neutral = { { r = 0.14, g = 0.14, b = 0.18, a = 1 }, { r = 0.46, g = 0.46, b = 0.52, a = 1 } },
-    primary = { { r = 0.08, g = 0.38, b = 0.08, a = 1 }, { r = 0.10, g = 0.70, b = 0.10, a = 1 } },
-    danger = { { r = 0.38, g = 0.08, b = 0.06, a = 1 }, { r = 0.70, g = 0.10, b = 0.08, a = 1 } },
-    info = { { r = 0.05, g = 0.30, b = 0.55, a = 1 }, { r = 0.10, g = 0.60, b = 0.90, a = 1 } },
-    warn = { { r = 0.36, g = 0.22, b = 0.06, a = 1 }, { r = 0.70, g = 0.45, b = 0.10, a = 1 } },
+    neutral = { { r = 0.14, g = 0.14, b = 0.18, a = 1 }, { r = 0.46, g = 0.46, b = 0.52, a = 1 } },  -- rzui-lint: ok (visual de reserva sem o kit)
+    primary = { { r = 0.08, g = 0.38, b = 0.08, a = 1 }, { r = 0.10, g = 0.70, b = 0.10, a = 1 } },  -- rzui-lint: ok (visual de reserva sem o kit)
+    danger = { { r = 0.38, g = 0.08, b = 0.06, a = 1 }, { r = 0.70, g = 0.10, b = 0.08, a = 1 } },  -- rzui-lint: ok (visual de reserva sem o kit)
+    info = { { r = 0.05, g = 0.30, b = 0.55, a = 1 }, { r = 0.10, g = 0.60, b = 0.90, a = 1 } },  -- rzui-lint: ok (visual de reserva sem o kit)
+    warn = { { r = 0.36, g = 0.22, b = 0.06, a = 1 }, { r = 0.70, g = 0.45, b = 0.10, a = 1 } },  -- rzui-lint: ok (visual de reserva sem o kit)
 }
 
 --- Sets the kind of a button made by S.button: "neutral" | "primary" | "danger" | "info" | "warn".
@@ -248,25 +250,40 @@ function S.button(x, y, w, h, title, target, onclick, opts)
 end
 
 --- A tab-like button tinted in a data colour (a specialization): outlined in it when selected.
+--- Call again to change the selection (the kit's prerender hook is installed once).
 function S.tabButton(btn, color, selected)
+    btn.tstTabColor, btn.tstTabSelected = color, selected == true
     if S.kit then
-        if selected then
+        if not btn.tstTabHooked then
+            btn.tstTabHooked = true
             local base = RZUI.Button.prerender
             btn.prerender = function(self)
                 base(self)
-                D.fill(self, 0, 0, self.width, self.height, "btn", color, 0.22)
-                D.outline(self, 0, 0, self.width, self.height, "btn", color)
+                if self.tstTabSelected then
+                    local c = self.tstTabColor
+                    D.fill(self, 0, 0, self.width, self.height, "btn", c, 0.22)
+                    D.outline(self, 0, 0, self.width, self.height, "btn", c)
+                end
             end
         end
         return btn
     end
     btn.backgroundColor = selected
         and { r = color.r * 0.42, g = color.g * 0.42, b = color.b * 0.42, a = 1 }
-        or { r = 0.09, g = 0.09, b = 0.11, a = 1 }
+        or { r = 0.09, g = 0.09, b = 0.11, a = 1 }  -- rzui-lint: ok (visual de reserva sem o kit)
     btn.borderColor = selected
         and { r = color.r, g = color.g, b = color.b, a = 1 }
-        or { r = 0.24, g = 0.24, b = 0.26, a = 1 }
+        or { r = 0.24, g = 0.24, b = 0.26, a = 1 }  -- rzui-lint: ok (visual de reserva sem o kit)
     return btn
+end
+
+--- A 1 px outline in a colour, in the card shape.
+function S.outline(ui, x, y, w, h, color)
+    if S.kit then
+        D.outline(ui, x, y, w, h, "card", color)
+        return
+    end
+    ui:drawRectBorder(x, y, w, h, color.a or 1, color.r, color.g, color.b)
 end
 
 --- A button DRAWN by hand inside a list row (the real click is handled by the list): kind + enabled.
@@ -276,7 +293,7 @@ function S.fakeButton(ui, x, y, w, h, kind, enabled)
         D.outline(ui, x, y, w, h, "btn", (kind == "primary" and enabled) and "accent" or "border", enabled and 1 or 0.5)
         return
     end
-    local c = enabled and LEGACY_KIND[kind] or { { r = 0.16, g = 0.16, b = 0.16, a = 1 }, { r = 0.35, g = 0.35, b = 0.35, a = 1 } }
+    local c = enabled and LEGACY_KIND[kind] or { { r = 0.16, g = 0.16, b = 0.16, a = 1 }, { r = 0.35, g = 0.35, b = 0.35, a = 1 } }  -- rzui-lint: ok (visual de reserva sem o kit)
     ui:drawRect(x, y, w, h, 1, c[1].r, c[1].g, c[1].b)
     ui:drawRectBorder(x, y, w, h, 1, c[2].r, c[2].g, c[2].b)
 end
@@ -302,6 +319,37 @@ function S.hudHint(ui, x, y, w, h)
     end
     ui:drawRect(x, y, w, h, 0.88, 0.10, 0.08, 0.02)
     ui:drawRectBorder(x, y, w, h, 1, 0.95, 0.82, 0.22)
+end
+
+--- The translucent panel of a HUD overlay (the mission monitor).
+function S.hud(ui, x, y, w, h)
+    if S.kit then
+        D.fill(ui, x, y, w, h, "card", "window", 0.9)
+        D.outline(ui, x, y, w, h, "card", "border", 0.8)
+        return
+    end
+    ui:drawRect(x, y, w, h, 0.82, 0.03, 0.03, 0.04)
+    ui:drawRectBorder(x, y, w, h, 0.52, 0.42, 0.42, 0.46)
+end
+
+--- A dark strip behind a compact row.
+function S.row(ui, x, y, w, h)
+    if S.kit then
+        D.fill(ui, x, y, w, h, "chip", "content")
+        return
+    end
+    ui:drawRect(x, y, w, h, 0.36, 0.07, 0.07, 0.08)
+end
+
+--- A framed box of a HUD widget outlined in a state/data colour (the event widgets).
+function S.hudBox(ui, x, y, w, h, color)
+    if S.kit then
+        D.fill(ui, x, y, w, h, "btn", "btn")
+        D.outline(ui, x, y, w, h, "btn", color)
+        return
+    end
+    ui:drawRect(x, y, w, h, 0.9, 0.05, 0.05, 0.08)
+    ui:drawRectBorder(x, y, w, h, 1, color.r, color.g, color.b)
 end
 
 --- The class a custom-drawn button (nav items) draws its base with.

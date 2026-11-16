@@ -5,6 +5,9 @@
 
 require "ISUI/ISPanel"
 require "ISUI/ISContextMenu"
+require "TsT_UI_Style"
+
+local S = TsT_Style
 
 TsT = TsT or {}
 TsT.MissionMonitor = TsT.MissionMonitor or {}
@@ -23,9 +26,9 @@ local BAR_TOP_GAP = 7
 local ROW_GAP = 6
 local ICON_SIZE = 22
 local BAR_H = 7
-local FONT_TITLE = UIFont.Small
-local FONT_BODY = UIFont.Small
-local FONT_META = UIFont.Small
+local FONT_TITLE = S.font.body
+local FONT_BODY = S.font.body
+local FONT_META = S.font.body
 
 local HEADER_H_COMPACT = 24
 local PANEL_MIN_H_COMPACT = 56
@@ -40,12 +43,13 @@ local TAB_H = 20
 local TAB_H_COMPACT = 16
 local TAB_GAP = 2
 
-local C_GOLD = { r = 0.95, g = 0.80, b = 0.20 }
-local C_TEXT = { r = 0.88, g = 0.88, b = 0.84 }
-local C_MUTED = { r = 0.58, g = 0.58, b = 0.60 }
-local C_RED = { r = 0.82, g = 0.18, b = 0.10 }
-local C_ORANGE = { r = 1.00, g = 0.56, b = 0.10 }
-local C_GREEN = { r = 0.20, g = 0.78, b = 0.24 }
+-- Colours from the style layer (kit tokens, or the old palette). Progress colours are STATE.
+local C_GOLD = S.c.title
+local C_TEXT = S.c.text
+local C_MUTED = S.c.muted
+local C_RED = S.c.red
+local C_ORANGE = S.c.orange
+local C_GREEN = S.c.green
 
 TsT_MissionMonitor = ISPanel:derive("TsT_MissionMonitor")
 TsT_MissionMonitor.instance = nil
@@ -120,8 +124,7 @@ local function drawItemIcon(target, itemType, x, y, size)
         target:drawTextureScaled(tex, x, y, size, size, 1)
         return
     end
-    target:drawRect(x, y, size, size, 0.48, 0.10, 0.10, 0.12)
-    target:drawRectBorder(x, y, size, size, 0.55, 0.36, 0.36, 0.38)
+    S.quiet(target, x, y, size, size)
 end
 
 local function getRowHeight(row, compact)
@@ -376,8 +379,7 @@ function TsT_MissionMonitor:render()
     local h = tabsH + headerH + rowsHeight + PANEL_PAD + 2
     self:setHeight(math.max(minH + tabsH, h))
 
-    self:drawRect(0, 0, self:getWidth(), self:getHeight(), 0.82, 0.03, 0.03, 0.04)
-    self:drawRectBorder(0, 0, self:getWidth(), self:getHeight(), 0.52, 0.42, 0.42, 0.46)
+    S.hud(self, 0, 0, self:getWidth(), self:getHeight())
 
     -- Tab strip. Rects are cached for onMouseUp's hit test, so a click that did
     -- not drag the panel switches tracked mission instead.
@@ -391,16 +393,14 @@ function TsT_MissionMonitor:render()
             local tx = PANEL_PAD + (i - 1) * (tabW + TAB_GAP)
             local isSel = (i == selectedEntry)
             if isSel then
-                self:drawRect(tx, 2, tabW, tabH, 0.85, 0.18, 0.16, 0.08)
-                self:drawRectBorder(tx, 2, tabW, tabH, 0.90, C_GOLD.r, C_GOLD.g, C_GOLD.b)
+                S.selectedRow(self, tx, 2, tabW, tabH)
             else
-                self:drawRect(tx, 2, tabW, tabH, 0.55, 0.09, 0.09, 0.10)
-                self:drawRectBorder(tx, 2, tabW, tabH, 0.45, 0.40, 0.40, 0.44)
+                S.quiet(self, tx, 2, tabW, tabH)
             end
             local label = ellipsizeText(e.tabLabel, FONT_META, tabW - 8)
             local lw = getTextManager():MeasureStringX(FONT_META, label)
             local ly = 2 + math.floor((tabH - fontHeight(FONT_META, label)) / 2)
-            local c = isSel and C_GOLD or C_MUTED
+            local c = isSel and C_TEXT or C_MUTED
             self:drawText(label, tx + math.floor((tabW - lw) / 2), ly, c.r, c.g, c.b, 1, FONT_META)
             table.insert(rects, { x = tx, y = 2, w = tabW, h = tabH, index = i })
         end
@@ -420,7 +420,7 @@ function TsT_MissionMonitor:render()
         local rowH = getRowHeight(row, compact)
 
         if compact then
-            self:drawRect(PANEL_PAD, y, self:getWidth() - PANEL_PAD * 2, rowH, 0.36, 0.07, 0.07, 0.08)
+            S.row(self, PANEL_PAD, y, self:getWidth() - PANEL_PAD * 2, rowH)
 
             local textX = PANEL_PAD + 6
             local label = stripTrailingColon(row.title or "") .. ": " .. tostring(row.current or 0) .. "/" .. tostring(row.required or 0)
@@ -432,13 +432,9 @@ function TsT_MissionMonitor:render()
             local barW = self:getWidth() - barX - PANEL_PAD - 6
             local pct = 0
             if row.required and row.required > 0 then pct = clamp(row.current / row.required, 0, 1) end
-            self:drawRect(barX, barY, barW, BAR_H, 0.50, 0.12, 0.12, 0.13)
-            if pct > 0 then
-                self:drawRect(barX, barY, math.max(2, math.floor(barW * pct)), BAR_H, 0.88, row.color.r, row.color.g, row.color.b)
-            end
+            S.bar(self, barX, barY, barW, BAR_H, pct, row.color)
         else
-            self:drawRect(PANEL_PAD, y, self:getWidth() - PANEL_PAD * 2, rowH, 0.42, 0.07, 0.07, 0.08)
-            self:drawRectBorder(PANEL_PAD, y, self:getWidth() - PANEL_PAD * 2, rowH, 0.22, 0.70, 0.70, 0.72)
+            S.quiet(self, PANEL_PAD, y, self:getWidth() - PANEL_PAD * 2, rowH)
 
             local textX = PANEL_PAD + 8
             if row.itemType then
@@ -465,10 +461,7 @@ function TsT_MissionMonitor:render()
             local barW = self:getWidth() - barX - PANEL_PAD - 6
             local pct = 0
             if row.required and row.required > 0 then pct = clamp(row.current / row.required, 0, 1) end
-            self:drawRect(barX, barY, barW, BAR_H, 0.50, 0.12, 0.12, 0.13)
-            if pct > 0 then
-                self:drawRect(barX, barY, math.max(2, math.floor(barW * pct)), BAR_H, 0.88, row.color.r, row.color.g, row.color.b)
-            end
+            S.bar(self, barX, barY, barW, BAR_H, pct, row.color)
         end
 
         y = y + rowH + ROW_GAP
