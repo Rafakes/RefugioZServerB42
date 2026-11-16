@@ -137,6 +137,80 @@ local function catOf(kind, fullType, entry)
     return "other"
 end
 
+local FLUID_NAMES = { Petrol = "gasolina", Water = "agua", TaintedWater = "agua suja" }
+
+-- How full a container is, as the player reads it: "gasolina 60%", "vazio",
+-- or nil for what holds no fluid (and plain water, which "com agua" covers).
+-- Second result: the percentage (0-100) when the capacity is known, for the bar.
+local function fillLevel(entry)
+    local amount, capacity = tonumber(entry.f), tonumber(entry.fc)
+    if amount ~= nil then
+        if amount <= 0 then return "vazio", 0 end
+        local fluid = tostring(entry.ft or "Water")
+        if fluid == "Water" then return nil end
+        local label = FLUID_NAMES[fluid] or string.lower(fluid)
+        if capacity and capacity > 0 then
+            local pct = math.max(1, math.min(100, math.floor(amount / capacity * 100 + 0.5)))
+            return string.format("%s %d%%", label, pct), pct
+        end
+        return string.format("%s %.1f L", label, amount)
+    end
+    local delta = tonumber(entry.d)
+    if delta ~= nil then
+        if delta <= 0.001 then return "vazio", 0 end
+        local pct = math.max(1, math.floor(delta * 100 + 0.5))
+        return string.format("%d%%", pct), pct
+    end
+    return nil
+end
+
+-- A group counts its items per level text ("gasolina 60%", "vazio"); one
+-- level with a known percentage also gets a bar on the row.
+local function noteLevel(group, entry, n)
+    local level, pct = fillLevel(entry)
+    if level == nil then return end
+    group.levels = group.levels or {}
+    if group.levels[level] == nil then
+        group.levels[level] = 0
+        group.levelOrder = group.levelOrder or {}
+        group.levelOrder[#group.levelOrder + 1] = level
+        group.levelPct = group.levelPct or {}
+        group.levelPct[level] = pct
+    end
+    group.levels[level] = group.levels[level] + n
+end
+
+-- The group's level notes go into `notes`; the bar only when there is one level.
+local function levelNotes(group, notes)
+    for _, level in ipairs(group.levelOrder or {}) do
+        local many = group.levels[level]
+        notes[#notes + 1] = (many > 1 and (many .. "x ") or "") .. level
+    end
+    if group.levelOrder and #group.levelOrder == 1 then group.fillPct = group.levelPct[group.levelOrder[1]] end
+end
+
+-- A live item's fluid in the shape the saved entries hold it (f, ft, fc or
+-- d), so the player's rows read like the NPC's. nil: nothing to show.
+local function liveFluid(item)
+    local container = NPCZ.invoke(item, "getFluidContainer")
+    if container ~= nil then
+        local fluid = NPCZ.invoke(container, "getPrimaryFluid")
+        return {
+            f = NPCZ.invoke(container, "getAmount") or 0,
+            ft = fluid and NPCZ.invoke(fluid, "getFluidTypeString") or nil,
+            fc = NPCZ.invoke(container, "getCapacity"),
+        }
+    end
+    if type(instanceof) == "function" then
+        local ok, drainable = pcall(instanceof, item, "DrainableComboItem")
+        if ok and drainable == true then
+            local delta = NPCZ.invoke(item, "getCurrentUsesFloat") or NPCZ.invoke(item, "getUsedDelta")
+            if delta ~= nil and delta < 1 then return { d = delta } end
+        end
+    end
+    return nil
+end
+
 -- The player's own items, one group per type: { key, name, count, ids,
 -- weight, tex }. Only the main inventory, nothing in the hands or worn, and
 -- only what the NPC takes from this player -- all it uses for whoever is in
@@ -169,38 +243,18 @@ local function playerGroups(playerObj, weaponType, kinds, who)
                 group.count = group.count + 1
                 group.ids[#group.ids + 1] = NPCZ.invoke(item, "getID")
                 group.weight = group.weight + (NPCZ.invoke(item, "getActualWeight") or 0)
+                local fluid = liveFluid(item)
+                if fluid then noteLevel(group, fluid, 1) end
             end
         end
     end
+    for _, group in ipairs(order) do
+        local notes = {}
+        levelNotes(group, notes)
+        group.note = table.concat(notes, ", ")
+    end
     table.sort(order, function(a, b) return a.name < b.name end)
     return order
-end
-
-local FLUID_NAMES = { Petrol = "gasolina", Water = "agua", TaintedWater = "agua suja" }
-
--- How full a container is, as the player reads it: "gasolina 60%", "vazio",
--- or nil for what holds no fluid (and plain water, which "com agua" covers).
--- Second result: the percentage (0-100) when the capacity is known, for the bar.
-local function fillLevel(entry)
-    local amount, capacity = tonumber(entry.f), tonumber(entry.fc)
-    if amount ~= nil then
-        if amount <= 0 then return "vazio", 0 end
-        local fluid = tostring(entry.ft or "Water")
-        if fluid == "Water" then return nil end
-        local label = FLUID_NAMES[fluid] or string.lower(fluid)
-        if capacity and capacity > 0 then
-            local pct = math.max(1, math.min(100, math.floor(amount / capacity * 100 + 0.5)))
-            return string.format("%s %d%%", label, pct), pct
-        end
-        return string.format("%s %.1f L", label, amount)
-    end
-    local delta = tonumber(entry.d)
-    if delta ~= nil then
-        if delta <= 0.001 then return "vazio", 0 end
-        local pct = math.max(1, math.floor(delta * 100 + 0.5))
-        return string.format("%d%%", pct), pct
-    end
-    return nil
 end
 
 -- The NPC's items, one group per type: { key, name, count, idx, weight,
@@ -228,29 +282,11 @@ local function npcGroups(inv)
         for _ = 1, math.min(n, 300) do group.idx[#group.idx + 1] = entry.i end
         if entry.c then group.worn = group.worn + n end
         if entry.wu then group.water = group.water + n end
-        local level, pct = fillLevel(entry)
-        if level then
-            group.levels = group.levels or {}
-            if group.levels[level] == nil then
-                group.levels[level] = 0
-                group.levelOrder = group.levelOrder or {}
-                group.levelOrder[#group.levelOrder + 1] = level
-                group.levelPct = group.levelPct or {}
-                group.levelPct[level] = pct
-            end
-            group.levels[level] = group.levels[level] + n
-        end
+        noteLevel(group, entry, n)
     end
     for _, group in ipairs(order) do
         local notes = {}
-        -- How full each can / bottle is ("gasolina 60%", "vazio"), apart when
-        -- the stack holds several levels; one level (and a known capacity)
-        -- also gets a bar on the row.
-        for _, level in ipairs(group.levelOrder or {}) do
-            local many = group.levels[level]
-            notes[#notes + 1] = (many > 1 and (many .. "x ") or "") .. level
-        end
-        if group.levelOrder and #group.levelOrder == 1 then group.fillPct = group.levelPct[group.levelOrder[1]] end
+        levelNotes(group, notes)
         if group.iss then notes[#notes + 1] = "arma de servico" end
         if inv and inv.melee and group.t == inv.melee and group.kind == "melee" then
             notes[#notes + 1] = inv.held == inv.melee and "EM USO (sem municao)" or "usa se faltar municao"
@@ -363,9 +399,10 @@ function NPCZ_InteractWindow:new(x, y, playerObj, npc, mode)
     o.actionButtons = {}
     local top = o:titleBarHeight() + PAD
     if admin then
-        o.tabId = "inv"
-        o.cat = "all"
-        o.height = top + ADMIN_HEADER_H + GAP + BANNER_H + GAP + BTN_H + GAP + TAB_H + INV_CARD_H + PAD
+        o.tabId = X.lastTab == "orders" and "orders" or "inv"
+        o.cat = X.lastCat or "all"
+        o.height = top + ADMIN_HEADER_H + GAP + BANNER_H + GAP + BTN_H + GAP + TAB_H
+            + (o.tabId == "orders" and ORDERS_CARD_H or INV_CARD_H) + PAD
     else
         -- The big button only when they have a main service to offer.
         o.hasFeature = false
@@ -417,7 +454,7 @@ function NPCZ_InteractWindow:createAdmin()
     self.cardY = y
     self:buildInventoryTab(y)
     self:buildOrders(y)
-    self:setTab("inv")
+    self:setTab(self.tabId)
 end
 
 -- Inventory tab: search and category chips, then both lists side by side
@@ -438,12 +475,17 @@ function NPCZ_InteractWindow:buildInventoryTab(cardY)
     for _, cat in ipairs(CATS) do
         local w = buttonW(cat.label)
         local b = addButton(self, cx, rowY, w, BTN_H, cat.label, NPCZ_InteractWindow.onFilter,
-            { kind = cat.id == "all" and "primary" or "neutral" })
+            { kind = cat.id == self.cat and "primary" or "neutral" })
         b.internal = cat.id
         self.filterButtons[#self.filterButtons + 1] = kid(b)
         cx = cx + w + SMALL_GAP
     end
-    self.search = ISTextEntryBox:new("", x0, rowY, math.max(96, right - chipsW - GAP - x0), BTN_H)
+    local emptyW = buttonW("Vazios (99)", "chevron_left")
+    local emptyX = right - chipsW - GAP - emptyW
+    self.emptyBtn = kid(addButton(self, emptyX, rowY, emptyW, BTN_H, "Vazios (0)", NPCZ_InteractWindow.onTakeEmpty,
+        { icon = "chevron_left" }))
+    self.emptyBtn.tooltip = "Retira do NPC os galoes e as garrafas vazios: eles ocupam peso e nao servem a ele."
+    self.search = ISTextEntryBox:new("", x0, rowY, math.max(96, emptyX - SMALL_GAP - x0), BTN_H)
     self.search.font = T.font.body
     self.search:initialise()
     self.search:instantiate()
@@ -473,16 +515,20 @@ function NPCZ_InteractWindow:buildInventoryTab(cardY)
     self.noteY = y + math.floor((NOTE_H - FH_META) / 2)
     y = y + NOTE_H
 
-    local half = math.floor((colW - SMALL_GAP) / 2)
-    self.putOne = kid(addButton(self, x0, y, half, BTN_H, "Guardar 1", NPCZ_InteractWindow.onPutOne,
-        { icon = "chevron_right" }))
-    self.putAll = kid(addButton(self, x0 + half + SMALL_GAP, y, colW - half - SMALL_GAP, BTN_H, "Guardar todos",
-        NPCZ_InteractWindow.onPutAll))
-    local rightX = x0 + colW + GAP
     local third = math.floor((colW - SMALL_GAP * 2) / 3)
+    self.putOne = kid(addButton(self, x0, y, third, BTN_H, "Guardar 1", NPCZ_InteractWindow.onPutOne,
+        { icon = "chevron_right" }))
+    self.putAll = kid(addButton(self, x0 + third + SMALL_GAP, y, third, BTN_H, "Guardar pilha",
+        NPCZ_InteractWindow.onPutAll))
+    self.putEverything = kid(addButton(self, x0 + (third + SMALL_GAP) * 2, y, colW - (third + SMALL_GAP) * 2, BTN_H,
+        "Guardar tudo", NPCZ_InteractWindow.onPutEverything))
+    self.putOne.tooltip = "Guarda 1 item da linha escolhida."
+    self.putAll.tooltip = "Guarda todos os itens da linha escolhida."
+    self.putEverything.tooltip = "Guarda tudo o que a lista mostra (respeita o filtro e a busca)."
+    local rightX = x0 + colW + GAP
     self.takeOne = kid(addButton(self, rightX, y, third, BTN_H, "Retirar 1", NPCZ_InteractWindow.onTakeOne,
         { icon = "chevron_left" }))
-    self.takeAll = kid(addButton(self, rightX + third + SMALL_GAP, y, third, BTN_H, "Retirar todos",
+    self.takeAll = kid(addButton(self, rightX + third + SMALL_GAP, y, third, BTN_H, "Retirar pilha",
         NPCZ_InteractWindow.onTakeAll))
     self.equip = kid(addButton(self, rightX + (third + SMALL_GAP) * 2, y, colW - (third + SMALL_GAP) * 2, BTN_H,
         "Equipar", NPCZ_InteractWindow.onEquip, { icon = "check" }))
@@ -491,6 +537,7 @@ end
 -- One category chip: filters both lists (and the chip turns primary).
 function NPCZ_InteractWindow:onFilter(button)
     self.cat = button.internal or "all"
+    X.lastCat = self.cat
     for _, b in ipairs(self.filterButtons or {}) do
         b:setKind(b.internal == self.cat and "primary" or "neutral")
     end
@@ -505,6 +552,7 @@ end
 -- Show one tab: its children, and a window as tall as its card.
 function NPCZ_InteractWindow:setTab(id)
     self.tabId = id == "orders" and "orders" or "inv"
+    X.lastTab = self.tabId
     local inv = self.tabId == "inv"
     for _, el in ipairs(self.invKids or {}) do el:setVisible(inv) end
     for _, el in ipairs(self.orderKids or {}) do el:setVisible(not inv) end
@@ -854,6 +902,41 @@ function NPCZ_InteractWindow:take(all)
     self.playerAt = NPCZ.msNow() - 500
 end
 
+-- Everything the left list shows, in one request (the server takes up to 200
+-- items at once and as much as the NPC can carry).
+function NPCZ_InteractWindow:onPutEverything()
+    local ids = {}
+    for _, group in ipairs(self.mine.items or {}) do
+        for _, id in ipairs(group.ids) do
+            if #ids < 200 then ids[#ids + 1] = id end
+        end
+    end
+    if #ids == 0 then return end
+    C.send("invPut", { id = self.id, ids = ids })
+    self.playerAt = NPCZ.msNow() - 500
+end
+
+-- Their empty cans and bottles: the index of every such item (an entry of
+-- two appears twice, as in the groups), for one take.
+local function emptyIndices(inv)
+    local idx = {}
+    for _, entry in ipairs(inv and inv.items or {}) do
+        local empty = tonumber(entry.f) == 0 or (entry.d ~= nil and (tonumber(entry.d) or 1) <= 0.001)
+        if empty and not entry.iss then
+            for _ = 1, math.min(tonumber(entry.n) or 1, 300) do idx[#idx + 1] = entry.i end
+        end
+    end
+    return idx
+end
+
+function NPCZ_InteractWindow:onTakeEmpty()
+    local inv = inventoryOf(self.id)
+    local idx = emptyIndices(inv)
+    if inv == nil or #idx == 0 then return end
+    C.send("invTake", { id = self.id, rev = inv.rev, idx = idx })
+    self.playerAt = NPCZ.msNow() - 500
+end
+
 function NPCZ_InteractWindow:onPutOne() self:put(false) end
 function NPCZ_InteractWindow:onPutAll() self:put(true) end
 function NPCZ_InteractWindow:onTakeOne() self:take(false) end
@@ -959,6 +1042,10 @@ function NPCZ_InteractWindow:update()
         self.shownRev = inv.rev
         fill(self.theirs, self:filtered(npcGroups(inv)))
     end
+    local empties = #emptyIndices(inv)
+    self.emptyBtn:setTitle("Vazios (" .. empties .. ")")
+    self.emptyBtn:setEnable(empties > 0)
+    self.putEverything:setEnable(#(self.mine.items or {}) > 0)
     local group = selectedGroup(self.theirs)
     local why = takeWhy(group)
     local takeOk = group ~= nil and why == nil

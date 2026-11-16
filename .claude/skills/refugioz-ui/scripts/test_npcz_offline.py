@@ -532,6 +532,60 @@ lua.execute(f'{x}.search:setText("")')
 frame(x)
 check(lua.eval(f"{x}.theirs.count") == 5 and lua.eval(f"{x}.mine.count") == 2, "limpar a busca devolve as listas")
 
+# "Vazios (n)": retira os recipientes vazios de uma vez (aqui, 1 galao a 0 L); o galao cheio fica
+check(lua.eval(f"{x}.emptyBtn:getTitle()") == "Vazios (1)" and lua.eval(f"{x}.emptyBtn.enable") is True,
+      f"o botao de vazios deveria contar 1: {lua.eval(x + '.emptyBtn:getTitle()')}")
+clear_sent()
+btn(f"{x}.emptyBtn")
+check(sent("invTake") == ["invTake"] and lua.eval("#__sent[1].args.idx") == 1 and lua.eval("__sent[1].args.idx[1]") == 2
+      and lua.eval("__sent[1].args.rev") == 9, "Vazios deveria pedir so o galao vazio (indice 2) contra a revisao atual")
+lua.execute("__handlers.inv({ id = 1, canTake = true, rev = 10, usesAmmo = true, ammo = true, rounds = 3, weight = 18, cap = 25, "
+            "melee = 'Base.Bat', held = 'Base.Pistol', wage = 10, wallet = 25, gun = { t = 'Base.Pistol' }, items = { "
+            "{ t = 'Base.PetrolCan', n = 1, i = 1, w = 3.2, nm = 'Gas Can', f = 3, ft = 'Petrol', fc = 5 }, "
+            "{ t = 'Base.Apple', n = 3, i = 2, w = 0.2, fu = 1 } } })")
+frame(x)
+check(lua.eval(f"{x}.emptyBtn.enable") is False and lua.eval(f"{x}.emptyBtn:getTitle()") == "Vazios (0)",
+      "sem recipiente vazio o botao fica desligado")
+
+# "Guardar tudo": tudo o que a lista da esquerda mostra, em um pedido (respeita o filtro)
+clear_sent()
+btn(f"{x}.putEverything")
+check(sent("invPut") == ["invPut"] and lua.eval("#__sent[1].args.ids") == 3,
+      f"Guardar tudo deveria enviar os 3 itens (1 bandagem + 2 macas): {lua.eval('#__sent[1].args.ids')}")
+chip("food")
+clear_sent()
+btn(f"{x}.putEverything")
+check(lua.eval("#__sent[1].args.ids") == 2, "Guardar tudo com o filtro Comida deveria enviar so as 2 macas")
+chip("all")
+
+# o galao do jogador tambem mostra o nivel
+lua.execute("__pitems[#__pitems + 1] = { getFullType = function() return 'Base.PetrolCan' end, getDisplayName = function() return 'Gas Can' end, "
+            "getTex = function() return nil end, getID = function() return 77 end, getActualWeight = function() return 3 end, "
+            "getFluidContainer = function() return { getAmount = function() return 7 end, getCapacity = function() return 10 end, "
+            "getPrimaryFluid = function() return { getFluidTypeString = function() return 'Petrol' end } end } end }")
+lua.execute(f"{x}:refreshPlayer(true)")
+frame(x)
+mine_note = [lua.eval(f"{x}.mine.items[{i}].note") for i in range(1, lua.eval(f"{x}.mine.count") + 1)]
+check("gasolina 70%" in mine_note, f"o galao do jogador deveria mostrar 'gasolina 70%': {mine_note}")
+lua.execute("table.remove(__pitems)")
+lua.execute(f"{x}:refreshPlayer(true)")
+
+# a aba e o filtro usados voltam na proxima vez
+chip("gun")
+lua.execute(f"{x}:setTab('orders')")
+inv_again = ("{ id = 1, canTake = true, rev = 12, usesAmmo = true, ammo = true, rounds = 3, weight = 4, cap = 25, "
+             "melee = 'Base.Bat', held = 'Base.Pistol', wage = 10, wallet = 25, gun = { t = 'Base.Pistol' }, items = { "
+             "{ t = 'Base.Rifle', n = 1, i = 1, w = 3, k = 'gun' } } }")
+lua.execute(f"{x}:close()")
+lua.execute(f"NPCZ.Interact.open(__player, {{ zed = __bodies['1'].zed, stamp = __bodies['1'].stamp }})")
+lua.execute(f"__handlers.inv({inv_again})")
+frame(x)
+check(lua.eval(f"{x}.tabId") == "orders" and lua.eval(f"{x}.cat") == "gun",
+      "ao abrir de novo a janela deveria voltar na aba e no filtro de antes")
+check(lua.eval(f"{x}.filterButtons[2].kind") == "primary", "o chip do filtro lembrado deveria abrir em destaque")
+lua.execute(f"{x}:setTab('inv')")
+chip("all")
+
 # ordens: ciclo e envio
 check(lua.eval(f"{x}.tabId") == "inv" and lua.eval(f"{x}.search:getIsVisible()") is True
       and lua.eval(f"{x}.orderButtons[1]:getIsVisible()") is False, "a aba Inventario abre primeiro e esconde as ordens")
