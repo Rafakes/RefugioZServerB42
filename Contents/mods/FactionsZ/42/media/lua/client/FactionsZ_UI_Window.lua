@@ -219,6 +219,12 @@ local function footButtonWidth()
     return math.max(FOOT_BTN_W, math.min(need, 196))
 end
 
+-- Size of the league emblem next to a body line plus a meta line (it used to be 16/24 px
+-- and read as a speck): between 24 and 32 px, scaled from the 48 px art.
+local function tierIconSize()
+    return math.max(24, math.min(32, T.fontH.body + 4 + T.fontH.meta))
+end
+
 local function drawTier(ui, index, x, y, size)
     local px = size <= 16 and 16 or (size <= 24 and 24 or 48)
     local key = tierId(index) .. "_" .. px
@@ -269,9 +275,10 @@ local function drawFactionCard(ui, c, x, y, w, h, selected, hover, mine)
 
     -- Line 1: position, name [tag], score.
     D.text(ui, "#" .. tostring(c.pos or 0), px, y1, MEDAL[c.pos] or "dim", "body")
+    local tsz = tierIconSize()
     local emblemX = px + 34
-    local nameX = emblemX + 28
-    drawTier(ui, c.tier, emblemX, y1 + math.floor((T.fontH.body + 4 + T.fontH.meta - 24) / 2), 24)
+    local nameX = emblemX + tsz + 4
+    drawTier(ui, c.tier, emblemX, y1 + math.floor((T.fontH.body + 4 + T.fontH.meta - tsz) / 2), tsz)
     local scoreText = tostring(c.score or 0) .. " " .. txt("UI_FactionsZ_Pts", "pts")
     local scoreW = D.textW(scoreText, "body")
     D.text(ui, scoreText, right, y1, "text", "body", "right")
@@ -327,8 +334,36 @@ FactionsZ_Window.instance = nil
 
 local lastWindowX, lastWindowY = nil, nil
 
+-- Every tab the window can show (an owner sees all six). The kit's TabBar squeezes
+-- and truncates the labels ("Ranki...", "Co...") when they do not fit, so the window
+-- is made as wide as the REAL labels need (translation, font size, unread-badge room).
+local ALL_TABS = {
+    { "UI_FactionsZ_Tab_ranking", "Ranking" },
+    { "UI_FactionsZ_Tab_faction", "Faccao" },
+    { "UI_FactionsZ_Tab_vault", "Cofre" },
+    { "UI_FactionsZ_Tab_seek", "Quadro" },
+    { "UI_FactionsZ_Tab_manage", "Gerenciar" },
+    { "UI_FactionsZ_Tab_mail", "Caixa", "     " },
+}
+
+local function windowWidth()
+    local pad, gap = T.space.md, T.space.xs
+    local iconW = (T.fontH.body > 16 and 24 or 16) + gap
+    local total = 0
+    for _, t in ipairs(ALL_TABS) do
+        local label = txt(t[1], t[2]) .. (t[3] or "")
+        total = total + math.max(72, D.textW(label, "body") + 2 * pad + iconW) + gap
+    end
+    local need = total - gap + PAD * 2 + 4
+    local screen = getCore():getScreenWidth() - 40
+    local width = math.min(screen, math.max(WIN_W, math.ceil(need)))
+    -- Logged so a truncated tab bar can be diagnosed from the console.txt alone.
+    print("[FactionsZ] largura da janela: " .. width .. " (abas precisam de " .. math.ceil(need) .. ", tela " .. screen .. ")")
+    return width
+end
+
 function FactionsZ_Window:new(x, y)
-    local o = RZUI.Window.new(self, x, y, WIN_W, WIN_H, txt("UI_FactionsZ_Window_Title", "Faccoes"))
+    local o = RZUI.Window.new(self, x, y, windowWidth(), WIN_H, txt("UI_FactionsZ_Window_Title", "Faccoes"))
     o.tab = "ranking"
     o.waiting = true
     o.ranking = nil
@@ -1440,10 +1475,11 @@ function FactionsZ_Window:drawPodium()
             drawCrest(self, c.style, c.key, x + GAP, ty + math.floor((T.fontH.body - cs) / 2), cs)
             local sub = c.tag and c.tag ~= "" and ("[" .. c.tag .. "]") or ""
             local subX = x + GAP + cs + 4
-            drawStyledText(self, D.truncate(sub, w3 - GAP * 2 - 22 - cs - 4, "body"), subX, ty, c.style, c.key, "body")
-            drawTier(self, c.tier, x + w3 - GAP - 16, ty - 1, 16)
+            local tsz = tierIconSize()
+            drawStyledText(self, D.truncate(sub, w3 - GAP * 2 - tsz - 6 - cs - 4, "body"), subX, ty, c.style, c.key, "body")
+            drawTier(self, c.tier, x + w3 - GAP - tsz, ty - 1, tsz)
             ty = ty + T.fontH.body + 4
-            D.text(self, D.truncate(FactionsZ.membersText(c.memberCount), w3 - GAP * 2, "meta"),
+            D.text(self, D.truncate(FactionsZ.membersText(c.memberCount), w3 - GAP * 3 - tsz, "meta"),
                 x + GAP, ty, "dim", "meta")
         else
             D.text(self, "-", x + w3 / 2, ty + T.fontH.body + 4, "dim", "section", "center")
@@ -1570,14 +1606,16 @@ function FactionsZ_Window:drawFactionTab()
     if season then
         local line = txt("UI_FactionsZ_SeasonLine", "Temporada %1 - termina em %2 - #%3 com %4 pts",
             season.n, leftText(season.leftS, self.detailRecvMs), season.pos or "-", season.score or 0)
-        if d.isMine and (season.minDays or 0) > 0 then
-            line = line .. " - " .. txt("UI_FactionsZ_SeasonMin", "premio para quem tem %1d+ na faccao", season.minDays)
-        end
         local rightText, rightW = nil, 0
         if #(d.trophies or {}) > 0 then
             rightText = txt("UI_FactionsZ_Trophies", "Titulos: %1", #d.trophies)
             rightW = D.textW(rightText, "meta") + GAP * 2
             D.text(self, rightText, x + w, f.seasonY, "gold", "meta", "right")
+        end
+        -- The prize rule is a bonus: it goes in only when the whole line still fits.
+        if d.isMine and (season.minDays or 0) > 0 then
+            local full = line .. " - " .. txt("UI_FactionsZ_SeasonMin", "premio para quem tem %1d+ na faccao", season.minDays)
+            if D.textW(full, "meta") <= w - rightW then line = full end
         end
         D.text(self, D.truncate(line, w - rightW, "meta"), x, f.seasonY, "info", "meta")
     end
@@ -1898,7 +1936,7 @@ end
 function FactionsZ_Window.open()
     local instance = FactionsZ_Window.instance
     if not instance or not instance.javaObject then
-        local x = lastWindowX or math.floor((getCore():getScreenWidth() - WIN_W) / 2)
+        local x = lastWindowX or math.floor((getCore():getScreenWidth() - windowWidth()) / 2)
         local y = lastWindowY or math.floor((getCore():getScreenHeight() - WIN_H) / 2)
         instance = FactionsZ_Window:new(x, y)
         instance:initialise()

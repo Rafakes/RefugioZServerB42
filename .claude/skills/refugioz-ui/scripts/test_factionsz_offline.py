@@ -177,6 +177,23 @@ def footer_state(action):
 
 MINS = [0, 100, 250, 450, 650, 850]
 
+W = "FactionsZ_Window.instance"
+
+
+def tabs_fit():
+    """Nenhuma aba pode ser encolhida (rotulo truncado) pelo TabBar."""
+    return lua.eval(f"""(function()
+      local tb = {W}.tabBar
+      tb:relayout()
+      local T, D = RZUI.T, RZUI.Draw
+      local isz = (T.fontH.body > 16 and 24 or 16)
+      for i, tab in ipairs(tb.tabs) do
+        local nat = math.max(72, D.textW(tab.label, 'body') + 2 * T.space.md + isz + T.space.xs)
+        if tb.cells[i].w < nat then return false end
+      end
+      return true end)()""")
+
+
 
 def card(pos, key, name, tag, score, members, recruiting=False, owner="Dono", online=1, fr=(50, 30, 40, 10)):
     tier = max(i for i, m in enumerate(MINS, 1) if score >= m)
@@ -529,6 +546,8 @@ tab_ids = lua.eval(f"(function() local t = {{}} for _, tb in ipairs({W}.tabBar.t
 check("vault" not in tab_ids, "quem nao tem faccao nao deveria ter a aba Cofre")
 lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
 
+check(tabs_fit(), "as 6 abas do dono nao cabem inteiras na janela (rotulos truncados)")
+check(lua.eval(f"{W}.width") <= 1920, "a janela passou da largura da tela")
 lua.execute(f"{W}:setTab('vault')")
 advance(1000)
 check(sent("RequestVault") == ["RequestVault"], "abrir a aba Cofre deveria pedir o cofre ao servidor")
@@ -662,6 +681,9 @@ lua.execute(f"{W}:close(); FactionsZ_Window.instance = nil")
 lua.execute("""
   local T = RZUI.T
   __fontBackup = { body = T.fontH.body, meta = T.fontH.meta, section = T.fontH.section }
+  -- letras 40% mais largas (a fonte do jogo do usuario truncava as abas: "Ranki...", "Co...")
+  __fontWBackup = __font_w
+  __font_w = function(f) return math.floor(__fontWBackup(f) * 1.4 + 0.5) end
   T.fontH.body, T.fontH.meta, T.fontH.section = 20, 26, 28
 """)
 lua.execute("FactionsZ_Window.open()")
@@ -671,6 +693,8 @@ lua.execute(f"{W}:openDetails('stable:1')")
 lua.execute(f"serverSays('Faction', {detail_own})")
 lua.execute(f"{W}:setTab('faction')")
 frame_window()
+check(tabs_fit(), "com fonte larga as abas foram encolhidas (rotulos truncados)")
+check(lua.eval(f"{W}.width") > 680, "com fonte larga a janela deveria ficar mais larga que a base de 680 px")
 list_top = lua.eval(f"{W}.memberList.y")
 label_bottom = lua.eval(f"{W}.fl.membersLabelY + RZUI.T.fontH.meta")
 check(list_top >= label_bottom, f"lista de membros ({list_top}) cobre o rotulo 'Membros' (termina em {label_bottom})")
@@ -698,6 +722,7 @@ check(lua.eval(f"{W}.footBtns[3].x") >= 0, "o 3o botao do rodape saiu da janela"
 lua.execute("""
   local T = RZUI.T
   T.fontH.body, T.fontH.meta, T.fontH.section = __fontBackup.body, __fontBackup.meta, __fontBackup.section
+  __font_w = __fontWBackup
 """)
 lua.execute(f"{W}:close(); FactionsZ_Window.instance = nil")
 lua.execute("FactionsZ_Window.open()")
