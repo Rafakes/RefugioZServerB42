@@ -45,6 +45,14 @@ T.color = {
     silver    = { r = 0.82, g = 0.82, b = 0.86, a = 1.00 },
     bronze    = { r = 0.80, g = 0.55, b = 0.32, a = 1.00 },
 
+    -- raridade de item (loja, recompensas): so em ponto/chip/contorno, SEMPRE junto do nome da
+    -- raridade; nunca no nome do item nem em preenchimento. Lendario = gold, Raro = info.
+    rarityCommon    = { r = 0.82, g = 0.82, b = 0.86, a = 1.00 },
+    rarityUncommon  = { r = 0.45, g = 0.80, b = 0.42, a = 1.00 },
+    rarityRare      = { r = 0.40, g = 0.65, b = 0.95, a = 1.00 },
+    rarityEpic      = { r = 0.72, g = 0.45, b = 0.95, a = 1.00 },
+    rarityLegendary = { r = 1.00, g = 0.84, b = 0.30, a = 1.00 },
+
     -- informativo (barra de confianca etc.): nao e estado bom/ruim, so uma serie neutra azulada
     info      = { r = 0.40, g = 0.65, b = 0.95, a = 1.00 },
 

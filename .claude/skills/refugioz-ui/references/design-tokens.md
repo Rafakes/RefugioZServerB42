@@ -15,6 +15,7 @@ Fonte da verdade no código: `Contents/mods/RZ_UIKit/42/media/lua/client/RZUI/To
 | `btn` / `btnHover` / `btnDown` | 0.19 / 0.25 / 0.14 (cinza) | botões (corpo sempre neutro) |
 | `text` / `label` / `dim` | 0.94 / 0.72 / 0.50 | texto principal / rótulo / metadado |
 | `gold` / `silver` / `bronze` | 1.00/0.84/0.30 · 0.82/0.82/0.86 · 0.80/0.55/0.32 | medalhas do pódio (só número de posição 1/2/3) |
+| `rarityCommon` … `rarityLegendary` | 0.82/0.82/0.86 · 0.45/0.80/0.42 · 0.40/0.65/0.95 · 0.72/0.45/0.95 · 1.00/0.84/0.30 | raridade de item (Server Shop): só ponto/chip/contorno, sempre com o nome da raridade; o nome do item fica `text` |
 | `accent` | 0.82 / 0.14 / 0.18 | **vermelho da marca, só detalhes** |
 | `accentHot` | 0.95 / 0.28 / 0.26 | hover do detalhe, foco de joypad |
 | `good` | 0.36 / 0.78 / 0.42 | ok, concluído, online, lucro |
