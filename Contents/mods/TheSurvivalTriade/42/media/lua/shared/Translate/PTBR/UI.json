@@ -158,5 +158,11 @@
   "UI_TsT_ShopNpc_SurvivorStage": "A loja libera após o trajeto de Sobrevivente.",
   "UI_TsT_ShopNpc_Disabled": "A loja por NPC está desativada neste servidor.",
   "UI_TsT_ShopNpc_Unavailable": "O lojista não pode atender agora.",
-  "UI_TsT_ShopNpc_StayNear": "Atendido pelo lojista: fique por perto para comprar."
+  "UI_TsT_ShopNpc_StayNear": "Atendido pelo lojista: fique por perto para comprar.",
+  "UI_TsT_Type_SiteClear": "Limpeza de local",
+  "UI_TsT_Type_SiteClearMixed": "Limpeza de local e entrega",
+  "UI_TsT_Objective_ClearSite": "Limpar os zumbis de",
+  "UI_TsT_Site_BagReward": "Bolsa com loot no local",
+  "UI_TsT_Site_BagMeta": "bolsa ao limpar",
+  "UI_TsT_Site_Cleared": "Local limpo! Uma bolsa de suprimentos caiu por perto."
 }

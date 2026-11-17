@@ -416,6 +416,20 @@ local function buildObjectives(payload)
             }
         end
     end
+
+    -- Optional site (see TsT.getMissionSite): what the server prepares in the
+    -- zone. Only kept alongside a zone, and only when something is switched
+    -- on - so saving an edit with it all off removes the site.
+    local site = payload.site
+    if objectives.zone and type(site) == "table" then
+        local spawn = site.spawn == true
+        local lootBag = math.max(0, math.min(TsT.SITE_MAX_LOOT_BAG or 3, math.floor(tonumber(site.lootBag) or 0)))
+        local npcTier = math.max(0, math.min(TsT.SITE_MAX_NPC_TIER or 4, math.floor(tonumber(site.npcTier) or 0)))
+        if spawn or lootBag > 0 then
+            objectives.site = { spawn = spawn, lootBag = lootBag }
+            if spawn and objectives.killTarget == "npc" and npcTier > 0 then objectives.site.npcTier = npcTier end
+        end
+    end
     return objectives
 end
 

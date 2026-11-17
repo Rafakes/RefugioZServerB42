@@ -158,5 +158,11 @@
   "UI_TsT_ShopNpc_SurvivorStage": "The shop unlocks after the Survivor route.",
   "UI_TsT_ShopNpc_Disabled": "The NPC shop is disabled on this server.",
   "UI_TsT_ShopNpc_Unavailable": "The shopkeeper cannot help you right now.",
-  "UI_TsT_ShopNpc_StayNear": "Served by the shopkeeper: stay close to buy."
+  "UI_TsT_ShopNpc_StayNear": "Served by the shopkeeper: stay close to buy.",
+  "UI_TsT_Type_SiteClear": "Site clearing",
+  "UI_TsT_Type_SiteClearMixed": "Site clearing and delivery",
+  "UI_TsT_Objective_ClearSite": "Clear the zombies at",
+  "UI_TsT_Site_BagReward": "Loot bag on site",
+  "UI_TsT_Site_BagMeta": "bag when cleared",
+  "UI_TsT_Site_Cleared": "Site cleared! A supply bag dropped nearby."
 }

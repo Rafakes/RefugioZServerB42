@@ -214,6 +214,11 @@ local function buildObjectiveRows(player, mission, missionData)
             local huntText = txt("UI_TsT_Hunt_Meta", "NPCs hostis")
             zoneMeta = zoneMeta and (huntText .. " | " .. zoneMeta) or huntText
         end
+        -- A site with a loot bag (objectives.site): the bag drops on the last kill.
+        if TsT.getMissionLootBagTier and TsT.getMissionLootBagTier(mission) > 0 then
+            local bagText = txt("UI_TsT_Site_BagMeta", "bolsa ao limpar")
+            zoneMeta = zoneMeta and (zoneMeta .. " | " .. bagText) or bagText
+        end
         table.insert(rows, {
             title = txt("UI_TsT_Objective_Kill", "Elimine: "),
             status = tostring(math.min(kills, required)) .. "/" .. tostring(required),

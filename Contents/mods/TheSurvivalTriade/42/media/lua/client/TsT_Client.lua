@@ -290,6 +290,18 @@ local function onServerCommand(module, command, args)
         return
     end
 
+    -- A site mission's last kill landed and its loot bag was dropped where
+    -- it happened (server/TsT_SiteManager.lua).
+    if command == "SiteCleared" then
+        local text = "Local limpo! Uma bolsa de suprimentos caiu por perto."
+        if getText then
+            local value = getText("UI_TsT_Site_Cleared")
+            if value and value ~= "" and value ~= "UI_TsT_Site_Cleared" then text = value end
+        end
+        halo(player, text, 255, 220, 80)
+        return
+    end
+
     if command == "Error" or command == "EventError" then
         halo(player, args.msg or "Erro", 255, 80, 80)
         return

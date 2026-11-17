@@ -333,6 +333,7 @@ function TsT.MissionManager.completarMissao(player, missionId)
     if completed then completed[missionId] = true end
     data.activeMission = nil
     data.activeMissionData = {}
+    if TsT.SiteManager and TsT.SiteManager.onMissionFinished then TsT.SiteManager.onMissionFinished(data, missionId) end
     -- Finishing the last survivor mission unlocks every specialization at once.
     -- No exclusive path choice is required any more, so promote right here
     -- instead of parking the player until they pick one.
@@ -503,6 +504,7 @@ function TsT.MissionManager.completarMissaoDiaria(player, missionId)
     pathData.activeDailyMission = nil
     pathData.activeDailyMissionData = {}
     pathData.dailyAcceptedAt = nil
+    if TsT.SiteManager and TsT.SiteManager.onMissionFinished then TsT.SiteManager.onMissionFinished(data, missionId) end
 
     TsT.ProgressionManager.savePlayerData(player, true)
     if rewards.items then
@@ -607,13 +609,15 @@ end
 -- (objectives.zone), happened inside it - see TsT.missionCountsKill. The held
 -- mission and the held daily are checked independently, so one kill can count
 -- for one and not for the other.
-function TsT.MissionManager.contribuirKillMissao(player, quantidade, deathX, deathY, target)
+function TsT.MissionManager.contribuirKillMissao(player, quantidade, deathX, deathY, target, deathZ)
     if not player then return end
     local data = TsT.ProgressionManager.ensurePlayerData(player)
     quantidade = tonumber(quantidade) or 1
     local changed = false
     local activeMissionId, activeKills
     local dailyMissionId, dailyKills
+    -- Missions whose kills reached the goal with THIS kill (see below).
+    local justCleared = {}
 
     if data.activeMission then
         local mission = TsT.getMissionById(data.activeMission)
@@ -624,6 +628,7 @@ function TsT.MissionManager.contribuirKillMissao(player, quantidade, deathX, dea
             if current < goal and TsT.missionCountsKill(mission, target, deathX, deathY) then
                 data.activeMissionData.killsRealizados = math.min(goal, current + quantidade)
                 changed = true
+                if data.activeMissionData.killsRealizados >= goal then table.insert(justCleared, mission) end
             end
             activeMissionId = data.activeMission
             activeKills = data.activeMissionData.killsRealizados
@@ -641,6 +646,7 @@ function TsT.MissionManager.contribuirKillMissao(player, quantidade, deathX, dea
             if current < goal and TsT.missionCountsKill(daily, target, deathX, deathY) then
                 pathData.activeDailyMissionData.killsRealizados = math.min(goal, current + quantidade)
                 changed = true
+                if pathData.activeDailyMissionData.killsRealizados >= goal then table.insert(justCleared, daily) end
             end
             dailyMissionId = pathData.activeDailyMission
             dailyKills = pathData.activeDailyMissionData.killsRealizados
@@ -655,12 +661,23 @@ function TsT.MissionManager.contribuirKillMissao(player, quantidade, deathX, dea
     -- ensurePlayerData always returns), so completarMissao sees it immediately;
     -- disk persistence still happens via the existing periodic backup batch /
     -- disconnect / death hooks in TsT_Server.lua.
-    if shouldBroadcastKillProgress(player:getUsername()) then
+    -- The last kill is always sent at once: the player is waiting for it, and
+    -- a site's bag (below) should not land before the counter says "done".
+    if shouldBroadcastKillProgress(player:getUsername()) or #justCleared > 0 then
         sendServerCommand(player, "TsT", "MissionKillProgress", {
             missionId = activeMissionId,
             activeKills = activeKills,
             dailyMissionId = dailyMissionId,
             dailyKills = dailyKills,
         })
+    end
+
+    -- A site mission (objectives.site, see TsT_SiteManager.lua) drops its
+    -- loot bag where the kill that cleared it happened.
+    if TsT.SiteManager and TsT.SiteManager.onKillsComplete then
+        for _, cleared in ipairs(justCleared) do
+            local ok, err = pcall(TsT.SiteManager.onKillsComplete, player, data, cleared, deathX, deathY, deathZ)
+            if not ok then print("[TsT] ERRO ao soltar a bolsa do local: " .. tostring(err)) end
+        end
     end
 end

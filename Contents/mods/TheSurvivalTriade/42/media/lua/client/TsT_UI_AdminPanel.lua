@@ -947,6 +947,28 @@ local function renderMissionCrudCore(cp, isDaily)
     cursor.y = zoneRowY + ROW_H
     cursor.y = addHint(cp, cursor.y, "Zona de abate (opcional): com X, Y e raio, so contam as mortes dentro do circulo. Exige \"Mortes\" maior que zero.") + GAP_SM
 
+    -- Optional site (objectives.site, see TsT_Missions.lua): what the server
+    -- prepares in the zone above. The button flips in place, like the target.
+    local editSite = editing and TsT.getMissionSite and TsT.getMissionSite(editing) or nil
+    local siteSpawn = { value = editSite ~= nil and editSite.spawn == true }
+    local function siteSpawnCaption()
+        return siteSpawn.value and "Sim" or "Nao"
+    end
+    local siteRowY = cursor.y
+    local sx = inlineLabel(cp, 0, siteRowY, "Criar alvos no local:")
+    local siteSpawnBtn
+    siteSpawnBtn = addButton(cp, sx, siteRowY, 64, FIELD_H, siteSpawnCaption(), function()
+        siteSpawn.value = not siteSpawn.value
+        siteSpawnBtn:setTitle(siteSpawnCaption())
+    end)
+    sx = sx + 64 + GAP_SEC
+    local siteBagEntry, siteNpcTierEntry
+    siteBagEntry, sx = inlineEntry(cp, sx, siteRowY, "Bolsa de loot (0-3):", 48, tostring(editSite and editSite.lootBag or 0))
+    siteNpcTierEntry = inlineEntry(cp, sx, siteRowY, "Tier dos bandidos (0-4):", 48, tostring(editSite and editSite.npcTier or 0))
+    cursor.y = siteRowY + ROW_H
+    cursor.y = addHint(cp, cursor.y, "Local (opcional, exige a zona): \"Sim\" faz o servidor criar na zona os zumbis que faltam - ou, com alvo NPCs, um bando do NPCZ (tier 0 = aleatorio).")
+    cursor.y = addHint(cp, cursor.y, "Bolsa: cai onde a ultima morte acontecer, com loot aleatorio (1 pequena, 2 media, 3 grande; 0 = sem bolsa).") + GAP_SM
+
     local objItemsDefault = (editing and editing.objectives and formatItemList(editing.objectives.items, "name")) or ""
     local objItemsEntry = fieldRow(cp, cursor, "Itens objetivo (Tipo:Qtd, ...)", objItemsDefault)
     cursor.y = addItemPicker(cp, 0, cursor.y, cp:getWidth(), objItemsEntry) + GAP
@@ -1011,6 +1033,13 @@ local function renderMissionCrudCore(cp, isDaily)
         local zoneRadius = tonumber(zoneRadiusEntry:getText())
         if zoneX and zoneY and zoneRadius and zoneRadius > 0 then
             payload.zone = { x = zoneX, y = zoneY, radius = zoneRadius, name = zoneNameEntry:getText() }
+            -- The site only exists on a zone; the server drops it when
+            -- nothing is switched on.
+            payload.site = {
+                spawn = siteSpawn.value == true,
+                lootBag = tonumber(siteBagEntry:getText()) or 0,
+                npcTier = tonumber(siteNpcTierEntry:getText()) or 0,
+            }
         end
 
         if isDaily then

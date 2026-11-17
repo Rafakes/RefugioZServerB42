@@ -731,3 +731,62 @@ function TsT.missionCountsKill(mission, target, x, y)
     if TsT.getMissionKillTarget(mission) ~= (target or "zombie") then return false end
     return TsT.isInsideMissionZone(mission, x, y)
 end
+
+-- ============================================================
+-- Sites. A zone mission may carry objectives.site =
+-- { spawn = true, npcTier = 0-4, lootBag = 0-3 }. It turns the kill zone into
+-- a place the SERVER prepares (see server/TsT_SiteManager.lua):
+--
+--   spawn    the server keeps enough targets inside the zone to finish the
+--            mission while its holder is around: zombies, or - when the
+--            mission hunts NPCs (objectives.killTarget) - a bandit group of
+--            the NPCZ mod, of tier npcTier (0: a random one);
+--   lootBag  when the last kill lands, a bag with random loot is dropped
+--            where it happened (1 small, 2 medium, 3 large; 0: no bag).
+--
+-- Like the zone it sits on, a site is a condition on the kill objective, not
+-- a mission type: it only exists alongside objectives.zone and
+-- objectives.kills, and everything that handles KILL / MIXED keeps working.
+-- ============================================================
+
+TsT.SITE_MAX_NPC_TIER = 4
+TsT.SITE_MAX_LOOT_BAG = 3
+-- The bag of each loot tier. What goes inside is rolled by the server
+-- (TsT.SiteManager.LOOT_TIERS); the client only shows the bag as a reward.
+TsT.SITE_LOOT_BAGS = { "Base.Bag_Schoolbag", "Base.Bag_NormalHikingBag", "Base.Bag_BigHikingBag" }
+
+-- The mission's site as { spawn = bool, npcTier = n, lootBag = n }, or nil
+-- when it has none (no zone, no kills, or nothing switched on).
+function TsT.getMissionSite(mission)
+    local objectives = mission and mission.objectives
+    local site = objectives and objectives.site
+    if type(site) ~= "table" then return nil end
+    if (tonumber(objectives.kills) or 0) <= 0 then return nil end
+    if not TsT.getMissionZone(mission) then return nil end
+
+    local lootBag = math.floor(tonumber(site.lootBag) or 0)
+    if lootBag < 0 then lootBag = 0 end
+    if lootBag > TsT.SITE_MAX_LOOT_BAG then lootBag = TsT.SITE_MAX_LOOT_BAG end
+    local npcTier = math.floor(tonumber(site.npcTier) or 0)
+    if npcTier < 0 or npcTier > TsT.SITE_MAX_NPC_TIER then npcTier = 0 end
+    local spawn = site.spawn == true
+    if not spawn and lootBag <= 0 then return nil end
+    return { spawn = spawn, npcTier = npcTier, lootBag = lootBag }
+end
+
+-- Does the server populate this mission's zone?
+function TsT.missionSpawnsTargets(mission)
+    local site = TsT.getMissionSite(mission)
+    return site ~= nil and site.spawn == true
+end
+
+-- Tier (1-3) of the bag dropped when the site is cleared, or 0 for none.
+function TsT.getMissionLootBagTier(mission)
+    local site = TsT.getMissionSite(mission)
+    return site and site.lootBag or 0
+end
+
+-- Full type of that bag, or nil when the mission drops none.
+function TsT.getMissionLootBagType(mission)
+    return TsT.SITE_LOOT_BAGS[TsT.getMissionLootBagTier(mission)]
+end

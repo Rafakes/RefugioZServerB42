@@ -478,6 +478,107 @@ for title in tabs_titles:
 check("FECHAR" in [b["title"] for b in walk_buttons(adm)], "botao FECHAR do admin ausente")
 print("6b) painel de admin: abre e cada aba monta e desenha sem erro")
 
+
+# ---------- 6c) folga sob o titulo e recompensas sem invadir o botao ---------------------------------------------------
+def first_panel(expr, field):
+    lua.execute(f"""
+      local function walk(el) if rawget(el, '{field}') ~= nil then return el end
+        for _, c in ipairs(el.children) do local r = walk(c); if r then return r end end end
+      __found = walk({expr})
+    """)
+    return "__found" if lua.eval("__found ~= nil") else None
+
+
+def check_title_clearance():
+    """A faixa 'Missoes' nao pode encostar na linha vermelha do titulo, com titulo de qualquer altura."""
+    make_player("advanced")
+    base_body = None
+    for fh in (20, 28, 36):           # fonte do titulo: normal, grande, enorme
+        lua.execute(f"__savedTitleFont = RZUI.T.fontH.title; RZUI.T.fontH.title = {fh}")
+        open_board()
+        th = lua.eval(f"{B}:titleBarHeight()")
+        header = first_panel(B, "leftText")
+        check(header is not None, "faixa de cabecalho nao encontrada")
+        if header:
+            gap = lua.eval(f"{header}.y") - th
+            check(gap >= 8, f"titulo de {th}px: a faixa 'Missoes' comeca a {gap}px da linha do titulo (minimo 8)")
+            body = lua.eval(f"{B}.height") - lua.eval(f"{header}.y") - 28
+            if base_body is None:
+                base_body = body
+            check(abs(body - base_body) <= 1, f"titulo de {th}px: o corpo mudou de altura ({body} contra {base_body})")
+        check(lua.eval(f"{B}.height") <= K.SCREEN_H, f"titulo de {th}px: janela mais alta que a tela")
+        check_inside(B, f"quadro com titulo {th}px")
+        lua.execute("RZUI.T.fontH.title = __savedTitleFont")
+    open_board()
+
+
+RELOAD_BOARD = """
+  for _, m in ipairs({ "RZUI/Tokens", "TsT_UI_Style", "TsT_UI_MissionBoard" }) do package.loaded[m] = nil end
+  require "RZUI/Tokens"; require "TsT_UI_Style"; require "TsT_UI_MissionBoard"
+"""
+
+
+def check_reward_clearance():
+    """Muitas recompensas, com a fonte do jogador no normal e GRANDE (o quadro mede a fonte ao carregar):
+    as fichas nunca passam por baixo do botao ACEITAR/CONCLUIR."""
+    for body_h in (14, 18, 22):
+        old = dict(K.FONT_H)
+        K.FONT_H[1], K.FONT_H[3] = body_h, body_h - 2
+        lua.execute(RELOAD_BOARD)
+        reward_clearance_case(body_h)
+        K.FONT_H.clear()
+        K.FONT_H.update(old)
+    lua.execute(RELOAD_BOARD)
+
+
+def reward_clearance_case(body_h):
+    make_player("advanced")
+    lua.execute("""
+      __savedRewards, __savedObjectives = {}, {}
+      for _, m in ipairs(TsT.Missions) do
+        __savedRewards[m] = m.rewards
+        __savedObjectives[m] = m.objectives
+        -- objetivos demais (mata + 3 entregas): o pior caso para o espaco do painel
+        m.objectives = { kills = 150, items = { { name = 'Base.RippedSheets', count = 10 }, { name = 'Base.Nails', count = 20 }, { name = 'Base.Plank', count = 5 } } }
+        m.rewards = { money = 120, fame = 30, items = { { type = 'Base.Bandage', count = 2 }, { type = 'Base.Pills', count = 1 },
+                                                         { type = 'Base.Hammer', count = 1 }, { type = 'Base.Screwdriver', count = 3 } } }
+      end
+    """)
+    open_board()
+    # seleciona uma missao comum (a diaria, que vem primeiro, tem outras recompensas)
+    lua.execute(f"""
+      local function find(el) if rawget(el, 'selectedKey') ~= nil then return el end
+        for _, c in ipairs(el.children) do local r = find(c); if r then return r end end end
+      local list = find({B})
+      local target, y, acc = nil, 0, 0
+      for i, it in ipairs(list.items) do
+        local row = it.item
+        if row and not row.isHeader and not row.isInfo and row.key and row.kind == 'mission' and row.state == 'available' then target, y = i, acc end
+        acc = acc + it.height
+      end
+      if target then list.onMouseDown(list, 5, y + 1) end
+    """)
+    seen = 0
+    for _ in range(3):
+        pane = first_panel(B, "chips")
+        if pane:
+            seen += 1
+            bottom = lua.eval(f"{pane}:absY() + {pane}.rewardsY + {pane}.labelH") + max(
+                [lua.eval(f"{pane}.chips[{i}].y") for i in range(1, lua.eval(f"#{pane}.chips") + 1)] or [0]) + 22
+            for b in walk_buttons(B):
+                if b["title"].upper() in ("ACEITAR", "CONCLUIR", "ENTREGAR"):
+                    print(f"   fonte {body_h}: painel {lua.eval(pane + '.height')}px, fichas ate {bottom}, botao em {b['y']}, linhas de ficha {lua.eval('#' + pane + '.chips')} fichas, ocultas {lua.eval(pane + '.chips.hidden') or 0}")
+                    check(bottom + 4 <= b["y"], f"fonte {body_h}: fichas de recompensa ({bottom}) invadem o botao {b['title']} ({b['y']})")
+            check(lua.eval(f"{pane}.noteY") + 0 <= lua.eval(f"{pane}.height"), "a nota passa do fim do painel de detalhe")
+        break
+    check(seen > 0, "nenhum painel de detalhe com recompensas foi encontrado")
+    lua.execute("for m, r in pairs(__savedRewards) do m.rewards = r end; for m, o in pairs(__savedObjectives) do m.objectives = o end")
+
+
+check_title_clearance()
+check_reward_clearance()
+print("6c) folga sob o titulo (3 alturas de titulo) e recompensas sem invadir o botao")
+
 # ---------- 7) sem o kit --------------------------------------------------------------------------------------------------
 lua.execute("""
   local mods = { "TsT_UI_Style", "TsT_UI_MissionBoard", "TsT_UI_Welcome", "TsT_UI_PathSelect", "TsT_UI_MissionMonitor", "TsT_Client" }

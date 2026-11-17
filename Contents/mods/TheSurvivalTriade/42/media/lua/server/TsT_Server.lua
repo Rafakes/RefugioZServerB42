@@ -230,10 +230,11 @@ local function onZombieDead(zombie)
     -- inside it (see TsT.isInsideMissionZone). The zombie's own position is
     -- used rather than the killer's, so shooting into the zone from outside
     -- counts and luring zombies out of it does not.
-    local deathX, deathY = nil, nil
+    local deathX, deathY, deathZ = nil, nil, nil
     pcall(function()
         deathX = zombie:getX()
         deathY = zombie:getY()
+        deathZ = zombie:getZ()
     end)
 
     -- An NPC of the NPCZ mod is a zombie body underneath, so its death lands
@@ -247,7 +248,7 @@ local function onZombieDead(zombie)
 
     TsT.EventManager.contribuirKills(killer, 1)
     if not isNpcBody then
-        TsT.MissionManager.contribuirKillMissao(killer, 1, deathX, deathY, "zombie")
+        TsT.MissionManager.contribuirKillMissao(killer, 1, deathX, deathY, "zombie", deathZ)
     end
 end
 Events.OnZombieDead.Add(onZombieDead)

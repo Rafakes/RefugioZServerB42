@@ -54,21 +54,21 @@ end
 -- body stands; if it cannot (the body is already gone), the killer's own
 -- position stands in for it.
 local function deathPosition(record, player)
-    local x, y = nil, nil
+    local x, y, z = nil, nil, nil
     pcall(function()
-        local a, b = NPCZ.API.position(record)
+        local a, b, c = NPCZ.API.position(record)
         if type(a) == "table" then
-            x, y = tonumber(a.x), tonumber(a.y)
+            x, y, z = tonumber(a.x), tonumber(a.y), tonumber(a.z)
         else
-            x, y = tonumber(a), tonumber(b)
+            x, y, z = tonumber(a), tonumber(b), tonumber(c)
         end
     end)
     if not x or not y then
         pcall(function()
-            x, y = player:getX(), player:getY()
+            x, y, z = player:getX(), player:getY(), player:getZ()
         end)
     end
-    return x, y
+    return x, y, z
 end
 
 function Bridge.onNpcEvent(event, record, detail)
@@ -80,8 +80,8 @@ function Bridge.onNpcEvent(event, record, detail)
 
     local player = findPlayer(detail.killer)
     if not player then return end
-    local x, y = deathPosition(record, player)
-    TsT.MissionManager.contribuirKillMissao(player, 1, x, y, "npc")
+    local x, y, z = deathPosition(record, player)
+    TsT.MissionManager.contribuirKillMissao(player, 1, x, y, "npc", z)
 end
 
 -- NPCZ may load after this file (mod order is not ours to decide), so the

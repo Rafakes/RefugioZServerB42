@@ -700,8 +700,28 @@ local function goToPage(pageId, pos)
     if TsT_MissionBoard.instance then TsT_MissionBoard.instance:refreshContent() end
 end
 
+-- Where the header strip and the body start. The title bar grows with the
+-- player's font size (and is taller with the kit), so the strip starts a few
+-- pixels under ITS bottom edge, not at a fixed 40: at 40 it touched the red
+-- accent line under the title.
+local TITLE_GAP = 8
+function TsT_MissionBoard:insets()
+    local th = self.titleBarHeight and self:titleBarHeight() or 0
+    local headerTop = math.max(HEADER_TOP, th + TITLE_GAP)
+    return headerTop, headerTop + (BODY_TOP - HEADER_TOP)
+end
+
 function TsT_MissionBoard:new(x, y, w, h)
-    return S.newWindow(self, x, y, w, h, txt("UI_TsT_MissionBoard_Title", "Survival Triade"))
+    local win = S.newWindow(self, x, y, w, h, txt("UI_TsT_MissionBoard_Title", "Survival Triade"))
+    -- Whatever the title bar took beyond the 40 px the layout was drawn for is
+    -- added to the window, so the body keeps its height.
+    local headerTop = TsT_MissionBoard.insets(win)
+    local extra = headerTop - HEADER_TOP
+    if extra > 0 then
+        win:setHeight(h + extra)
+        win:setY(win:getY() - math.floor(extra / 2))
+    end
+    return win
 end
 
 function TsT_MissionBoard:openPanel()
@@ -860,7 +880,8 @@ end
 -- Header strip: page name on the left, wallet and best tier on the right, so
 -- neither needs a tab of its own to be seen.
 function TsT_MissionBoard:buildHeader(pos)
-    local header = ISPanel:new(WINDOW_PADDING, HEADER_TOP, self:getWidth() - WINDOW_PADDING * 2, HEADER_H)
+    local headerTop = self:insets()
+    local header = ISPanel:new(WINDOW_PADDING, headerTop, self:getWidth() - WINDOW_PADDING * 2, HEADER_H)
     header.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
     header.borderColor = { r = 0, g = 0, b = 0, a = 0 }
     header.leftText = pageTitle(abaAtiva)
@@ -891,8 +912,9 @@ end
 -- Left column: the specializations (advanced stage) or the survivor route,
 -- then the remaining pages, then the close button.
 function TsT_MissionBoard:buildSidebar(pos)
-    local h = self:getHeight() - BODY_TOP - WINDOW_PADDING
-    local sidebar = ISPanel:new(WINDOW_PADDING, BODY_TOP, SIDEBAR_W, h)
+    local _, bodyTop = self:insets()
+    local h = self:getHeight() - bodyTop - WINDOW_PADDING
+    local sidebar = ISPanel:new(WINDOW_PADDING, bodyTop, SIDEBAR_W, h)
     sidebar.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
     sidebar.borderColor = { r = 0, g = 0, b = 0, a = 0 }
     sidebar:initialise()
@@ -982,7 +1004,8 @@ function TsT_MissionBoard:refreshContent()
     self:buildSidebar(pos)
 
     local contentX = WINDOW_PADDING + SIDEBAR_W + SIDEBAR_GAP
-    local cp = ISPanel:new(contentX, BODY_TOP, self:getWidth() - contentX - WINDOW_PADDING, self:getHeight() - BODY_TOP - WINDOW_PADDING)
+    local _, bodyTop = self:insets()
+    local cp = ISPanel:new(contentX, bodyTop, self:getWidth() - contentX - WINDOW_PADDING, self:getHeight() - bodyTop - WINDOW_PADDING)
     cp.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
     cp.borderColor = { r = 0, g = 0, b = 0, a = 0 }
     cp:initialise()
@@ -1050,16 +1073,25 @@ local function missionHuntsNpc(mission)
     return TsT.getMissionKillTarget ~= nil and TsT.getMissionKillTarget(mission) == "npc"
 end
 
+-- A site (objectives.site) the server fills with zombies is a place to clear,
+-- which says more than "kill zone" - so it names the mission instead.
+local function missionClearsSite(mission)
+    return TsT.missionSpawnsTargets ~= nil and TsT.missionSpawnsTargets(mission) and not missionHuntsNpc(mission)
+end
+
 local function missionTypeLabel(mission)
     local hasZone = TsT.getMissionZone and TsT.getMissionZone(mission) ~= nil
     local huntsNpc = missionHuntsNpc(mission)
+    local clearsSite = missionClearsSite(mission)
     if mission.type == "KILL" then
         if huntsNpc then return txt("UI_TsT_Type_NpcHunt", "Cacada de NPC") end
+        if clearsSite then return txt("UI_TsT_Type_SiteClear", "Limpeza de local") end
         if hasZone then return txt("UI_TsT_Type_KillZone", "Zona de abate") end
         return txt("UI_TsT_Type_Kill", "Abate")
     end
     if mission.type == "LOOT" then return txt("UI_TsT_Type_Loot", "Entrega") end
     if huntsNpc then return txt("UI_TsT_Type_NpcHuntMixed", "Cacada e entrega") end
+    if clearsSite then return txt("UI_TsT_Type_SiteClearMixed", "Limpeza de local e entrega") end
     if hasZone then return txt("UI_TsT_Type_MixedZone", "Zona de abate e entrega") end
     return txt("UI_TsT_Type_Mixed", "Abate e entrega")
 end
@@ -1422,6 +1454,12 @@ local function layoutRewardChips(mission, maxW, maxRows)
     for _, item in ipairs(rewards.items or {}) do
         table.insert(specs, { text = TsT.getItemDisplayName(item.type) .. " x" .. tostring(item.count or 1), itemType = item.type })
     end
+    -- A site's loot bag (objectives.site): not handed in with the mission but
+    -- dropped on the spot by the last kill, with random loot inside.
+    local bagType = TsT.getMissionLootBagType and TsT.getMissionLootBagType(mission) or nil
+    if bagType then
+        table.insert(specs, { text = txt("UI_TsT_Site_BagReward", "Bolsa com loot no local"), itemType = bagType })
+    end
 
     local tm = getTextManager()
     local chips = {}
@@ -1514,6 +1552,7 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
         if entry.zone then
             local inZone = entry.huntsNpc
                 and txt("UI_TsT_Objective_HuntInZone", "Eliminar NPCs hostis em")
+                or (missionClearsSite(mission) and txt("UI_TsT_Objective_ClearSite", "Limpar os zumbis de"))
                 or txt("UI_TsT_Objective_KillInZone", "Eliminar zumbis em")
             killLabel = inZone .. " " .. (TsT.getMissionZoneName(mission) or txt("UI_TsT_Zone_Unnamed", "zona marcada"))
         end
@@ -1544,8 +1583,6 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
         end
     end
 
-    local chips, chipRows = layoutRewardChips(mission, innerW, 3)
-
     -- One-line note above the buttons: why a mission cannot be taken yet.
     local noteText, noteColor = nil, C_ORANGE
     if state == "locked" then
@@ -1568,10 +1605,16 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
     local labelH = FONT_HGT_BODY + 4
     local objectivesH = 0
     if #objectives > 0 then objectivesH = labelH + #objectives * OBJECTIVE_ROW_H end
-    local rewardsH = 0
-    if chipRows > 0 then rewardsH = labelH + chipRows * (CHIP_H + CHIP_GAP) end
     local noteH = noteText and (FONT_HGT_BODY + 8) or 0
     local buttonsH = hasButtons and (MISSION_BUTTON_H + 12) or 0
+    -- Reward chips wrap to up to 3 rows, but never into the buttons: the rows
+    -- that fit are what is left after the objectives, one line of description,
+    -- the note and the buttons. Chips that do not fit are counted in "(+N)".
+    local fixedH = descY + LINE_STEP + 12 + objectivesH + noteH + buttonsH + 22 + labelH
+    local rowsFit = math.floor((h - fixedH) / (CHIP_H + CHIP_GAP))
+    local chips, chipRows = layoutRewardChips(mission, innerW, math.max(1, math.min(3, rowsFit)))
+    local rewardsH = 0
+    if chipRows > 0 then rewardsH = labelH + chipRows * (CHIP_H + CHIP_GAP) end
     local descAvail = h - descY - 12 - objectivesH - rewardsH - noteH - buttonsH - 12
     local descMax = math.max(1, math.min(6, math.floor(descAvail / LINE_STEP)))
     local descLines = wrapText(TsT.getMissionDescription(mission), innerW, FONT_BODY)
