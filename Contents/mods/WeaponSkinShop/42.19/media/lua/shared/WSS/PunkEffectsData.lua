@@ -1,3 +1,4 @@
+local CamoFinishes = require "WSS/CamoFinishes"
 local data = { finishes = { acidgrin = true, pinkriot = true, deadstatic = true },
     parts = {
         ["MarzGuns.AA12"] = {
@@ -462,6 +463,15 @@ for id, suffix in pairs(legendary) do
         local target = string.gsub(model, "DeadStatic", suffix)
         data.flashes[id][base] = target
         data.reverseFlashes[target] = true
+    end
+end
+-- Tactical camos recolor parts while keeping the weapon's normal muzzle flash.
+for _, camo in ipairs(CamoFinishes) do
+    data.finishes[camo.id] = true
+    for fullType, parts in pairs(data.parts) do
+        if parts.deadstatic and (not camo.fullType or camo.fullType == fullType) then
+            parts[camo.id] = parts.deadstatic:gsub("DeadStatic$", camo.suffix)
+        end
     end
 end
 return data

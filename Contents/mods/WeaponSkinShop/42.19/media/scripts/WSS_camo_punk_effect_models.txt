@@ -1,0 +1,2093 @@
+module WeaponSkinShop {
+	model PunkPart_AA12_BOLT_CLOSE_DesertDigital {
+        mesh     = weapons/firearms/AA12|AA12_BOLT_CLOSE,
+        texture  = weapons/firearms/shotguns/AA12,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_AA12_BOLT_OPEN_DesertDigital {
+        mesh     = weapons/firearms/AA12|AA12_BOLT_OPEN,
+        texture  = weapons/firearms/shotguns/AA12,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_AK47_BOLT_DesertDigital {
+        mesh     = weapons/firearms/AK47|AK47_BOLT,
+        texture  = weapons/firearms/assault_rifles/AK47,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_AK74_BOLT_DesertDigital {
+        mesh     = weapons/firearms/AK74|AK74_BOLT,
+        texture  = weapons/firearms/assault_rifles/AK74,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_AKS74U_BOLT_DesertDigital {
+        mesh     = weapons/firearms/AKS74U|AKS74U_BOLT,
+        texture  = weapons/firearms/assault_rifles/AKS74U,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_ASVAL_BOLT_DesertDigital {
+        mesh     = weapons/firearms/ASVAL|ASVAL_BOLT,
+        texture  = weapons/firearms/assault_rifles/ASVAL,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_BAR_BOLT_DesertDigital {
+        mesh     = weapons/firearms/BAR|BAR_BOLT,
+        texture  = weapons/firearms/lmgs/BAR,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_BENELLI_M4_BOLT_DesertDigital {
+        mesh     = weapons/firearms/BENELLI_M4|BENELLI_M4_BOLT,
+        texture  = weapons/firearms/shotguns/BENELLI_M4,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_CAMP_CARBINE_BOLT_DesertDigital {
+        mesh     = weapons/firearms/CAMP_CARBINE|CAMP_CARBINE_BOLT,
+        texture  = weapons/firearms/semi_rifles/CAMP_CARBINE,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_CAR15_BOLT_DesertDigital {
+        mesh     = weapons/firearms/CAR15|CAR15_BOLT,
+        texture  = weapons/firearms/assault_rifles/CAR15,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_CYLINDER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/COLT_SINGLE,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_CYLINDER_READY_DesertDigital {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/COLT_SINGLE,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_HAMMER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/COLT_SINGLE,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_HAMMER_READY_DesertDigital {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/COLT_SINGLE,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_DEAGLE_SLIDE_DesertDigital {
+        mesh     = weapons/firearms/DEAGLE|DEAGLE_SLIDE,
+        texture  = weapons/firearms/pistols/DEAGLE,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_CYLINDER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/DETECTIVE_38,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_CYLINDER_READY_DesertDigital {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/DETECTIVE_38,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_HAMMER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/DETECTIVE_38,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_HAMMER_READY_DesertDigital {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/DETECTIVE_38,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Close_DesertDigital {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_CLOSE,
+        texture  = weapons/firearms/shotguns/DOUBLEBARREL,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Open_DesertDigital {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_OPEN,
+        texture  = weapons/firearms/shotguns/DOUBLEBARREL,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Sawnoff_Close_DesertDigital {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_SAWNOFF_CLOSE,
+        texture  = weapons/firearms/shotguns/DOUBLEBARREL,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Sawnoff_Open_DesertDigital {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_SAWNOFF_OPEN,
+        texture  = weapons/firearms/shotguns/DOUBLEBARREL,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+    model PunkPart_FAL_BOLT_DesertDigital {
+        mesh     = weapons/firearms/FAL|FAL_BOLT,
+        texture  = weapons/firearms/battle_rifles/FAL,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_FAMAS_BOLT_DesertDigital {
+        mesh     = weapons/firearms/FAMAS|FAMAS_BOLT,
+        texture  = weapons/firearms/assault_rifles/FAMAS,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_FNC_BOLT_DesertDigital {
+        mesh     = weapons/firearms/FNC|FNC_BOLT,
+        texture  = weapons/firearms/assault_rifles/FNC,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_G36C_BOLT_DesertDigital {
+        mesh     = weapons/firearms/G36C|G36C_BOLT,
+        texture  = weapons/firearms/assault_rifles/G36C,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_G36_BOLT_DesertDigital {
+        mesh     = weapons/firearms/G36|G36_BOLT,
+        texture  = weapons/firearms/assault_rifles/G36,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_G3_BOLT_DesertDigital {
+        mesh     = weapons/firearms/G3|G3_BOLT,
+        texture  = weapons/firearms/battle_rifles/G3,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_HIPOWER_SLIDE_DesertDigital {
+        mesh     = weapons/firearms/HIPOWER|HIPOWER_SLIDE,
+        texture  = weapons/firearms/pistols/HIPOWER,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    
+    model PunkPart_LP_Light_DesertDigital {
+        mesh = weapons/parts/pointers|LP_Light,
+        texture = weapons/parts/pointers/LP_Light,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M14_BOLT_DesertDigital {
+        mesh     = weapons/firearms/M14|M14_BOLT,
+        texture  = weapons/firearms/battle_rifles/M14,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M16A1_BOLT_DesertDigital {
+        mesh     = weapons/firearms/M16A1|M16A1_BOLT,
+        texture  = weapons/firearms/assault_rifles/M16A1,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M16A2_BOLT_DesertDigital {
+        mesh     = weapons/firearms/M16A2|M16A2_BOLT,
+        texture  = weapons/firearms/assault_rifles/M16A2,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M16A2_M203_BOLT_DesertDigital {
+        mesh     = weapons/firearms/M16A2_M203|M16A2_M203_BOLT,
+        texture  = weapons/firearms/assault_rifles/M16A2_M203,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M1895_LEVER_DesertDigital {
+        mesh     = weapons/firearms/M1895|M1895_LEVER,
+        texture  = weapons/firearms/lever_rifles/M1895,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M1895_LEVER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/M1895|M1895_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/M1895,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M1903_BOLT_DesertDigital {
+        mesh     = weapons/firearms/M1903|M1903_BOLT,
+        texture  = weapons/firearms/bolt_rifles/M1903,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M1911_SLIDE_DesertDigital {
+        mesh     = weapons/firearms/M1911|M1911_SLIDE,
+        texture  = weapons/firearms/pistols/M1911,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M1_GARAND_BOLT_DesertDigital {
+        mesh     = weapons/firearms/M1_GARAND|M1_GARAND_BOLT,
+        texture  = weapons/firearms/battle_rifles/M1_GARAND,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M24_BOLT_DesertDigital {
+        mesh     = weapons/firearms/M24|M24_BOLT,
+        texture  = weapons/firearms/bolt_rifles/M24,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M4A1_BOLT_DesertDigital {
+        mesh     = weapons/firearms/M4A1|M4A1_BOLT,
+        texture  = weapons/firearms/assault_rifles/M4A1,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M60_BOLT_DesertDigital {
+        mesh     = weapons/firearms/M60|M60_BOLT,
+        texture  = weapons/firearms/lmgs/M60,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M79_Barrel_Close_DesertDigital {
+        mesh     = weapons/firearms/M79|M79_BARREL_CLOSE,
+        texture  = weapons/firearms/launchers/M79,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M79_Barrel_Open_DesertDigital {
+        mesh     = weapons/firearms/M79|M79_BARREL_OPEN,
+        texture  = weapons/firearms/launchers/M79,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M92FS_SLIDE_DesertDigital {
+        mesh     = weapons/firearms/M92FS|M92FS_SLIDE,
+        texture  = weapons/firearms/pistols/M92FS,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_M93R_SLIDE_DesertDigital {
+        mesh     = weapons/firearms/M93R|M93R_SLIDE,
+        texture  = weapons/firearms/pistols/M93R,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_MAC10_BOLT_DesertDigital {
+        mesh     = weapons/firearms/MAC10|MAC10_BOLT,
+        texture  = weapons/firearms/smgs/MAC10,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_MINI_14_BOLT_DesertDigital {
+        mesh     = weapons/firearms/MINI_14|MINI_14_BOLT,
+        texture  = weapons/firearms/semi_rifles/MINI_14,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_MODEL_70_BOLT_DesertDigital {
+        mesh     = weapons/firearms/MODEL_70|MODEL_70_BOLT,
+        texture  = weapons/firearms/bolt_rifles/MODEL_70,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_MOSIN_BOLT_DesertDigital {
+        mesh     = weapons/firearms/MOSIN|MOSIN_BOLT,
+        texture  = weapons/firearms/bolt_rifles/MOSIN,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_MOSSBERG_590_PUMP_DesertDigital {
+        mesh     = weapons/firearms/MOSSBERG_590|MOSSBERG_590_PUMP,
+        texture  = weapons/firearms/shotguns/MOSSBERG_590,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_MP412_CYLINDER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/MP412|MP412_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/MP412,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_MP412_CYLINDER_READY_DesertDigital {
+        mesh     = weapons/firearms/MP412|MP412_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/MP412,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_MP412_HAMMER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/MP412|MP412_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/MP412,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_MP412_HAMMER_READY_DesertDigital {
+        mesh     = weapons/firearms/MP412|MP412_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/MP412,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_MP5A2_BOLT_DesertDigital {
+        mesh     = weapons/firearms/MP5A2|MP5A2_BOLT,
+        texture  = weapons/firearms/smgs/MP5A2,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_MP5K_BOLT_DesertDigital {
+        mesh     = weapons/firearms/MP5K|MP5K_BOLT,
+        texture  = weapons/firearms/smgs/MP5K,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_MP5SD_BOLT_DesertDigital {
+        mesh     = weapons/firearms/MP5SD|MP5SD_BOLT,
+        texture  = weapons/firearms/smgs/MP5SD,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_MP5_BOLT_DesertDigital {
+        mesh     = weapons/firearms/MP5|MP5_BOLT,
+        texture  = weapons/firearms/smgs/MP5,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_P226_SLIDE_DesertDigital {
+        mesh     = weapons/firearms/P226|P226_SLIDE,
+        texture  = weapons/firearms/pistols/P226,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_PJ-3_Laser_DesertDigital {
+        mesh = weapons/parts/pointers|PJ-3_Laser,
+        texture = weapons/parts/pointers/PJ-3_Laser,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_PSG1_BOLT_DesertDigital {
+        mesh     = weapons/firearms/PSG1|PSG1_BOLT,
+        texture  = weapons/firearms/semi_rifles/PSG1,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_PX1_Laser_DesertDigital {
+        mesh = weapons/parts/pointers|PX1_Laser,
+        texture = weapons/parts/pointers/PX1_Laser,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_CYLINDER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/PYTHON|PYTHON_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/PYTHON,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_CYLINDER_READY_DesertDigital {
+        mesh     = weapons/firearms/PYTHON|PYTHON_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/PYTHON,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_HAMMER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/PYTHON|PYTHON_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/PYTHON,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_HAMMER_READY_DesertDigital {
+        mesh     = weapons/firearms/PYTHON|PYTHON_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/PYTHON,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_REMINGTON_700_BOLT_DesertDigital {
+        mesh     = weapons/firearms/REMINGTON_700|REMINGTON_700_BOLT,
+        texture  = weapons/firearms/bolt_rifles/REMINGTON_700,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_REMINGTON_870_PUMP_DesertDigital {
+        mesh     = weapons/firearms/REMINGTON_870|REMINGTON_870_PUMP,
+        texture  = weapons/firearms/shotguns/REMINGTON_870,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_CYLINDER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/RHINO|RHINO_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/RHINO,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_CYLINDER_READY_DesertDigital {
+        mesh     = weapons/firearms/RHINO|RHINO_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/RHINO,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_HAMMER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/RHINO|RHINO_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/RHINO,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_HAMMER_READY_DesertDigital {
+        mesh     = weapons/firearms/RHINO|RHINO_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/RHINO,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_SKS_BOLT_DesertDigital {
+        mesh     = weapons/firearms/SKS|SKS_BOLT,
+        texture  = weapons/firearms/semi_rifles/SKS,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_SPAS12_BOLT_DesertDigital {
+        mesh     = weapons/firearms/SPAS12|SPAS12_BOLT,
+        texture  = weapons/firearms/shotguns/SPAS12,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_SPAS12_PUMP_DesertDigital {
+        mesh     = weapons/firearms/SPAS12|SPAS12_PUMP,
+        texture  = weapons/firearms/shotguns/SPAS12,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_STEVENS_555_Barrel_Close_DesertDigital {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_CLOSE,
+        texture  = weapons/firearms/shotguns/STEVENS_555,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_STEVENS_555_Barrel_Open_DesertDigital {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_OPEN,
+        texture  = weapons/firearms/shotguns/STEVENS_555,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_STEVENS_555_Barrel_Sawnoff_Close_DesertDigital {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_SAWNOFF_CLOSE,
+        texture  = weapons/firearms/shotguns/STEVENS_555,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_STEVENS_555_Barrel_Sawnoff_Open_DesertDigital {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_SAWNOFF_OPEN,
+        texture  = weapons/firearms/shotguns/STEVENS_555,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_SVD_BOLT_DesertDigital {
+        mesh     = weapons/firearms/SVD|SVD_BOLT,
+        texture  = weapons/firearms/semi_rifles/SVD,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_SW629_CYLINDER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/SW629|SW629_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/SW629,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_SW629_CYLINDER_READY_DesertDigital {
+        mesh     = weapons/firearms/SW629|SW629_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/SW629,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_SW629_HAMMER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/SW629|SW629_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/SW629,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_SW629_HAMMER_READY_DesertDigital {
+        mesh     = weapons/firearms/SW629|SW629_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/SW629,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_TEC9_BOLT_DesertDigital {
+        mesh     = weapons/firearms/TEC9|TEC9_BOLT,
+        texture  = weapons/firearms/smgs/TEC9,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_THOMPSON_BOLT_DesertDigital {
+        mesh     = weapons/firearms/THOMPSON|THOMPSON_BOLT,
+        texture  = weapons/firearms/smgs/THOMPSON,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_TL_Light_DesertDigital {
+        mesh = weapons/parts/pointers|TL_Light,
+        texture = weapons/parts/pointers/TL_Light,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_TOZ34_Barrel_Close_DesertDigital {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_CLOSE,
+        texture  = weapons/firearms/shotguns/TOZ34,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_TOZ34_Barrel_Open_DesertDigital {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_OPEN,
+        texture  = weapons/firearms/shotguns/TOZ34,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_TOZ34_Barrel_Sawnoff_Close_DesertDigital {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_SAWNOFF_CLOSE,
+        texture  = weapons/firearms/shotguns/TOZ34,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_TOZ34_Barrel_Sawnoff_Open_DesertDigital {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_SAWNOFF_OPEN,
+        texture  = weapons/firearms/shotguns/TOZ34,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+    model PunkPart_TR-1_Laser_DesertDigital {
+        mesh = weapons/parts/pointers|TR-1_Laser,
+        texture = weapons/parts/pointers/TR-1_Laser,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_TRENCHGUN_PUMP_DesertDigital {
+        mesh     = weapons/firearms/TRENCHGUN|TRENCHGUN_PUMP,
+        texture  = weapons/firearms/shotguns/TRENCHGUN,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_USP_SLIDE_DesertDigital {
+        mesh     = weapons/firearms/USP|USP_SLIDE,
+        texture  = weapons/firearms/pistols/USP,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_VP70M_SLIDE_DesertDigital {
+        mesh     = weapons/firearms/VP70M|VP70M_SLIDE,
+        texture  = weapons/firearms/pistols/VP70M,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_W1873_CARBINE_LEVER_DesertDigital {
+        mesh     = weapons/firearms/W1873_CARBINE|W1873_CARBINE_LEVER,
+        texture  = weapons/firearms/lever_rifles/W1873_CARBINE,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_W1873_CARBINE_LEVER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/W1873_CARBINE|W1873_CARBINE_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/W1873_CARBINE,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_W1873_LEVER_DesertDigital {
+        mesh     = weapons/firearms/W1873|W1873_LEVER,
+        texture  = weapons/firearms/lever_rifles/W1873,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_W1873_LEVER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/W1873|W1873_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/W1873,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_W1887_LEVER_DesertDigital {
+        mesh     = weapons/firearms/W1887|W1887_LEVER,
+        texture  = weapons/firearms/lever_rifles/W1887,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_W1887_LEVER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/W1887|W1887_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/W1887,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_W1894_LEVER_DesertDigital {
+        mesh     = weapons/firearms/W1894|W1894_LEVER,
+        texture  = weapons/firearms/lever_rifles/W1894,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_W1894_LEVER_FIRED_DesertDigital {
+        mesh     = weapons/firearms/W1894|W1894_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/W1894,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+    model PunkPart_XM177_BOLT_DesertDigital {
+        mesh     = weapons/firearms/XM177|XM177_BOLT,
+        texture  = weapons/firearms/assault_rifles/XM177,
+        shader = WSS_DesertDigital,
+        cullFace = None,
+    }
+	model PunkPart_AA12_BOLT_CLOSE_RedTiger {
+        mesh     = weapons/firearms/AA12|AA12_BOLT_CLOSE,
+        texture  = weapons/firearms/shotguns/AA12,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_AA12_BOLT_OPEN_RedTiger {
+        mesh     = weapons/firearms/AA12|AA12_BOLT_OPEN,
+        texture  = weapons/firearms/shotguns/AA12,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_AK47_BOLT_RedTiger {
+        mesh     = weapons/firearms/AK47|AK47_BOLT,
+        texture  = weapons/firearms/assault_rifles/AK47,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_AK74_BOLT_RedTiger {
+        mesh     = weapons/firearms/AK74|AK74_BOLT,
+        texture  = weapons/firearms/assault_rifles/AK74,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_AKS74U_BOLT_RedTiger {
+        mesh     = weapons/firearms/AKS74U|AKS74U_BOLT,
+        texture  = weapons/firearms/assault_rifles/AKS74U,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_ASVAL_BOLT_RedTiger {
+        mesh     = weapons/firearms/ASVAL|ASVAL_BOLT,
+        texture  = weapons/firearms/assault_rifles/ASVAL,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_BAR_BOLT_RedTiger {
+        mesh     = weapons/firearms/BAR|BAR_BOLT,
+        texture  = weapons/firearms/lmgs/BAR,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_BENELLI_M4_BOLT_RedTiger {
+        mesh     = weapons/firearms/BENELLI_M4|BENELLI_M4_BOLT,
+        texture  = weapons/firearms/shotguns/BENELLI_M4,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_CAMP_CARBINE_BOLT_RedTiger {
+        mesh     = weapons/firearms/CAMP_CARBINE|CAMP_CARBINE_BOLT,
+        texture  = weapons/firearms/semi_rifles/CAMP_CARBINE,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_CAR15_BOLT_RedTiger {
+        mesh     = weapons/firearms/CAR15|CAR15_BOLT,
+        texture  = weapons/firearms/assault_rifles/CAR15,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_CYLINDER_FIRED_RedTiger {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/COLT_SINGLE,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_CYLINDER_READY_RedTiger {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/COLT_SINGLE,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_HAMMER_FIRED_RedTiger {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/COLT_SINGLE,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_HAMMER_READY_RedTiger {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/COLT_SINGLE,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_DEAGLE_SLIDE_RedTiger {
+        mesh     = weapons/firearms/DEAGLE|DEAGLE_SLIDE,
+        texture  = weapons/firearms/pistols/DEAGLE,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_CYLINDER_FIRED_RedTiger {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/DETECTIVE_38,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_CYLINDER_READY_RedTiger {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/DETECTIVE_38,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_HAMMER_FIRED_RedTiger {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/DETECTIVE_38,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_HAMMER_READY_RedTiger {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/DETECTIVE_38,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Close_RedTiger {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_CLOSE,
+        texture  = weapons/firearms/shotguns/DOUBLEBARREL,
+        shader = WSS_RedTiger,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Open_RedTiger {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_OPEN,
+        texture  = weapons/firearms/shotguns/DOUBLEBARREL,
+        shader = WSS_RedTiger,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Sawnoff_Close_RedTiger {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_SAWNOFF_CLOSE,
+        texture  = weapons/firearms/shotguns/DOUBLEBARREL,
+        shader = WSS_RedTiger,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Sawnoff_Open_RedTiger {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_SAWNOFF_OPEN,
+        texture  = weapons/firearms/shotguns/DOUBLEBARREL,
+        shader = WSS_RedTiger,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+    model PunkPart_FAL_BOLT_RedTiger {
+        mesh     = weapons/firearms/FAL|FAL_BOLT,
+        texture  = weapons/firearms/battle_rifles/FAL,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_FAMAS_BOLT_RedTiger {
+        mesh     = weapons/firearms/FAMAS|FAMAS_BOLT,
+        texture  = weapons/firearms/assault_rifles/FAMAS,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_FNC_BOLT_RedTiger {
+        mesh     = weapons/firearms/FNC|FNC_BOLT,
+        texture  = weapons/firearms/assault_rifles/FNC,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_G36C_BOLT_RedTiger {
+        mesh     = weapons/firearms/G36C|G36C_BOLT,
+        texture  = weapons/firearms/assault_rifles/G36C,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_G36_BOLT_RedTiger {
+        mesh     = weapons/firearms/G36|G36_BOLT,
+        texture  = weapons/firearms/assault_rifles/G36,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_G3_BOLT_RedTiger {
+        mesh     = weapons/firearms/G3|G3_BOLT,
+        texture  = weapons/firearms/battle_rifles/G3,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_HIPOWER_SLIDE_RedTiger {
+        mesh     = weapons/firearms/HIPOWER|HIPOWER_SLIDE,
+        texture  = weapons/firearms/pistols/HIPOWER,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    
+    model PunkPart_LP_Light_RedTiger {
+        mesh = weapons/parts/pointers|LP_Light,
+        texture = weapons/parts/pointers/LP_Light,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M14_BOLT_RedTiger {
+        mesh     = weapons/firearms/M14|M14_BOLT,
+        texture  = weapons/firearms/battle_rifles/M14,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M16A1_BOLT_RedTiger {
+        mesh     = weapons/firearms/M16A1|M16A1_BOLT,
+        texture  = weapons/firearms/assault_rifles/M16A1,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M16A2_BOLT_RedTiger {
+        mesh     = weapons/firearms/M16A2|M16A2_BOLT,
+        texture  = weapons/firearms/assault_rifles/M16A2,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M16A2_M203_BOLT_RedTiger {
+        mesh     = weapons/firearms/M16A2_M203|M16A2_M203_BOLT,
+        texture  = weapons/firearms/assault_rifles/M16A2_M203,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M1895_LEVER_RedTiger {
+        mesh     = weapons/firearms/M1895|M1895_LEVER,
+        texture  = weapons/firearms/lever_rifles/M1895,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M1895_LEVER_FIRED_RedTiger {
+        mesh     = weapons/firearms/M1895|M1895_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/M1895,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M1903_BOLT_RedTiger {
+        mesh     = weapons/firearms/M1903|M1903_BOLT,
+        texture  = weapons/firearms/bolt_rifles/M1903,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M1911_SLIDE_RedTiger {
+        mesh     = weapons/firearms/M1911|M1911_SLIDE,
+        texture  = weapons/firearms/pistols/M1911,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M1_GARAND_BOLT_RedTiger {
+        mesh     = weapons/firearms/M1_GARAND|M1_GARAND_BOLT,
+        texture  = weapons/firearms/battle_rifles/M1_GARAND,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M24_BOLT_RedTiger {
+        mesh     = weapons/firearms/M24|M24_BOLT,
+        texture  = weapons/firearms/bolt_rifles/M24,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M4A1_BOLT_RedTiger {
+        mesh     = weapons/firearms/M4A1|M4A1_BOLT,
+        texture  = weapons/firearms/assault_rifles/M4A1,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M60_BOLT_RedTiger {
+        mesh     = weapons/firearms/M60|M60_BOLT,
+        texture  = weapons/firearms/lmgs/M60,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M79_Barrel_Close_RedTiger {
+        mesh     = weapons/firearms/M79|M79_BARREL_CLOSE,
+        texture  = weapons/firearms/launchers/M79,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M79_Barrel_Open_RedTiger {
+        mesh     = weapons/firearms/M79|M79_BARREL_OPEN,
+        texture  = weapons/firearms/launchers/M79,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M92FS_SLIDE_RedTiger {
+        mesh     = weapons/firearms/M92FS|M92FS_SLIDE,
+        texture  = weapons/firearms/pistols/M92FS,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_M93R_SLIDE_RedTiger {
+        mesh     = weapons/firearms/M93R|M93R_SLIDE,
+        texture  = weapons/firearms/pistols/M93R,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_MAC10_BOLT_RedTiger {
+        mesh     = weapons/firearms/MAC10|MAC10_BOLT,
+        texture  = weapons/firearms/smgs/MAC10,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_MINI_14_BOLT_RedTiger {
+        mesh     = weapons/firearms/MINI_14|MINI_14_BOLT,
+        texture  = weapons/firearms/semi_rifles/MINI_14,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_MODEL_70_BOLT_RedTiger {
+        mesh     = weapons/firearms/MODEL_70|MODEL_70_BOLT,
+        texture  = weapons/firearms/bolt_rifles/MODEL_70,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_MOSIN_BOLT_RedTiger {
+        mesh     = weapons/firearms/MOSIN|MOSIN_BOLT,
+        texture  = weapons/firearms/bolt_rifles/MOSIN,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_MOSSBERG_590_PUMP_RedTiger {
+        mesh     = weapons/firearms/MOSSBERG_590|MOSSBERG_590_PUMP,
+        texture  = weapons/firearms/shotguns/MOSSBERG_590,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_MP412_CYLINDER_FIRED_RedTiger {
+        mesh     = weapons/firearms/MP412|MP412_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/MP412,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_MP412_CYLINDER_READY_RedTiger {
+        mesh     = weapons/firearms/MP412|MP412_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/MP412,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_MP412_HAMMER_FIRED_RedTiger {
+        mesh     = weapons/firearms/MP412|MP412_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/MP412,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_MP412_HAMMER_READY_RedTiger {
+        mesh     = weapons/firearms/MP412|MP412_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/MP412,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_MP5A2_BOLT_RedTiger {
+        mesh     = weapons/firearms/MP5A2|MP5A2_BOLT,
+        texture  = weapons/firearms/smgs/MP5A2,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_MP5K_BOLT_RedTiger {
+        mesh     = weapons/firearms/MP5K|MP5K_BOLT,
+        texture  = weapons/firearms/smgs/MP5K,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_MP5SD_BOLT_RedTiger {
+        mesh     = weapons/firearms/MP5SD|MP5SD_BOLT,
+        texture  = weapons/firearms/smgs/MP5SD,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_MP5_BOLT_RedTiger {
+        mesh     = weapons/firearms/MP5|MP5_BOLT,
+        texture  = weapons/firearms/smgs/MP5,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_P226_SLIDE_RedTiger {
+        mesh     = weapons/firearms/P226|P226_SLIDE,
+        texture  = weapons/firearms/pistols/P226,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_PJ-3_Laser_RedTiger {
+        mesh = weapons/parts/pointers|PJ-3_Laser,
+        texture = weapons/parts/pointers/PJ-3_Laser,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_PSG1_BOLT_RedTiger {
+        mesh     = weapons/firearms/PSG1|PSG1_BOLT,
+        texture  = weapons/firearms/semi_rifles/PSG1,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_PX1_Laser_RedTiger {
+        mesh = weapons/parts/pointers|PX1_Laser,
+        texture = weapons/parts/pointers/PX1_Laser,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_CYLINDER_FIRED_RedTiger {
+        mesh     = weapons/firearms/PYTHON|PYTHON_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/PYTHON,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_CYLINDER_READY_RedTiger {
+        mesh     = weapons/firearms/PYTHON|PYTHON_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/PYTHON,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_HAMMER_FIRED_RedTiger {
+        mesh     = weapons/firearms/PYTHON|PYTHON_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/PYTHON,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_HAMMER_READY_RedTiger {
+        mesh     = weapons/firearms/PYTHON|PYTHON_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/PYTHON,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_REMINGTON_700_BOLT_RedTiger {
+        mesh     = weapons/firearms/REMINGTON_700|REMINGTON_700_BOLT,
+        texture  = weapons/firearms/bolt_rifles/REMINGTON_700,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_REMINGTON_870_PUMP_RedTiger {
+        mesh     = weapons/firearms/REMINGTON_870|REMINGTON_870_PUMP,
+        texture  = weapons/firearms/shotguns/REMINGTON_870,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_CYLINDER_FIRED_RedTiger {
+        mesh     = weapons/firearms/RHINO|RHINO_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/RHINO,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_CYLINDER_READY_RedTiger {
+        mesh     = weapons/firearms/RHINO|RHINO_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/RHINO,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_HAMMER_FIRED_RedTiger {
+        mesh     = weapons/firearms/RHINO|RHINO_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/RHINO,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_HAMMER_READY_RedTiger {
+        mesh     = weapons/firearms/RHINO|RHINO_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/RHINO,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_SKS_BOLT_RedTiger {
+        mesh     = weapons/firearms/SKS|SKS_BOLT,
+        texture  = weapons/firearms/semi_rifles/SKS,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_SPAS12_BOLT_RedTiger {
+        mesh     = weapons/firearms/SPAS12|SPAS12_BOLT,
+        texture  = weapons/firearms/shotguns/SPAS12,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_SPAS12_PUMP_RedTiger {
+        mesh     = weapons/firearms/SPAS12|SPAS12_PUMP,
+        texture  = weapons/firearms/shotguns/SPAS12,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_STEVENS_555_Barrel_Close_RedTiger {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_CLOSE,
+        texture  = weapons/firearms/shotguns/STEVENS_555,
+        shader = WSS_RedTiger,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_STEVENS_555_Barrel_Open_RedTiger {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_OPEN,
+        texture  = weapons/firearms/shotguns/STEVENS_555,
+        shader = WSS_RedTiger,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_STEVENS_555_Barrel_Sawnoff_Close_RedTiger {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_SAWNOFF_CLOSE,
+        texture  = weapons/firearms/shotguns/STEVENS_555,
+        shader = WSS_RedTiger,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_STEVENS_555_Barrel_Sawnoff_Open_RedTiger {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_SAWNOFF_OPEN,
+        texture  = weapons/firearms/shotguns/STEVENS_555,
+        shader = WSS_RedTiger,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_SVD_BOLT_RedTiger {
+        mesh     = weapons/firearms/SVD|SVD_BOLT,
+        texture  = weapons/firearms/semi_rifles/SVD,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_SW629_CYLINDER_FIRED_RedTiger {
+        mesh     = weapons/firearms/SW629|SW629_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/SW629,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_SW629_CYLINDER_READY_RedTiger {
+        mesh     = weapons/firearms/SW629|SW629_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/SW629,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_SW629_HAMMER_FIRED_RedTiger {
+        mesh     = weapons/firearms/SW629|SW629_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/SW629,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_SW629_HAMMER_READY_RedTiger {
+        mesh     = weapons/firearms/SW629|SW629_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/SW629,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_TEC9_BOLT_RedTiger {
+        mesh     = weapons/firearms/TEC9|TEC9_BOLT,
+        texture  = weapons/firearms/smgs/TEC9,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_THOMPSON_BOLT_RedTiger {
+        mesh     = weapons/firearms/THOMPSON|THOMPSON_BOLT,
+        texture  = weapons/firearms/smgs/THOMPSON,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_TL_Light_RedTiger {
+        mesh = weapons/parts/pointers|TL_Light,
+        texture = weapons/parts/pointers/TL_Light,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_TOZ34_Barrel_Close_RedTiger {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_CLOSE,
+        texture  = weapons/firearms/shotguns/TOZ34,
+        shader = WSS_RedTiger,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_TOZ34_Barrel_Open_RedTiger {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_OPEN,
+        texture  = weapons/firearms/shotguns/TOZ34,
+        shader = WSS_RedTiger,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_TOZ34_Barrel_Sawnoff_Close_RedTiger {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_SAWNOFF_CLOSE,
+        texture  = weapons/firearms/shotguns/TOZ34,
+        shader = WSS_RedTiger,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_TOZ34_Barrel_Sawnoff_Open_RedTiger {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_SAWNOFF_OPEN,
+        texture  = weapons/firearms/shotguns/TOZ34,
+        shader = WSS_RedTiger,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+    model PunkPart_TR-1_Laser_RedTiger {
+        mesh = weapons/parts/pointers|TR-1_Laser,
+        texture = weapons/parts/pointers/TR-1_Laser,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_TRENCHGUN_PUMP_RedTiger {
+        mesh     = weapons/firearms/TRENCHGUN|TRENCHGUN_PUMP,
+        texture  = weapons/firearms/shotguns/TRENCHGUN,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_USP_SLIDE_RedTiger {
+        mesh     = weapons/firearms/USP|USP_SLIDE,
+        texture  = weapons/firearms/pistols/USP,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_VP70M_SLIDE_RedTiger {
+        mesh     = weapons/firearms/VP70M|VP70M_SLIDE,
+        texture  = weapons/firearms/pistols/VP70M,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_W1873_CARBINE_LEVER_RedTiger {
+        mesh     = weapons/firearms/W1873_CARBINE|W1873_CARBINE_LEVER,
+        texture  = weapons/firearms/lever_rifles/W1873_CARBINE,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_W1873_CARBINE_LEVER_FIRED_RedTiger {
+        mesh     = weapons/firearms/W1873_CARBINE|W1873_CARBINE_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/W1873_CARBINE,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_W1873_LEVER_RedTiger {
+        mesh     = weapons/firearms/W1873|W1873_LEVER,
+        texture  = weapons/firearms/lever_rifles/W1873,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_W1873_LEVER_FIRED_RedTiger {
+        mesh     = weapons/firearms/W1873|W1873_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/W1873,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_W1887_LEVER_RedTiger {
+        mesh     = weapons/firearms/W1887|W1887_LEVER,
+        texture  = weapons/firearms/lever_rifles/W1887,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_W1887_LEVER_FIRED_RedTiger {
+        mesh     = weapons/firearms/W1887|W1887_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/W1887,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_W1894_LEVER_RedTiger {
+        mesh     = weapons/firearms/W1894|W1894_LEVER,
+        texture  = weapons/firearms/lever_rifles/W1894,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_W1894_LEVER_FIRED_RedTiger {
+        mesh     = weapons/firearms/W1894|W1894_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/W1894,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+    model PunkPart_XM177_BOLT_RedTiger {
+        mesh     = weapons/firearms/XM177|XM177_BOLT,
+        texture  = weapons/firearms/assault_rifles/XM177,
+        shader = WSS_RedTiger,
+        cullFace = None,
+    }
+	model PunkPart_AA12_BOLT_CLOSE_BlueDamascus {
+        mesh     = weapons/firearms/AA12|AA12_BOLT_CLOSE,
+        texture  = weapons/firearms/shotguns/AA12,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_AA12_BOLT_OPEN_BlueDamascus {
+        mesh     = weapons/firearms/AA12|AA12_BOLT_OPEN,
+        texture  = weapons/firearms/shotguns/AA12,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_AK47_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/AK47|AK47_BOLT,
+        texture  = weapons/firearms/assault_rifles/AK47,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_AK74_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/AK74|AK74_BOLT,
+        texture  = weapons/firearms/assault_rifles/AK74,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_AKS74U_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/AKS74U|AKS74U_BOLT,
+        texture  = weapons/firearms/assault_rifles/AKS74U,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_ASVAL_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/ASVAL|ASVAL_BOLT,
+        texture  = weapons/firearms/assault_rifles/ASVAL,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_BAR_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/BAR|BAR_BOLT,
+        texture  = weapons/firearms/lmgs/BAR,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_BENELLI_M4_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/BENELLI_M4|BENELLI_M4_BOLT,
+        texture  = weapons/firearms/shotguns/BENELLI_M4,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_CAMP_CARBINE_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/CAMP_CARBINE|CAMP_CARBINE_BOLT,
+        texture  = weapons/firearms/semi_rifles/CAMP_CARBINE,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_CAR15_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/CAR15|CAR15_BOLT,
+        texture  = weapons/firearms/assault_rifles/CAR15,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_CYLINDER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/COLT_SINGLE,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_CYLINDER_READY_BlueDamascus {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/COLT_SINGLE,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_HAMMER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/COLT_SINGLE,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_HAMMER_READY_BlueDamascus {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/COLT_SINGLE,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_DEAGLE_SLIDE_BlueDamascus {
+        mesh     = weapons/firearms/DEAGLE|DEAGLE_SLIDE,
+        texture  = weapons/firearms/pistols/DEAGLE,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_CYLINDER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/DETECTIVE_38,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_CYLINDER_READY_BlueDamascus {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/DETECTIVE_38,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_HAMMER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/DETECTIVE_38,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_HAMMER_READY_BlueDamascus {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/DETECTIVE_38,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Close_BlueDamascus {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_CLOSE,
+        texture  = weapons/firearms/shotguns/DOUBLEBARREL,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Open_BlueDamascus {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_OPEN,
+        texture  = weapons/firearms/shotguns/DOUBLEBARREL,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Sawnoff_Close_BlueDamascus {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_SAWNOFF_CLOSE,
+        texture  = weapons/firearms/shotguns/DOUBLEBARREL,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Sawnoff_Open_BlueDamascus {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_SAWNOFF_OPEN,
+        texture  = weapons/firearms/shotguns/DOUBLEBARREL,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+    model PunkPart_FAL_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/FAL|FAL_BOLT,
+        texture  = weapons/firearms/battle_rifles/FAL,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_FAMAS_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/FAMAS|FAMAS_BOLT,
+        texture  = weapons/firearms/assault_rifles/FAMAS,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_FNC_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/FNC|FNC_BOLT,
+        texture  = weapons/firearms/assault_rifles/FNC,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_G36C_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/G36C|G36C_BOLT,
+        texture  = weapons/firearms/assault_rifles/G36C,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_G36_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/G36|G36_BOLT,
+        texture  = weapons/firearms/assault_rifles/G36,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_G3_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/G3|G3_BOLT,
+        texture  = weapons/firearms/battle_rifles/G3,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_HIPOWER_SLIDE_BlueDamascus {
+        mesh     = weapons/firearms/HIPOWER|HIPOWER_SLIDE,
+        texture  = weapons/firearms/pistols/HIPOWER,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    
+    model PunkPart_LP_Light_BlueDamascus {
+        mesh = weapons/parts/pointers|LP_Light,
+        texture = weapons/parts/pointers/LP_Light,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M14_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/M14|M14_BOLT,
+        texture  = weapons/firearms/battle_rifles/M14,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M16A1_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/M16A1|M16A1_BOLT,
+        texture  = weapons/firearms/assault_rifles/M16A1,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M16A2_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/M16A2|M16A2_BOLT,
+        texture  = weapons/firearms/assault_rifles/M16A2,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M16A2_M203_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/M16A2_M203|M16A2_M203_BOLT,
+        texture  = weapons/firearms/assault_rifles/M16A2_M203,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M1895_LEVER_BlueDamascus {
+        mesh     = weapons/firearms/M1895|M1895_LEVER,
+        texture  = weapons/firearms/lever_rifles/M1895,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M1895_LEVER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/M1895|M1895_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/M1895,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M1903_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/M1903|M1903_BOLT,
+        texture  = weapons/firearms/bolt_rifles/M1903,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M1911_SLIDE_BlueDamascus {
+        mesh     = weapons/firearms/M1911|M1911_SLIDE,
+        texture  = weapons/firearms/pistols/M1911,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M1_GARAND_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/M1_GARAND|M1_GARAND_BOLT,
+        texture  = weapons/firearms/battle_rifles/M1_GARAND,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M24_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/M24|M24_BOLT,
+        texture  = weapons/firearms/bolt_rifles/M24,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M4A1_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/M4A1|M4A1_BOLT,
+        texture  = weapons/firearms/assault_rifles/M4A1,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M60_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/M60|M60_BOLT,
+        texture  = weapons/firearms/lmgs/M60,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M79_Barrel_Close_BlueDamascus {
+        mesh     = weapons/firearms/M79|M79_BARREL_CLOSE,
+        texture  = weapons/firearms/launchers/M79,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M79_Barrel_Open_BlueDamascus {
+        mesh     = weapons/firearms/M79|M79_BARREL_OPEN,
+        texture  = weapons/firearms/launchers/M79,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M92FS_SLIDE_BlueDamascus {
+        mesh     = weapons/firearms/M92FS|M92FS_SLIDE,
+        texture  = weapons/firearms/pistols/M92FS,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_M93R_SLIDE_BlueDamascus {
+        mesh     = weapons/firearms/M93R|M93R_SLIDE,
+        texture  = weapons/firearms/pistols/M93R,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_MAC10_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/MAC10|MAC10_BOLT,
+        texture  = weapons/firearms/smgs/MAC10,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_MINI_14_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/MINI_14|MINI_14_BOLT,
+        texture  = weapons/firearms/semi_rifles/MINI_14,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_MODEL_70_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/MODEL_70|MODEL_70_BOLT,
+        texture  = weapons/firearms/bolt_rifles/MODEL_70,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_MOSIN_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/MOSIN|MOSIN_BOLT,
+        texture  = weapons/firearms/bolt_rifles/MOSIN,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_MOSSBERG_590_PUMP_BlueDamascus {
+        mesh     = weapons/firearms/MOSSBERG_590|MOSSBERG_590_PUMP,
+        texture  = weapons/firearms/shotguns/MOSSBERG_590,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_MP412_CYLINDER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/MP412|MP412_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/MP412,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_MP412_CYLINDER_READY_BlueDamascus {
+        mesh     = weapons/firearms/MP412|MP412_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/MP412,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_MP412_HAMMER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/MP412|MP412_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/MP412,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_MP412_HAMMER_READY_BlueDamascus {
+        mesh     = weapons/firearms/MP412|MP412_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/MP412,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_MP5A2_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/MP5A2|MP5A2_BOLT,
+        texture  = weapons/firearms/smgs/MP5A2,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_MP5K_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/MP5K|MP5K_BOLT,
+        texture  = weapons/firearms/smgs/MP5K,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_MP5SD_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/MP5SD|MP5SD_BOLT,
+        texture  = weapons/firearms/smgs/MP5SD,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_MP5_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/MP5|MP5_BOLT,
+        texture  = weapons/firearms/smgs/MP5,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_P226_SLIDE_BlueDamascus {
+        mesh     = weapons/firearms/P226|P226_SLIDE,
+        texture  = weapons/firearms/pistols/P226,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_PJ-3_Laser_BlueDamascus {
+        mesh = weapons/parts/pointers|PJ-3_Laser,
+        texture = weapons/parts/pointers/PJ-3_Laser,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_PSG1_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/PSG1|PSG1_BOLT,
+        texture  = weapons/firearms/semi_rifles/PSG1,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_PX1_Laser_BlueDamascus {
+        mesh = weapons/parts/pointers|PX1_Laser,
+        texture = weapons/parts/pointers/PX1_Laser,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_CYLINDER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/PYTHON|PYTHON_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/PYTHON,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_CYLINDER_READY_BlueDamascus {
+        mesh     = weapons/firearms/PYTHON|PYTHON_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/PYTHON,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_HAMMER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/PYTHON|PYTHON_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/PYTHON,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_HAMMER_READY_BlueDamascus {
+        mesh     = weapons/firearms/PYTHON|PYTHON_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/PYTHON,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_REMINGTON_700_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/REMINGTON_700|REMINGTON_700_BOLT,
+        texture  = weapons/firearms/bolt_rifles/REMINGTON_700,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_REMINGTON_870_PUMP_BlueDamascus {
+        mesh     = weapons/firearms/REMINGTON_870|REMINGTON_870_PUMP,
+        texture  = weapons/firearms/shotguns/REMINGTON_870,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_CYLINDER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/RHINO|RHINO_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/RHINO,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_CYLINDER_READY_BlueDamascus {
+        mesh     = weapons/firearms/RHINO|RHINO_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/RHINO,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_HAMMER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/RHINO|RHINO_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/RHINO,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_HAMMER_READY_BlueDamascus {
+        mesh     = weapons/firearms/RHINO|RHINO_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/RHINO,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_SKS_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/SKS|SKS_BOLT,
+        texture  = weapons/firearms/semi_rifles/SKS,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_SPAS12_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/SPAS12|SPAS12_BOLT,
+        texture  = weapons/firearms/shotguns/SPAS12,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_SPAS12_PUMP_BlueDamascus {
+        mesh     = weapons/firearms/SPAS12|SPAS12_PUMP,
+        texture  = weapons/firearms/shotguns/SPAS12,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_STEVENS_555_Barrel_Close_BlueDamascus {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_CLOSE,
+        texture  = weapons/firearms/shotguns/STEVENS_555,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_STEVENS_555_Barrel_Open_BlueDamascus {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_OPEN,
+        texture  = weapons/firearms/shotguns/STEVENS_555,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_STEVENS_555_Barrel_Sawnoff_Close_BlueDamascus {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_SAWNOFF_CLOSE,
+        texture  = weapons/firearms/shotguns/STEVENS_555,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_STEVENS_555_Barrel_Sawnoff_Open_BlueDamascus {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_SAWNOFF_OPEN,
+        texture  = weapons/firearms/shotguns/STEVENS_555,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_SVD_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/SVD|SVD_BOLT,
+        texture  = weapons/firearms/semi_rifles/SVD,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_SW629_CYLINDER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/SW629|SW629_CYLINDER_FIRED,
+        texture  = weapons/firearms/revolvers/SW629,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_SW629_CYLINDER_READY_BlueDamascus {
+        mesh     = weapons/firearms/SW629|SW629_CYLINDER_READY,
+        texture  = weapons/firearms/revolvers/SW629,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_SW629_HAMMER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/SW629|SW629_HAMMER_FIRED,
+        texture  = weapons/firearms/revolvers/SW629,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_SW629_HAMMER_READY_BlueDamascus {
+        mesh     = weapons/firearms/SW629|SW629_HAMMER_READY,
+        texture  = weapons/firearms/revolvers/SW629,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_TEC9_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/TEC9|TEC9_BOLT,
+        texture  = weapons/firearms/smgs/TEC9,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_THOMPSON_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/THOMPSON|THOMPSON_BOLT,
+        texture  = weapons/firearms/smgs/THOMPSON,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_TL_Light_BlueDamascus {
+        mesh = weapons/parts/pointers|TL_Light,
+        texture = weapons/parts/pointers/TL_Light,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_TOZ34_Barrel_Close_BlueDamascus {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_CLOSE,
+        texture  = weapons/firearms/shotguns/TOZ34,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_TOZ34_Barrel_Open_BlueDamascus {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_OPEN,
+        texture  = weapons/firearms/shotguns/TOZ34,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_TOZ34_Barrel_Sawnoff_Close_BlueDamascus {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_SAWNOFF_CLOSE,
+        texture  = weapons/firearms/shotguns/TOZ34,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_TOZ34_Barrel_Sawnoff_Open_BlueDamascus {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_SAWNOFF_OPEN,
+        texture  = weapons/firearms/shotguns/TOZ34,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+    model PunkPart_TR-1_Laser_BlueDamascus {
+        mesh = weapons/parts/pointers|TR-1_Laser,
+        texture = weapons/parts/pointers/TR-1_Laser,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+	model PunkPart_TRENCHGUN_PUMP_BlueDamascus {
+        mesh     = weapons/firearms/TRENCHGUN|TRENCHGUN_PUMP,
+        texture  = weapons/firearms/shotguns/TRENCHGUN,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_USP_SLIDE_BlueDamascus {
+        mesh     = weapons/firearms/USP|USP_SLIDE,
+        texture  = weapons/firearms/pistols/USP,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_VP70M_SLIDE_BlueDamascus {
+        mesh     = weapons/firearms/VP70M|VP70M_SLIDE,
+        texture  = weapons/firearms/pistols/VP70M,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_W1873_CARBINE_LEVER_BlueDamascus {
+        mesh     = weapons/firearms/W1873_CARBINE|W1873_CARBINE_LEVER,
+        texture  = weapons/firearms/lever_rifles/W1873_CARBINE,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_W1873_CARBINE_LEVER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/W1873_CARBINE|W1873_CARBINE_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/W1873_CARBINE,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_W1873_LEVER_BlueDamascus {
+        mesh     = weapons/firearms/W1873|W1873_LEVER,
+        texture  = weapons/firearms/lever_rifles/W1873,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_W1873_LEVER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/W1873|W1873_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/W1873,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_W1887_LEVER_BlueDamascus {
+        mesh     = weapons/firearms/W1887|W1887_LEVER,
+        texture  = weapons/firearms/lever_rifles/W1887,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_W1887_LEVER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/W1887|W1887_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/W1887,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_W1894_LEVER_BlueDamascus {
+        mesh     = weapons/firearms/W1894|W1894_LEVER,
+        texture  = weapons/firearms/lever_rifles/W1894,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_W1894_LEVER_FIRED_BlueDamascus {
+        mesh     = weapons/firearms/W1894|W1894_LEVER_FIRED,
+        texture  = weapons/firearms/lever_rifles/W1894,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+    model PunkPart_XM177_BOLT_BlueDamascus {
+        mesh     = weapons/firearms/XM177|XM177_BOLT,
+        texture  = weapons/firearms/assault_rifles/XM177,
+        shader = WSS_BlueDamascus,
+        cullFace = None,
+    }
+}

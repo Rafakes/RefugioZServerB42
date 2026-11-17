@@ -3,7 +3,7 @@
 -- weapons: { partType, slot } quando modelo = partType e self = parent = slot;
 --          senão { partType, modelName, attachmentNameSelf, attachmentParent }.
 -- templates: arma base + modelos trocados por índice da lista da base.
-return {
+local data = {
     weapons = {
         ["MarzGuns.AA12"] = {
             { "MarzGuns.Bolt_Lock", "MarzGuns.AA12_BOLT_CLOSE", "bolt_lock", "bolt_lock" },
@@ -1894,3 +1894,31 @@ return {
         ["WeaponSkinShop.PunkParts_XM177_BloodReign"] = { base = "MarzGuns.XM177", models = { [1] = "WeaponSkinShop.PunkPart_XM177_BOLT_BloodReign", [2] = "WeaponSkinShop.PunkPart_XM177_BOLT_BloodReign" } },
     },
 }
+
+local camos = require "WSS/CamoFinishes"
+local camoTemplates = {}
+for name, template in pairs(data.templates) do
+    if name:match("_DeadStatic$") then
+        for _, camo in ipairs(camos) do
+            if not camo.fullType or camo.fullType == template.base then
+                local models = {}
+                for index, model in pairs(template.models) do
+                    models[index] = model:gsub("DeadStatic$", camo.suffix)
+                end
+                if camo.partModels and template.base == (camo.previewType or camo.fullType) then
+                    for index, part in ipairs(data.weapons[template.base]) do
+                        local model = #part == 2 and part[1] or part[2]
+                        local replacement = camo.partModels[model]
+                        if replacement then models[index] = replacement end
+                    end
+                end
+                local camoName = name:gsub("DeadStatic$", camo.suffix)
+                camoTemplates[camoName] = { base = template.base, models = models }
+            end
+        end
+    end
+end
+for name, template in pairs(camoTemplates) do
+    data.templates[name] = template
+end
+return data

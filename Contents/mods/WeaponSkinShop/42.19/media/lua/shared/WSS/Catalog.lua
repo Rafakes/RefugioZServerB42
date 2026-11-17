@@ -1,4 +1,5 @@
 local PunkEffects = require "WSS/PunkEffects"
+local CamoFinishes = require "WSS/CamoFinishes"
 -- Generated from GunsOfMarz B42.16 item/model definitions. Keep persistent IDs stable.
 WeaponSkinShop = WeaponSkinShop or {}
 local WSS = WeaponSkinShop
@@ -4631,6 +4632,32 @@ WSS.catalog = {
         },
     },
 }
+-- The camo models share the same meshes and atlas layout as Dead Static.
+for fullType, entry in pairs(WSS.catalog) do
+    for index, skin in ipairs(entry.skins) do
+        if skin.id == "deadstatic" then
+            local position = index
+            for _, camo in ipairs(CamoFinishes) do
+                if not camo.fullType or camo.fullType == fullType then
+                    position = position + 1
+                    local previewType = camo.previewType or camo.fullType
+                    local preview = previewType == fullType and camo.preview
+                    local finish = {
+                        id = camo.id,
+                        nameKey = "UI_WSS_" .. camo.suffix,
+                        price = camo.price,
+                        model = skin.model:gsub("DeadStatic$", camo.suffix),
+                        preview = preview or entry.originalIcon,
+                    }
+                    if not preview then finish.previewTint = camo.id end
+                    table.insert(entry.skins, position, finish)
+                end
+            end
+            break
+        end
+    end
+end
+
 function WSS.getSkin(fullType, id)
     local entry = WSS.catalog[fullType]
     if not entry then return nil end

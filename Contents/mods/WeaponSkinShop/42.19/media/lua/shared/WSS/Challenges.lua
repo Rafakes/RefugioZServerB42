@@ -2,14 +2,18 @@
 -- conta e tipo de arma, só no servidor. A maestria pede todas as outras skins da arma
 -- (ganhas ou compradas) e o próprio marco.
 local C = {}
+local CamoFinishes = require "WSS/CamoFinishes"
 
--- As lendárias (Acid Grin, Pink Riot, Dead Static, Necro Gold, Soul Frost, Blood Reign)
--- ficam fora: só se compram. Quem já ganhou alguma continua com ela (Unlocks não é revogado).
+-- Lendárias sem marco só se compram. Os desbloqueios já obtidos continuam válidos.
 C.kills = {
     cobalt = 100, cyberpunk = 300, solar = 600, glacier = 1000, ember = 1500, jade = 2000,
     ruby = 2600, eclipse = 3200,
     mastery = 10000,
 }
+
+for _, camo in ipairs(CamoFinishes) do
+    C.kills[camo.id] = camo.kills
+end
 
 local function options()
     return SandboxVars and SandboxVars.WeaponSkinShop or {}

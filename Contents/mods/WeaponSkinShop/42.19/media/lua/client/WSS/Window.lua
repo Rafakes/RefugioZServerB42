@@ -4,6 +4,7 @@ require "ISUI/ISButton"
 require "ISUI/ISRichTextPanel"
 local WSS = require "WSS/Client"
 local FXData = require "WSS/PunkEffectsData"
+local CamoFinishes = require "WSS/CamoFinishes"
 local Preview3D = require "WSS/Preview3D"
 local Window = ISCollapsableWindow:derive("WSSWindow")
 
@@ -50,6 +51,11 @@ local SKIN_ART = {
     acidgrin = "AcidGrin", pinkriot = "PinkRiot", deadstatic = "DeadStatic",
     necrogold = "NecroGold", soulfrost = "SoulFrost", bloodreign = "BloodReign",
 }
+
+for _, camo in ipairs(CamoFinishes) do
+    SKIN_COLORS[camo.id] = camo.color
+    if not camo.fullType then SKIN_ART[camo.id] = camo.suffix end
+end
 
 -- Cor do fogo do cano (igual aos shaders WSS_PunkFlash_*).
 local FX_COLORS = {
@@ -116,11 +122,11 @@ local function challengeOf(data)
     return not data.isOriginal and not data.owned and data.need ~= nil
 end
 
--- Só há efeito no cano quando o acabamento é "punk" E a arma tem as peças dele.
+-- Só mostra o efeito quando a skin tem um flash próprio e peças para esta arma.
 local function fxOf(fullType, id)
     local parts = FXData.parts[fullType]
-    if FXData.finishes[id] and parts and parts[id] then
-        return FX_COLORS[id] or { r = 1, g = 1, b = 1, nameKey = "UI_WSS_FxLime" }
+    if parts and parts[id] then
+        return FX_COLORS[id]
     end
 end
 

@@ -49,7 +49,8 @@ function FX.apply(item, id)
         state.baseFlash = current
     end
     local baseName = state.baseFlash and tostring(state.baseFlash) or nil
-    local target = active and baseName and data.flashes[id][baseName] or nil
+    local flashes = data.flashes[id]
+    local target = flashes and baseName and flashes[baseName] or nil
     if target then
         if currentName ~= target then
             keys[target] = keys[target] or ModelKey.new(target)

@@ -1,0 +1,593 @@
+module WeaponSkinShop {
+	model PunkPart_AA12_BOLT_CLOSE_PurpleGrin_VP {
+        mesh     = weapons/firearms/AA12|AA12_BOLT_CLOSE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_AA12,
+        cullFace = None,
+    }
+	model PunkPart_AA12_BOLT_OPEN_PurpleGrin_VP {
+        mesh     = weapons/firearms/AA12|AA12_BOLT_OPEN,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_AA12,
+        cullFace = None,
+    }
+    model PunkPart_AK47_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/AK47|AK47_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_AK47,
+        cullFace = None,
+    }
+    model PunkPart_AK74_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/AK74|AK74_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_AK74,
+        cullFace = None,
+    }
+    model PunkPart_AKS74U_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/AKS74U|AKS74U_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_AKS74U,
+        cullFace = None,
+    }
+    model PunkPart_ASVAL_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/ASVAL|ASVAL_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_ASVAL,
+        cullFace = None,
+    }
+    model PunkPart_BAR_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/BAR|BAR_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_lmgs_BAR,
+        cullFace = None,
+    }
+	model PunkPart_BENELLI_M4_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/BENELLI_M4|BENELLI_M4_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_BENELLI_M4,
+        cullFace = None,
+    }
+	model PunkPart_CAMP_CARBINE_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/CAMP_CARBINE|CAMP_CARBINE_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_semi_rifles_CAMP_CARBINE,
+        cullFace = None,
+    }
+    model PunkPart_CAR15_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/CAR15|CAR15_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_CAR15,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_CYLINDER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_CYLINDER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_COLT_SINGLE,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_CYLINDER_READY_PurpleGrin_VP {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_CYLINDER_READY,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_COLT_SINGLE,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_HAMMER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_HAMMER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_COLT_SINGLE,
+        cullFace = None,
+    }
+    model PunkPart_COLT_SINGLE_HAMMER_READY_PurpleGrin_VP {
+        mesh     = weapons/firearms/COLT_SINGLE|COLT_SINGLE_HAMMER_READY,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_COLT_SINGLE,
+        cullFace = None,
+    }
+    model PunkPart_DEAGLE_SLIDE_PurpleGrin_VP {
+        mesh     = weapons/firearms/DEAGLE|DEAGLE_SLIDE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_pistols_DEAGLE,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_CYLINDER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_CYLINDER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_DETECTIVE_38,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_CYLINDER_READY_PurpleGrin_VP {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_CYLINDER_READY,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_DETECTIVE_38,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_HAMMER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_HAMMER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_DETECTIVE_38,
+        cullFace = None,
+    }
+    model PunkPart_DETECTIVE_38_HAMMER_READY_PurpleGrin_VP {
+        mesh     = weapons/firearms/DETECTIVE_38|DETECTIVE_38_HAMMER_READY,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_DETECTIVE_38,
+        cullFace = None,
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Close_PurpleGrin_VP {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_CLOSE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_DOUBLEBARREL,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Open_PurpleGrin_VP {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_OPEN,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_DOUBLEBARREL,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Sawnoff_Close_PurpleGrin_VP {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_SAWNOFF_CLOSE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_DOUBLEBARREL,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_DOUBLEBARREL_Barrel_Sawnoff_Open_PurpleGrin_VP {
+        mesh     = weapons/firearms/DOUBLEBARREL|DOUBLEBARREL_BARREL_SAWNOFF_OPEN,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_DOUBLEBARREL,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+    model PunkPart_FAL_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/FAL|FAL_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_battle_rifles_FAL,
+        cullFace = None,
+    }
+    model PunkPart_FAMAS_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/FAMAS|FAMAS_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_FAMAS,
+        cullFace = None,
+    }
+    model PunkPart_FNC_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/FNC|FNC_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_FNC,
+        cullFace = None,
+    }
+    model PunkPart_G36C_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/G36C|G36C_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_G36C,
+        cullFace = None,
+    }
+    model PunkPart_G36_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/G36|G36_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_G36,
+        cullFace = None,
+    }
+    model PunkPart_G3_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/G3|G3_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_battle_rifles_G3,
+        cullFace = None,
+    }
+    model PunkPart_HIPOWER_SLIDE_PurpleGrin_VP {
+        mesh     = weapons/firearms/HIPOWER|HIPOWER_SLIDE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_pistols_HIPOWER,
+        cullFace = None,
+    }
+    
+    model PunkPart_LP_Light_PurpleGrin_VP {
+        mesh = weapons/parts/pointers|LP_Light,
+        texture = WSS/VP/PurpleGrin/weapons_parts_pointers_LP_Light,
+        cullFace = None,
+    }
+    model PunkPart_M14_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/M14|M14_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_battle_rifles_M14,
+        cullFace = None,
+    }
+    model PunkPart_M16A1_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/M16A1|M16A1_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_M16A1,
+        cullFace = None,
+    }
+    model PunkPart_M16A2_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/M16A2|M16A2_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_M16A2,
+        cullFace = None,
+    }
+    model PunkPart_M16A2_M203_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/M16A2_M203|M16A2_M203_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_M16A2_M203,
+        cullFace = None,
+    }
+    model PunkPart_M1895_LEVER_PurpleGrin_VP {
+        mesh     = weapons/firearms/M1895|M1895_LEVER,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_lever_rifles_M1895,
+        cullFace = None,
+    }
+    model PunkPart_M1895_LEVER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/M1895|M1895_LEVER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_lever_rifles_M1895,
+        cullFace = None,
+    }
+    model PunkPart_M1903_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/M1903|M1903_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_bolt_rifles_M1903,
+        cullFace = None,
+    }
+    model PunkPart_M1911_SLIDE_PurpleGrin_VP {
+        mesh     = weapons/firearms/M1911|M1911_SLIDE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_pistols_M1911,
+        cullFace = None,
+    }
+    model PunkPart_M1_GARAND_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/M1_GARAND|M1_GARAND_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_battle_rifles_M1_GARAND,
+        cullFace = None,
+    }
+    model PunkPart_M24_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/M24|M24_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_bolt_rifles_M24,
+        cullFace = None,
+    }
+    model PunkPart_M4A1_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/M4A1|M4A1_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_M4A1,
+        cullFace = None,
+    }
+    model PunkPart_M60_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/M60|M60_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_lmgs_M60,
+        cullFace = None,
+    }
+    model PunkPart_M79_Barrel_Close_PurpleGrin_VP {
+        mesh     = weapons/firearms/M79|M79_BARREL_CLOSE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_launchers_M79,
+        cullFace = None,
+    }
+    model PunkPart_M79_Barrel_Open_PurpleGrin_VP {
+        mesh     = weapons/firearms/M79|M79_BARREL_OPEN,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_launchers_M79,
+        cullFace = None,
+    }
+    model PunkPart_M92FS_SLIDE_PurpleGrin_VP {
+        mesh     = weapons/firearms/M92FS|M92FS_SLIDE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_pistols_M92FS,
+        cullFace = None,
+    }
+    model PunkPart_M93R_SLIDE_PurpleGrin_VP {
+        mesh     = weapons/firearms/M93R|M93R_SLIDE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_pistols_M93R,
+        cullFace = None,
+    }
+    model PunkPart_MAC10_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/MAC10|MAC10_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_smgs_MAC10,
+        cullFace = None,
+    }
+	model PunkPart_MINI_14_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/MINI_14|MINI_14_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_semi_rifles_MINI_14,
+        cullFace = None,
+    }
+    model PunkPart_MODEL_70_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/MODEL_70|MODEL_70_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_bolt_rifles_MODEL_70,
+        cullFace = None,
+    }
+    model PunkPart_MOSIN_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/MOSIN|MOSIN_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_bolt_rifles_MOSIN,
+        cullFace = None,
+    }
+	model PunkPart_MOSSBERG_590_PUMP_PurpleGrin_VP {
+        mesh     = weapons/firearms/MOSSBERG_590|MOSSBERG_590_PUMP,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_MOSSBERG_590,
+        cullFace = None,
+    }
+    model PunkPart_MP412_CYLINDER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/MP412|MP412_CYLINDER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_MP412,
+        cullFace = None,
+    }
+    model PunkPart_MP412_CYLINDER_READY_PurpleGrin_VP {
+        mesh     = weapons/firearms/MP412|MP412_CYLINDER_READY,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_MP412,
+        cullFace = None,
+    }
+    model PunkPart_MP412_HAMMER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/MP412|MP412_HAMMER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_MP412,
+        cullFace = None,
+    }
+    model PunkPart_MP412_HAMMER_READY_PurpleGrin_VP {
+        mesh     = weapons/firearms/MP412|MP412_HAMMER_READY,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_MP412,
+        cullFace = None,
+    }
+    model PunkPart_MP5A2_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/MP5A2|MP5A2_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_smgs_MP5A2,
+        cullFace = None,
+    }
+    model PunkPart_MP5K_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/MP5K|MP5K_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_smgs_MP5K,
+        cullFace = None,
+    }
+    model PunkPart_MP5SD_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/MP5SD|MP5SD_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_smgs_MP5SD,
+        cullFace = None,
+    }
+    model PunkPart_MP5_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/MP5|MP5_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_smgs_MP5,
+        cullFace = None,
+    }
+    model PunkPart_P226_SLIDE_PurpleGrin_VP {
+        mesh     = weapons/firearms/P226|P226_SLIDE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_pistols_P226,
+        cullFace = None,
+    }
+    model PunkPart_PJ-3_Laser_PurpleGrin_VP {
+        mesh = weapons/parts/pointers|PJ-3_Laser,
+        texture = WSS/VP/PurpleGrin/weapons_parts_pointers_PJ-3_Laser,
+        cullFace = None,
+    }
+	model PunkPart_PSG1_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/PSG1|PSG1_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_semi_rifles_PSG1,
+        cullFace = None,
+    }
+    model PunkPart_PX1_Laser_PurpleGrin_VP {
+        mesh = weapons/parts/pointers|PX1_Laser,
+        texture = WSS/VP/PurpleGrin/weapons_parts_pointers_PX1_Laser,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_CYLINDER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/PYTHON|PYTHON_CYLINDER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_PYTHON,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_CYLINDER_READY_PurpleGrin_VP {
+        mesh     = weapons/firearms/PYTHON|PYTHON_CYLINDER_READY,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_PYTHON,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_HAMMER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/PYTHON|PYTHON_HAMMER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_PYTHON,
+        cullFace = None,
+    }
+    model PunkPart_PYTHON_HAMMER_READY_PurpleGrin_VP {
+        mesh     = weapons/firearms/PYTHON|PYTHON_HAMMER_READY,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_PYTHON,
+        cullFace = None,
+    }
+    model PunkPart_REMINGTON_700_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/REMINGTON_700|REMINGTON_700_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_bolt_rifles_REMINGTON_700,
+        cullFace = None,
+    }
+	model PunkPart_REMINGTON_870_PUMP_PurpleGrin_VP {
+        mesh     = weapons/firearms/REMINGTON_870|REMINGTON_870_PUMP,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_REMINGTON_870,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_CYLINDER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/RHINO|RHINO_CYLINDER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_RHINO,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_CYLINDER_READY_PurpleGrin_VP {
+        mesh     = weapons/firearms/RHINO|RHINO_CYLINDER_READY,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_RHINO,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_HAMMER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/RHINO|RHINO_HAMMER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_RHINO,
+        cullFace = None,
+    }
+    model PunkPart_RHINO_HAMMER_READY_PurpleGrin_VP {
+        mesh     = weapons/firearms/RHINO|RHINO_HAMMER_READY,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_RHINO,
+        cullFace = None,
+    }
+	model PunkPart_SKS_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/SKS|SKS_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_semi_rifles_SKS,
+        cullFace = None,
+    }
+	model PunkPart_SPAS12_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/SPAS12|SPAS12_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_SPAS12,
+        cullFace = None,
+    }
+	model PunkPart_SPAS12_PUMP_PurpleGrin_VP {
+        mesh     = weapons/firearms/SPAS12|SPAS12_PUMP,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_SPAS12,
+        cullFace = None,
+    }
+	model PunkPart_STEVENS_555_Barrel_Close_PurpleGrin_VP {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_CLOSE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_STEVENS_555,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_STEVENS_555_Barrel_Open_PurpleGrin_VP {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_OPEN,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_STEVENS_555,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_STEVENS_555_Barrel_Sawnoff_Close_PurpleGrin_VP {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_SAWNOFF_CLOSE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_STEVENS_555,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_STEVENS_555_Barrel_Sawnoff_Open_PurpleGrin_VP {
+        mesh     = weapons/firearms/STEVENS_555|STEVENS_555_BARREL_SAWNOFF_OPEN,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_STEVENS_555,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_SVD_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/SVD|SVD_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_semi_rifles_SVD,
+        cullFace = None,
+    }
+    model PunkPart_SW629_CYLINDER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/SW629|SW629_CYLINDER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_SW629,
+        cullFace = None,
+    }
+    model PunkPart_SW629_CYLINDER_READY_PurpleGrin_VP {
+        mesh     = weapons/firearms/SW629|SW629_CYLINDER_READY,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_SW629,
+        cullFace = None,
+    }
+    model PunkPart_SW629_HAMMER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/SW629|SW629_HAMMER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_SW629,
+        cullFace = None,
+    }
+    model PunkPart_SW629_HAMMER_READY_PurpleGrin_VP {
+        mesh     = weapons/firearms/SW629|SW629_HAMMER_READY,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_revolvers_SW629,
+        cullFace = None,
+    }
+    model PunkPart_TEC9_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/TEC9|TEC9_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_smgs_TEC9,
+        cullFace = None,
+    }
+    model PunkPart_THOMPSON_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/THOMPSON|THOMPSON_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_smgs_THOMPSON,
+        cullFace = None,
+    }
+    model PunkPart_TL_Light_PurpleGrin_VP {
+        mesh = weapons/parts/pointers|TL_Light,
+        texture = WSS/VP/PurpleGrin/weapons_parts_pointers_TL_Light,
+        cullFace = None,
+    }
+	model PunkPart_TOZ34_Barrel_Close_PurpleGrin_VP {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_CLOSE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_TOZ34,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_TOZ34_Barrel_Open_PurpleGrin_VP {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_OPEN,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_TOZ34,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_TOZ34_Barrel_Sawnoff_Close_PurpleGrin_VP {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_SAWNOFF_CLOSE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_TOZ34,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+	model PunkPart_TOZ34_Barrel_Sawnoff_Open_PurpleGrin_VP {
+        mesh     = weapons/firearms/TOZ34|TOZ34_BARREL_SAWNOFF_OPEN,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_TOZ34,
+        cullFace = None,
+
+        attachment world {
+            offset = -0.2000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+    }
+    model PunkPart_TR-1_Laser_PurpleGrin_VP {
+        mesh = weapons/parts/pointers|TR-1_Laser,
+        texture = WSS/VP/PurpleGrin/weapons_parts_pointers_TR-1_Laser,
+        cullFace = None,
+    }
+	model PunkPart_TRENCHGUN_PUMP_PurpleGrin_VP {
+        mesh     = weapons/firearms/TRENCHGUN|TRENCHGUN_PUMP,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_shotguns_TRENCHGUN,
+        cullFace = None,
+    }
+    model PunkPart_USP_SLIDE_PurpleGrin_VP {
+        mesh     = weapons/firearms/USP|USP_SLIDE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_pistols_USP,
+        cullFace = None,
+    }
+    model PunkPart_VP70M_SLIDE_PurpleGrin_VP {
+        mesh     = weapons/firearms/VP70M|VP70M_SLIDE,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_pistols_VP70M,
+        cullFace = None,
+    }
+    model PunkPart_W1873_CARBINE_LEVER_PurpleGrin_VP {
+        mesh     = weapons/firearms/W1873_CARBINE|W1873_CARBINE_LEVER,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_lever_rifles_W1873_CARBINE,
+        cullFace = None,
+    }
+    model PunkPart_W1873_CARBINE_LEVER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/W1873_CARBINE|W1873_CARBINE_LEVER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_lever_rifles_W1873_CARBINE,
+        cullFace = None,
+    }
+    model PunkPart_W1873_LEVER_PurpleGrin_VP {
+        mesh     = weapons/firearms/W1873|W1873_LEVER,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_lever_rifles_W1873,
+        cullFace = None,
+    }
+    model PunkPart_W1873_LEVER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/W1873|W1873_LEVER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_lever_rifles_W1873,
+        cullFace = None,
+    }
+    model PunkPart_W1887_LEVER_PurpleGrin_VP {
+        mesh     = weapons/firearms/W1887|W1887_LEVER,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_lever_rifles_W1887,
+        cullFace = None,
+    }
+    model PunkPart_W1887_LEVER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/W1887|W1887_LEVER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_lever_rifles_W1887,
+        cullFace = None,
+    }
+    model PunkPart_W1894_LEVER_PurpleGrin_VP {
+        mesh     = weapons/firearms/W1894|W1894_LEVER,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_lever_rifles_W1894,
+        cullFace = None,
+    }
+    model PunkPart_W1894_LEVER_FIRED_PurpleGrin_VP {
+        mesh     = weapons/firearms/W1894|W1894_LEVER_FIRED,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_lever_rifles_W1894,
+        cullFace = None,
+    }
+    model PunkPart_XM177_BOLT_PurpleGrin_VP {
+        mesh     = weapons/firearms/XM177|XM177_BOLT,
+        texture  = WSS/VP/PurpleGrin/weapons_firearms_assault_rifles_XM177,
+        cullFace = None,
+    }
+}

@@ -1,0 +1,38 @@
+-- Stable catalog IDs and the matching suffixes used by the model scripts.
+return {
+    { id = "desertdigital", suffix = "DesertDigital", price = 500, kills = 450,
+      color = { r = 0.82, g = 0.68, b = 0.46 } },
+    { id = "redtiger", suffix = "RedTiger", price = 500, kills = 1800,
+      color = { r = 0.91, g = 0.27, b = 0.31 } },
+    { id = "bluedamascus", suffix = "BlueDamascus", price = 1000,
+      color = { r = 0.53, g = 0.67, b = 1.00 } },
+    { id = "seafoamstrike", suffix = "SeafoamStrike", price = 1000, fullType = "MarzGuns.M4A1",
+      preview = "media/ui/WSS/M4A1_SeafoamStrike.png",
+      partModels = { ["MarzGuns.M4A1_STOCK"] = "WeaponSkinShop.M4A1_STOCK_SeafoamStrike" },
+      color = { r = 0.50, g = 0.78, b = 0.71 } },
+    { id = "gravegraffiti", suffix = "GraveGraffiti", price = 1000, previewType = "MarzGuns.M4A1",
+      preview = "media/ui/WSS/M4A1_GraveGraffiti.png",
+      partModels = {
+          ["MarzGuns.M4A1_STOCK"] = "WeaponSkinShop.M4A1_STOCK_GraveGraffiti",
+          ["MarzGuns.556x45Magazine30_STANAG"] = "WeaponSkinShop.556x45Magazine30_STANAG_GraveGraffiti",
+      },
+      color = { r = 0.90, g = 0.46, b = 0.34 } },
+    { id = "toxicreactor", suffix = "ToxicReactor", price = 1000, previewType = "MarzGuns.M4A1",
+      preview = "media/ui/WSS/M4A1_ToxicReactor.png",
+      partModels = {
+          ["MarzGuns.M4A1_STOCK"] = "WeaponSkinShop.M4A1_STOCK_ToxicReactor",
+          ["MarzGuns.556x45Magazine30_STANAG"] = "WeaponSkinShop.556x45Magazine30_STANAG_ToxicReactor",
+      },
+      color = { r = 0.80, g = 0.91, b = 0.34 } },
+    { id = "emberfault", suffix = "EmberFault", price = 1000, previewType = "MarzGuns.M4A1",
+      preview = "media/ui/WSS/M4A1_EmberFault.png",
+      partModels = { ["MarzGuns.M4A1_STOCK"] = "WeaponSkinShop.M4A1_STOCK_EmberFault" },
+      color = { r = 0.97, g = 0.60, b = 0.29 } },
+    { id = "purplegrin", suffix = "PurpleGrin", price = 1000, previewType = "MarzGuns.M16A2",
+      preview = "media/ui/WSS/M16A2_PurpleGrin.png",
+      partModels = {
+          ["MarzGuns.M16A2_BOLT"] = "WeaponSkinShop.M16A2_BOLT_PurpleGrin",
+          ["MarzGuns.556x45Magazine30_STANAG"] = "WeaponSkinShop.556x45Magazine30_STANAG_PurpleGrin",
+      },
+      color = { r = 0.84, g = 0.33, b = 1.00 } },
+}

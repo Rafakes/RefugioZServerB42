@@ -211,7 +211,7 @@ end
                                      {'NecroGold':'Dourado','SoulFrost':'Azul glacial','BloodReign':'Carmesim'})[name]
         write(path,json.dumps(data,ensure_ascii=False,indent=2)+'\n')
 
-def bake(source_media):
+def bake(source_media, *, finishes=FINISHES, shader_source=function, script_pattern='WSS_legendary*.txt'):
     import moderngl
     import numpy as np
     from PIL import Image
@@ -221,12 +221,12 @@ def bake(source_media):
     void main() { uv=position*0.5+0.5; gl_Position=vec4(position,0.0,1.0); }'''
     vertices = ctx.buffer(np.array([-1,-1,1,-1,-1,1,1,1],dtype='f4').tobytes())
     textures = set()
-    for source in (MEDIA/'scripts').glob('WSS_legendary*.txt'):
+    for source in (MEDIA/'scripts').glob(script_pattern):
         if '_VP' in source.stem: continue
         textures.update(re.findall(r'texture\s*=\s*([^,\s]+)',source.read_text(encoding='utf-8')))
     total = 0
-    for name in FINISHES:
-        fragment = '#version 330\nuniform sampler2D Texture; in vec2 uv; out vec4 frag;\n'+function(name)+'''
+    for name in finishes:
+        fragment = '#version 330\nuniform sampler2D Texture; in vec2 uv; out vec4 frag;\n'+shader_source(name)+'''
         void main() { vec4 t=texture(Texture,uv); frag=vec4(wssLegendary(t.rgb,uv),t.a); }'''
         program = ctx.program(vertex_shader=vertex,fragment_shader=fragment)
         vao = ctx.vertex_array(program,[(vertices,'2f','position')])
@@ -252,7 +252,7 @@ def bake(source_media):
         vao.release(); program.release()
     print(f'GPU baked {total} textures; alpha and dimensions preserved.')
 
-def render_icons(source_media):
+def render_icons(source_media, *, finishes=FINISHES, labels=None, preview='legendary-skulls-preview.png'):
     """Render the real AK47 mesh with each finish for the shop's sample cards."""
     import assimp_py
     import moderngl
@@ -281,12 +281,12 @@ def render_icons(source_media):
         buffer=ctx.buffer(np.hstack((v,n,uv)).astype('f4').tobytes())
         indices=ctx.buffer(np.asarray(mesh.indices,dtype='i4').tobytes())
         meshes.append(ctx.vertex_array(program,[(buffer,'3f 3f 2f','pos','normal','texcoord')],indices))
-    sheet=Image.new('RGB',(1200,810),(15,18,25))
+    sheet=Image.new('RGB',(1200,270*len(finishes)),(15,18,25))
     draw=ImageDraw.Draw(sheet)
     font_path=Path('C:/Windows/Fonts/segoeuib.ttf')
     font=ImageFont.truetype(str(font_path),27)
     small=ImageFont.truetype(str(font_path),18)
-    for i,(name,(_,color,pt,en)) in enumerate(FINISHES.items()):
+    for i,(name,(_,color,pt,en)) in enumerate(finishes.items()):
         target=ctx.simple_framebuffer((1200,400),components=4)
         target.use(); target.clear(0,0,0,0)
         ctx.viewport=(0,0,1200,400)
@@ -300,17 +300,20 @@ def render_icons(source_media):
         render.save(path)
         sheet.paste(render.resize((960,320)),(200,i*270-10),render.resize((960,320)))
         draw.text((35,i*270+28),pt,font=font,fill=tuple(int(v*255) for v in color))
-        draw.text((35,i*270+70),'LENDÁRIA  /  1.000 zPoints',font=small,fill=(175,184,201))
+        label=labels[name] if labels else 'LENDÁRIA  /  1.000 zPoints'
+        draw.text((35,i*270+70),label,font=small,fill=(175,184,201))
         target.release(); tex.release()
-    output=ROOT/'output/legendary-skulls-preview.png'
+    output=ROOT/'output'/preview
     output.parent.mkdir(parents=True,exist_ok=True)
     sheet.save(output)
+    print('Rendered AK47 shop samples and collection preview.')
+
+def register_legendary_icons():
     path=MEDIA/'lua/client/WSS/Window.lua'
     text=path.read_text(encoding='utf-8')
     if 'necrogold = "NecroGold"' not in text:
         anchor='    acidgrin = "AcidGrin", pinkriot = "PinkRiot", deadstatic = "DeadStatic",'
         write(path,text.replace(anchor,anchor+'\n    necrogold = "NecroGold", soulfrost = "SoulFrost", bloodreign = "BloodReign",'))
-    print('Rendered AK47 shop samples and collection preview.')
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
@@ -322,4 +325,5 @@ if __name__ == '__main__':
     if args.render_icons:
         assert args.source_media, '--render-icons requires --source-media'
         render_icons(args.source_media)
+        register_legendary_icons()
     print('Legendary skull definitions generated.')

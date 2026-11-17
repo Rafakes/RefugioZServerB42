@@ -1,0 +1,167 @@
+module WeaponSkinShop {
+    model M4A1_ToxicReactor {
+        mesh     = weapons/firearms/M4A1|M4A1_BODY,
+        texture  = WSS/ToxicReactor/M4A1,
+        cullFace = None,
+
+        attachment muzzle {
+            offset = 0.0000 0.3691 0.0256,
+            rotate = -90.0000 0.0000 -180.0000,
+        }
+
+        attachment magazine {
+            offset = 0.0000 0.1015 0.0144,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        attachment bolt_fired {
+            offset = 0.0000 -0.0473 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        attachment world {
+            offset = 0.0200 0.1300 0.0000,
+            rotate = 180.0000 0.0000 180.0000,
+        }
+
+        attachment stock_folded {
+            offset = 0.0000 0.0538 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        attachment rail_down {
+            offset = 0.0000 0.2074 0.0083,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        attachment rail_left {
+            offset = 0.0199 0.2075 0.0257,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        attachment rail_right {
+            offset = -0.0199 0.2075 0.0257,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        attachment rail_up {
+            offset = 0.0000 0.0870 0.0646,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        attachment scope {
+            offset = 0.0000 0.0804 0.0685,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        attachment foregrip {
+            offset = 0.0000 0.2043 0.0058,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        attachment light_left {
+            offset = 0.0257 0.2175 0.0255,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        attachment laser_right {
+            offset = -0.0269 0.2168 0.0254,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        attachment canon {
+            offset = 0.0000 0.3397 0.0255,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        attachment bayonet {
+            offset = 0.0000 0.2606 0.0053,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        attachment charging_handle_open {
+            offset = 0.0000 -0.0329 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+    }
+    model PunkPart_M4A1_BOLT_ToxicReactor {
+        mesh     = weapons/firearms/M4A1|M4A1_BOLT,
+        texture  = WSS/ToxicReactor/M4A1,
+        cullFace = None,
+    }
+    model M4A1_STOCK_ToxicReactor {
+        mesh     = weapons/firearms/M4A1|M4A1_STOCK,
+        texture  = WSS/ToxicReactor/M4A1,
+        cullFace = None,
+    }
+    model 556x45Magazine30_STANAG_ToxicReactor {
+        mesh     = weapons/magazines/assault_rifles|556x45Magazine30_STANAG,
+        texture  = WSS/ToxicReactor/556x45Magazine30_STANAG,
+        cullFace = None,
+        
+        attachment world {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 90.0000 0.0000 -90.0000,
+        }
+        
+        attachment Bip01_Prop2 {
+            offset = 0.0200 0.0538 -0.0146,
+            rotate = -94.9600 23.4300 -89.8200,
+        }
+    }
+    item PunkParts_M4A1_ToxicReactor {
+        ItemType = base:weapon,
+        DisplayCategory = WSS_RenderTemplate,
+        Weight = 0.0,
+        ModelWeaponPart = MarzGuns.Bolt_Lock WeaponSkinShop.PunkPart_M4A1_BOLT_ToxicReactor bolt_lock bolt_lock,
+        ModelWeaponPart = MarzGuns.Bolt_Fired WeaponSkinShop.PunkPart_M4A1_BOLT_ToxicReactor bolt_fired bolt_fired,
+        ModelWeaponPart = MarzGuns.Charging_Handle_Close MarzGuns.AR15_CHARGING_HANDLE charging_handle_lock charging_handle_lock,
+        ModelWeaponPart = MarzGuns.Charging_Handle_Open MarzGuns.AR15_CHARGING_HANDLE charging_handle_open charging_handle_open,
+        ModelWeaponPart = MarzGuns.M4A1_Integrated_Stock_Folded WeaponSkinShop.M4A1_STOCK_ToxicReactor stock_folded stock_folded,
+        ModelWeaponPart = MarzGuns.M4A1_Integrated_Stock_Deployed WeaponSkinShop.M4A1_STOCK_ToxicReactor stock stock,
+        ModelWeaponPart = MarzGuns.556x45Magazine20_STANAG MarzGuns.556x45Magazine20_STANAG magazine magazine,
+        ModelWeaponPart = MarzGuns.556x45Magazine25_STANAG MarzGuns.556x45Magazine25_STANAG magazine magazine,
+        ModelWeaponPart = MarzGuns.556x45Magazine30_STANAG WeaponSkinShop.556x45Magazine30_STANAG_ToxicReactor magazine magazine,
+        ModelWeaponPart = MarzGuns.556x45Magazine60_STANAG MarzGuns.556x45Magazine60_STANAG magazine magazine,
+        ModelWeaponPart = MarzGuns.556x45Magazine50_STANAG MarzGuns.556x45Magazine50_STANAG magazine magazine,
+        ModelWeaponPart = MarzGuns.556x45Magazine75_STANAG MarzGuns.556x45Magazine75_STANAG magazine magazine,
+        ModelWeaponPart = MarzGuns.556x45Magazine100_STANAG MarzGuns.556x45Magazine100_STANAG magazine magazine,
+        ModelWeaponPart = MarzGuns.556x45Magazine150_STANAG MarzGuns.556x45Magazine150_STANAG magazine magazine,
+        ModelWeaponPart = MarzGuns.K98_Bayonet_Attachment MarzGuns.K98_BAYONET bayonet bayonet,
+        ModelWeaponPart = MarzGuns.M5_Bayonet_Attachment MarzGuns.M5_BAYONET bayonet bayonet,
+        ModelWeaponPart = MarzGuns.M9_Bayonet_Attachment MarzGuns.M9_BAYONET bayonet bayonet,
+        ModelWeaponPart = MarzGuns.M1905_Bayonet_Attachment MarzGuns.M1905_BAYONET bayonet bayonet,
+        ModelWeaponPart = MarzGuns.M1_Bayonet_Attachment MarzGuns.M1_BAYONET bayonet bayonet,
+        ModelWeaponPart = MarzGuns.EXPS1_Sight MarzGuns.EXPS1_Sight scope scope,
+        ModelWeaponPart = MarzGuns.EXPS3_Sight MarzGuns.EXPS3_Sight scope scope,
+        ModelWeaponPart = MarzGuns.ElcanX2_Scope MarzGuns.ElcanX2_Scope scope scope,
+        ModelWeaponPart = MarzGuns.LR10X_Scope MarzGuns.LR10X_Scope scope scope,
+        ModelWeaponPart = MarzGuns.Aimpoint_Sight MarzGuns.Aimpoint_Sight scope scope,
+        ModelWeaponPart = MarzGuns.TA28_Scope MarzGuns.TA28_Scope scope scope,
+        ModelWeaponPart = MarzGuns.LR4X_Scope MarzGuns.LR4X_Scope scope scope,
+        ModelWeaponPart = MarzGuns.OKP3_Sight MarzGuns.OKP3_Sight scope scope,
+        ModelWeaponPart = MarzGuns.ReflexS2_Sight MarzGuns.ReflexS2_Sight scope scope,
+        ModelWeaponPart = MarzGuns.JS14_Sight MarzGuns.JS14_Sight scope scope,
+        ModelWeaponPart = MarzGuns.Kobra_Sight MarzGuns.Kobra_Sight scope scope,
+        ModelWeaponPart = MarzGuns.TR06X_Scope MarzGuns.TR06X_Scope scope scope,
+        ModelWeaponPart = MarzGuns.PSO1_Scope MarzGuns.PSO1_Scope scope scope,
+        ModelWeaponPart = MarzGuns.LRX12X_Scope MarzGuns.LRX12X_Scope scope scope,
+        ModelWeaponPart = MarzGuns.Picatinny_Rail_Up MarzGuns.Picatinny_Rail_Up rail_up rail_up,
+        ModelWeaponPart = MarzGuns.Picatinny_Rail_Down MarzGuns.Picatinny_Rail_Down rail_down rail_down,
+        ModelWeaponPart = MarzGuns.Picatinny_Rail_Right MarzGuns.Picatinny_Rail_Right rail_right rail_right,
+        ModelWeaponPart = MarzGuns.Picatinny_Rail_Left MarzGuns.Picatinny_Rail_Left rail_left rail_left,
+        ModelWeaponPart = MarzGuns.Stub_Foregrip MarzGuns.Stub_Foregrip foregrip foregrip,
+        ModelWeaponPart = MarzGuns.MKC_Foregrip MarzGuns.MKC_Foregrip foregrip foregrip,
+        ModelWeaponPart = MarzGuns.MK2_Foregrip MarzGuns.MK2_Foregrip foregrip foregrip,
+        ModelWeaponPart = MarzGuns.AimRight_Laser MarzGuns.AimRight_Laser laser_right laser_right,
+        ModelWeaponPart = MarzGuns.LRX-7_Laser MarzGuns.LRX-7_Laser laser_right laser_right,
+        ModelWeaponPart = MarzGuns.BrightPoint-5_Light MarzGuns.BrightPoint-5_Light light_left light_left,
+        ModelWeaponPart = MarzGuns.SR7_Light MarzGuns.SR7_Light light_left light_left,
+        ModelWeaponPart = MarzGuns.MKI_Suppressor MarzGuns.MKI_Suppressor canon canon,
+        ModelWeaponPart = MarzGuns.NDR_Suppressor MarzGuns.NDR_Suppressor canon canon,
+        ModelWeaponPart = MarzGuns.AR_Muzzle_Mount_Device MarzGuns.Muzzle_Mount_Device canon canon,
+        ModelWeaponPart = MarzGuns.LR2_Compensator MarzGuns.LR2_Compensator canon canon,
+        ModelWeaponPart = MarzGuns.LX_Flashhider MarzGuns.LX_Flashhider canon canon,
+        ModelWeaponPart = MarzGuns.Trix42_Muzzlebreak MarzGuns.Trix42_Muzzlebreak canon canon,
+    }
+}
