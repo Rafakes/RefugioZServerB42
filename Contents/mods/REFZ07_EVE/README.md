@@ -2,6 +2,20 @@
 
 Project Zomboid Build 42 mod (tested on 42.20.4) for individual daily rewards, a server event calendar and update notices.
 
+## Interface
+
+A janela usa o kit do servidor (**RZ_UIKit**, dependencia SOFT como no RankingZ: sem `require=` no
+`mod.info`; sem o kit a janela nao existe e o log avisa, o servidor e o aviso de login seguem normais).
+Textos em `42/media/lua/shared/Translate/{PTBR,EN}/UI.json`.
+
+Cada recompensa tem uma **ilustracao exclusiva** (arte propria, 128x128) em
+`42/media/ui/REFZ07_EVE/Rewards/`, gerada por `gen_reward_icons.py` (`python gen_reward_icons.py`; grava
+tambem `rewards_preview.png`). O campo `icon` da recompensa escolhe o arquivo; sem ele o cliente usa a arte
+pelo item (`Base.Money`, `Base.Crowbar`, `Base.TinnedBeans`, `Base.Axe`, voucher 100/200, veiculo) e, por
+ultimo, o icone do proprio item ou `presente.png`.
+
+Artes: `kit_piloto` `dinheiro` `voucher_100` `voucher_200` `pe_de_cabra` `feijao` `machado` `presente` `veiculo`.
+
 ## Access
 
 - `ESC` → **EVENTOS**, no mesmo menu em que o Server Shop cria seu atalho. Um `*` aparece ao lado do texto
@@ -13,8 +27,7 @@ Project Zomboid Build 42 mod (tested on 42.20.4) for individual daily rewards, a
 - **Resgates diarios**: sequencia de 7 dias repetivel, com 24h reais entre resgates.
 - **Calendario**: grade do mes com eventos/avisos marcados por dia; selecionar um dia mostra local, descricao,
   contagem regressiva e um toggle "notificar-me" por evento.
-- **Atualizacoes**: changelog do servidor (rola com a roda do mouse ou os botoes `^`/`v` quando ha mais itens
-  do que cabem na janela).
+- **Atualizacoes**: changelog do servidor (lista com roda do mouse e barra de rolagem).
 - **Configuracoes**: preferencias locais do jogador (aviso de login, aviso pre-evento, selo no menu ESC) e,
   para administradores, tres botoes de teste: recarregar `REFZ07_EVE.ini` sem reiniciar o servidor, resetar
   o proprio progresso de resgates diarios (volta pro dia 1, cooldown zerado), e resgatar todos os 7 dias de

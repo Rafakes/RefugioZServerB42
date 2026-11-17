@@ -1,6 +1,6 @@
 # Ícones do kit
 
-56 ícones planos e brancos (tingidos pela cor do token), em `media/ui/RZUI/icons/<nome>_16.png` e `_24.png`. Arte original gerada por `scripts/gen_ui_icons.py` (grade de 24 unidades, traço de 2, pontas redondas). Para ver todos: `python scripts/gen_ui_icons.py --sheet folha.png`.
+60 ícones planos e brancos (tingidos pela cor do token), em `media/ui/RZUI/icons/<nome>_16.png` e `_24.png`. Arte original gerada por `scripts/gen_ui_icons.py` (grade de 24 unidades, traço de 2, pontas redondas). Para ver todos: `python scripts/gen_ui_icons.py --sheet folha.png`.
 
 Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ausente = nada é desenhado (nunca erro).
 
@@ -15,6 +15,7 @@ Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ause
 | Mecânica | `engine` `battery` `tire` `fuel` `door` `window` `bulb` `seat` `trunk` `brake` `suspension` `exhaust` | categorias e peças do veículo (janela de mecânica) |
 | Equipamento | `figure` `shirt` `hanger` `backpack` `hand` `swap` `eye` `eye_off` `link` `unlink` | painel de equipamento (boneco, roupa, guarda-roupa, mochila, mão, trocar mãos, esconder/mostrar, acoplar/soltar) |
 | Veículo / sistema | `car` `wrench` `gear` | mecânica, configuração |
+| Eventos | `gift` `calendar` `megaphone` `ticket` | recompensa/resgate, calendário, anúncios/atualizações, voucher |
 
 ## Regras de uso
 - Cor do ícone = cor do texto ao lado (`text`/`label`/`dim`), ou a cor de estado (`good`/`warn`/`bad`) **junto de texto**.
@@ -28,4 +29,4 @@ Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ause
 3. Rode `gen_ui_icons.py --sheet` e olhe a folha; rode `test_kit_offline.py` (ele confere nomes × PNGs).
 
 ## Faltam (próximas levas)
-Navegação (inventário, saúde, mapa, missão, loja), status (comida, sono, temperatura, peso, durabilidade, combustível, bateria, chave), copiar, convite, zona, bússola, evento.
+Navegação (inventário, saúde, mapa, missão, loja), status (comida, sono, temperatura, peso, durabilidade, combustível, bateria, chave), copiar, convite, zona, bússola.

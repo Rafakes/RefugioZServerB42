@@ -24,6 +24,7 @@ I.names = {
     "mail", "star", "trophy", "car", "chat",
     "figure", "hanger", "shirt", "eye", "eye_off", "link", "unlink", "hand", "backpack", "swap",
     "engine", "battery", "tire", "fuel", "door", "window", "bulb", "seat", "trunk", "brake", "suspension", "exhaust",
+    "gift", "calendar", "megaphone", "ticket",
 }
 I.sizes = { 16, 24 }
 

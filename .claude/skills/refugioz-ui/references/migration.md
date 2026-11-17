@@ -62,7 +62,7 @@ Mods novos, sem esse histórico, podem usar `require=RZ_UIKit` no `mod.info`.
 | **TheSurvivalTriade** | 8 | migrado (camada `TsT_UI_Style.lua`) | **sim** (as alterações do dono estão na mesma árvore) | não usa | pronto (testar no jogo); `TsT_ZoneMarker` (rótulo no mapa) e `TsT_ShopNpcClient` não foram tocados |
 | WeaponSkinShop | 1 | W010 48 | **sim** (Window.lua) | não | depois de commitar |
 | **NPCZ** | 4 | migrado (24/25/26/31) | **sim** (`NPCZ_24_Roster`, `NPCZ_26_Interact`: alterações do dono + as minhas na mesma árvore) | **não mais** | pronto (testar no jogo) (inclui `NPCZ_30_EventsClient`: alerta e mapa) |
-| REFZ07_EVE | 1 | W010 12, W011 69 | **sim** | não | depois de commitar |
+| **REFZ07_EVE** | 1 | migrado (0 aviso) | não (estava limpo) | não | pronto (testar no jogo); ilustrações exclusivas das recompensas em `REFZ07_EVE/gen_reward_icons.py`; o `.ini` do servidor precisa do campo `icon` novo (sem ele o cliente escolhe a arte pelo item) |
 | REFZ_VeiculosExclusivos | — (mexe em ISVehicleMechanics) | — | **sim** | não | conferir se a skin `skin_windows` já basta |
 
 ## Publicação / servidor (não feito: é configuração do servidor)

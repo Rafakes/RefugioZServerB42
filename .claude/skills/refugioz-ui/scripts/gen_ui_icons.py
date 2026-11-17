@@ -250,6 +250,26 @@ def exhaust(c):
     c.rrect(5.4, 7.6, 17.4, 16.6, 3.4, w=2); c.line([(2.6, 12), (5.4, 12)]); c.line([(17.4, 12), (21, 12)])
     c.dot((21.6, 7.6), 1.2); c.dot((19.4, 4.6), 1.0)
 
+def gift(c):
+    c.rrect(4, 10, 20, 20.5, 1.6, w=2); c.rrect(3, 7, 21, 11, 1.4)
+    c.line([(12, 7.5), (12, 20)], 2.4)
+    c.line([(12, 7), (8.2, 3.8), (6.6, 5.6), (12, 7)], 1.8); c.line([(12, 7), (15.8, 3.8), (17.4, 5.6), (12, 7)], 1.8)
+def calendar(c):
+    c.rrect(3.5, 5.5, 20.5, 20.5, 2.2, w=2); c.rrect(3.5, 5.5, 20.5, 10, 2.2)
+    c.line([(8, 3.4), (8, 7)], 2.2); c.line([(16, 3.4), (16, 7)], 2.2)
+    for (x, y) in ((8, 13.6), (12, 13.6), (16, 13.6), (8, 17.2), (12, 17.2)):
+        c.dot((x, y), 1.25)
+def megaphone(c):
+    c.poly([(4, 9.5), (9, 9.5), (17.5, 4.5), (17.5, 19.5), (9, 14.5), (4, 14.5)])
+    c.line([(6.5, 15), (8.4, 20.2)], 2.4)
+    c.arc((17.5, 12), 3.4, -60, 60, 1.8)
+def ticket(c):
+    c.rrect(2.5, 6.5, 21.5, 17.5, 2.0)
+    c.dot((2.5, 12), 2.3, erase=True); c.dot((21.5, 12), 2.3, erase=True)
+    for y in (8.4, 11.1, 13.8):
+        c.rrect(15.3, y, 16.7, y + 1.6, 0.6, erase=True)
+    c.line([(6.6, 9.6), (11.4, 9.6), (6.6, 14.4), (11.4, 14.4)], 1.7, erase=True)
+
 
 ICONS = {
     "close": close, "minus": minus, "plus": plus, "check": check, "info": info, "warning": warning,
@@ -263,6 +283,7 @@ ICONS = {
     "unlink": unlink, "hand": hand, "backpack": backpack, "swap": swap,
     "engine": engine, "battery": battery, "tire": tire, "fuel": fuel, "door": door, "window": window,
     "bulb": bulb, "seat": seat, "trunk": trunk, "brake": brake, "suspension": suspension, "exhaust": exhaust,
+    "gift": gift, "calendar": calendar, "megaphone": megaphone, "ticket": ticket,
 }
 SIZES = (16, 24)
 
