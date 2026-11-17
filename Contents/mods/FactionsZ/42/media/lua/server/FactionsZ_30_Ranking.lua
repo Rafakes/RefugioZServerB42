@@ -344,6 +344,7 @@ function K.bundle(player)
         outpostsKnown = outpostsKnown,
         weights = weights,
         season = FactionsZ.Season and FactionsZ.Season.info() or nil,
+        isAdmin = FactionsZ.Season and FactionsZ.Season.isAdmin(player) or false,
         prizes = FactionsZ.Season and FactionsZ.Season.pendingCount(string.lower(username)) or 0,
     }
 end

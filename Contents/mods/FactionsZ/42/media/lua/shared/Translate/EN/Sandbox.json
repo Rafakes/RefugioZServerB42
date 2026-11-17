@@ -22,6 +22,8 @@
   "Sandbox_FactionsZ_SlotUpgradeCost_tooltip": "Vault money one new slot costs, in the unit of the notes set in Money items (with Base.Money=1 it is the number of notes).",
   "Sandbox_FactionsZ_SlotDoubleAfter": "Slots from which the price doubles",
   "Sandbox_FactionsZ_SlotDoubleAfter_tooltip": "Once the faction holds this many slots (default 5), every new slot costs double the base price. 0 = the price never doubles.",
+  "Sandbox_FactionsZ_WeeklyPrizeMax": "Weekly prize: maximum per place",
+  "Sandbox_FactionsZ_WeeklyPrizeMax_tooltip": "The owner or an officer can reward the 1st place (or the top 3) of the members' weekly contribution with money from the vault. This is the most each place may pay. The money stays held in the vault while the prize exists. 0 turns the weekly prize off.",
   "Sandbox_FactionsZ_CurrencyItems": "Items that count as money",
   "Sandbox_FactionsZ_CurrencyItems_tooltip": "Inventory items accepted by the vault deposit and the value of each. Format: Module.Item=value separated by commas. Empty = Base.Money=1,Base.MoneyBundle=100 (default)."
 }

@@ -22,6 +22,8 @@
   "Sandbox_FactionsZ_SlotUpgradeCost_tooltip": "Dinheiro do cofre que custa cada vaga nova, na unidade das notas definidas em Itens de dinheiro (com Base.Money=1, é o número de notas).",
   "Sandbox_FactionsZ_SlotDoubleAfter": "Vagas a partir das quais o preço dobra",
   "Sandbox_FactionsZ_SlotDoubleAfter_tooltip": "Quando a facção já tem este número de vagas (padrão 5), cada vaga nova passa a custar o dobro do preço base. 0 = o preço nunca dobra.",
+  "Sandbox_FactionsZ_WeeklyPrizeMax": "Premiação semanal: máximo por lugar",
+  "Sandbox_FactionsZ_WeeklyPrizeMax_tooltip": "O líder ou um oficial pode premiar com dinheiro do cofre o 1º lugar (ou o top 3) da contribuição semanal dos membros. Este é o valor máximo que cada lugar pode pagar. O dinheiro fica retido no cofre enquanto a premiação existir. 0 desliga a premiação semanal.",
   "Sandbox_FactionsZ_CurrencyItems": "Itens que contam como dinheiro",
   "Sandbox_FactionsZ_CurrencyItems_tooltip": "Itens do inventário aceitos no depósito do cofre e o valor de cada um. Formato: Modulo.Item=valor separados por vírgula. Vazio = Base.Money=1,Base.MoneyBundle=100 (padrão)."
 }

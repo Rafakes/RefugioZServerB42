@@ -386,6 +386,41 @@ def run():
     d1 = ev("FactionsZ.defaultStyle('stable:9')")
     d2 = ev("FactionsZ.defaultStyle('stable:9')")
     check("estilo padrao e estavel", d1.e == d2.e and d1.c == d2.c)
+    check("o padrao so sorteia entre os 24 brasoes originais (novos brasoes nao mudam facoes antigas)",
+          ev("(function() for i = 1, 400 do local s = FactionsZ.defaultStyle('k' .. i) if s.e < 1 or s.e > 24 then return false end end return true end)()") is True)
+
+    print("== brasoes novos e cor livre (matiz) ==")
+    A = "FactionsZ.Tracker.factionRec(FactionsZ.Roster.read().byUser.ana.key).style"
+    check("existem 40 brasoes", ev("FactionsZ.Style.emblems") == 40)
+    ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 40, color = 2 })")
+    check("o ultimo brasao (40) e aceito", ev(A + ".e") == 40 and ev(A + ".c") == 2 and ev(A + ".h") is None)
+    ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 41, color = 2 })")
+    check("brasao 41 nao existe: volta ao padrao", ev(A + ".e") <= 24)
+    ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 33, color = 2, hue = 200 })")
+    check("dono escolhe um matiz livre", ev(A + ".h") == 200 and ev(A + ".e") == 33 and ev(A + ".c") == 2)
+    check("card leva o matiz ate o cliente", ev("(function() for _, c in ipairs(RK()) do if c.style and c.style.h == 200 then return true end end return false end)()") is True)
+    ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 33, color = 2, hue = 725 })")
+    check("matiz maior que 359 da a volta (725 -> 5)", ev(A + ".h") == 5)
+    ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 33, color = 2, hue = -30 })")
+    check("matiz negativo da a volta (-30 -> 330)", ev(A + ".h") == 330)
+    ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 33, color = 2, hue = 'lixo' })")
+    check("matiz que nao e numero e ignorado", ev(A + ".h") is None)
+    ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 33, color = 2, hue = 0/0 })")
+    check("matiz NaN e ignorado", ev(A + ".h") is None)
+    ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 33, color = 2, hue = 1/0 })")
+    check("matiz infinito e ignorado", ev(A + ".h") is None)
+    ex("clearSent(); cmd(pGus, 'SetProfile', { emblem = 5, color = 5, hue = 90 })")
+    check("oficial nao muda o matiz (so o dono)", ev(A + ".h") is None)
+    ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 33, color = 2, hue = 120 })")
+    ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 33, color = 4 })")
+    check("escolher a paleta sem matiz apaga o matiz livre", ev(A + ".h") is None and ev(A + ".c") == 4)
+    check("hsvToRgb: 0=vermelho, 120=verde, 240=azul",
+          ev("(function() local r, g, b = FactionsZ.hsvToRgb(0, 1, 1) return r == 1 and g == 0 and b == 0 end)()") is True
+          and ev("(function() local r, g, b = FactionsZ.hsvToRgb(120, 1, 1) return r == 0 and g == 1 and b == 0 end)()") is True
+          and ev("(function() local r, g, b = FactionsZ.hsvToRgb(240, 1, 1) return r == 0 and g == 0 and b == 1 end)()") is True)
+    check("styleColor usa o matiz quando existe e a paleta quando nao",
+          ev("FactionsZ.styleColor({ c = 1, h = 120 }).g") > ev("FactionsZ.styleColor({ c = 1, h = 120 }).r")
+          and ev("FactionsZ.styleColor({ c = 1 }).r") == ev("FactionsZ.Style.colors[1].r"))
 
     print("== limite e remocao de oficiais ==")
     ex("FactionsZ.MAX_OFFICERS = 1; clearSent(); cmd(pAna, 'SetOfficer', { target = 'hal', on = true })")
@@ -573,8 +608,26 @@ def run():
     check("detalhe traz a posicao na temporada", sd.pos == 1 and sd.score > 0)
     check("so conta o que foi feito dentro da temporada",
           ev("FactionsZ.Tracker.data().members.ivo.s.k") == 150 and ev("FactionsZ.Tracker.data().members.ivo.gainK") > 150)
+    # A liga (Latao..Diamante) e o ranking principal sao permanentes: a temporada nao encosta neles.
+    ex(f"clearSent(); cmd(pIvo, 'RequestFaction', {{ key = '{gkey}' }})")
+    pre = ev("lastSent('Faction').args")
+    pre_k = ev("FactionsZ.Tracker.data().members.ivo.gainK")
+    pre_m = ev("FactionsZ.Tracker.data().members.ivo.gainM")
+    pre_tier = ev(f"FactionsZ.Tracker.factionRec('{gkey}').tier")
     ex("clearSent(); __clock = __clock + 11*86400; FactionsZ.Tracker.data().members.dan.joinedTs = __clock - 86400; RK()")
     check("a temporada encerra e a seguinte comeca", ev("FactionsZ.Tracker.data().season.n") == 2)
+    ex(f"cmd(pIvo, 'RequestFaction', {{ key = '{gkey}' }})")   # sem clearSent: o teste dos avisos de premio vem a seguir
+    post = ev("lastSent('Faction').args")
+    check("fim da temporada nao muda a liga nem os pontos de liga",
+          post.tier == pre.tier and post.lp == pre.lp, f"antes tier={pre.tier} lp={pre.lp}; depois tier={post.tier} lp={post.lp}")
+    check("fim da temporada nao muda o tier guardado da faccao",
+          ev(f"FactionsZ.Tracker.factionRec('{gkey}').tier") == pre_tier)
+    check("fim da temporada nao zera o acumulado permanente (zumbis e missoes)",
+          ev("FactionsZ.Tracker.data().members.ivo.gainK") == pre_k and ev("FactionsZ.Tracker.data().members.ivo.gainM") == pre_m
+          and pre_k > 0)
+    check("fim da temporada nao muda a posicao no ranking principal", post.pos == pre.pos)
+    check("fim da temporada nao registra rebaixamento no historico",
+          ev(f"(function() for _, e in ipairs(FactionsZ.Tracker.data().history['{gkey}'] or {{}}) do if e.kind == 'demoted' then return true end end return false end)()") is False)
     check("contadores da temporada zeram", ev("FactionsZ.Tracker.data().members.ivo.s.k") == 0)
     check("campea ganha o titulo", ev(f"FactionsZ.Tracker.factionRec('{gkey}').trophies[1].pos") == 1)
     check("membro com dias suficientes tem premio esperando", ev("FactionsZ.Season.pendingCount('ivo')") == 1)
@@ -736,6 +789,90 @@ def run():
     ex("SandboxVars.FactionsZ.SlotDoubleAfter = 7; clearSent(); cmd(pWes, 'RequestVault')")
     check("SlotDoubleAfter = 7: com 6 vagas ainda custa o preco base", ev("lastSent('Vault').args.cost") == 100)
 
+    print("== premiacao semanal por contribuicao ==")
+    ex("""
+        SandboxVars = { FactionsZ = { SlotLimit = true, BaseSlots = 3, MaxSlots = 8, SlotUpgradeCost = 100, SlotDoubleAfter = 0, WeeklyPrizeMax = 1000 } }
+        pWes._inv:give('Base.MoneyBundle', 20)
+        __players = { pVic, pWes, pGil, pNox, pLiv, pOva }
+        -- vault limpo: o que sobrou dos testes anteriores sai
+        FactionsZ.Tracker.factionRec(vkey).vault = 0
+        FactionsZ.Tracker.factionRec(vkey).prize = nil
+    """)
+    ex("clearSent(); cmd(pWes, 'SetWeeklyPrize', { mode = 1, a1 = 100 })")
+    check("membro comum nao define premiacao", code() == "not_manager")
+    ex("clearSent(); cmd(pVic, 'SetWeeklyPrize', { mode = 1, a1 = 300 })")
+    check("sem saldo no cofre nao permite definir", code() == "prize_funds" and ev("lastSent('Result').args.who") == "300"
+          and ev("FactionsZ.Tracker.factionRec(vkey).prize") is None)
+    ex("clearSent(); cmd(pWes, 'Deposit', { amount = 700 })")
+    check("cofre com 700", ev("FactionsZ.Tracker.factionRec(vkey).vault") == 700)
+    ex("clearSent(); cmd(pVic, 'SetWeeklyPrize', { mode = 1, a1 = 5000 })")
+    check("limite de premio por lugar vem do sandbox", code() == "prize_max" and ev("lastSent('Result').args.who") == "1.000")
+    ex("clearSent(); cmd(pVic, 'SetWeeklyPrize', { mode = 3, a1 = 300, a2 = 200 })")
+    check("top 3 exige o valor dos 3 lugares", code() == "bad_amount")
+    ex("clearSent(); cmd(pVic, 'SetWeeklyPrize', { mode = 3, a1 = 300, a2 = 200, a3 = 100 })")
+    check("lider define o top 3 e o valor fica retido",
+          code() == "prize_set" and ev("lastSent('Result').args.who") == "600"
+          and ev("FactionsZ.Tracker.factionRec(vkey).vault") == 100 and ev("FactionsZ.Tracker.factionRec(vkey).prize.reserved") == 600)
+    ex("clearSent(); cmd(pVic, 'BuySlot')")
+    check("o saldo livre ainda compra uma vaga", code() == "slot_bought")
+    ex("clearSent(); cmd(pVic, 'BuySlot')")
+    check("o dinheiro retido nao pode ser gasto em vagas", code() == "not_enough_funds")
+    ex("clearSent(); cmd(pWes, 'RequestVault')")
+    vi = ev("lastSent('Vault').args")
+    check("cofre informa o premio ativo e o dinheiro retido", vi.prize.mode == 3 and vi.prize.reserved == 600 and vi.balance == 0
+          and vi.prize.leftS > 6 * 86400 and vi.canPrize is False and vi.prizeMax == 1000)
+    ex("clearSent(); cmd(pVic, 'RequestVault')")
+    check("o lider pode editar a premiacao", ev("lastSent('Vault').args.canPrize") is True)
+
+    # trocar o premio devolve o que estava retido antes de reter o novo valor
+    ex("clearSent(); cmd(pVic, 'SetWeeklyPrize', { mode = 1, a1 = 250 })")
+    check("trocar para so o 1o lugar devolve a diferenca ao cofre",
+          code() == "prize_set" and ev("FactionsZ.Tracker.factionRec(vkey).vault") == 350
+          and ev("FactionsZ.Tracker.factionRec(vkey).prize.reserved") == 250)
+    ex("clearSent(); cmd(pVic, 'SetWeeklyPrize', { mode = 3, a1 = 300, a2 = 200, a3 = 100 })")
+    check("voltar ao top 3 reaproveita o valor retido", code() == "prize_set" and ev("FactionsZ.Tracker.factionRec(vkey).vault") == 0)
+
+    # contribuicao da semana: so conta depois que o premio foi definido
+    ex("pVic.kills = pVic.kills + 100; pWes.kills = pWes.kills + 300; fire('EveryTenMinutes')")
+    ex("clearSent(); cmd(pVic, 'RequestVault')")
+    wk = ev("lastSent('Vault').args.weekly")
+    check("ranking da semana: quem mais contribuiu lidera e mostra o premio do lugar",
+          wk[1].name == "wes" and wk[1].pct == 75 and wk[1].prize == 300 and wk[2].name == "vic" and wk[2].pct == 25
+          and wk[2].prize == 200)
+
+    # fechamento da semana: paga os vencedores; o lugar sem vencedor volta ao cofre; sem saldo, encerra
+    ex("clearSent(); __clock = __clock + 8*86400; RK()")
+    check("vencedores recebem o premio para retirar", ev("FactionsZ.Season.pendingCount('wes')") == 1
+          and ev("FactionsZ.Season.pendingCount('vic')") == 1 and ev("FactionsZ.Season.pendingCount('liv')") == 0)
+    check("o lugar que ninguem ganhou volta ao cofre", ev("FactionsZ.Tracker.factionRec(vkey).vault") == 100)
+    check("sem saldo para a proxima semana a premiacao termina", ev("FactionsZ.Tracker.factionRec(vkey).prize") is None)
+    check("historico registra o destaque e o fim da premiacao",
+          ev("(function() local k = {} for _, e in ipairs(FactionsZ.Tracker.data().history[vkey]) do k[e.kind] = e.who end return tostring(k.weekly_prize) .. '|' .. tostring(k.prize_end) end)()") == "wes|600")
+    check("vencedor online e avisado",
+          ev("(function() for _, s in ipairs(__sent) do if s.command == 'FactionNotice' and s.to == 'wes' and s.args.kind == 'wprize' and s.args.who == '1:300' then return true end end return false end)()") is True)
+    ex("clearSent(); __added = {}; cmd(pWes, 'ClaimPrizes')")
+    check("o premio sai em dinheiro do jogo (macos primeiro)", code() == "prizes_claimed" and ev("#__added") == 3 and ev("__added[1]") == "Base.MoneyBundle")
+    ex("clearSent(); __added = {}; cmd(pVic, 'ClaimPrizes')")
+    check("o 2o lugar recebe o valor dele (200)", ev("#__added") == 2)
+
+    # renovacao automatica quando o cofre aguenta a semana seguinte
+    ex("clearSent(); cmd(pWes, 'Deposit', { amount = 1000 })")
+    ex("clearSent(); cmd(pVic, 'SetWeeklyPrize', { mode = 1, a1 = 500 })")
+    check("premio de 500 definido com o cofre de 1100", code() == "prize_set" and ev("FactionsZ.Tracker.factionRec(vkey).vault") == 600)
+    ex("pVic.kills = pVic.kills + 50; fire('EveryTenMinutes')")
+    ex("firstWeek = FactionsZ.Tracker.factionRec(vkey).prize.weekTs; __clock = __clock + 8*86400; RK()")
+    check("semana fechada: o vencedor leva 500 e o mesmo premio e retido de novo",
+          ev("FactionsZ.Season.pendingCount('vic')") == 1 and ev("FactionsZ.Tracker.factionRec(vkey).prize.reserved") == 500
+          and ev("FactionsZ.Tracker.factionRec(vkey).vault") == 100
+          and ev("FactionsZ.Tracker.factionRec(vkey).prize.weekTs") == ev("firstWeek") + 7 * 86400)
+    ex("clearSent(); cmd(pVic, 'SetWeeklyPrize', { mode = 0 })")
+    check("remover a premiacao devolve o dinheiro retido ao cofre",
+          code() == "prize_off" and ev("FactionsZ.Tracker.factionRec(vkey).prize") is None
+          and ev("FactionsZ.Tracker.factionRec(vkey).vault") == 600)
+    ex("SandboxVars.FactionsZ.WeeklyPrizeMax = 0; clearSent(); cmd(pVic, 'SetWeeklyPrize', { mode = 1, a1 = 100 })")
+    check("com WeeklyPrizeMax = 0 a premiacao fica desligada", code() == "prize_disabled")
+    ex("SandboxVars.FactionsZ.WeeklyPrizeMax = 1000; FactionsZ.Season.claim(pVic)")
+
     print("== cofre: limite desligado ==")
     ex("SandboxVars = { FactionsZ = { SlotLimit = false } }; clearSent(); cmd(pGil, 'BuySlot')")
     check("com o limite desligado nao ha vagas para comprar", code() == "slots_off")
@@ -743,6 +880,73 @@ def run():
           and ev("FactionsZ.Vault.capacity(FactionsZ.Roster.read().byKey[gkey2])") is None)
     ex("pGil._inv:give('Base.Money', 5); clearSent(); cmd(pGil, 'Deposit', { amount = 5 })")
     check("o cofre continua recebendo dinheiro", code() == "deposited")
+
+    print("== admin: premiacao da temporada configurada no jogo ==")
+    ex("""
+        function getScriptManager()
+            return { FindItem = function(self, t) if t == 'Base.Money' or t == 'Base.Axe' then return { t = t } end return nil end }
+        end
+        pRoot = withInv(mkPlayer('root', 0, 0)); pRoot.getAccessLevel = function() return 'Admin' end
+        pMod = withInv(mkPlayer('mod', 0, 0));   pMod.getAccessLevel = function() return 'Moderator' end
+        pVic.getAccessLevel = function() return 'None' end
+        __players = { pVic, pWes, pGil, pNox, pLiv, pOva, pRoot, pMod }
+        SandboxVars = { FactionsZ = { SlotLimit = false } }
+    """)
+    check("isAdminLevel: so Admin, sem diferenciar maiuscula",
+          ev("FactionsZ.isAdminLevel('Admin')") is True and ev("FactionsZ.isAdminLevel('admin')") is True
+          and ev("FactionsZ.isAdminLevel('Moderator')") is False and ev("FactionsZ.isAdminLevel(nil)") is False)
+    ex("clearSent(); cmd(pVic, 'RequestAdmin')")
+    check("jogador comum nao abre a configuracao", code() == "not_admin" and ev("lastSent('Admin')") is None)
+    ex("clearSent(); cmd(pMod, 'RequestAdmin')")
+    check("moderador tambem nao", code() == "not_admin")
+    ex("clearSent(); cmd(pVic, 'SetSeasonConfig', { days = 1, minDays = 0, top = 1, p1 = 'Base.Money:9' })")
+    check("comando admin de um jogador comum e barrado no servidor",
+          code() == "not_admin" and ev("FactionsZ.Tracker.data().seasonCfg") is None)
+    ex("clearSent(); cmd(pVic, 'RequestRanking')")
+    check("o ranking so marca isAdmin para admin", ev("lastSent('Ranking').args.isAdmin") is False)
+    ex("clearSent(); cmd(pRoot, 'RequestRanking')")
+    check("o ranking do admin traz isAdmin", ev("lastSent('Ranking').args.isAdmin") is True)
+    ex("clearSent(); cmd(pRoot, 'RequestAdmin')")
+    ai = ev("lastSent('Admin').args")
+    check("admin recebe a configuracao em vigor (do sandbox, ainda sem personalizar)",
+          ai.days == 30 and ai.minDays == 7 and ai.top == 3 and ai.custom is False and ai.prizes[1] == "Base.Money:500")
+
+    ex("clearSent(); cmd(pRoot, 'SetSeasonConfig', { days = 10, minDays = 0, top = 2, p1 = 'Base.Nope:5', p2 = '', p3 = '' })")
+    check("item que nao existe no jogo e recusado", code() == "bad_prize" and ev("lastSent('Result').args.who") == "Base.Nope"
+          and ev("lastSent('Result').args.hours") == 1)
+    ex("clearSent(); cmd(pRoot, 'SetSeasonConfig', { days = 10, minDays = 0, top = 2, p1 = 'Base.Money:5', p2 = 'lixo sem modulo', p3 = '' })")
+    check("texto de premio fora do formato e recusado", code() == "bad_prize" and ev("lastSent('Result').args.hours") == 2)
+    check("nada foi salvo nas tentativas invalidas", ev("FactionsZ.Tracker.data().seasonCfg") is None)
+    ex("clearSent(); cmd(pRoot, 'SetSeasonConfig', { days = 10, minDays = 0, top = 2, p1 = 'Base.Money:50,Base.Axe', p2 = 'Base.Money:20', p3 = '' })")
+    check("admin salva a premiacao da temporada", code() == "season_cfg_saved")
+    check("a configuracao do admin vale no lugar do sandbox",
+          ev("FactionsZ.Season.options().seasonDays") == 10 and ev("FactionsZ.Season.options().topFactions") == 2
+          and ev("FactionsZ.Season.options().prizes[1]") == "Base.Money:50,Base.Axe" and ev("FactionsZ.Season.options().prizes[3]") == "")
+    check("o admin recebe a configuracao atualizada", ev("lastSent('Admin').args.custom") is True and ev("lastSent('Admin').args.days") == 10)
+    ex("clearSent(); cmd(pRoot, 'SetSeasonConfig', { days = 999, minDays = -5, top = 9, p1 = '', p2 = '', p3 = '' })")
+    check("valores fora da faixa sao corrigidos", ev("FactionsZ.Season.options().seasonDays") == 365
+          and ev("FactionsZ.Season.options().minMemberDays") == 0 and ev("FactionsZ.Season.options().topFactions") == 3)
+    ex("cmd(pRoot, 'SetSeasonConfig', { days = 10, minDays = 0, top = 2, p1 = 'Base.Money:50,Base.Axe', p2 = 'Base.Money:20', p3 = '' })")
+
+    # encerrar na mao paga com o premio configurado
+    ex("""
+        pVic.kills = pVic.kills + 25; fire('EveryTenMinutes')
+        FactionsZ.Tracker.data().prizes = {}
+        seasonBefore = FactionsZ.Tracker.data().season.n
+    """)
+    ex("clearSent(); cmd(pVic, 'EndSeasonNow')")
+    check("so admin encerra a temporada", code() == "not_admin")
+    ex("clearSent(); cmd(pRoot, 'EndSeasonNow')")
+    check("admin encerra a temporada na mao", code() == "season_ended_now"
+          and ev("FactionsZ.Tracker.data().season.n") == ev("seasonBefore") + 1)
+    check("o premio pago e o que o admin configurou",
+          ev("(function() for _, list in pairs(FactionsZ.Tracker.data().prizes) do for _, p in ipairs(list) do if p.items == 'Base.Money:50,Base.Axe' then return true end end end return false end)()") is True)
+    ex("clearSent(); cmd(pRoot, 'SetSeasonConfig', { reset = true })")
+    check("admin volta ao padrao do sandbox", code() == "season_cfg_reset" and ev("FactionsZ.Tracker.data().seasonCfg") is None
+          and ev("FactionsZ.Season.options().seasonDays") == 30)
+    ex("SandboxVars = { FactionsZ = { SlotLimit = false, SeasonDays = 0 } }; clearSent(); cmd(pRoot, 'EndSeasonNow')")
+    check("sem temporadas nao ha o que encerrar", code() == "season_off")
+    ex("SandboxVars = { FactionsZ = { SlotLimit = false } }")
 
     print("== textos ==")
     check("plural: 1 membro", ev("FactionsZ.membersText(1)") == "1 membro")

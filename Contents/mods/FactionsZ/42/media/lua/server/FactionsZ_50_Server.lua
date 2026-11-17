@@ -217,8 +217,8 @@ handlers.SetProfile = function(player, args)
     rec.recruiting = args.recruiting == true
     if role == "owner" then
         rec.desc = FactionsZ.clipText(args.desc, FactionsZ.TEXT_MAX.desc)
-        if args.emblem ~= nil or args.color ~= nil then
-            rec.style = FactionsZ.cleanStyle({ e = args.emblem, c = args.color }, entry.key)
+        if args.emblem ~= nil or args.color ~= nil or args.hue ~= nil then
+            rec.style = FactionsZ.cleanStyle({ e = args.emblem, c = args.color, h = args.hue }, entry.key)
         end
     end
     FactionsZ.Ranking.invalidate()
@@ -252,9 +252,54 @@ handlers.Deposit = function(player, args)
     reply(player, ok, code, extra)
 end
 
+-- The owner or an officer sets (or removes) the weekly contribution prize. The money
+-- is taken out of the vault and held until the week closes.
+handlers.SetWeeklyPrize = function(player, args)
+    local entry = managedFaction(player)
+    if not entry then return reply(player, false, "not_manager") end
+    local ok, code, extra = FactionsZ.Vault.setPrize(entry, args, usernameOf(player))
+    if ok then FactionsZ.Ranking.invalidate() end
+    reply(player, ok, code, extra)
+end
+
 handlers.BuySlot = function(player)
     local ok, code, extra = FactionsZ.Vault.buySlot(player)
     if ok then FactionsZ.Ranking.invalidate() end
+    reply(player, ok, code, extra)
+end
+
+-- ------------------------------------------------------------
+-- Admin: season setup (every command re-checks the access level)
+-- ------------------------------------------------------------
+
+handlers.RequestAdmin = function(player)
+    if not FactionsZ.Season.isAdmin(player) then return reply(player, false, "not_admin") end
+    sendServerCommand(player, FactionsZ.MODULE, "Admin", FactionsZ.Season.adminInfo())
+end
+
+handlers.SetSeasonConfig = function(player, args)
+    if not FactionsZ.Season.isAdmin(player) then return reply(player, false, "not_admin") end
+    local ok, code, extra
+    if args.reset == true then
+        ok, code, extra = FactionsZ.Season.resetConfig()
+    else
+        ok, code, extra = FactionsZ.Season.setConfig(args)
+    end
+    if ok then
+        print("[FactionsZ] ADMIN " .. usernameOf(player) .. ": " .. code)
+        FactionsZ.Ranking.invalidate()
+        sendServerCommand(player, FactionsZ.MODULE, "Admin", FactionsZ.Season.adminInfo())
+    end
+    reply(player, ok, code, extra)
+end
+
+handlers.EndSeasonNow = function(player)
+    if not FactionsZ.Season.isAdmin(player) then return reply(player, false, "not_admin") end
+    local ok, code, extra = FactionsZ.Season.endNow()
+    if ok then
+        print("[FactionsZ] ADMIN " .. usernameOf(player) .. ": temporada encerrada na mao")
+        sendServerCommand(player, FactionsZ.MODULE, "Admin", FactionsZ.Season.adminInfo())
+    end
     reply(player, ok, code, extra)
 end
 

@@ -66,6 +66,17 @@ local RESULT_TEXT = {
     faction_full           = { "warn", "A faccao esta cheia (%1 vagas). Compre vagas no cofre." },
     bad_amount             = { "bad", "Valor invalido." },
     no_faction             = { "bad", "Voce nao esta em uma faccao." },
+    prize_set              = { "good", "Premiacao semanal definida: %1 retidos no cofre." },
+    prize_off              = { "info", "Premiacao semanal removida; o dinheiro voltou ao cofre." },
+    prize_max              = { "warn", "Cada lugar paga no maximo %1." },
+    prize_funds            = { "warn", "O cofre nao tem saldo para essa premiacao (faltam %1)." },
+    prize_disabled         = { "info", "A premiacao semanal esta desligada neste servidor." },
+    not_admin              = { "bad", "Somente administradores do servidor." },
+    bad_prize              = { "bad", "Premio %1 invalido: %2 (confira o nome do item)." },
+    season_cfg_saved       = { "good", "Configuracao da temporada salva." },
+    season_cfg_reset       = { "info", "Temporada de volta ao padrao do Sandbox." },
+    season_ended_now       = { "good", "Temporada encerrada; premios entregues as faccoes vencedoras." },
+    season_off             = { "info", "As temporadas estao desligadas (duracao 0)." },
     mail_gone              = { "bad", "Essa mensagem nao existe mais." },
     duplicate              = { "warn", "Ja existe um pedido ou convite pendente." },
     too_many               = { "warn", "Limite de pedidos ou convites pendentes atingido." },
@@ -78,7 +89,12 @@ local function onResult(args)
     local info = RESULT_TEXT[code]
     local arg = args.who or args.fname or args.hours
     if code == "deposited" then arg = FactionsZ.formatMoney(args.who) end
-    local text = FactionsZ.txt("UI_FactionsZ_R_" .. code, info and info[2] or code, arg)
+    local text
+    if code == "bad_prize" then
+        text = FactionsZ.txt("UI_FactionsZ_R_bad_prize", info and info[2] or code, args.hours, args.who)
+    else
+        text = FactionsZ.txt("UI_FactionsZ_R_" .. code, info and info[2] or code, arg)
+    end
     toast(text, (info and info[1]) or (args.ok and "good" or "bad"))
     if FactionsZ_Window and FactionsZ_Window.onResult then FactionsZ_Window.onResult(args) end
 end
@@ -136,6 +152,11 @@ local NOTICE_TEXT = {
     prize        = "Voce ganhou premios da temporada (%1o lugar)! Receba no Ranking.",
     deposit      = "%1 depositou %2 no cofre da faccao.",
     slot         = "O cofre comprou uma vaga: a faccao agora comporta %1 membros.",
+    prize_set    = "Premiacao semanal definida: %1 retidos no cofre.",
+    prize_off    = "A premiacao semanal da faccao foi removida.",
+    prize_end    = "A premiacao semanal terminou: o cofre nao tem saldo para a proxima semana (%1).",
+    weekly_prize = "%1 foi o destaque da semana na faccao!",
+    wprize       = "Voce ganhou o premio da semana (%1o lugar: %2)! Receba no Ranking.",
 }
 
 local NOTICE_KIND = {
@@ -143,6 +164,7 @@ local NOTICE_KIND = {
     officer_on = "info", officer_off = "info", achievement = "good", achievements = "good",
     goal_set = "info", goal_off = "info", goal_done = "good", goal_self = "good", week_end = "info",
     season = "good", prize = "good", deposit = "info", slot = "good",
+    prize_set = "info", prize_off = "info", prize_end = "warn", weekly_prize = "good", wprize = "good",
 }
 
 local function onFactionNotice(args)
@@ -154,7 +176,13 @@ local function onFactionNotice(args)
     elseif kind == "achievement" then who = FactionsZ.achName(who)
     elseif kind == "season" then who = who:match(":(%d+)$") or who end
     local text
-    if kind == "deposit" then
+    if kind == "wprize" then
+        -- "place:amount"
+        local place, amount = who:match("^(%d+):(%d+)$")
+        text = FactionsZ.txt("UI_FactionsZ_FNotice_wprize", fallback, place or who, FactionsZ.formatMoney(amount))
+    elseif kind == "prize_set" or kind == "prize_end" then
+        text = FactionsZ.txt("UI_FactionsZ_FNotice_" .. kind, fallback, FactionsZ.formatMoney(who))
+    elseif kind == "deposit" then
         -- "name:amount"
         local name, amount = who:match("^(.-):(%d+)$")
         text = FactionsZ.txt("UI_FactionsZ_FNotice_deposit", fallback, name or who, FactionsZ.formatMoney(amount))
@@ -188,6 +216,8 @@ local function onServerCommand(module, command, args)
             end
         end
         if FactionsZ_Window and FactionsZ_Window.onMail then FactionsZ_Window.onMail(args) end
+    elseif command == "Admin" then
+        if FactionsZ_Window and FactionsZ_Window.onAdmin then FactionsZ_Window.onAdmin(args) end
     elseif command == "Vault" then
         if FactionsZ_Window and FactionsZ_Window.onVault then FactionsZ_Window.onVault(args) end
     elseif command == "Seekers" then

@@ -9,6 +9,8 @@ forma continua legivel mesmo em 16 px e em qualquer cor.
   1 escudo   2 caveira   3 estrela   4 coroa   5 raio   6 chama   7 espadas cruzadas   8 castelo
   9 lobo   10 asas   11 radiacao   12 ancora   13 machado duplo   14 mira   15 gema   16 cruz medica
   17 sol   18 lua   19 pinheiro   20 pata   21 aranha   22 engrenagem   23 elmo viking   24 tridente
+  25 coracao   26 chave   27 martelo   28 olho   29 ferradura   30 trevo   31 caveira e ossos   32 bussola
+  33 patente (divisas)   34 base (casa)   35 fogueira   36 flecha   37 serpente   38 touro   39 coruja   40 dado
 
 Uso:  python gen_crest_icons.py        (requer: pip install pillow)
 Tambem grava crest_preview.png (fora de media/) com todos os brasoes tingidos, para conferir.
@@ -303,9 +305,178 @@ def trident(d):
     rect(d, 22.3, 9, 25.7, 15, 255)
 
 
+def heart(d):
+    ellipse(d, 15.5, 17, 10.5, 10.5, 255)
+    ellipse(d, 32.5, 17, 10.5, 10.5, 255)
+    poly(d, [(5.6, 21.5), (42.4, 21.5), (24, 44)], 255)
+    poly(d, [(13, 11), (17, 9.5), (15, 15)], 0)      # brilho recortado
+
+
+def key(d):
+    ellipse(d, 24, 12, 10.5, 10.5, 255)
+    ellipse(d, 24, 12, 4.6, 4.6, 0)
+    rect(d, 22, 20, 26, 46, 255)
+    rect(d, 26, 33, 33, 37.5, 255)
+    rect(d, 26, 40, 31, 44.5, 255)
+
+
+def hammer(d):
+    poly(d, [(9, 4), (39, 4), (43, 8), (43, 17), (39, 21), (9, 21), (5, 17), (5, 8)], 255)
+    rect(d, 20, 21, 28, 41, 255)
+    ellipse(d, 24, 42, 4, 4, 255)
+    rect(d, 12.5, 4, 14, 21, 0)
+    rect(d, 34, 4, 35.5, 21, 0)
+    rect(d, 20, 24, 28, 25.4, 0)
+
+
+def eye(d):
+    pts = []
+    for i in range(0, 21):
+        t = i / 20
+        pts.append((2 + 44 * t, 24 - 15 * math.sin(math.pi * t) ** 1.2))
+    for i in range(20, -1, -1):
+        t = i / 20
+        pts.append((2 + 44 * t, 24 + 15 * math.sin(math.pi * t) ** 1.2))
+    poly(d, pts, 255)
+    ellipse(d, 24, 24, 10, 10, 0)
+    ellipse(d, 24, 24, 5.6, 5.6, 255)
+    ellipse(d, 21.6, 21.4, 1.8, 1.8, 0)
+
+
+def horseshoe(d):
+    ellipse(d, 24, 24, 20, 20, 255)
+    ellipse(d, 24, 24, 11.5, 11.5, 0)
+    rect(d, 13, 25, 35, 48, 0)
+    for th in (150, 190, 230, 270, 310, 350, 30):
+        a = math.radians(th)
+        ellipse(d, 24 + 15.8 * math.cos(a), 24 + 15.8 * math.sin(a), 1.7, 1.7, 0)
+
+
+def clover(d):
+    for cx, cy in ((16.5, 16.5), (31.5, 16.5), (16.5, 30.5), (31.5, 30.5)):
+        ellipse(d, cx, cy, 8.8, 8.8, 255)
+    line(d, [(24, 30), (26, 39), (33, 46)], 3.4, 255)
+    line(d, [(24, 8), (24, 38)], 1.1, 0)
+    line(d, [(9, 23.5), (39, 23.5)], 1.1, 0)
+
+
+def bones(d):
+    for (x0, y0, x1, y1) in ((7, 29, 41, 45), (41, 29, 7, 45)):
+        line(d, [(x0, y0), (x1, y1)], 4.4, 255)
+        for (x, y) in ((x0, y0), (x1, y1)):
+            ellipse(d, x - 1.3, y - 2.2, 3.3, 3.3, 255)
+            ellipse(d, x + 1.3, y + 2.2, 3.3, 3.3, 255)
+    ellipse(d, 24, 16, 15, 15, 0)
+    rect(d, 14, 22, 34, 34, 0)
+    ellipse(d, 24, 16, 12, 12, 255)
+    rect(d, 16.5, 21, 31.5, 31, 255)
+    ellipse(d, 19, 16.5, 3.4, 3.8, 0)
+    ellipse(d, 29, 16.5, 3.4, 3.8, 0)
+    poly(d, [(24, 20), (22.2, 24), (25.8, 24)], 0)
+    for x in (21, 24, 27):
+        rect(d, x - 0.5, 27, x + 0.5, 31, 0)
+
+
+def compass(d):
+    ellipse(d, 24, 24, 22, 22, 255)
+    ellipse(d, 24, 24, 19, 19, 0)
+    poly(d, [(24, 3), (28.2, 19.8), (45, 24), (28.2, 28.2), (24, 45), (19.8, 28.2), (3, 24), (19.8, 19.8)], 255)
+    ellipse(d, 24, 24, 3, 3, 0)
+    for a in (45, 135, 225, 315):
+        r = math.radians(a)
+        ellipse(d, 24 + 14.5 * math.cos(r), 24 + 14.5 * math.sin(r), 1.5, 1.5, 255)
+
+
+def chevrons(d):
+    for oy in (0, 11, 22):
+        poly(d, [(4, 15 + oy), (24, 4 + oy), (44, 15 + oy), (44, 22 + oy), (24, 11 + oy), (4, 22 + oy)], 255)
+
+
+def house(d):
+    poly(d, [(24, 3), (47, 25), (1, 25)], 255)
+    rect(d, 0, 25, 48, 26.6, 0)
+    rect(d, 8, 26.6, 40, 44, 255)
+    rect(d, 34, 6, 39, 17, 255)
+    rect(d, 20, 32, 28, 44, 0)
+    rect(d, 11.5, 30, 17, 36, 0)
+    rect(d, 31, 30, 36.5, 36, 0)
+
+
+def campfire(d):
+    line(d, [(5, 44), (43, 36)], 5, 255)
+    line(d, [(5, 36), (43, 44)], 5, 255)
+    poly(d, [(24, 2), (30, 11), (35, 19), (35, 27), (30, 33), (24, 34), (18, 33), (13, 27), (13, 19), (18, 23), (20, 11)], 255)
+    poly(d, [(24, 18), (28.6, 25), (28.6, 29.5), (24, 31.5), (19.4, 29.5), (19.4, 25)], 0)
+    poly(d, [(24, 25), (26, 28.6), (24, 30.6), (22, 28.6)], 255)
+
+
+def arrow(d):
+    ux, uy = math.sqrt(0.5), -math.sqrt(0.5)
+    nx, ny = -uy, ux
+    line(d, [(8, 40), (36, 12)], 3.2, 255)
+    tip = (45, 3)
+    poly(d, [tip, (tip[0] - ux * 14 + nx * 6.5, tip[1] - uy * 14 + ny * 6.5),
+             (tip[0] - ux * 14 - nx * 6.5, tip[1] - uy * 14 - ny * 6.5)], 255)
+    for k in (0, 1, 2):
+        bx, by = 8 + ux * 4.2 * k, 40 + uy * 4.2 * k
+        poly(d, [(bx, by), (bx + nx * 7 - ux * 5, by + ny * 7 - uy * 5), (bx + nx * 7 + ux * 1, by + ny * 7 + uy * 1),
+                 (bx + ux * 3, by + uy * 3)], 255)
+        poly(d, [(bx, by), (bx - nx * 7 - ux * 5, by - ny * 7 - uy * 5), (bx - nx * 7 + ux * 1, by - ny * 7 + uy * 1),
+                 (bx + ux * 3, by + uy * 3)], 255)
+
+
+def serpent(d):
+    n = 60
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        pts.append((24 + 12.5 * math.sin(2 * math.pi * t * 1.5 + 0.4), 12 + 33 * t))
+    for i, (x, y) in enumerate(pts):
+        t = i / n
+        r = 4.6 - 3.0 * t
+        ellipse(d, x, y, r, r, 255)
+    hx, hy = pts[0]
+    ellipse(d, hx, hy - 2, 7.4, 8, 255)
+    ellipse(d, hx - 3, hy - 4, 1.6, 1.9, 0)
+    ellipse(d, hx + 3, hy - 4, 1.6, 1.9, 0)
+    poly(d, [(hx, hy - 9), (hx - 2.4, hy - 13), (hx - 0.4, hy - 11.5)], 255)
+    poly(d, [(hx, hy - 9), (hx + 2.4, hy - 13), (hx + 0.4, hy - 11.5)], 255)
+
+
+def bull(d):
+    sym(d, [(15, 21), (7, 21), (2, 13), (3, 3), (9, 10), (14, 14)])
+    sym(d, [(24, 14), (16, 14), (12, 24), (15, 37), (20, 45), (24, 46)])
+    ellipse(d, 17, 24, 2.4, 2, 0)
+    ellipse(d, 31, 24, 2.4, 2, 0)
+    ellipse(d, 20.2, 41, 1.7, 2.2, 0)
+    ellipse(d, 27.8, 41, 1.7, 2.2, 0)
+    rect(d, 21, 8, 27, 9.4, 0)
+
+
+def owl(d):
+    ellipse(d, 24, 27, 17.5, 19.5, 255)
+    poly(d, [(8, 17), (6, 3), (19, 11)], 255)
+    poly(d, [(40, 17), (42, 3), (29, 11)], 255)
+    ellipse(d, 16.5, 23, 6.8, 6.8, 0)
+    ellipse(d, 31.5, 23, 6.8, 6.8, 0)
+    ellipse(d, 16.5, 23, 2.9, 2.9, 255)
+    ellipse(d, 31.5, 23, 2.9, 2.9, 255)
+    poly(d, [(24, 27), (21, 32), (24, 37), (27, 32)], 0)
+    for oy in (0, 5):
+        poly(d, [(17, 38 + oy), (24, 43 + oy), (31, 38 + oy), (31, 39.4 + oy), (24, 44.4 + oy), (17, 39.4 + oy)], 0)
+
+
+def dice(d):
+    d.rounded_rectangle([P(4, 4), P(44, 44)], radius=7 * SS, fill=255)
+    for cx, cy in ((14, 14), (34, 14), (24, 24), (14, 34), (34, 34)):
+        ellipse(d, cx, cy, 3.6, 3.6, 0)
+
+
 CRESTS = [shield, skull, star, crown, bolt, flame, swords, castle,
           wolf, wings, radiation, anchor, labrys, crosshair, gem, medic,
-          sun, moon, pine, paw, spider, gear, viking, trident]
+          sun, moon, pine, paw, spider, gear, viking, trident,
+          heart, key, hammer, eye, horseshoe, clover, bones, compass,
+          chevrons, house, campfire, arrow, serpent, bull, owl, dice]
 
 
 def render(fn):

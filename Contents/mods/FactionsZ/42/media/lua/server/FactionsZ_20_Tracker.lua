@@ -9,7 +9,8 @@
 --                       goal = { kills, weekTs } weekly zombie goal, trophies = { {n, pos, ts} },
 --                       sOutpost = outpost hours earned in the current season,
 --                       vault = money in the faction vault, slots = member capacity bought so far,
---                       donors = { lower = { n = name, t = total deposited } }
+--                       donors = { lower = { n = name, t = total deposited } },
+--                       prize = { mode = 1|3, amounts = {a1,a2,a3}, reserved, weekTs } weekly prize
 --   season              { n, startTs } current season (see FactionsZ_35_Season.lua)
 --   prizes[userLower]   season prizes waiting to be claimed
 --   seekers[userLower]  "Procuro faccao" ad (see FactionsZ_45_Seek.lua)
@@ -26,6 +27,7 @@
 --   gainM    TsT missions completed while in the faction
 --   s        the same three (k, m, h = hours alive) but ONLY since the season began
 --   wk       zombies killed this week (weekly goal), wkDone = goal reached this week
+--   pw       the same three counters (k, m, h) for the WEEKLY CONTRIBUTION PRIZE week
 -- Nothing here runs per kill: members are sampled in a batch every in-game ten
 -- minutes and on demand (cached) when somebody asks for the ranking.
 -- ============================================================
@@ -152,7 +154,7 @@ local function newMember(name, factionKey, firstScan)
         base = 0, hours = 0,
         lastKills = nil, gainK = 0,
         lastMissions = nil, gainM = 0,
-        s = { k = 0, m = 0, h = 0 }, wk = 0,
+        s = { k = 0, m = 0, h = 0 }, wk = 0, pw = { k = 0, m = 0, h = 0 },
         joinedTs = now(),
         seenTs = 0,
         -- Existing members when the mod is first installed keep the whole life
@@ -167,6 +169,7 @@ function T.sampleMember(rec, player)
     -- Records written before seasons / weekly goals existed get their counters here.
     rec.s = rec.s or { k = 0, m = 0, h = 0 }
     rec.wk = rec.wk or 0
+    rec.pw = rec.pw or { k = 0, m = 0, h = 0 }
 
     if rec.needsBase then
         rec.base = hours
@@ -184,6 +187,7 @@ function T.sampleMember(rec, player)
     if hours + 0.01 < prevHours then rec.base = 0 end
     rec.hours = hours
     rec.s.h = rec.s.h + math.max(0, dh)
+    rec.pw.h = rec.pw.h + math.max(0, dh)
 
     local dk = 0
     if rec.lastKills == nil then
@@ -199,6 +203,7 @@ function T.sampleMember(rec, player)
     if dk > 0 then
         rec.gainK = rec.gainK + dk
         rec.s.k = rec.s.k + dk
+        rec.pw.k = rec.pw.k + dk
         rec.wk = rec.wk + dk
     end
 
@@ -210,6 +215,7 @@ function T.sampleMember(rec, player)
             local dm = missions - rec.lastMissions
             rec.gainM = rec.gainM + dm
             rec.s.m = rec.s.m + dm
+            rec.pw.m = rec.pw.m + dm
             rec.lastMissions = missions
         end
     end

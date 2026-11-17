@@ -202,13 +202,15 @@ end
 --   MaxSlots             most slots a faction can reach by buying upgrades
 --   SlotUpgradeCost      price of ONE more slot, in currency units
 --   SlotDoubleAfter      from this many slots on every new slot costs DOUBLE (0 = never)
+--   WeeklyPrizeMax       most money one place of the weekly contribution prize may pay
+--                        (owner/officer set it, it is held in the vault); 0 turns the prize off
 --   CurrencyItems        what counts as money when depositing: "Base.Money=1,Base.MoneyBundle=100"
 -- A faction that already has more members than BaseSlots keeps them: its capacity
 -- starts at its current size (see Vault.capacity).
 FactionsZ.SANDBOX_DEFAULTS = {
     SeasonDays = 30, SeasonMinMemberDays = 7, SeasonTopFactions = 3,
     SeasonPrize1 = "Base.Money:500", SeasonPrize2 = "Base.Money:300", SeasonPrize3 = "Base.Money:150",
-    SlotLimit = true, BaseSlots = 3, MaxSlots = 10, SlotUpgradeCost = 1000, SlotDoubleAfter = 5,
+    SlotLimit = true, BaseSlots = 3, MaxSlots = 10, SlotUpgradeCost = 1000, SlotDoubleAfter = 5, WeeklyPrizeMax = 5000,
     CurrencyItems = "Base.Money=1,Base.MoneyBundle=100",
 }
 FactionsZ.DEPOSIT_MAX = 1000000   -- most money moved by one deposit
@@ -272,6 +274,7 @@ function FactionsZ.sandbox()
         maxSlots = math.max(baseSlots, sandboxInt(vars, "MaxSlots", 1, 100)),
         slotCost = sandboxInt(vars, "SlotUpgradeCost", 1, 100000000),
         slotDoubleAfter = sandboxInt(vars, "SlotDoubleAfter", 0, 100),
+        weeklyPrizeMax = sandboxInt(vars, "WeeklyPrizeMax", 0, 1000000),
         currency = currency,
     }
 end
@@ -283,6 +286,13 @@ function FactionsZ.slotPrice(opt, capacity)
         return opt.slotCost * 2
     end
     return opt.slotCost
+end
+
+-- Access level that may edit the season prizes: Admin only (not moderators / GMs),
+-- because the prizes are items and money the server hands out. Case-insensitive:
+-- the engine is not consistent about the capitalisation.
+function FactionsZ.isAdminLevel(level)
+    return level ~= nil and string.lower(tostring(level)) == "admin"
 end
 
 -- Thousands separator for money shown in the UI: 1250 -> "1.250".
@@ -300,7 +310,11 @@ end
 -- stable default derived from its key, so every card already looks distinct.
 -- ------------------------------------------------------------
 FactionsZ.Style = {
-    emblems = 24,
+    emblems = 40,
+    -- Free colour (the hue bar): a hue 0..359 at this saturation/brightness, picked to sit
+    -- next to the palette below (neither washed out nor neon on the dark window).
+    hueSat = 0.62,
+    hueVal = 0.95,
     colors = {
         { id = "red",    r = 0.90, g = 0.30, b = 0.30 },
         { id = "orange", r = 0.95, g = 0.60, b = 0.25 },
@@ -317,20 +331,55 @@ function FactionsZ.defaultStyle(key)
     local h = 0
     key = tostring(key or "")
     for i = 1, #key do h = (h * 31 + key:byte(i)) % 1000003 end
+    -- Defaults only ever pick among the first 24 crests (the original set), so adding crests
+    -- later never changes the look of a faction that never chose one.
+    local pool = 24
     return {
-        e = h % FactionsZ.Style.emblems + 1,
-        c = math.floor(h / FactionsZ.Style.emblems) % #FactionsZ.Style.colors + 1,
+        e = h % pool + 1,
+        c = math.floor(h / pool) % #FactionsZ.Style.colors + 1,
     }
 end
 
--- Valid {e, c} (indexes in range) from whatever was stored or received.
+-- Valid {e, c, h} from whatever was stored or received: e/c are indexes in range; h is the
+-- optional free hue (integer 0..359) and, when present, wins over the palette colour c.
 function FactionsZ.cleanStyle(style, key)
     local default = FactionsZ.defaultStyle(key)
     local e = math.floor(tonumber(style and style.e) or 0)
     local c = math.floor(tonumber(style and style.c) or 0)
     if e < 1 or e > FactionsZ.Style.emblems then e = default.e end
     if c < 1 or c > #FactionsZ.Style.colors then c = default.c end
-    return { e = e, c = c }
+    local h = tonumber(style and style.h)
+    if h and h == h and h > -math.huge and h < math.huge then
+        h = math.floor(h) % 360
+    else
+        h = nil
+    end
+    return { e = e, c = c, h = h }
+end
+
+-- HSV (h 0..360, s and v 0..1) -> r, g, b in 0..1.
+function FactionsZ.hsvToRgb(h, s, v)
+    h = (tonumber(h) or 0) % 360
+    local c = v * s
+    local x = c * (1 - math.abs((h / 60) % 2 - 1))
+    local m = v - c
+    local r, g, b
+    if h < 60 then r, g, b = c, x, 0
+    elseif h < 120 then r, g, b = x, c, 0
+    elseif h < 180 then r, g, b = 0, c, x
+    elseif h < 240 then r, g, b = 0, x, c
+    elseif h < 300 then r, g, b = x, 0, c
+    else r, g, b = c, 0, x end
+    return r + m, g + m, b + m
+end
+
+-- Colour {r, g, b} of a cleaned style: the free hue when set, else the palette entry.
+function FactionsZ.styleColor(style)
+    if style and style.h then
+        local r, g, b = FactionsZ.hsvToRgb(style.h, FactionsZ.Style.hueSat, FactionsZ.Style.hueVal)
+        return { r = r, g = g, b = b }
+    end
+    return FactionsZ.Style.colors[style and style.c or 1] or FactionsZ.Style.colors[1]
 end
 
 -- ------------------------------------------------------------

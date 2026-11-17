@@ -330,7 +330,7 @@ print("6) Gerenciar: carrega o perfil, Salvar envia SetProfile, Convidar envia S
 W = "FactionsZ_Window.instance"
 advance(1000)
 lua.execute(f"{W}:setTab('manage')")
-check(lua.eval(f"#{W}.swatches") == 24 + 8, "o seletor deveria ter 24 brasoes + 8 cores")
+check(lua.eval(f"#{W}.swatches") == 40 + 8 + 1, "o seletor deveria ter 40 brasoes + 8 cores + a barra de matiz")
 sw_ok = lua.eval(f"(function() local cw = {W}.cw for _, s in ipairs({W}.swatches) do "
                  f"if s.x < {W}.cx or s.x + s.width > {W}.cx + cw or s.y + s.height > {W}.cardBottom + 1 then return false end end "
                  f"return true end)()")
@@ -338,12 +338,12 @@ check(sw_ok, "algum brasao/cor do seletor saiu do cartao da aba Gerenciar")
 import os as _os
 _crest_dir = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "..", "..", "Contents", "mods",
                            "FactionsZ", "42", "media", "ui", "FactionsZ")
-_missing = [f"crest_{n}_{px}.png" for n in range(1, 25) for px in (16, 24, 48)
+_missing = [f"crest_{n}_{px}.png" for n in range(1, 41) for px in (16, 24, 48)
             if not _os.path.exists(_os.path.join(_crest_dir, f"crest_{n}_{px}.png"))]
 check(not _missing, f"faltam PNGs de brasao: {_missing[:4]}")
 check(lua.eval(f"{W}.swatches[1]:getIsVisible()") is True, "dono deveria ver o seletor de identidade")
 lua.execute(f"{W}.swatches[2].onclick({W}.swatches[2].target, {W}.swatches[2])")     # brasao 2
-lua.execute(f"{W}.swatches[27].onclick({W}.swatches[27].target, {W}.swatches[27])")  # cor 3 (apos os 24 brasoes)
+lua.execute(f"{W}.swatches[43].onclick({W}.swatches[43].target, {W}.swatches[43])")  # cor 3 (apos os 40 brasoes)
 lua.execute(f"{W}.swatches[17].onclick({W}.swatches[17].target, {W}.swatches[17])")  # brasao 17 (sol, 2a linha da grade)
 check(lua.eval(f"{W}.styleE") == 17, "brasao da 2a linha da grade nao foi escolhido")
 lua.execute(f"{W}.swatches[2].onclick({W}.swatches[2].target, {W}.swatches[2])")     # volta ao brasao 2
@@ -356,6 +356,34 @@ check(lua.eval("__sent[1].args.emblem") == 2 and lua.eval("__sent[1].args.color"
 o = frame_window()
 check(any(o_[0] == "tex" and "crest_2_" in o_[1] for o_ in o), "brasao do seletor nao foi desenhado")
 check(any("Identidade" in t for t in texts(o)), "rotulo da identidade visual ausente")
+
+# barra de matiz: cor livre por clique/arraste; a paleta apaga o matiz; Salvar envia o matiz
+check(lua.eval(f"{W}.styleH") is None, "sem cor livre escolhida o matiz deveria ser nil")
+hb_w = lua.eval(f"{W}.hueBar.width")
+check(hb_w >= 200 and lua.eval(f"{W}.hueBar:getIsVisible()") is True, "barra de matiz ausente ou invisivel para o dono")
+check(lua.eval(f"{W}.hueBar.x >= {W}.cx and {W}.hueBar.x + {W}.hueBar.width <= {W}.cx + {W}.cw "
+               f"and {W}.hueBar.y + {W}.hueBar.height <= {W}.cardBottom + 1"), "a barra de matiz saiu do cartao")
+lua.execute(f"{W}.hueBar:onMouseDown({hb_w - 1}, 4)")
+check(lua.eval(f"{W}.styleH") == 359, "clicar no fim da barra deveria dar o matiz 359")
+lua.execute(f"{W}.hueBar:onMouseDown(0, 4)")
+check(lua.eval(f"{W}.styleH") == 0, "clicar no comeco da barra deveria dar o matiz 0")
+lua.execute(f"{W}.hueBar:onMouseDown({(hb_w - 1) // 2}, 4); {W}.hueBar:onMouseUp(0, 0)")
+hue_mid = lua.eval(f"{W}.styleH")
+check(170 <= hue_mid <= 190, f"meio da barra deveria dar ~180, deu {hue_mid}")
+check(lua.eval(f"{W}.hueBar.dragging") is False, "soltar o botao deveria encerrar o arraste")
+o = frame_window()
+check(lua.eval(f"{W}.styleE") == 2 and lua.eval(f"{W}.styleC") == 3, "a barra nao deveria mexer no brasao nem na cor da paleta")
+advance(1000)
+clear_sent()
+click_footer("save")
+check(lua.eval("__sent[1].args.hue") == hue_mid and lua.eval("__sent[1].args.emblem") == 2,
+      "Salvar do dono deveria enviar o matiz livre")
+lua.execute(f"{W}.swatches[43].onclick({W}.swatches[43].target, {W}.swatches[43])")
+check(lua.eval(f"{W}.styleH") is None and lua.eval(f"{W}.styleC") == 3, "escolher na paleta deveria apagar o matiz livre")
+advance(1000)
+clear_sent()
+click_footer("save")
+check(lua.eval("__sent[1].args.hue") is None, "com paleta escolhida nao deve ir matiz")
 
 lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=False, officer=True)})")
 check(lua.eval(f"#{W}.tabBar.tabs") == 6, "oficial tambem deveria ter a aba Gerenciar")
@@ -600,6 +628,64 @@ lua.execute(f"serverSays('Vault', {unlimited})")
 check(footer_state("buyslot") == "off" and any("nao limita" in t for t in texts(frame_window())),
       "sem limite de vagas o texto deveria explicar e a compra ficar desligada")
 
+# premiacao semanal por contribuicao (cofre)
+prize_payload = vault_payload.replace(
+    "canBuy=true",
+    "canBuy=true,canPrize=true,prizeMax=1000,"
+    "weekly={{name='Ana',pct=60,prize=300},{name='Beto',pct=40,prize=200},{name='Caio',pct=0,prize=100}},"
+    "prize={mode=3,amounts={300,200,100},reserved=600,leftS=345600}")
+lua.execute(f"{W}.prizeSeeded = false")
+lua.execute(f"serverSays('Vault', {prize_payload})")
+tx = texts(frame_window())
+check(any("Premiacao semanal por contribuicao" in t for t in tx), "titulo da premiacao semanal ausente")
+check(any("Ativa: #1 300  #2 200  #3 100" in t for t in tx), "linha do premio ativo nao apareceu")
+check(any("retido no cofre: 600" in t for t in tx), "valor retido nao apareceu")
+check(any("1. Ana" in t for t in tx) and any(t == "60%" for t in tx), "ranking semanal (1. Ana 60%) nao apareceu")
+check(lua.eval(f"{W}.prizeMode") == 3, "o modo deveria vir do premio ativo (top 3)")
+check(all(lua.eval(f"{W}.prizeEntries[{i}]:getIsVisible()") is True for i in (1, 2, 3)), "no top 3 os 3 campos deveriam aparecer")
+check(lua.eval(f"{W}.prizeEntries[2]:getText()") == "200", "os campos deveriam vir preenchidos com o premio ativo")
+pe_ok = lua.eval(f"(function() local last = {W}.prizeApplyBtn for _, e in ipairs({W}.prizeEntries) do "
+                 f"if e.x < {W}.cx or e.y + e.height > {W}.cardBottom + 1 then return false end end "
+                 f"return last.x + last.width <= {W}.cx + {W}.cw and last.y + last.height <= {W}.cardBottom + 1 end)()")
+check(pe_ok, "controles da premiacao saem do cartao do cofre")
+
+lua.execute(f"{W}.prizeModeBtns[2].onclick({W}.prizeModeBtns[2].target, {W}.prizeModeBtns[2])")      # 1o lugar
+check(lua.eval(f"{W}.prizeEntries[1]:getIsVisible()") is True and lua.eval(f"{W}.prizeEntries[2]:getIsVisible()") is False,
+      "no modo 1o lugar so o primeiro campo deveria aparecer")
+lua.execute(f"{W}.prizeEntries[1]:setText('250')")
+advance(1000)
+clear_sent()
+lua.execute(f"{W}.prizeApplyBtn.onclick({W}.prizeApplyBtn.target, {W}.prizeApplyBtn)")
+check(sent("SetWeeklyPrize") == ["SetWeeklyPrize"] and lua.eval("__sent[1].args.mode") == 1 and lua.eval("__sent[1].args.a1") == 250
+      and lua.eval("__sent[1].args.a2") is None, "Aplicar deveria enviar SetWeeklyPrize mode 1 a1 250")
+
+lua.execute(f"{W}.prizeEntries[1]:setText('')")
+advance(1000)
+clear_sent()
+lua.execute(f"{W}.prizeApplyBtn.onclick({W}.prizeApplyBtn.target, {W}.prizeApplyBtn)")
+check(sent("SetWeeklyPrize") == [], "campo vazio nao deveria enviar a premiacao")
+
+lua.execute(f"{W}.prizeModeBtns[1].onclick({W}.prizeModeBtns[1].target, {W}.prizeModeBtns[1])")      # sem premio
+check(lua.eval(f"{W}.prizeApplyBtn:getIsVisible()") is True, "com premio ativo, 'Sem premio' deveria oferecer Remover")
+advance(1000)
+clear_sent()
+lua.execute(f"{W}.prizeApplyBtn.onclick({W}.prizeApplyBtn.target, {W}.prizeApplyBtn)")
+check(sent("SetWeeklyPrize") == ["SetWeeklyPrize"] and lua.eval("__sent[1].args.mode") == 0, "Remover deveria enviar SetWeeklyPrize mode 0")
+
+lua.execute(f"{W}.prizeSeeded = false")
+lua.execute(f"serverSays('Vault', {prize_payload.replace('canPrize=true', 'canPrize=false')})")
+check(lua.eval(f"{W}.prizeModeBtns[1]:getIsVisible()") is False and lua.eval(f"{W}.prizeEntries[1]:getIsVisible()") is False,
+      "quem nao e lider/oficial nao deveria ver os controles da premiacao")
+check(any("Ativa:" in t for t in texts(frame_window())), "membro comum ainda deveria ver o premio ativo")
+lua.execute(f"serverSays('Vault', {vault_payload.replace('prizeMax', 'prizeMaxX').replace('canBuy=true', 'canBuy=true,prizeMax=0')})")
+check(any("desligada neste servidor" in t for t in texts(frame_window())), "premiacao desligada no sandbox deveria avisar")
+lua.execute(f"{W}.prizeSeeded = false")
+lua.execute(f"serverSays('Vault', {vault_payload})")
+advance(1000)
+clear_sent()
+lua.execute("serverSays('Result', {ok=true, code='prize_set', who='600'})")
+check("RequestVault" in sent(), "depois de definir o premio a janela deveria pedir o cofre de novo")
+
 # resultados do servidor atualizam o cofre
 lua.execute(f"serverSays('Vault', {vault_payload})")
 advance(1000)
@@ -627,6 +713,62 @@ lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0].replace('memb
 check(lua.eval("FactionsZ.Client.slotFull") is True, "faccao cheia deveria acionar o bloqueio do convite nativo")
 lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
 print("6f) Cofre: saldo, vagas, deposito, compra de vaga, limites; card com vagas e faccao cheia")
+
+# ---------- 6g) aba Admin (so para administrador do servidor) ---------------------------------------------
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+tab_ids = lua.eval(f"(function() local t = {{}} for _, tb in ipairs({W}.tabBar.tabs) do t[#t + 1] = tb.id end return table.concat(t, ',') end)()")
+check("admin" not in tab_ids, "jogador comum nao deveria ver a aba Admin")
+admin_rk = ranking_payload(mine=CARDS[0], is_owner=True).replace("cooldownS=", "isAdmin=true,cooldownS=")
+lua.execute(f"serverSays('Ranking', {admin_rk})")
+tab_ids = lua.eval(f"(function() local t = {{}} for _, tb in ipairs({W}.tabBar.tabs) do t[#t + 1] = tb.id end return table.concat(t, ',') end)()")
+check(tab_ids.endswith("admin,mail") or ",admin," in tab_ids, "o admin deveria ver a aba Admin")
+lua.execute(f"{W}:setTab('admin')")
+advance(1000)
+check(sent("RequestAdmin") == ["RequestAdmin"], "abrir a aba Admin deveria pedir a configuracao ao servidor")
+check(any("Carregando" in t for t in texts(frame_window())), "aba Admin sem dados deveria mostrar Carregando")
+admin_payload = ("{days=30,minDays=7,top=3,prizes={'Base.Money:500','Base.Money:300','Base.Axe'},custom=false,"
+                 "sandbox={days=30,minDays=7,top=3},season={n=2,leftS=864000}}")
+lua.execute(f"serverSays('Admin', {admin_payload})")
+tx = texts(frame_window())
+check(any("Administracao" in t for t in tx), "titulo da aba Admin ausente")
+check(any("Temporada 2 - termina em 10d" in t and "Sandbox" in t for t in tx), "status da temporada / origem dos valores ausente")
+check(lua.eval(f"{W}.adminNum[1]:getText()") == "30" and lua.eval(f"{W}.adminNum[3]:getText()") == "3"
+      and lua.eval(f"{W}.adminPrize[3]:getText()") == "Base.Axe", "os campos deveriam vir preenchidos com a configuracao atual")
+ad_ok = lua.eval(f"(function() for _, e in ipairs({W}.adminNum) do if e.x + e.width > {W}.cx + {W}.cw or e.y + e.height > {W}.cardBottom + 1 then return false end end "
+                 f"for _, e in ipairs({W}.adminPrize) do if e.x + e.width > {W}.cx + {W}.cw or e.y + e.height > {W}.cardBottom + 1 then return false end end return true end)()")
+check(ad_ok, "campos da aba Admin saem do cartao")
+check(footer_state("admin_save") == "on" and footer_state("admin_reset") == "on" and footer_state("admin_end") == "on",
+      "os 3 botoes do admin deveriam estar habilitados")
+lua.execute(f"{W}.adminNum[1]:setText('14'); {W}.adminNum[2]:setText('3'); {W}.adminNum[3]:setText('2'); {W}.adminPrize[1]:setText('Base.Money:99')")
+advance(1000)
+clear_sent()
+click_footer("admin_save")
+check(sent("SetSeasonConfig") == ["SetSeasonConfig"] and lua.eval("__sent[1].args.days") == 14 and lua.eval("__sent[1].args.minDays") == 3
+      and lua.eval("__sent[1].args.top") == 2 and lua.eval("__sent[1].args.p1") == "Base.Money:99", "Salvar deveria enviar a configuracao")
+advance(1000)
+clear_sent()
+click_footer("admin_reset")
+check(sent("SetSeasonConfig") == ["SetSeasonConfig"] and lua.eval("__sent[1].args.reset") is True, "Padrao deveria enviar reset")
+# encerrar exige dois cliques
+advance(1000)
+clear_sent()
+click_footer("admin_end")
+check(sent("EndSeasonNow") == [], "o primeiro clique em Encerrar agora so deveria pedir confirmacao")
+advance(1000)
+click_footer("admin_end")
+check(sent("EndSeasonNow") == ["EndSeasonNow"], "o segundo clique deveria encerrar a temporada")
+lua.execute(f"serverSays('Admin', {admin_payload.replace('custom=false', 'custom=true')})")
+check(any("valem no lugar do Sandbox" in t for t in texts(frame_window())), "deveria avisar que os valores personalizados substituem o Sandbox")
+lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
+# um cliente admin: a janela ja nasce larga o bastante para as 7 abas (nenhuma truncada)
+lua.execute("function isAdmin() return true end")
+lua.execute(f"{W}:close(); FactionsZ_Window.instance = nil")
+lua.execute("FactionsZ_Window.open()")
+advance(3000)
+lua.execute(f"serverSays('Ranking', {admin_rk})")
+check(lua.eval(f"#{W}.tabBar.tabs") == 7, "o admin dono deveria ter 7 abas")
+check(tabs_fit(), "com a aba Admin as abas foram encolhidas (rotulos truncados)")
+print("6g) Aba Admin: so aparece para admin, preenche, salva, volta ao padrao e encerra com confirmacao")
 
 # ---------- 7) caixa de entrada --------------------------------------------------------------------
 advance(1000)
@@ -808,8 +950,12 @@ def previews(outdir):
     lua.execute(f"serverSays('Seekers', {seekers})")
     shot("factionsz_quadro.png")
     lua.execute(f"{w}:setTab('vault')")
-    lua.execute(f"serverSays('Vault', {vault_payload.replace('balance=1250', 'balance=1750')})")
+    lua.execute(f"serverSays('Vault', {prize_payload.replace('balance=1250', 'balance=1750')})")
     shot("factionsz_cofre.png")
+    lua.execute(f"serverSays('Ranking', {admin_rk})")
+    lua.execute(f"{w}:setTab('admin')")
+    lua.execute(f"serverSays('Admin', {admin_payload.replace('custom=false', 'custom=true')})")
+    shot("factionsz_admin.png")
     lua.execute(f"{w}:setTab('manage')")
     shot("factionsz_gerenciar.png")
     lua.execute(f"{w}:setTab('ranking')")

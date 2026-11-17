@@ -16,9 +16,9 @@ no botão mostra quantas mensagens não lidas o jogador tem.
 |---|---|---|
 | **Ranking** | todos | Pódio (top 3) e todas as facções em **cards**: posição, brasão, nome, tag colorida, pontos, membros/online, líder, selo "Recrutando" e 4 barras (Vivos, Outposts, Missões, Zumbis). Duplo clique ou **Detalhes** abre a facção. |
 | **Facção** | todos | Detalhes da facção selecionada (a sua por padrão): descrição, **conquistas**, valor de cada componente, membros (online/inativo/oficial, tempo vivo, zumbis, missões) e, na sua, histórico recente. O líder seleciona um membro e usa **Promover/Rebaixar** para os oficiais. |
-| **Cofre** | quem tem facção | Saldo da facção, vagas (ocupadas/total), preço da próxima vaga, depósito de dinheiro e quem mais depositou. |
+| **Cofre** | quem tem facção | Saldo da facção, vagas (ocupadas/total), preço da próxima vaga, depósito de dinheiro, quem mais depositou e a **premiação semanal** (líder/oficial definem). |
 | **Quadro** | todos | **"Procuro facção"**: anúncios de jogadores sem facção. Quem não tem facção usa **Anunciar/Retirar**; o líder e os oficiais selecionam um anúncio e **Convidam**. |
-| **Gerenciar** | líder e oficiais | Descrição pública, mensagem de recrutamento, chave **Recrutando**, **convidar jogador pelo nome** e **meta semanal**. O líder também escolhe **brasão e cor**. |
+| **Gerenciar** | líder e oficiais | Descrição pública, mensagem de recrutamento, chave **Recrutando**, **convidar jogador pelo nome** e **meta semanal**. O líder também escolhe **brasão (40) e cor** (paleta ou barra de cores). |
 | **Caixa** | todos | Pedidos de entrada (líder e oficiais) e convites de recrutamento (todos), com Aceitar / Recusar / Apagar. |
 
 ## Regras do ranking
@@ -118,8 +118,30 @@ A facção tem um **cofre** e um **limite de membros (vagas)**.
 - **Facções que já têm mais membros que o inicial** são aceitas: a capacidade delas começa no tamanho atual (nenhum membro é removido). Se já passam de `MaxSlots`, mantêm os membros mas não compram mais vagas.
 - **Onde o limite vale:** pedido de entrada, convite pelo Quadro/nome, aprovação na caixa e aceite de convite. Facção cheia aparece como `5/5 membros` no ranking e não aceita pedidos.
 - **Convite nativo:** a tela de facção do próprio jogo não passa pelo servidor do mod. Por isso o cliente do líder **bloqueia `sendFactionInvite` quando a facção está cheia** (só os convites feitos pelo mod, já checados pelo servidor, passam). É uma proteção do lado do cliente: quem burlar o cliente consegue convidar pela tela do jogo, e os membros extras ficam na facção (nada é removido) até o admin resolver.
-- **Sandbox (página *Factions Z*):** `SlotLimit` (liga/desliga o limite; desligado, o cofre só junta dinheiro), `BaseSlots`, `MaxSlots`, `SlotUpgradeCost`, `SlotDoubleAfter` (0 = o preço nunca dobra) e `CurrencyItems`.
+- **Sandbox (página *Factions Z*):** `SlotLimit` (liga/desliga o limite; desligado, o cofre só junta dinheiro), `BaseSlots`, `MaxSlots`, `SlotUpgradeCost`, `SlotDoubleAfter` (0 = o preço nunca dobra), `WeeklyPrizeMax` (premiação semanal; 0 = desligada) e `CurrencyItems`.
 - Depósitos e vagas compradas vão para o histórico e avisam os membros online.
+
+### Aba Admin (só para administrador do servidor)
+
+Quem tem nível de acesso **Admin** (moderador/GM não) vê a aba **Admin** e configura as temporadas **dentro do jogo**, sem mexer no Sandbox nem reiniciar:
+
+- **Duração** (dias reais, `0` desliga), **dias mínimos na facção** e **quantas facções são premiadas** (1 a 3);
+- o **prêmio do 1º, 2º e 3º lugar**, em itens (`Modulo.Item:qtd` separados por vírgula, ex.: `Base.Money:500,Base.Axe`). O servidor **confere se cada item existe** no jogo e recusa o que não existe; vazio = sem prêmio naquele lugar;
+- **Salvar** vale na hora para a temporada em andamento. Os valores salvos **substituem o Sandbox** (a aba avisa quando é assim); **Padrão** apaga a personalização e volta ao Sandbox;
+- **Encerrar agora** fecha a temporada na hora (paga os prêmios e abre a próxima), com confirmação em dois cliques.
+
+A aba só é desenhada para admin, mas **todo comando é checado de novo no servidor** (um cliente modificado que mande os comandos sem ser admin é barrado) e cada alteração fica no log do servidor.
+
+## Premiação semanal por contribuição
+
+O **líder ou um oficial** pode premiar com **dinheiro do cofre** o **1º lugar** ou o **top 3** da **contribuição semanal** dos membros. Fica na aba *Cofre*: escolha *1º lugar* ou *Top 3*, digite o valor de cada lugar e clique em **Aplicar** (*Sem prêmio* + **Remover** tira a premiação).
+
+- **Contribuição semanal** = horas vivo, missões e zumbis de cada membro **na semana**, com os mesmos pesos da contribuição geral. Quem não contribuiu nada na semana não ganha. Todos veem o ranking da semana e o prêmio de cada lugar na aba *Cofre*.
+- **Só com saldo, e o valor fica retido:** o prêmio só pode ser definido se o cofre tem o total; no momento de definir, esse dinheiro **sai do saldo e fica retido** (não dá para gastar em vagas nem prometer duas vezes). Trocar o prêmio devolve o que estava retido antes de reter o novo valor; remover devolve tudo.
+- **Semana:** 7 dias reais a partir de quando o prêmio é definido. Ao fechar, os vencedores recebem o dinheiro (botão **Prêmios**, em notas/maços do `CurrencyItems`, maços primeiro), os lugares sem vencedor (ou vencedor que saiu) **voltam ao cofre**, e a contagem da semana zera.
+- **Renovação automática:** se o cofre tem o valor para a semana seguinte, o mesmo prêmio é retido de novo e continua; se não tem, a premiação **termina** (histórico e aviso aos membros online).
+- **Sandbox:** `WeeklyPrizeMax` é o máximo que cada lugar pode pagar (padrão 5000); `0` desliga a premiação semanal.
+- Um oficial também define a premiação (como o dinheiro é da facção, vale a confiança que o líder tem nos oficiais).
 
 ## Contribuição por membro
 
@@ -144,7 +166,7 @@ Opções no **Sandbox** (página *Factions Z*):
 | `SeasonTopFactions` | 3 | Quantas facções do topo são premiadas (1 a 3). |
 | `SeasonPrize1/2/3` | `Base.Money:500` / `300` / `150` | Itens do 1º/2º/3º lugar: `Modulo.Item:quantidade` separados por vírgula (ex.: `Base.Money:500,Base.Bandage:5`). **Ajuste para os itens do seu servidor.** |
 
-- O ranking da temporada conta **só o que foi feito dentro da temporada** (zumbis, missões, horas vivo e horas de outpost), com as mesmas regras e pesos do ranking geral. O ranking geral, as ligas e as conquistas **não mudam**: nada é zerado, só os contadores da temporada recomeçam.
+- O ranking da temporada conta **só o que foi feito dentro da temporada** (zumbis, missões, horas vivo e horas de outpost), com as mesmas regras e pesos do ranking geral. O ranking geral, as ligas e as conquistas **não mudam**: nada é zerado, só os contadores da temporada recomeçam. Em especial, a **liga (Latão até Diamante) é permanente durante todo o save**: ela vem dos acumulados da facção (zumbis, missões, tempo vivo, outposts), que a temporada nunca toca, então virar a temporada não rebaixa nem promove ninguém. Há teste automático que garante isso.
 - Ao fim da temporada as facções premiadas ganham um **título** (aparece na aba *Facção*) e cada membro que está na facção há `SeasonMinMemberDays` dias ou mais ganha o prêmio do lugar da facção. Só conta facção com pontos na temporada.
 - O prêmio fica guardado até o jogador **recebê-lo** (botão **Prêmios** no Ranking/Facção; aviso ao logar). Os itens vão direto para o inventário; um item inválido no Sandbox é ignorado com um aviso no log do servidor.
 - O Ranking mostra "Temporada N - tempo restante" e a aba *Facção* mostra a posição da facção na temporada.
@@ -153,7 +175,7 @@ Opções no **Sandbox** (página *Factions Z*):
 
 ## Identidade visual
 
-O líder escolhe um **brasão** (24: escudo, caveira, estrela, coroa, raio, chama, espadas, castelo, lobo, asas, radiação, âncora, machado, mira, gema, cruz médica, sol, lua, pinheiro, pata, aranha, engrenagem, elmo viking, tridente) e uma **cor** (8) na aba *Gerenciar*. O brasão e a tag aparecem coloridos nos cards, no pódio e no cabeçalho da facção. Sem escolha, a facção recebe um padrão estável derivado da sua chave. Arte: silhuetas brancas geradas por [gen_crest_icons.py](gen_crest_icons.py) (`media/ui/FactionsZ/crest_<n>_<16|24|48>.png`), tingidas na hora de desenhar.
+O líder escolhe um **brasão** (40: escudo, caveira, estrela, coroa, raio, chama, espadas, castelo, lobo, asas, radiação, âncora, machado, mira, gema, cruz médica, sol, lua, pinheiro, pata, aranha, engrenagem, elmo viking, tridente, coração, chave, malho, olho, ferradura, trevo, caveira e ossos, bússola, divisas, base, fogueira, flecha, serpente, touro, coruja, dado) e uma **cor** na aba *Gerenciar*: 8 cores prontas **ou** a **barra de cores**, que cobre todo o espectro (clique ou arraste; escolher uma cor pronta tira a cor livre). O brasão e a tag aparecem coloridos nos cards, no pódio e no cabeçalho da facção. Sem escolha, a facção recebe um padrão estável derivado da sua chave (sorteado só entre os 24 primeiros brasões, então adicionar brasões novos nunca muda o visual de quem não escolheu). A cor livre é guardada como um matiz (0 a 359) validado no servidor. Arte: silhuetas brancas geradas por [gen_crest_icons.py](gen_crest_icons.py) (`media/ui/FactionsZ/crest_<n>_<16|24|48>.png`), tingidas na hora de desenhar.
 
 ## Avisos aos membros
 

@@ -21,6 +21,7 @@ local NOTICED = {
     officer_on = true, officer_off = true,
     goal_set = true, goal_off = true, goal_done = true, week_end = true, season = true,
     deposit = true, slot = true,
+    prize_set = true, prize_off = true, prize_end = true, weekly_prize = true,
 }
 
 -- Kinds whose notice skips the member the event is about (they get their own text).

@@ -102,6 +102,16 @@ option FactionsZ.SlotDoubleAfter
     translation = FactionsZ_SlotDoubleAfter,
 }
 
+option FactionsZ.WeeklyPrizeMax
+{
+    type = integer,
+    min = 0,
+    max = 1000000,
+    default = 5000,
+    page = FactionsZ,
+    translation = FactionsZ_WeeklyPrizeMax,
+}
+
 option FactionsZ.CurrencyItems
 {
     type = string,

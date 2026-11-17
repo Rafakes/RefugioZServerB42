@@ -2,7 +2,8 @@
 -- FactionsZ_35_Season.lua - Seasons, prizes and weekly goals (server)
 -- Mod: Factions Z | Build 42
 --
--- SEASONS (length in real days from the sandbox, FactionsZ.sandbox()):
+-- SEASONS (length in real days from the sandbox, FactionsZ.sandbox(), unless an admin
+--   saved a custom setup in the "Admin" tab: d.seasonCfg overrides the sandbox, see S.options):
 --   The season ranking uses only what happened INSIDE the season: the per-member
 --   counters `s` (zombies, missions, hours alive) and the faction's `sOutpost`
 --   (outpost hours), scored with the very same rules as the main ranking
@@ -41,9 +42,25 @@ end
 -- Season info and standings
 -- ------------------------------------------------------------
 
+-- Season options in force: the sandbox values, overridden field by field by what an
+-- admin saved in the Admin tab (d.seasonCfg = { days, minDays, top, p1, p2, p3 }).
+function S.options()
+    local opt = FactionsZ.sandbox()
+    local cfg = T().data().seasonCfg
+    if cfg then
+        if cfg.days ~= nil then opt.seasonDays = cfg.days end
+        if cfg.minDays ~= nil then opt.minMemberDays = cfg.minDays end
+        if cfg.top ~= nil then opt.topFactions = cfg.top end
+        for i = 1, 3 do
+            if cfg["p" .. i] ~= nil then opt.prizes[i] = cfg["p" .. i] end
+        end
+    end
+    return opt
+end
+
 -- Public state of the season (nil when seasons are off).
 function S.info()
-    local opt = FactionsZ.sandbox()
+    local opt = S.options()
     if opt.seasonDays <= 0 then return nil end
     local d = T().data()
     local now = T().now()
@@ -122,6 +139,10 @@ function S.claim(player)
     local inventory = player:getInventory()
     if not inventory then return 0 end
     for _, prize in ipairs(list) do
+        -- Weekly contribution prize: money, handed over as the server's currency items.
+        if (prize.cash or 0) > 0 and FactionsZ.Vault then
+            FactionsZ.Vault.giveCash(player, prize.cash)
+        end
         for _, entry in ipairs(FactionsZ.parseItems(prize.items)) do
             for _ = 1, entry.amount do
                 local ok, item = pcall(function() return inventory:AddItem(entry.item) end)
@@ -291,14 +312,102 @@ function S.goalInfo(entry, viewerLower)
 end
 
 -- ------------------------------------------------------------
+-- Admin: season setup edited in the game (the "Admin" tab)
+-- ------------------------------------------------------------
+
+-- Server-side gate of every admin command: the client only decides whether the tab is
+-- drawn. A modified client sending the commands anyway is stopped here.
+function S.isAdmin(player)
+    if not player then return false end
+    local ok, level = pcall(function() return player:getAccessLevel() end)
+    return ok and FactionsZ.isAdminLevel(level) or false
+end
+
+-- Does this item exist in the game? true when the script manager cannot tell.
+local function itemExists(fullType)
+    if not getScriptManager then return true end
+    local ok, found = pcall(function() return getScriptManager():FindItem(fullType) end)
+    if not ok then return true end
+    return found ~= nil
+end
+
+-- "Base.Money:500,Base.Bandage:5" -> cleaned text, or nil + the reason ("format" / item name).
+local function cleanPrize(text)
+    text = FactionsZ.clipText(text, 200)
+    if text == "" then return "" end
+    local items = FactionsZ.parseItems(text)
+    if #items == 0 then return nil, text end
+    for _, entry in ipairs(items) do
+        if not itemExists(entry.item) then return nil, entry.item end
+    end
+    return text
+end
+
+local function clampInt(value, lo, hi)
+    local n = math.floor(tonumber(value) or lo)
+    return math.max(lo, math.min(hi, n))
+end
+
+-- What the Admin tab shows: the values in force, what the sandbox says, and the season.
+function S.adminInfo()
+    local opt = S.options()
+    local base = FactionsZ.sandbox()
+    return {
+        days = opt.seasonDays, minDays = opt.minMemberDays, top = opt.topFactions,
+        prizes = { opt.prizes[1], opt.prizes[2], opt.prizes[3] },
+        custom = T().data().seasonCfg ~= nil,
+        sandbox = { days = base.seasonDays, minDays = base.minMemberDays, top = base.topFactions },
+        season = S.info(),
+    }
+end
+
+-- Saves the setup. -> ok, code, extra
+function S.setConfig(args)
+    local cfg = {
+        days = clampInt(args.days, 0, 365),
+        minDays = clampInt(args.minDays, 0, 365),
+        top = clampInt(args.top, 1, 3),
+    }
+    for i = 1, 3 do
+        local text, bad = cleanPrize(args["p" .. i])
+        if not text then return false, "bad_prize", { who = bad, hours = i } end
+        cfg["p" .. i] = text
+    end
+    T().data().seasonCfg = cfg
+    return true, "season_cfg_saved"
+end
+
+-- Back to what the sandbox says.
+function S.resetConfig()
+    T().data().seasonCfg = nil
+    return true, "season_cfg_reset"
+end
+
+-- Ends the running season right now (the next ranking pass pays the prizes and starts the next one).
+function S.endNow()
+    local opt = S.options()
+    if opt.seasonDays <= 0 then return false, "season_off" end
+    local d = T().data()
+    local now = T().now()
+    d.season = d.season or { n = 1, startTs = now }
+    d.season.startTs = now - opt.seasonDays * DAY_S
+    if FactionsZ.Ranking and FactionsZ.Ranking.build then FactionsZ.Ranking.build(true) end
+    return true, "season_ended_now"
+end
+
+-- ------------------------------------------------------------
 -- Entry point (called by Ranking.build after every scoring pass)
 -- ------------------------------------------------------------
 
 function S.apply(rows)
     local now = T().now()
     rolloverWeeks(now)
+    if FactionsZ.Vault and FactionsZ.Vault.settleDue then
+        local ok, err = pcall(FactionsZ.Vault.settleDue, now)
+        if not ok then print("[FactionsZ] ERRO na premiacao semanal: " .. tostring(err)) end
+    end
 
-    local opt = FactionsZ.sandbox()
+    local opt = S.options()
     if opt.seasonDays <= 0 then
         for _, row in ipairs(rows) do row.seasonPos, row.seasonScore = nil, nil end
         return
