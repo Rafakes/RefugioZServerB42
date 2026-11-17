@@ -1,0 +1,9 @@
+{
+  "ContextMenu_RZPadlock_Install": "Install code padlock",
+  "ContextMenu_RZPadlock_Menu": "Padlock",
+  "ContextMenu_RZPadlock_Owner": "Installed by %1",
+  "ContextMenu_RZPadlock_Unlock": "Unlock",
+  "ContextMenu_RZPadlock_Lock": "Lock",
+  "ContextMenu_RZPadlock_Change": "Change code",
+  "ContextMenu_RZPadlock_Remove": "Remove padlock"
+}

@@ -1,0 +1,21 @@
+{
+  "Sandbox_RZPadlock": "RZ Padlock",
+  "Sandbox_RZPadlock_MinDigits": "Minimum code length",
+  "Sandbox_RZPadlock_MinDigits_tooltip": "Minimum number of digits in a code (maximum is 8).",
+  "Sandbox_RZPadlock_MaxAttempts": "Attempts before lockout",
+  "Sandbox_RZPadlock_MaxAttempts_tooltip": "Wrong codes in a row, per player and per door, before new attempts are blocked.",
+  "Sandbox_RZPadlock_LockoutSeconds": "Lockout (seconds)",
+  "Sandbox_RZPadlock_LockoutSeconds_tooltip": "How long a player must wait after running out of attempts.",
+  "Sandbox_RZPadlock_RememberCode": "Remember who entered the code",
+  "Sandbox_RZPadlock_RememberCode_tooltip": "A player who entered the right code does not need to type it again on that door until the code changes.",
+  "Sandbox_RZPadlock_Indestructible": "Locked door is indestructible",
+  "Sandbox_RZPadlock_Indestructible_tooltip": "A door with a locked padlock cannot be broken by hits, zombies or sledgehammer. Off: breaking in destroys the padlock.",
+  "Sandbox_RZPadlock_BlockCommercial": "Forbid in commercial buildings",
+  "Sandbox_RZPadlock_BlockCommercial_tooltip": "Players cannot install padlocks on doors of map buildings that are not homes (shop, gas station, warehouse, office). Houses and player-built structures stay allowed.",
+  "Sandbox_RZPadlock_SafehouseOnly": "Only inside own safehouse",
+  "Sandbox_RZPadlock_SafehouseOnly_tooltip": "Padlocks can only be installed on doors of the safehouse of the player.",
+  "Sandbox_RZPadlock_MaxPerPlayer": "Padlock limit per player",
+  "Sandbox_RZPadlock_MaxPerPlayer_tooltip": "How many padlocks each player may have installed at once. 0 = no limit.",
+  "Sandbox_RZPadlock_AdminBypass": "Admins unrestricted",
+  "Sandbox_RZPadlock_AdminBypass_tooltip": "Admins install on any door (commercial, safehouse and limit rules do not apply) and unlock, change the code and remove any padlock without typing the code."
+}

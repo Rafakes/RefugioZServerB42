@@ -1,0 +1,9 @@
+{
+  "ContextMenu_RZPadlock_Install": "Instalar cadeado com senha",
+  "ContextMenu_RZPadlock_Menu": "Cadeado",
+  "ContextMenu_RZPadlock_Owner": "Instalado por %1",
+  "ContextMenu_RZPadlock_Unlock": "Destrancar",
+  "ContextMenu_RZPadlock_Lock": "Trancar",
+  "ContextMenu_RZPadlock_Change": "Trocar senha",
+  "ContextMenu_RZPadlock_Remove": "Remover cadeado"
+}
