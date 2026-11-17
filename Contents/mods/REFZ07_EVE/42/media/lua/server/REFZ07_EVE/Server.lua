@@ -193,6 +193,8 @@ local function loadConfig()
     local config, err = readConfigFile()
     if not config then print("[REFZ07_EVE] Usando configuracao interna: " .. tostring(err)); return end
     if type(config.DailyRewards) == "table" and #config.DailyRewards > 0 then M.DailyRewards = config.DailyRewards end
+    -- An empty MonthlyRewards = {} is honoured: it is how a server turns the 30-day track off.
+    if type(config.MonthlyRewards) == "table" then M.MonthlyRewards = config.MonthlyRewards end
     if type(config.Events) == "table" then M.Events = config.Events end
     if type(config.Updates) == "table" then M.Updates = config.Updates end
     if tonumber(config.cooldownSeconds) and tonumber(config.cooldownSeconds) >= 60 then M.COOLDOWN_SECONDS = tonumber(config.cooldownSeconds) end
@@ -205,7 +207,7 @@ local function loadConfig()
     if tonumber(config.eventNoticeSeconds) and tonumber(config.eventNoticeSeconds) >= 0 then
         M.EVENT_NOTICE_SECONDS = tonumber(config.eventNoticeSeconds)
     end
-    print(string.format("[REFZ07_EVE] Configuracao carregada: %d recompensas, %d eventos, %d atualizacoes", #M.DailyRewards, #M.Events, #M.Updates))
+    print(string.format("[REFZ07_EVE] Configuracao carregada: %d recompensas, %d de 30 dias, %d eventos, %d atualizacoes", #M.DailyRewards, M.getMonthlyLength(), #M.Events, #M.Updates))
 end
 
 local function nowSeconds()
@@ -252,6 +254,11 @@ local function stateFor(player)
     state.mutedEvents = state.mutedEvents or {}
     state.notifiedEvents = state.notifiedEvents or {}
     if state.completed == nil then state.completed = false end
+    -- 30-day track. Unlocks once the 7-day track above is completed; existing
+    -- players who already finished it can start this one straight away.
+    state.monthly = state.monthly or {}
+    state.monthly.nextDay = tonumber(state.monthly.nextDay) or 1
+    if state.monthly.completed == nil then state.monthly.completed = false end
     return state
 end
 
@@ -282,19 +289,36 @@ local function eachOnlinePlayer()
     return list
 end
 
+-- Which track the next claim comes from: "daily" until the 7 days are done,
+-- then "monthly" until its 30 days are done, then nil (nothing left).
+local function currentTrack(state)
+    if not state.completed then return "daily" end
+    if M.getMonthlyLength() > 0 and not state.monthly.completed then return "monthly" end
+    return nil
+end
+
 local function snapshot(player)
     local state = stateFor(player)
     local now = nowSeconds()
     local remaining = math.max(0, M.COOLDOWN_SECONDS - (now - (tonumber(state.lastClaimAt) or 0)))
     if state.lastClaimAt == 0 then remaining = 0 end
-    -- A finished campaign has no next claim, so it reports no countdown at all
-    -- rather than a timer that would expire into nothing.
+    -- With nothing left to claim (both tracks done) there is no countdown at
+    -- all, rather than a timer that would expire into nothing.
     local completed = state.completed == true
-    if completed then remaining = 0 end
+    local track = currentTrack(state)
+    if not track then remaining = 0 end
     return {
         nextDay = state.nextDay,
         campaign = state.campaign,
         completed = completed,
+        track = track,
+        allCompleted = track == nil,
+        monthly = {
+            nextDay = state.monthly.nextDay,
+            completed = state.monthly.completed == true,
+            length = M.getMonthlyLength(),
+        },
+        monthlyRewards = M.MonthlyRewards or {},
         remaining = remaining,
         campaignLength = M.getCampaignLength(),
         adminBypass = isAdmin(player),
@@ -450,13 +474,56 @@ local function logClaim(player, reward)
     writer:close()
 end
 
-local function claim(player)
+local function grantReward(player, reward)
+    if reward.kind == "vehicle" then return grantVehicle(player, reward) end
+    if reward.kind == "voucher" then return grantVoucher(player, reward) end
+    return grantItems(player, reward)
+end
+
+-- The 30-day track: one claim per cooldown, shared with the 7-day track (a
+-- player never gets two rewards in the same day by switching tracks).
+local function claimMonthly(player, state, now)
+    local monthly = state.monthly
+    local reward = M.getMonthlyReward(monthly.nextDay)
+    if not reward then
+        monthly.completed = true
+        send(player, M.Commands.Notice, { ok = false, message = "Voce ja resgatou todas as recompensas de 30 dias." })
+        send(player, M.Commands.State, snapshot(player))
+        return
+    end
+    local ok, reason = grantReward(player, reward)
+    if not ok then
+        print(string.format("[REFZ07_EVE] monthly claim failed player=%s reason=%s", tostring(player:getUsername()), tostring(reason)))
+        send(player, M.Commands.Notice, { ok = false, message = reason or "Falha ao entregar recompensa." })
+        send(player, M.Commands.State, snapshot(player))
+        return
+    end
+    logClaim(player, reward)
+    state.lastClaimAt = now
+    monthly.nextDay = monthly.nextDay + 1
+    if monthly.nextDay > M.getMonthlyLength() then monthly.completed = true end
+    print(string.format("[REFZ07_EVE] monthly claim delivered player=%s reward=%s", tostring(player:getUsername()), tostring(reward.id)))
+    send(player, M.Commands.Notice, { ok = true, message = "Recompensa recebida: " .. tostring(reward.label) })
+    send(player, M.Commands.State, snapshot(player))
+end
+
+local function claim(player, args)
     local state = stateFor(player)
-    print(string.format("[REFZ07_EVE] claim request player=%s day=%s", tostring(player:getUsername()), tostring(state.nextDay)))
+    local track = currentTrack(state)
+    print(string.format("[REFZ07_EVE] claim request player=%s track=%s day=%s", tostring(player:getUsername()), tostring(track),
+        tostring(track == "monthly" and state.monthly.nextDay or state.nextDay)))
     local now = nowSeconds()
     local adminBypass = isAdmin(player)
-    if state.completed then
-        send(player, M.Commands.Notice, { ok = false, message = "Voce ja resgatou todas as recompensas do ciclo." })
+    if not track then
+        send(player, M.Commands.Notice, { ok = false, message = "Voce ja resgatou todas as recompensas." })
+        send(player, M.Commands.State, snapshot(player))
+        return
+    end
+    -- The server decides the track. A client that asked for the other one has
+    -- a stale panel: refuse and resync instead of delivering a surprise.
+    local asked = type(args) == "table" and args.track or nil
+    if asked ~= nil and asked ~= track then
+        send(player, M.Commands.Notice, { ok = false, message = "O painel estava desatualizado. Tente de novo." })
         send(player, M.Commands.State, snapshot(player))
         return
     end
@@ -466,6 +533,7 @@ local function claim(player)
         return
     end
     if adminBypass then print(string.format("[REFZ07_EVE] admin cooldown bypass player=%s", tostring(player:getUsername()))) end
+    if track == "monthly" then return claimMonthly(player, state, now) end
 
     local reward = M.getReward(state.nextDay)
     if not reward then
@@ -476,10 +544,7 @@ local function claim(player)
         send(player, M.Commands.State, snapshot(player))
         return
     end
-    local ok, reason
-    if reward.kind == "vehicle" then ok, reason = grantVehicle(player, reward)
-    elseif reward.kind == "voucher" then ok, reason = grantVoucher(player, reward)
-    else ok, reason = grantItems(player, reward) end
+    local ok, reason = grantReward(player, reward)
     if not ok then
         print(string.format("[REFZ07_EVE] claim failed player=%s reason=%s", tostring(player:getUsername()), tostring(reason)))
         send(player, M.Commands.Notice, { ok = false, message = reason or "Falha ao entregar recompensa." })
@@ -497,7 +562,11 @@ local function claim(player)
         state.completed = true
     end
     print(string.format("[REFZ07_EVE] claim delivered player=%s reward=%s", tostring(player:getUsername()), tostring(reward.id)))
-    send(player, M.Commands.Notice, { ok = true, message = "Recompensa recebida: " .. tostring(reward.label) })
+    local message = "Recompensa recebida: " .. tostring(reward.label)
+    if state.completed and M.getMonthlyLength() > 0 and not state.monthly.completed then
+        message = message .. ". Resgate de 30 dias liberado: o dia 1 sai no proximo resgate."
+    end
+    send(player, M.Commands.Notice, { ok = true, message = message })
     send(player, M.Commands.State, snapshot(player))
 end
 
@@ -538,41 +607,40 @@ local function resetRewards(player)
     state.lastClaimAt = 0
     state.campaign = 1
     state.completed = false
+    state.monthly = { nextDay = 1, completed = false }
     print(string.format("[REFZ07_EVE] admin reset rewards player=%s", tostring(player:getUsername())))
     send(player, M.Commands.Notice, { ok = true, message = "Progresso de resgates diarios resetado." })
     send(player, M.Commands.State, snapshot(player))
 end
 
--- Admin testing aid: grants every day's reward in one shot, ignoring the
--- cooldown and the normal one-day-at-a-time sequence, then leaves the caller
--- back at day 1 with cooldown cleared so the cycle can be replayed.
+-- Admin testing aid: grants every reward of both tracks (7 days + 30 days) in
+-- one shot, ignoring the cooldown and the one-day-at-a-time sequence, and
+-- leaves both tracks marked as completed (use reset to replay).
 local function claimAllRewards(player)
     if not isAdmin(player) then
         send(player, M.Commands.Notice, { ok = false, message = "Apenas administradores podem resgatar tudo de uma vez." })
         return
     end
-    local total = M.getCampaignLength()
     local now = nowSeconds()
     local granted, failed = 0, {}
-    for day = 1, total do
-        local reward = M.getReward(day)
-        if reward then
-            local ok, reason
-            if reward.kind == "vehicle" then ok, reason = grantVehicle(player, reward)
-            elseif reward.kind == "voucher" then ok, reason = grantVoucher(player, reward)
-            else ok, reason = grantItems(player, reward) end
-            if ok then
-                granted = granted + 1
-            else
-                failed[#failed + 1] = string.format("%s (%s)", tostring(reward.label or reward.id), tostring(reason))
-            end
+    local all = {}
+    for _, reward in ipairs(M.DailyRewards or {}) do all[#all + 1] = reward end
+    for _, reward in ipairs(M.MonthlyRewards or {}) do all[#all + 1] = reward end
+    local total = #all
+    for _, reward in ipairs(all) do
+        local ok, reason = grantReward(player, reward)
+        if ok then
+            granted = granted + 1
+        else
+            failed[#failed + 1] = string.format("%s (%s)", tostring(reward.label or reward.id), tostring(reason))
         end
     end
 
     local state = stateFor(player)
-    state.nextDay = total + 1
+    state.nextDay = M.getCampaignLength() + 1
     state.lastClaimAt = now
     state.completed = true
+    state.monthly = { nextDay = M.getMonthlyLength() + 1, completed = true }
 
     print(string.format("[REFZ07_EVE] admin claimed all rewards player=%s granted=%d/%d failed=%d",
         tostring(player:getUsername()), granted, total, #failed))
@@ -629,7 +697,7 @@ local function onClientCommand(module, command, player, args)
     if command == M.Commands.RequestState then
         send(player, M.Commands.State, snapshot(player))
     elseif command == M.Commands.ClaimDaily then
-        claim(player)
+        claim(player, args)
     elseif command == M.Commands.SetPreference then
         setPreference(player, args)
     elseif command == M.Commands.ToggleEventMute then
@@ -671,12 +739,12 @@ local function processLoginNotices()
         if now >= pending.notifyAt then
             pendingLoginNotices[key] = nil
             local player = pending.player
-            -- A finished campaign reports remaining = 0 forever, so the
-            -- completed check is what stops the login notice from repeating
+            -- With both tracks done remaining = 0 forever, so the
+            -- allCompleted check is what stops the login notice from repeating
             -- for players who have nothing left to claim.
             local snap = player and snapshot(player)
             if player and stateFor(player).preferences.loginNotice ~= false
-                and snap and not snap.completed and snap.remaining <= 0 then
+                and snap and not snap.allCompleted and snap.remaining <= 0 then
                 send(player, M.Commands.Notice, { ok = true, message = M.LOGIN_NOTICE_MESSAGE })
             end
         end

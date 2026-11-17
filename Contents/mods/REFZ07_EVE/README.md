@@ -14,7 +14,7 @@ tambem `rewards_preview.png`). O campo `icon` da recompensa escolhe o arquivo; s
 pelo item (`Base.Money`, `Base.Crowbar`, `Base.TinnedBeans`, `Base.Axe`, voucher 100/200, veiculo) e, por
 ultimo, o icone do proprio item ou `presente.png`.
 
-Artes: `kit_piloto` `dinheiro` `voucher_100` `voucher_200` `pe_de_cabra` `feijao` `machado` `presente` `veiculo`.
+Artes: `kit_piloto` `dinheiro` `voucher_100` `voucher_200` `pe_de_cabra` `feijao` `machado` `presente` `veiculo` `bau`.
 
 ## Access
 
@@ -24,14 +24,17 @@ Artes: `kit_piloto` `dinheiro` `voucher_100` `voucher_200` `pe_de_cabra` `feijao
 
 ## Tabs
 
-- **Resgates diarios**: sequencia de 7 dias repetivel, com 24h reais entre resgates.
+- **Resgates diarios**: sequencia de 7 dias, com 24h reais entre resgates. Abaixo dela fica o
+  **resgate de 30 dias** (grade de 30 cartoes), que so libera depois do 7o dia: a mesma contagem de 24h vale
+  para as duas trilhas (um resgate por dia), e o servidor e quem decide de qual trilha sai o proximo. Cartoes
+  com `highlight = true` (dias 5, 10, 15, 20, 25 e 30) ganham uma estrela dourada; o dia 30 usa a arte `bau`.
 - **Calendario**: grade do mes com eventos/avisos marcados por dia; selecionar um dia mostra local, descricao,
   contagem regressiva e um toggle "notificar-me" por evento.
 - **Atualizacoes**: changelog do servidor (lista com roda do mouse e barra de rolagem).
 - **Configuracoes**: preferencias locais do jogador (aviso de login, aviso pre-evento, selo no menu ESC) e,
   para administradores, tres botoes de teste: recarregar `REFZ07_EVE.ini` sem reiniciar o servidor, resetar
-  o proprio progresso de resgates diarios (volta pro dia 1, cooldown zerado), e resgatar todos os 7 dias de
-  uma vez (ignora cooldown e ordem, entrega cada recompensa da lista e volta pro dia 1 no final).
+  o proprio progresso de resgates diarios (volta pro dia 1, cooldown zerado), e resgatar todas as recompensas das duas trilhas de
+  uma vez (ignora cooldown e ordem; deixa as duas trilhas concluidas).
 
 ## Server configuration
 
@@ -39,7 +42,11 @@ Edit `42/REFZ07_EVE.ini` (ou `<Zomboid>/Lua/REFZ07_EVE.ini` para sobrescrever) p
 eventos e atualizacoes sem editar o mod. `42/media/lua/shared/REFZ07_EVE/Shared.lua` define os valores
 internos usados quando o `.ini` nao pode ser lido.
 
-- O 7-day sequence e repetivel e usa 24 horas reais de servidor entre resgates.
+- O 7-day sequence usa 24 horas reais de servidor entre resgates.
+- `MonthlyRewards` (mesmo formato de `DailyRewards`, dias 1..30) define o resgate de 30 dias; `MonthlyRewards = {}`
+  desliga a trilha. Sem a chave no `.ini` valem os 30 dias de `Shared.lua`. Jogadores que ja tinham concluido os
+  7 dias comecam o dia 1 dos 30 no proximo resgate. O botao de admin "Resgatar tudo" entrega as duas trilhas
+  (37 recompensas) e "Resetar" volta as duas para o dia 1.
 - Cada evento pode ter `kind = "evento"` (padrao) ou `kind = "aviso"` (ex.: manutencao programada) — so
   muda o marcador visual no calendario; ambos disparam o aviso previo no chat.
 - `eventNoticeSeconds` (padrao 1800) controla quantos segundos antes do `startsAt` os jogadores recebem um

@@ -47,6 +47,43 @@ REFZ07_EVE.DailyRewards = {
     { id = "d07", day = 7, kind = "voucher", item = "Base.zPointsVoucher", zPoints = 200, icon = "voucher_200.png", label = "Voucher de 200 zPoints", description = "Vale-troca: clique direito no item e escolha Resgatar para converter em 200 zPoints na Loja do Servidor." },
 }
 
+-- Second track: 30 daily claims that only unlock once every DailyRewards day
+-- above has been claimed. Same cooldown, one claim a day across both tracks
+-- (see claim in Server.lua). `highlight = true` marks a milestone card with a
+-- star in the panel; purely cosmetic. Empty list = no 30-day track.
+REFZ07_EVE.MonthlyRewards = {
+    { id = "m01", day = 1, kind = "item", item = "Base.Money", amount = 100, icon = "dinheiro.png", label = "100 em dinheiro", description = "Cem notas para comecar o mes negociando." },
+    { id = "m02", day = 2, kind = "bundle", items = { { item = "Base.TinOpener", amount = 1 }, { item = "Base.CannedChili", amount = 2 } }, label = "Abridor e chili", description = "Um abridor de latas e duas latas de chili para nao passar fome." },
+    { id = "m03", day = 3, kind = "bundle", items = { { item = "Base.Bandage", amount = 4 }, { item = "Base.Disinfectant", amount = 1 } }, label = "Kit de curativos", description = "Quatro ataduras e um desinfetante para tratar ferimentos." },
+    { id = "m04", day = 4, kind = "bundle", items = { { item = "Base.Hammer", amount = 1 }, { item = "Base.NailsBox", amount = 1 } }, label = "Martelo e pregos", description = "Martelo e uma caixa de pregos para fortificar a base." },
+    { id = "m05", day = 5, kind = "voucher", item = "Base.zPointsVoucher", zPoints = 100, highlight = true, label = "Voucher de 100 zPoints", description = "Vale-troca: clique direito no item e escolha Resgatar para converter em 100 zPoints na Loja do Servidor." },
+    { id = "m06", day = 6, kind = "bundle", items = { { item = "Base.HandTorch", amount = 1 }, { item = "Base.Battery", amount = 2 } }, label = "Lanterna e pilhas", description = "Lanterna de mao com duas pilhas de reserva." },
+    { id = "m07", day = 7, kind = "item", item = "Base.TinnedBeans", amount = 5, icon = "feijao.png", label = "5 Latas de feijao", description = "Comida enlatada, nao estraga. Precisa de um abridor de latas." },
+    { id = "m08", day = 8, kind = "item", item = "Base.Saw", amount = 1, label = "Serrote", description = "Para cortar tabuas e desmontar moveis." },
+    { id = "m09", day = 9, kind = "item", item = "Base.Money", amount = 150, icon = "dinheiro.png", label = "150 em dinheiro", description = "Cento e cinquenta notas para negociar com outros sobreviventes." },
+    { id = "m10", day = 10, kind = "voucher", item = "Base.zPointsVoucher", zPoints = 200, highlight = true, label = "Voucher de 200 zPoints", description = "Vale-troca: clique direito no item e escolha Resgatar para converter em 200 zPoints na Loja do Servidor." },
+    { id = "m11", day = 11, kind = "bundle", items = { { item = "Base.Pills", amount = 1 }, { item = "Base.Antibiotics", amount = 1 } }, label = "Remedios", description = "Analgesicos e antibioticos para dor e infeccao." },
+    { id = "m12", day = 12, kind = "bundle", items = { { item = "Base.DuctTape", amount = 1 }, { item = "Base.Woodglue", amount = 1 } }, label = "Fita e cola", description = "Fita adesiva e cola de madeira para consertar armas e ferramentas." },
+    { id = "m13", day = 13, kind = "item", item = "Base.Lighter", amount = 2, label = "2 Isqueiros", description = "Fogo garantido para fogueiras e fogoes." },
+    { id = "m14", day = 14, kind = "bundle", items = { { item = "Base.Gloves_LeatherGloves", amount = 1 }, { item = "Base.Shoes_ArmyBoots", amount = 1 } }, label = "Luvas e botas", description = "Luvas de couro e coturnos militares para proteger maos e pes." },
+    { id = "m15", day = 15, kind = "voucher", item = "Base.zPointsVoucher", zPoints = 300, highlight = true, label = "Voucher de 300 zPoints", description = "Metade do mes! Clique direito no item e escolha Resgatar para converter em 300 zPoints na Loja do Servidor." },
+    { id = "m16", day = 16, kind = "item", item = "Base.Machete", amount = 1, label = "Facao", description = "Lamina longa e rapida para abrir caminho entre os zumbis." },
+    { id = "m17", day = 17, kind = "item", item = "Base.Money", amount = 200, icon = "dinheiro.png", label = "200 em dinheiro", description = "Duzentas notas para negociar com outros sobreviventes." },
+    { id = "m18", day = 18, kind = "item", item = "Base.SewingKit", amount = 1, label = "Kit de costura", description = "Para remendar roupas rasgadas e reforcar a protecao." },
+    { id = "m19", day = 19, kind = "bundle", items = { { item = "Base.BandageBox", amount = 1 }, { item = "Base.Splint", amount = 1 } }, label = "Ataduras e tala", description = "Uma caixa de ataduras e uma tala para fraturas." },
+    { id = "m20", day = 20, kind = "voucher", item = "Base.zPointsVoucher", zPoints = 300, highlight = true, label = "Voucher de 300 zPoints", description = "Vale-troca: clique direito no item e escolha Resgatar para converter em 300 zPoints na Loja do Servidor." },
+    { id = "m21", day = 21, kind = "item", item = "Base.Bag_DuffelBag", amount = 1, label = "Bolsa de viagem", description = "Bolsa grande para carregar o saque de volta para a base." },
+    { id = "m22", day = 22, kind = "item", item = "Base.Sledgehammer", amount = 1, label = "Marreta", description = "Derruba paredes e abre caminho onde nao existe porta." },
+    { id = "m23", day = 23, kind = "bundle", items = { { item = "Base.CannedChili", amount = 3 }, { item = "Base.TinnedSoup", amount = 3 } }, label = "Enlatados", description = "Tres latas de chili e tres de sopa para a despensa." },
+    { id = "m24", day = 24, kind = "item", item = "Base.Hat_Army", amount = 1, label = "Capacete militar", description = "Protecao extra para a cabeca nas saidas perigosas." },
+    { id = "m25", day = 25, kind = "voucher", item = "Base.zPointsVoucher", zPoints = 400, highlight = true, label = "Voucher de 400 zPoints", description = "Vale-troca: clique direito no item e escolha Resgatar para converter em 400 zPoints na Loja do Servidor." },
+    { id = "m26", day = 26, kind = "item", item = "Base.Money", amount = 300, icon = "dinheiro.png", label = "300 em dinheiro", description = "Trezentas notas para negociar com outros sobreviventes." },
+    { id = "m27", day = 27, kind = "item", item = "Base.Vest_BulletArmy", amount = 1, label = "Colete militar", description = "Colete a prova de balas que tambem segura mordidas e arranhoes." },
+    { id = "m28", day = 28, kind = "item", item = "Base.Bag_ALICEpack", amount = 1, label = "Mochila militar", description = "Mochila ALICE de grande capacidade." },
+    { id = "m29", day = 29, kind = "bundle", items = { { item = "Base.Wrench", amount = 1 }, { item = "Base.Screwdriver", amount = 1 } }, label = "Ferramentas de mecanica", description = "Chave inglesa e chave de fenda para cuidar do seu veiculo." },
+    { id = "m30", day = 30, kind = "voucher", item = "Base.zPointsVoucher", zPoints = 1000, highlight = true, icon = "bau.png", label = "Grande premio: 1000 zPoints", description = "Voce completou os 30 dias! Clique direito no voucher e escolha Resgatar para converter em 1000 zPoints na Loja do Servidor." },
+}
+
 -- kind is "evento" (default, red marker) or "aviso" (amber marker, e.g.
 -- scheduled maintenance) -- purely cosmetic, used by the calendar tab.
 -- endsAt is optional and makes the event span several days: every day in
@@ -106,6 +143,17 @@ end
 
 function REFZ07_EVE.getCampaignLength()
     return #REFZ07_EVE.DailyRewards
+end
+
+function REFZ07_EVE.getMonthlyReward(day)
+    for _, reward in ipairs(REFZ07_EVE.MonthlyRewards or {}) do
+        if reward.day == day then return reward end
+    end
+    return nil
+end
+
+function REFZ07_EVE.getMonthlyLength()
+    return #(REFZ07_EVE.MonthlyRewards or {})
 end
 
 -- Parses "YYYY-MM-DDTHH:MM:SS" (optionally with a +HH:MM/Z suffix) into an

@@ -12,6 +12,10 @@
 -- Rede, cooldown, calendario e menu ESC sao os mesmos de antes da migracao:
 -- so o desenho e a montagem dos widgets mudaram.
 --
+-- Duas trilhas na aba Resgates: os 7 dias (DailyRewards) em cima e, abaixo, o
+-- resgate de 30 dias (MonthlyRewards), que so libera depois do 7o dia. Quem
+-- decide a trilha do proximo resgate e o servidor (snapshot.track).
+--
 -- Dependencia SOFT do RZ_UIKit (so cliente), como o RankingZ: sem o kit a
 -- janela nao existe (o servidor e o aviso de login no chat seguem normais).
 -- ============================================================
@@ -63,6 +67,7 @@ end
 
 local state = {
     nextDay = 1, campaign = 1, remaining = 0, campaignLength = 7, adminBypass = false, completed = false,
+    monthly = { nextDay = 1, completed = false, length = 0 },
     preferences = { loginNotice = true, eventNotice = true, escBadge = true },
     mutedEvents = {},
 }
@@ -86,8 +91,33 @@ local function send(command, args)
     end
 end
 
+local function monthlyLength()
+    return #(M.MonthlyRewards or {})
+end
+
+-- Track the next claim comes from: "daily" | "monthly" | nil (nothing left).
+-- The server sends it; an older server (no `track` field) only has the 7 days.
+local function currentTrack()
+    if state.track == "daily" or state.track == "monthly" then return state.track end
+    if state.allCompleted == true then return nil end
+    if state.completed ~= true then return "daily" end
+    if monthlyLength() > 0 and not (state.monthly and state.monthly.completed) then return "monthly" end
+    return nil
+end
+
+local function trackNextDay(track)
+    if track == "monthly" then return (state.monthly and tonumber(state.monthly.nextDay)) or 1 end
+    return state.nextDay or 1
+end
+
+local function rewardFor(track, day)
+    if track == "monthly" then return M.getMonthlyReward(day) end
+    return M.getReward(day)
+end
+
+-- Nothing left to claim on either track.
 local function campaignFinished()
-    return state.completed == true
+    return currentTrack() == nil
 end
 
 -- Ticks the last known cooldown down locally between server polls, so the
@@ -370,13 +400,19 @@ local function drawFitted(ui, tex, x, y, size, alpha)
     ui:drawTextureScaled(tex, x + floor((size - w) / 2), y + floor((size - h) / 2), w, h, alpha or 1, 1, 1, 1)
 end
 
--- Per-day status shared by the card and the detail panel.
+local function trackDone(track)
+    if track == "monthly" then return state.monthly and state.monthly.completed == true end
+    return state.completed == true
+end
+
+-- Per-day status shared by the cards and the detail panel.
 -- returns key ("received" | "available" | "countdown" | "locked"), text, color, icon
-local function dayStatus(day)
-    if day < (state.nextDay or 1) or (campaignFinished() and day <= #(M.DailyRewards or {})) then
+local function dayStatus(day, track)
+    track = track or "daily"
+    if day < trackNextDay(track) or trackDone(track) then
         return "received", tr("Status_Received"), "label", "check"
     end
-    if day == state.nextDay then
+    if track == currentTrack() and day == trackNextDay(track) then
         if claimAvailable() then return "available", tr("Status_Available"), "good", "gift" end
         return "countdown", M.formatDuration(effectiveRemaining()), "warn", "clock"
     end
@@ -398,6 +434,7 @@ local TABS = {
 function UI:new(x, y, width, height)
     local o = RZUI.Window.new(self, x, y, width, height, tr("Title"))
     o.activeTab = "daily"
+    o.selectedTrack = "daily"
     o.selectedDay = 1
     local today = todayParts()
     o.calYear, o.calMonth = today.year, today.month
@@ -524,13 +561,24 @@ function UI:goToToday()
     self:refresh()
 end
 
+function UI:isSelectedCurrent()
+    local track = currentTrack()
+    return track ~= nil and self.selectedTrack == track and self.selectedDay == trackNextDay(track)
+end
+
 function UI:onClaim()
-    if not self.claimPending and self.selectedDay == state.nextDay and claimAvailable() then
-        print("[REFZ07_EVE] client requested daily claim")
+    if not self.claimPending and self:isSelectedCurrent() and claimAvailable() then
+        print("[REFZ07_EVE] client requested claim track=" .. tostring(self.selectedTrack))
         self.claimPending = true
         self:refreshClaimButton()
-        send(M.Commands.ClaimDaily)
+        send(M.Commands.ClaimDaily, { track = self.selectedTrack })
     end
+end
+
+-- Selects a card; `track` defaults to the 7-day row.
+function UI:selectDay(track, day)
+    self.selectedTrack, self.selectedDay = track or "daily", day
+    self:refresh()
 end
 
 function UI:refreshClaimButton()
@@ -542,8 +590,9 @@ function UI:refreshClaimButton()
         b:setKind("neutral"); b:setIcon("clock")
         return
     end
-    local status = dayStatus(self.selectedDay)
-    local isCurrent = self.selectedDay == state.nextDay and not campaignFinished()
+    local status = dayStatus(self.selectedDay, self.selectedTrack)
+    local isCurrent = self:isSelectedCurrent()
+    local monthlyLocked = self.selectedTrack == "monthly" and currentTrack() == "daily"
     if campaignFinished() then
         b.title, b.tooltip = tr("Claim_CycleDone"), tr("Tip_CycleDone")
         b:setKind("neutral"); b:setIcon("check")
@@ -552,9 +601,9 @@ function UI:refreshClaimButton()
         b.tooltip = state.adminBypass and tr("Tip_Bypass") or tr("Tip_Claim")
         b:setKind("primary"); b:setIcon("gift")
     elseif not isCurrent then
-        local received = self.selectedDay < state.nextDay
+        local received = status == "received"
         b.title = received and tr("Claim_Received") or tr("Claim_Locked")
-        b.tooltip = received and tr("Tip_Received") or tr("Tip_Locked")
+        b.tooltip = received and tr("Tip_Received") or (monthlyLocked and tr("Tip_MonthlyLocked", tostring(#(M.DailyRewards or {}))) or tr("Tip_Locked"))
         b:setKind("neutral"); b:setIcon(received and "check" or "lock")
     else
         b.title, b.tooltip = tr("Claim_In", M.formatDuration(effectiveRemaining())), tr("Tip_Locked")
@@ -642,12 +691,45 @@ function UI:dailyCardLayout(m)
     return { w = cardW, h = cardH, y = cardY, gap = gap, cols = cols, rows = rows, art = art, labelLines = labelLines }
 end
 
+-- Progress "n/total" at the right end of a section header.
+local function trackProgress(track, total)
+    local done = trackDone(track) and total or max(0, min(total, trackNextDay(track) - 1))
+    return tostring(done) .. "/" .. tostring(total)
+end
+
+-- 30-day grid geometry: header, status line, then the tiles filling what is
+-- left of the left column. Shared by the render pass and the tests.
+function UI:monthlyLayout(m, L)
+    local count = monthlyLength()
+    if count == 0 then return nil end
+    local gap = T.space.xs
+    local top = L.y + L.rows * (L.h + L.gap) + T.space.md
+    local gridY = top + T.fontH.section + T.space.xs + CHIP_H + T.space.sm
+    local minW = floor(52 * m.scale)
+    local cols = max(1, min(count, 10, floor((m.leftW + gap) / (minW + gap))))
+    local rows = math.ceil(count / cols)
+    local w = floor((m.leftW - gap * (cols - 1)) / cols)
+    local minH = T.fontH.meta + 16 + 16 + 3 * T.space.xs
+    local h = max(minH, min(floor(w * 1.25),floor((m.iy + m.ih - gridY - gap * (rows - 1)) / rows)))
+    local art = max(12, min(w - 2 * T.space.sm, h - T.fontH.meta - 16 - 3 * T.space.xs))
+    return { top = top, y = gridY, w = w, h = h, gap = gap, cols = cols, rows = rows, art = art }
+end
+
 function UI:renderDaily(m)
     -- header + status line
     D.text(self, tr("Daily_Header", tostring(state.campaign or 1)), m.ix, m.iy, "text", "section")
+    local dailyTotal = #(M.DailyRewards or {})
+    if dailyTotal > 0 then
+        D.text(self, trackProgress("daily", dailyTotal), m.ix + m.leftW, m.iy + floor((T.fontH.section - T.fontH.body) / 2), "dim", "body", "right")
+    end
     local sy = m.iy + T.fontH.section + T.space.xs
     local statusText, statusColor, statusIcon
-    if campaignFinished() then
+    local showingNotice = notice.message and notice.message ~= "" and os.time() - (notice.at or 0) <= NOTICE_VISIBLE_SECONDS
+    if showingNotice then
+        -- The server's last word (claim delivered / refused) takes the status
+        -- line for a few seconds; the toast says it too.
+        statusText, statusColor, statusIcon = notice.message, notice.ok and "good" or "bad", notice.ok and "check" or "warning"
+    elseif campaignFinished() then
         statusText, statusColor, statusIcon = tr("Daily_CycleDone"), "label", "check"
     elseif state.adminBypass then
         statusText, statusColor, statusIcon = tr("Daily_AdminBypass"), "warn", "warning"
@@ -666,16 +748,76 @@ function UI:renderDaily(m)
         local x = m.ix + col * (L.w + L.gap)
         local y = L.y + row * (L.h + L.gap)
         self:renderDayCard(reward, i, x, y, L, mx >= x and mx < x + L.w and my >= y and my < y + L.h)
-        self.dailyHitRegions[#self.dailyHitRegions + 1] = { x = x, y = y, w = L.w, h = L.h, day = i }
+        self.dailyHitRegions[#self.dailyHitRegions + 1] = { x = x, y = y, w = L.w, h = L.h, day = i, track = "daily" }
     end
 
-    self:drawNotice(m.ix, L.y + L.rows * (L.h + L.gap) + T.space.sm, m.leftW)
+    self:renderMonthly(m, L, mx, my)
     self:renderRewardDetail(m)
 end
 
+function UI:renderMonthly(m, L, mx, my)
+    self.monthlyHitRegions = {}
+    local G = self:monthlyLayout(m, L)
+    if not G then return end
+    local total = monthlyLength()
+    D.rect(self, m.ix, G.top - floor(T.space.md / 2), m.leftW, 1, "border", 0.7)
+    D.text(self, tr("Monthly_Header", tostring(total)), m.ix, G.top, "text", "section")
+    D.text(self, trackProgress("monthly", total), m.ix + m.leftW, G.top + floor((T.fontH.section - T.fontH.body) / 2), "dim", "body", "right")
+
+    local sy = G.top + T.fontH.section + T.space.xs + floor((CHIP_H - T.fontH.body) / 2)
+    local track = currentTrack()
+    if trackDone("monthly") then
+        iconText(self, "check", tr("Monthly_Done", tostring(total)), m.ix, sy, "label", "body", "left", m.leftW)
+    elseif track == "daily" then
+        iconText(self, "lock", tr("Monthly_Locked", tostring(#(M.DailyRewards or {}))), m.ix, sy, "dim", "body", "left", m.leftW)
+    else
+        iconText(self, "calendar", tr("Monthly_Running", tostring(trackNextDay("monthly")), tostring(total)), m.ix, sy, "label", "body", "left", m.leftW)
+    end
+
+    for i, reward in ipairs(M.MonthlyRewards or {}) do
+        local col, row = (i - 1) % G.cols, floor((i - 1) / G.cols)
+        local x = m.ix + col * (G.w + G.gap)
+        local y = G.y + row * (G.h + G.gap)
+        self:renderMonthTile(reward, i, x, y, G, mx >= x and mx < x + G.w and my >= y and my < y + G.h)
+        self.monthlyHitRegions[#self.monthlyHitRegions + 1] = { x = x, y = y, w = G.w, h = G.h, day = i, track = "monthly" }
+    end
+end
+
+-- Small card of the 30-day grid: day number, art and the state icon. The
+-- label lives in the detail panel (select the card to read it).
+function UI:renderMonthTile(reward, day, x, y, G, hovered)
+    local key, statusText, statusColor, statusIcon = dayStatus(day, "monthly")
+    local selected = self.selectedTrack == "monthly" and day == self.selectedDay
+    D.fill(self, x, y, G.w, G.h, "card", (selected or hovered) and "hover" or "content", (hovered and not selected) and 0.7 or 1)
+    if selected then
+        D.outline(self, x, y, G.w, G.h, "card", "accent")
+    elseif key == "available" then
+        D.outline(self, x, y, G.w, G.h, "card", "good", 0.8)
+    elseif reward.highlight then
+        D.outline(self, x, y, G.w, G.h, "card", "gold", 0.7)
+    else
+        D.outline(self, x, y, G.w, G.h, "card", "border", 0.8)
+    end
+    local cx = x + floor(G.w / 2)
+    local cy = y + T.space.xs
+    D.text(self, tostring(day), cx, cy, key == "available" and "text" or "label", "meta", "center")
+    if reward.highlight then I.draw(self, "star", x + G.w - 16 - 2, y + 2, 16, "gold") end
+    cy = cy + T.fontH.meta + T.space.xs
+    local alpha = (key == "received") and 0.4 or ((key == "locked") and 0.55 or 1)
+    drawFitted(self, rewardIcon(reward), x + floor((G.w - G.art) / 2), cy, G.art, alpha)
+    local iy = y + G.h - 16 - T.space.xs
+    if key == "available" or key == "countdown" then
+        -- the claimable card says it in words too; the others are icon-only
+        -- (check / lock), the wording is in the detail panel.
+        iconText(self, statusIcon, statusText, cx, iy + floor((16 - T.fontH.meta) / 2), statusColor, "meta", "center", G.w - 2 * T.space.xs)
+    else
+        I.draw(self, statusIcon, cx - 8, iy, 16, key == "received" and "good" or "dim")
+    end
+end
+
 function UI:renderDayCard(reward, day, x, y, L, hovered)
-    local key, statusText, statusColor, statusIcon = dayStatus(day)
-    local selected = day == self.selectedDay
+    local key, statusText, statusColor, statusIcon = dayStatus(day, "daily")
+    local selected = self.selectedTrack ~= "monthly" and day == self.selectedDay
     D.fill(self, x, y, L.w, L.h, "card", (selected or hovered) and "hover" or "content", (hovered and not selected) and 0.7 or 1)
     if selected then
         D.outline(self, x, y, L.w, L.h, "card", "accent")
@@ -702,11 +844,12 @@ function UI:renderDayCard(reward, day, x, y, L, hovered)
 end
 
 function UI:renderRewardDetail(m)
-    local reward = M.getReward(self.selectedDay) or M.getReward(state.nextDay)
+    local track = self.selectedTrack or "daily"
+    local reward = rewardFor(track, self.selectedDay) or M.getReward(state.nextDay)
     local x, w = m.detailX, m.detailW
     D.panel(self, x, m.iy, w, m.ih, "card", "content", "border")
     if not reward then return end
-    local key, statusText, statusColor, statusIcon = dayStatus(self.selectedDay)
+    local key, statusText, statusColor, statusIcon = dayStatus(self.selectedDay, track)
     local innerX, innerW = x + T.pad, w - 2 * T.pad
     local centreX = x + floor(w / 2)
 
@@ -723,7 +866,9 @@ function UI:renderRewardDetail(m)
         + #labelLines * lineH("body") + T.space.xs + CHIP_H + T.space.md
     D.panel(self, innerX, y, innerW, previewH, "card", "card", key == "available" and "good" or "border")
     local py = y + T.space.md
-    D.text(self, tr("Day", tostring(self.selectedDay)), centreX, py, "text", "section", "center")
+    local dayTitle = track == "monthly" and tr("Monthly_Day", tostring(self.selectedDay), tostring(monthlyLength())) or tr("Day", tostring(self.selectedDay))
+    D.text(self, D.truncate(dayTitle, innerW - 2 * T.pad, "section"), centreX, py, "text", "section", "center")
+    if reward.highlight then I.draw(self, "star", innerX + innerW - 16 - T.space.sm, py, 16, "gold") end
     py = py + T.fontH.section + T.space.sm
     drawFitted(self, rewardIcon(reward), centreX - floor(art / 2), py, art, key == "received" and 0.5 or 1)
     py = py + art + T.space.sm
@@ -1056,11 +1201,12 @@ function UI:onMouseDown(x, y)
     -- Hit regions are recorded by the render pass, so they always match what
     -- the player is actually looking at, whatever the current font metrics are.
     if self.activeTab == "daily" then
-        for _, region in ipairs(self.dailyHitRegions or {}) do
-            if inside(region, x, y) then
-                self.selectedDay = region.day
-                self:refresh()
-                return true
+        for _, list in ipairs({ self.dailyHitRegions or {}, self.monthlyHitRegions or {} }) do
+            for _, region in ipairs(list) do
+                if inside(region, x, y) then
+                    self:selectDay(region.track, region.day)
+                    return true
+                end
             end
         end
     elseif self.activeTab == "calendar" then
@@ -1098,7 +1244,7 @@ local function getUI()
     -- height eats the space the cards and the agenda need.
     local scale = max(1, min(1.6, T.fontH.body / 14))
     local w = min(floor(1080 * scale), getCore():getScreenWidth() - 40)
-    local h = min(floor(620 * scale), getCore():getScreenHeight() - 40)
+    local h = min(floor(760 * scale), getCore():getScreenHeight() - 40)
     UI.instance = UI:new(floor((getCore():getScreenWidth() - w) / 2), floor((getCore():getScreenHeight() - h) / 2), w, h)
     UI.instance:initialise()
     -- When opened from ESC this must be a MainScreen child, exactly like
@@ -1146,30 +1292,36 @@ end
 local function onServerCommand(module, command, args)
     if module ~= M.MOD_ID then return end
     if command == M.Commands.State then
-        local previousNextDay = state.nextDay
+        local previousTrack = currentTrack()
+        local previousNextDay = trackNextDay(previousTrack)
         state = args or state
         state.preferences = state.preferences or { loginNotice = true, eventNotice = true, escBadge = true }
         state.mutedEvents = state.mutedEvents or {}
         state.completed = state.completed == true
+        state.monthly = type(state.monthly) == "table" and state.monthly or { nextDay = 1, completed = false }
         receivedAt = os.time()
         hasSyncedOnce = true
         if type(args.dailyRewards) == "table" then M.DailyRewards = args.dailyRewards end
+        if type(args.monthlyRewards) == "table" then M.MonthlyRewards = args.monthlyRewards end
         if type(args.events) == "table" then M.Events = args.events end
         if type(args.updates) == "table" then M.Updates = args.updates end
         if tonumber(args.eventNoticeSeconds) then M.EVENT_NOTICE_SECONDS = tonumber(args.eventNoticeSeconds) end
         if UI.instance then
-            UI.instance.claimPending = false
-            -- After a successful claim, keep the preview on the newly unlocked
-            -- day. On the last claim nextDay runs one past the campaign, which
-            -- is not a real card, so the preview stays on the final reward.
-            if UI.instance.selectedDay == previousNextDay and state.nextDay ~= previousNextDay then
-                UI.instance.selectedDay = state.nextDay
+            local ui = UI.instance
+            ui.claimPending = false
+            -- Keep the preview on the claimable card: on the first sync, and
+            -- after a claim when the player was looking at the claimed one (the
+            -- 7th day hands over to day 1 of the 30-day track). With nothing
+            -- left the preview stays on the last reward.
+            local track = currentTrack()
+            local wasOnCurrent = ui.selectedTrack == (previousTrack or ui.selectedTrack) and ui.selectedDay == previousNextDay
+            if track and (not ui.synced or (wasOnCurrent and (track ~= previousTrack or trackNextDay(track) ~= previousNextDay))) then
+                ui.selectedTrack, ui.selectedDay = track, trackNextDay(track)
             end
-            local lastDay = #(M.DailyRewards or {})
-            if lastDay > 0 and UI.instance.selectedDay > lastDay then
-                UI.instance.selectedDay = lastDay
-            end
-            UI.instance:refresh()
+            ui.synced = true
+            local lastDay = ui.selectedTrack == "monthly" and monthlyLength() or #(M.DailyRewards or {})
+            if lastDay > 0 and ui.selectedDay > lastDay then ui.selectedDay = lastDay end
+            ui:refresh()
         end
     elseif command == M.Commands.Notice then
         local message = tostring(args and args.message or "")

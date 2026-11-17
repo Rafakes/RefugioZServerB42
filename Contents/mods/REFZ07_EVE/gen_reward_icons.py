@@ -15,6 +15,7 @@ no cartao pequeno (~40 px) quanto na previa grande (~96 px).
   machado      machado com pedra de afiar                          (Base.Axe / kit do dia 6)
   presente     caixa de presente (recompensa sem arte propria)
   veiculo      carro (recompensa kind = "vehicle")
+  bau          bau do tesouro com o Z do servidor                  (grande premio do dia 30 do resgate de 30 dias)
 
 Uso:  python gen_reward_icons.py        (requer: pip install pillow)
 Tambem grava rewards_preview.png (fora de media/) com todas lado a lado, sobre o fundo da janela.
@@ -309,9 +310,49 @@ def veiculo():
     return a.done()
 
 
+def bau():
+    a = Art()
+    # brilho atras do bau (premio final)
+    glow = Image.new("RGBA", (C, C), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse((P(16, 14), P(112, 98)), fill=(250, 214, 110, 90))
+    glow = glow.filter(ImageFilter.GaussianBlur(10 * SS))
+    a.img = Image.alpha_composite(a.img, glow)
+    a.d = ImageDraw.Draw(a.img)
+    a.shadow(64, 108, 50, 8)
+    wood, wood_l, wood_d = (132, 78, 42, 255), (166, 104, 58, 255), (96, 56, 30, 255)
+    gold, gold_l = (222, 176, 64, 255), (250, 214, 110, 255)
+    # tampa aberta (fundo) e moedas saindo
+    a.poly([(20, 52), (26, 26), (102, 26), (108, 52)], wood_d)
+    a.d.polygon(pts([(28, 30), (100, 30), (102, 38), (26, 38)]), fill=wood)
+    for cx, cy in ((40, 50), (54, 46), (68, 48), (82, 45), (90, 51), (48, 54), (76, 54)):
+        a.ellipse(cx - 7, cy - 7, cx + 7, cy + 7, gold, ol=2.2)
+        a.ellipse(cx - 3.5, cy - 4.5, cx + 1, cy - 1, gold_l, ol=0)
+    # corpo
+    a.rrect(16, 56, 112, 102, 4, wood)
+    a.d.rectangle((P(16, 56), P(112, 62)), fill=wood_l)
+    for y in (74, 88):
+        a.d.line(pts([(18, y), (110, y)]), fill=wood_d, width=W(2))
+    # ferragens douradas
+    for x0 in (16, 100):
+        a.rrect(x0, 56, x0 + 12, 102, 2, gold, ol=2.2)
+        a.d.rectangle((P(x0 + 2, 58), P(x0 + 4, 100)), fill=gold_l)
+    a.rrect(52, 64, 76, 92, 4, gold, ol=2.4)
+    a.poly(z_glyph(64, 78, 18), (34, 30, 36, 255), ol=0)
+    # brilhos
+    for (sx, sy, r) in ((22, 22, 6), (106, 18, 5), (112, 44, 4)):
+        star = []
+        for k in range(8):
+            ang = math.radians(-90 + k * 45)
+            rr = r if k % 2 == 0 else r * 0.35
+            star.append((sx + rr * math.cos(ang), sy + rr * math.sin(ang)))
+        a.poly(star, (255, 246, 214, 255), ol=0)
+    return a.done()
+
+
 ART = {
     "kit_piloto": kit_piloto, "dinheiro": dinheiro, "voucher_100": voucher_100, "voucher_200": voucher_200,
     "pe_de_cabra": pe_de_cabra, "feijao": feijao, "machado": machado, "presente": presente, "veiculo": veiculo,
+    "bau": bau,
 }
 
 

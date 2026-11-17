@@ -217,6 +217,72 @@ check(lua.eval(f"{W}.claimButton.title") == "UI_REFZ07_Claim_In", "no cooldown o
 check(lua.eval(f"{W}.tabBar.tabs[1].badge") in (0, None), "sem resgate disponivel a aba nao tem selo")
 print("6) cooldown: botao desabilitado com contagem, aba sem selo")
 
+
+# ---------- 6b) resgate de 30 dias (abaixo dos 7) -----------------------------------------------
+def state_monthly(track, m_next=1, remaining=0, completed=True, m_completed=False, all_done=False):
+    lua.execute(f"""
+      __handlers.OnServerCommand("REFZ07_EVE", "state", {{
+        nextDay = 8, campaign = 1, remaining = {remaining}, campaignLength = 7, adminBypass = false,
+        completed = {str(completed).lower()}, track = {('"' + track + '"') if track else 'nil'},
+        allCompleted = {str(all_done).lower()},
+        monthly = {{ nextDay = {m_next}, completed = {str(m_completed).lower()}, length = 30 }},
+        preferences = {{ loginNotice = true, eventNotice = false, escBadge = true }}, mutedEvents = {{}},
+      }})
+    """)
+
+
+check(lua.eval("#REFZ07_EVE.MonthlyRewards") == 30, "Shared.lua deveria ter 30 recompensas de 30 dias")
+check([lua.eval(f"REFZ07_EVE.MonthlyRewards[{i}].day") for i in range(1, 31)] == list(range(1, 31)),
+      "MonthlyRewards deveria ter os dias 1..30 em ordem")
+# ainda no dia 2 dos 7: grade de 30 aparece bloqueada
+o = frame()
+check(lua.eval(f"#{W}.monthlyHitRegions") == 30, "deveria haver 30 cartoes do resgate de 30 dias")
+d7 = lua.eval(f"{W}.dailyHitRegions[7]")
+m1 = lua.eval(f"{W}.monthlyHitRegions[1]")
+check(m1["y"] > d7["y"] + d7["h"], "a grade de 30 dias deveria ficar ABAIXO dos 7 cartoes")
+m30 = lua.eval(f"{W}.monthlyHitRegions[30]")
+check(m30["y"] + m30["h"] <= lua.eval(f"{W}:metrics().iy + {W}:metrics().ih") + 1, "a grade de 30 dias nao cabe no cartao")
+check("UI_REFZ07_Monthly_Locked" in texts(o), "com os 7 dias pendentes a trilha de 30 deveria dizer Bloqueado")
+click(wx + m1["x"] + 6, wy + m1["y"] + 6)
+check(lua.eval(f"{W}.selectedTrack") == "monthly" and lua.eval(f"{W}.selectedDay") == 1, "clicar no 1o cartao de 30 dias")
+check(lua.eval(f"{W}.claimButton.enable") is False, "trilha de 30 dias bloqueada nao resgata")
+check(lua.eval(f"{W}.claimButton.tooltip") == "UI_REFZ07_Tip_MonthlyLocked", "dica do botao explica o desbloqueio")
+o = frame()
+check("UI_REFZ07_Monthly_Day" in texts(o), "detalhe de um cartao de 30 dias mostra 'Dia N de 30'")
+# volta para o dia atual dos 7 e resgata o 7o: a previa passa para o dia 1 dos 30
+lua.execute(f'{W}:selectDay("daily", 7)')
+state(next_day=7, remaining=0)
+check(lua.eval(f"{W}.selectedTrack") == "daily" and lua.eval(f"{W}.selectedDay") == 7, "previa no dia 7")
+state_monthly("monthly", m_next=1, remaining=86400)
+check(lua.eval(f"{W}.selectedTrack") == "monthly" and lua.eval(f"{W}.selectedDay") == 1,
+      "apos o 7o resgate a previa deveria pular para o dia 1 dos 30")
+check(lua.eval(f"{W}.claimButton.title") == "UI_REFZ07_Claim_In", "dia 1 dos 30 em contagem ate o proximo resgate")
+o = frame()
+check("UI_REFZ07_Monthly_Running" in texts(o), "trilha liberada diz 'Liberado: dia N de 30'")
+# cooldown passou: resgate do dia 1 dos 30 envia a trilha
+state_monthly("monthly", m_next=1, remaining=0)
+clear_sent()
+lua.execute(f"{W}.claimButton.onclick({W}, {W}.claimButton)")
+check(sent("claimDaily") == ["claimDaily"] and lua.eval("__sent[1].args.track") == "monthly",
+      "resgatar na trilha de 30 dias deveria enviar claimDaily { track = monthly }")
+state_monthly("monthly", m_next=2, remaining=86400)
+check(lua.eval(f"{W}.selectedDay") == 2, "apos resgatar o dia 1 dos 30 a previa vai para o dia 2")
+# marco (highlight) desenha estrela dourada
+lua.execute(f'{W}:selectDay("monthly", 30)')
+o = frame()
+check(any("bau" in t for t in texs(o)), "dia 30 deveria usar a arte exclusiva bau.png")
+check(lua.eval(f"{W}.claimButton.title") == "UI_REFZ07_Claim_Locked", "dia 30 ainda bloqueado")
+# tudo concluido
+state_monthly(None, m_next=31, completed=True, m_completed=True, all_done=True)
+o = frame()
+check("UI_REFZ07_Monthly_Done" in texts(o) and lua.eval(f"{W}.claimButton.title") == "UI_REFZ07_Claim_CycleDone",
+      "com as duas trilhas concluidas: 'Concluido' e botao Ciclo concluido")
+check(lua.eval(f"{W}.tabBar.tabs[1].badge") in (0, None), "nada a resgatar: sem selo")
+# volta ao estado do passo 6 para o resto do teste
+lua.execute(f'{W}:selectDay("daily", 2)')
+state(next_day=2, remaining=3 * 3600 + 5 * 60)
+print("6b) 30 dias: grade abaixo dos 7, bloqueada ate o 7o dia, previa pula para o dia 1, envia track=monthly")
+
 # ---------- 7) calendario ----------------------------------------------------------------------
 lua.execute(f'{W}.tabBar:setActive("calendar")')
 check(lua.eval(f"{W}.activeTab") == "calendar", "trocar aba pelo TabBar nao mudou a aba")
@@ -297,6 +363,107 @@ lua.execute('''
 check(lua.eval("__noKitOk") is True, "sem o kit o Client.lua deveria retornar sem erro")
 check(lua.eval("__noKitUI") is False, "sem o kit a janela nao deveria ser definida")
 print("10) sem o RZ_UIKit: retorna sem erro e nao define a janela")
+
+
+# ---------- 10b) servidor: 7 dias -> 30 dias --------------------------------------------------
+def server_flow():
+    """Server.lua REAL num runtime Lua separado (sem o kit): sequencia, cooldown compartilhado,
+    trava de trilha, fim dos 30 dias, reset e Resgatar tudo."""
+    from lupa import LuaRuntime
+    sv = LuaRuntime(unpack_returned_tuples=True)
+    sv.globals().__ini = sv.table_from((EVE / "REFZ07_EVE.ini").read_text(encoding="utf-8").splitlines())
+    server_dir = EVE / "media" / "lua" / "server"
+    sv.execute(f'''
+      package.path = "{EVE_SHARED.as_posix()}/?.lua;{server_dir.as_posix()}/?.lua;" .. package.path
+      local realTime = os.time
+      __now = 1000000
+      os.time = function(spec) if spec then return realTime(spec) end return __now end
+      local md = {{}}
+      ModData = {{ getOrCreate = function(k) md[k] = md[k] or {{}}; return md[k] end }}
+      __handlers = {{}}
+      local function ev(name) return {{ Add = function(f) __handlers[name] = f end }} end
+      Events = {{ OnInitGlobalModData = ev("init"), OnGameStart = ev("start"), OnClientCommand = ev("cmd"),
+                 OnCreatePlayer = ev("create"), OnDisconnect = ev("disc"), OnTick = ev("tick") }}
+      __out = {{}}
+      function sendServerCommand(player, module, command, args) table.insert(__out, {{ command = command, args = args }}) end
+      function getFileReader() return nil end
+      function getModFileReader(mod, path)
+        if path ~= "42/REFZ07_EVE.ini" then return nil end
+        local i = 0
+        return {{ readLine = function() i = i + 1; return __ini[i] end, close = function() end }}
+      end
+      function getFileWriter() return nil end
+      function getTimestampMs() return __now * 1000 end
+      function getOnlinePlayers() return nil end
+      __granted = {{}}
+      local function newItem(t)
+        local item = {{ type = t, md = {{}} }}
+        function item:getModData() return self.md end
+        function item:setName(n) self.name = n end
+        function item:getFluidContainer() return nil end
+        return item
+      end
+      __inv = {{ AddItem = function(self, t) local it = newItem(t); table.insert(__granted, it); return it end,
+                Remove = function() end }}
+      __admin = false
+      __player = {{ getUsername = function() return "tester" end, getInventory = function() return __inv end,
+                   isAccessLevel = function() return __admin end, getSteamID = function() return 0 end }}
+      function getPlayer() return __player end
+      require "REFZ07_EVE/Server"
+      function __cmd(command, args) __now = __now + 1; __out = {{}}; __handlers.cmd("REFZ07_EVE", command, __player, args or {{}}) end
+      function __last(cmd)
+        for i = #__out, 1, -1 do if __out[i].command == cmd then return __out[i].args end end
+      end
+    ''')
+
+    sv.execute('__handlers.init()')
+    check(sv.eval("#REFZ07_EVE.MonthlyRewards") == 30 and sv.eval("REFZ07_EVE.MonthlyRewards[30].icon") == "bau.png",
+          "o REFZ07_EVE.ini do mod deveria carregar com os 30 dias (MonthlyRewards)")
+
+    def claim(track=None, wait=True):
+        if wait:
+            sv.execute("__now = __now + 86401")
+        sv.execute(f'__cmd("claimDaily", {{ track = {repr(track).replace(chr(39), chr(34)) if track else "nil"} }})')
+        return sv.eval('__last("notice")'), sv.eval('__last("state")')
+
+    for day in range(1, 8):
+        n, st = claim("daily")
+        check(n["ok"] is True, f"dia {day} dos 7 deveria ser entregue: {n['message']}")
+    check(st["completed"] is True and st["track"] == "monthly" and st["monthly"]["nextDay"] == 1,
+          "apos o 7o dia a trilha passa para a de 30 dias")
+    check("30 dias liberado" in n["message"], "o aviso do 7o dia deveria anunciar o resgate de 30 dias")
+    check(st["remaining"] > 0, "o cooldown continua contando depois do 7o dia (nao zera)")
+    n, _ = claim("monthly", wait=False)
+    check(n["ok"] is False, "cooldown e compartilhado: sem esperar, o dia 1 dos 30 e recusado")
+    n, st = claim("daily")
+    check(n["ok"] is False and st["monthly"]["nextDay"] == 1, "pedido com a trilha errada (painel velho) e recusado")
+    before = sv.eval("#__granted")
+    sv.execute("__now = __now - 86401")
+    n, st = claim("monthly")
+    check(n["ok"] is True and st["monthly"]["nextDay"] == 2, f"dia 1 dos 30 entregue: {n['message']}")
+    check(sv.eval(f"__granted[{before + 1}].type") == "Base.Money", "dia 1 dos 30 entrega o dinheiro")
+    for day in range(2, 31):
+        n, st = claim()  # sem track: o servidor decide
+        check(n["ok"] is True, f"dia {day} dos 30: {n['message']}")
+    check(st["allCompleted"] is True and st["track"] is None and st["remaining"] == 0,
+          "depois dos 30 dias nada mais a resgatar (sem contagem)")
+    check(sv.eval("__granted[#__granted].md.zPoints") == 1000, "dia 30 entrega o voucher de 1000")
+    n, _ = claim()
+    check(n["ok"] is False, "com tudo resgatado um novo pedido e recusado")
+    sv.execute("__admin = true")
+    sv.execute('__cmd("resetRewards")')
+    st = sv.eval('__last("state")')
+    check(st["nextDay"] == 1 and st["monthly"]["nextDay"] == 1 and st["track"] == "daily", "reset volta as duas trilhas")
+    before = sv.eval("#__granted")
+    sv.execute('__cmd("claimAllRewards")')
+    st = sv.eval('__last("state")')
+    check(st["allCompleted"] is True and "37/37" in sv.eval('__last("notice")')["message"],
+          "Resgatar tudo entrega as 37 recompensas e conclui as duas trilhas")
+    check(sv.eval("#__granted") > before + 37, "Resgatar tudo criou os itens")
+    print("10b) servidor: 7 dias -> 30 dias, cooldown compartilhado, trava de trilha, fim, reset e Resgatar tudo")
+
+
+server_flow()
 
 
 # ---------- 11) previas ------------------------------------------------------------------------
