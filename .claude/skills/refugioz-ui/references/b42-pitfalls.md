@@ -44,3 +44,6 @@ Versão do jogo no PC do dono: 42.22.2.
 
 ## Teste sem o jogo
 - `scripts/test_kit_offline.py` roda o Lua do kit com `lupa` (Lua 5.5, o jogo usa Kahlua/5.1: evitar `goto`, `//`, `<const>`, inteiros de 64 bits) e confere a partição de pixels. Não cobre stencil, fonte real, joypad, split-screen nem escala de fonte.
+
+## Janela recolhida (`isCollapsed`)
+- `ISUIElement:drawRect` do jogo **retorna sem desenhar** quando `self.isCollapsed` (ISUIElement.lua). O vanilla só mostra a barra de título recolhida porque ela é uma textura (`drawTextureScaled`) e um `drawRectBorder`, que não têm esse corte. Trocar a textura por `drawRect` deixa a barra transparente ao recolher. As primitivas de `Draw.lua` desviam por `drawTextureScaled(nil, …)` dentro da barra de título (`solid`); desenho próprio com `self:drawRect` na barra de uma janela recolhida precisa do mesmo cuidado. As réplicas dos testes offline não reproduzem esse corte.

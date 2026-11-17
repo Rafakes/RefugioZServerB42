@@ -27,6 +27,19 @@ local function comps(color, alphaMul)
     return (c.a or 1) * (alphaMul or 1), c.r, c.g, c.b
 end
 
+-- RETANGULO SOLIDO. ISUIElement:drawRect do jogo NAO desenha nada quando `self.isCollapsed` (janela
+-- recolhida): o vanilla so mostra a barra de titulo recolhida porque ela e uma TEXTURA. Como o kit
+-- pinta a barra com retangulos, sem este desvio ela fica transparente ao recolher (inventario, loot,
+-- toda ISCollapsableWindow). drawTextureScaled com textura nil faz a mesma chamada Java do drawRect,
+-- sem o corte. O desvio vale SO dentro da barra de titulo: o conteudo da janela recolhida segue
+-- escondido, como no vanilla.
+local function solid(ui, x, y, w, h, a, r, g, b)
+    if ui.isCollapsed and ui.titleBarHeight and y >= 0 and y + h <= ui:titleBarHeight() then
+        return ui:drawTextureScaled(nil, x, y, w, h, a, r, g, b)
+    end
+    return ui:drawRect(x, y, w, h, a, r, g, b)
+end
+
 local function resolve(shape, w, h)
     local s = T.shape[shape] or T.shape.card
     local r = RZUI.Tex.fitRadius(min(s.r, floor(w / 2), floor(h / 2)))
@@ -39,7 +52,7 @@ function D.fill(ui, x, y, w, h, shape, color, alphaMul)
     local a, cr, cg, cb = comps(color, alphaMul)
     local s, r = resolve(shape, w, h)
     if not r then
-        ui:drawRect(x, y, w, h, a, cr, cg, cb)
+        solid(ui, x, y, w, h, a, cr, cg, cb)
         return
     end
 
@@ -48,7 +61,7 @@ function D.fill(ui, x, y, w, h, shape, color, alphaMul)
         if tex then
             ui:drawTextureScaled(tex, cx, cy, r, r, a, cr, cg, cb)
         else
-            ui:drawRect(cx, cy, r, r, a, cr, cg, cb)
+            solid(ui, cx, cy, r, r, a, cr, cg, cb)
         end
     end
 
@@ -59,12 +72,12 @@ function D.fill(ui, x, y, w, h, shape, color, alphaMul)
 
     local midW = w - 2 * r
     if midW > 0 then
-        ui:drawRect(x + r, y, midW, r, a, cr, cg, cb)
-        ui:drawRect(x + r, y + h - r, midW, r, a, cr, cg, cb)
+        solid(ui, x + r, y, midW, r, a, cr, cg, cb)
+        solid(ui, x + r, y + h - r, midW, r, a, cr, cg, cb)
     end
     local midH = h - 2 * r
     if midH > 0 then
-        ui:drawRect(x, y + r, w, midH, a, cr, cg, cb)
+        solid(ui, x, y + r, w, midH, a, cr, cg, cb)
     end
 end
 
@@ -97,7 +110,7 @@ function D.outline(ui, x, y, w, h, shape, color, alphaMul)
     -- comeca/termina 1 px depois para nao desenhar o mesmo pixel duas vezes (alfa dobraria).
     -- (lados de altura/largura 0 -- pilula de 8 px com raio 4 -- nao viram drawRect)
     local function line(lx, ly, lw, lh)
-        if lw > 0 and lh > 0 then ui:drawRect(lx, ly, lw, lh, a, cr, cg, cb) end
+        if lw > 0 and lh > 0 then solid(ui, lx, ly, lw, lh, a, cr, cg, cb) end
     end
     local topL, topR = tl and r or 0, tr and r or 0
     local botL, botR = bl and r or 0, br and r or 0
@@ -121,12 +134,12 @@ end
 --- Retangulo reto (sem cantos) na cor do token. Para barras e divisores.
 function D.rect(ui, x, y, w, h, color, alphaMul)
     if w <= 0 or h <= 0 then return end
-    ui:drawRect(x, y, w, h, comps(color, alphaMul))
+    solid(ui, x, y, w, h, comps(color, alphaMul))
 end
 
 --- Linha de destaque (vermelho da marca) de T.accentLine px. E um DETALHE: nunca aumentar.
 function D.accentLine(ui, x, y, w, color)
-    ui:drawRect(x, y, w, T.accentLine, comps(color or "accent"))   -- rzui-lint: ok (detalhe de 2 px)
+    solid(ui, x, y, w, T.accentLine, comps(color or "accent"))   -- rzui-lint: ok (detalhe de 2 px)
 end
 
 --- Componentes (a, r, g, b) de uma cor de token ou tabela, com alfa multiplicado.
