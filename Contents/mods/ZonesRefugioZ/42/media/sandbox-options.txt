@@ -261,6 +261,44 @@ option ZonesRefugioZOutposts.AutoMaintainThresholdPercent
     translation = ZRZ_Outposts_AutoMaintainThresholdPercent,
 }
 
+option ZonesRefugioZOutposts.TreasuryCoversMaintenance
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_TreasuryCoversMaintenance,
+}
+
+option ZonesRefugioZOutposts.TreasuryMoneyPerOutCoin
+{
+    type = integer,
+    min = 1,
+    max = 1000000,
+    default = 10,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_TreasuryMoneyPerOutCoin,
+}
+
+option ZonesRefugioZOutposts.MaxMemberDiscountPercent
+{
+    type = integer,
+    min = 0,
+    max = 90,
+    default = 50,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_MaxMemberDiscountPercent,
+}
+
+option ZonesRefugioZOutposts.MaxOutsiderSurchargePercent
+{
+    type = integer,
+    min = 0,
+    max = 500,
+    default = 100,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_MaxOutsiderSurchargePercent,
+}
+
 option ZonesRefugioZOutposts.LowIntegrityAlertPercent
 {
     type = integer,

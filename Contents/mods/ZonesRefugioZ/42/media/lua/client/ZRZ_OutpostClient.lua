@@ -177,7 +177,15 @@ local function onOutpostAlert(args)
     local name = tostring(args.name or args.outpostId or "?")
     local percent = tostring(math.floor(tonumber(args.percent) or 0)) .. "%"
     if kind == "autoOk" then
-        halo(getText("UI_ZRZ_Alert_AutoOk", name, tostring(math.floor(tonumber(args.spent) or 0)), percent), 120, 255, 140)
+        local outCoin = math.floor(tonumber(args.spent) or 0)
+        local money = math.floor(tonumber(args.spentMoney) or 0)
+        if money > 0 and outCoin > 0 then
+            halo(getText("UI_ZRZ_Alert_AutoOkBoth", name, tostring(money), tostring(outCoin), percent), 120, 255, 140)
+        elseif money > 0 then
+            halo(getText("UI_ZRZ_Alert_AutoOkTreasury", name, tostring(money), percent), 120, 255, 140)
+        else
+            halo(getText("UI_ZRZ_Alert_AutoOk", name, tostring(outCoin), percent), 120, 255, 140)
+        end
         return
     end
     if not carriesItem(tostring(args.itemType or "")) then return end

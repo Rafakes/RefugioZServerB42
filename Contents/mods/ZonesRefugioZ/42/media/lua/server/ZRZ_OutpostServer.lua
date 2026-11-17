@@ -1134,6 +1134,9 @@ local function publicMapRuntime(runtime)
         id = runtime and runtime.id or nil,
         status = runtime and runtime.status or "free",
         ownerFactionId = runtime and runtime.ownerFactionId or nil,
+        -- Map icon state and its hover card (ZRZ_OutpostMap.lua).
+        ownerFactionName = runtime and runtime.ownerFactionNameCached or nil,
+        contestOpen = runtime and runtime.contest and runtime.contest.open == true or false,
         hasZombiesNearby = runtime and runtime.hasZombiesNearby == true or false,
     }
 end
@@ -1150,6 +1153,8 @@ local function publicSummarySignature(definition, runtime)
         tostring(runtime and runtime.status or "free"),
         tostring(runtime and runtime.ownerFactionId or ""),
         tostring(runtime and runtime.hasZombiesNearby == true),
+        tostring(runtime and runtime.ownerFactionNameCached or ""),
+        tostring(runtime and runtime.contest and runtime.contest.open == true),
     }, "|")
 end
 
@@ -1425,9 +1430,13 @@ local function visitorRuntime(runtime)
         maxItems = math.max(0, math.floor(tonumber(runtime and runtime.inventory and runtime.inventory.maxItems) or 0)),
         totalItems = math.max(0, math.floor(tonumber(runtime and runtime.inventory and runtime.inventory.totalItems) or 0)),
     }
+    local memberDiscount, outsiderSurcharge = ZRZ.outpostShopRates(runtime and runtime.shop)
     summary.shop = {
         enabled = runtime and runtime.shop and runtime.shop.enabled ~= false or false,
         listings = ZRZ.deepCopy(runtime and runtime.shop and runtime.shop.listings or {}),
+        -- Already clamped to the sandbox ceilings.
+        memberDiscountPercent = memberDiscount,
+        outsiderSurchargePercent = outsiderSurcharge,
     }
     summary.contest = ZRZ.deepCopy(runtime and runtime.contest or {})
     -- Keep the linkage/coordinates from overviewRuntime() alongside state:
@@ -1640,13 +1649,14 @@ end
 
 -- Tells every online member of the owning faction. The client decides whether
 -- the member carries the alert item (a beeper) when the alert needs one.
-function Care.alertOwners(definition, runtime, opts, kind, spent)
+function Care.alertOwners(definition, runtime, opts, kind, spent, spentMoney)
     local payload = {
         kind = kind,
         outpostId = definition.id,
         name = definition.name,
         percent = math.floor(Care.integrityPercent(runtime)),
         spent = spent,
+        spentMoney = spentMoney,
         itemType = opts.lowIntegrityAlertItem,
         sound = opts.lowIntegrityAlertSound,
     }
@@ -1661,27 +1671,56 @@ function Care.alertOwners(definition, runtime, opts, kind, spent)
     end
 end
 
+-- Dollars one maintenance costs when the treasury pays it.
+function Care.maintenanceMoneyCost(opts)
+    local cost = math.floor(tonumber(opts.maintenanceRubyCost) or 0)
+    return cost * math.max(1, math.floor(tonumber(opts.treasuryMoneyPerOutCoin) or 10))
+end
+
+-- Pays one automatic maintenance.  The shop revenue in the treasury goes
+-- first when the sandbox allows it, so holding a productive outpost keeps it
+-- up by itself; the faction's OutCoin covers whatever the treasury cannot.
+-- Returns ok, source ("treasury" | "outcoin" | nil when free), errorCode.
+function Care.payMaintenance(runtime, opts)
+    local cost = math.floor(tonumber(opts.maintenanceRubyCost) or 0)
+    if cost <= 0 then return true, nil, nil end
+    if opts.treasuryCoversMaintenance == true then
+        local money = Care.maintenanceMoneyCost(opts)
+        local balance = tonumber(runtime.treasuryBalance) or 0
+        if balance >= money then
+            runtime.treasuryBalance = balance - money
+            runtime.treasurySpentOnMaintenance = (tonumber(runtime.treasurySpentOnMaintenance) or 0) + money
+            return true, "treasury", nil
+        end
+    end
+    local ok, err = spendFactionRuby(runtime.ownerFactionId, cost, "spentOnMaintenance")
+    if not ok then return false, nil, err end
+    return true, "outcoin", nil
+end
+
 -- Automatic maintenance (opt-in per outpost) and the low-integrity warning.
 -- Returns true when the runtime changed.
 function Care.processIntegrityCare(definition, runtime, opts, nowMs)
     local touched = false
     local failure = nil
     if runtime.autoMaintain == true then
-        local spent = 0
+        local spent, spentMoney = 0, 0
         local cost = math.floor(tonumber(opts.maintenanceRubyCost) or 0)
         for _ = 1, Care.AUTO_MAINTAIN_MAX_STEPS do
             if Care.integrityPercent(runtime) > opts.autoMaintainThresholdPercent then break end
-            if cost > 0 then
-                local ok, err = spendFactionRuby(runtime.ownerFactionId, cost, "spentOnMaintenance")
-                if not ok then failure = err; break end
-            end
+            local ok, source, err = Care.payMaintenance(runtime, opts)
+            if not ok then failure = err; break end
             Care.restoreIntegrity(runtime, opts)
-            spent = spent + cost
+            if source == "treasury" then
+                spentMoney = spentMoney + Care.maintenanceMoneyCost(opts)
+            else
+                spent = spent + cost
+            end
             touched = true
         end
         if touched then
             broadcastFactionUpdate(runtime.ownerFactionId)
-            Care.alertOwners(definition, runtime, opts, "autoOk", spent)
+            Care.alertOwners(definition, runtime, opts, "autoOk", spent, spentMoney)
         end
     end
 
@@ -3015,7 +3054,10 @@ local function buyOutpostListing(player, args)
         return
     end
     local quantity = math.min(requestedAmount, available)
-    local unitPrice = math.max(0, math.floor(tonumber(listing.unitPrice) or 0))
+    -- The owner's price policy: faction members pay less, outsiders more.
+    -- Same function the shop window uses, so what is shown is what is charged.
+    local isMember = canPlayerManageOutpost(player, runtime) == true
+    local unitPrice = ZRZ.outpostEffectiveUnitPrice(listing.unitPrice, runtime.shop, isMember)
     local totalPrice = unitPrice * quantity
     local bridge = getBankBridge()
     if not bridge or not SurvivorShop or not SurvivorShop.getAccountKey then
@@ -3055,6 +3097,7 @@ local function buyOutpostListing(player, args)
         removeListingAt(runtime, listingIndex)
     end
     runtime.treasuryBalance = roundMoney((tonumber(runtime.treasuryBalance) or 0) + totalPrice)
+    runtime.treasuryEarned = roundMoney((tonumber(runtime.treasuryEarned) or 0) + totalPrice)
     commit("buy_listing", player, outpostId, tostring(listing.itemId) .. ":" .. tostring(quantity))
     if bridge.notifyBankAccount then
         bridge.notifyBankAccount(buyerKey)
@@ -3562,6 +3605,47 @@ function distributeOutpostTreasury(player, args)
     runtime.treasuryBalance = treasury - totalPaid
     commit("distribute_treasury", player, outpostId, tostring(totalPaid))
     info(player, "Tesouraria distribuida: $" .. tostring(totalPaid))
+end
+
+-- The owner's price policy for the shop: a discount for the faction's own
+-- members and a surcharge for everyone else, both capped by the sandbox.
+-- Money policy, so it is the founder's or a treasurer's call, not any member's.
+function setOutpostShopRates(player, args)
+    if not ready or not state then
+        reject(player, "state_not_ready")
+        return
+    end
+    if not outpostsEnabled() then
+        reject(player, "system_disabled", "Outposts are disabled")
+        return
+    end
+    local outpostId = ZRZ.trim(args and args.outpostId, 96)
+    local definition, runtime = getOutpostState(outpostId)
+    if not definition or not runtime then
+        reject(player, "outpost_not_found")
+        return
+    end
+    local allowed, factionInfo = canPlayerManageOutpost(player, runtime)
+    if not allowed or not factionInfo then
+        reject(player, "not_outpost_owner", "Player cannot manage this outpost")
+        return
+    end
+    if not canDistributeTreasury(player, runtime, factionInfo) then
+        reject(player, "treasurer_or_founder_required", "Apenas fundador ou tesoureiro pode definir as taxas da loja")
+        return
+    end
+    local opts = ZRZ.getOutpostSandboxOptions()
+    local shop = runtimeShopState(runtime)
+    local function pick(value, ceiling, current)
+        local number = tonumber(value)
+        if number == nil then return current end
+        return math.max(0, math.min(ceiling, math.floor(number)))
+    end
+    shop.memberDiscountPercent = pick(args and args.memberDiscountPercent, opts.maxMemberDiscountPercent, shop.memberDiscountPercent or 0)
+    shop.outsiderSurchargePercent = pick(args and args.outsiderSurchargePercent, opts.maxOutsiderSurchargePercent, shop.outsiderSurchargePercent or 0)
+    commit("set_shop_rates", player, outpostId,
+        "member=-" .. tostring(shop.memberDiscountPercent) .. "%:outsider=+" .. tostring(shop.outsiderSurchargePercent) .. "%")
+    info(player, "Taxas da loja atualizadas: " .. tostring(definition.name))
 end
 
 function abandonOutpost(player, args)
@@ -4306,6 +4390,7 @@ function settleFuelSession(sessionKey, player, reason)
     local detail = string.format("%.2f", transferredLitres) .. "L:$" .. tostring(totalPrice) .. ":" .. tostring(session.billingScope or session.sourceKind or "fuel") .. ":" .. tostring(reason or "finalize")
     if runtime then
         runtime.treasuryBalance = roundMoney((tonumber(runtime.treasuryBalance) or 0) + totalPrice)
+        runtime.treasuryEarned = roundMoney((tonumber(runtime.treasuryEarned) or 0) + totalPrice)
         commit("fuel_purchase", player, definition.id, detail)
     else
         appendAudit("global_fuel_purchase", player, nil, detail)
@@ -5090,6 +5175,11 @@ function onClientCommand(module, command, player, args)
 
     if command == "requestDistributeOutpostTreasury" then
         distributeOutpostTreasury(player, args)
+        return
+    end
+
+    if command == "requestSetOutpostShopRates" then
+        setOutpostShopRates(player, args)
         return
     end
 

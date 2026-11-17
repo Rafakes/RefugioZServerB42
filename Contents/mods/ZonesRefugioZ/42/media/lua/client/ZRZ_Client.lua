@@ -462,6 +462,13 @@ local function installOverlay()
     end
 end
 
+-- Zones drawn on the map this frame, for the hover card (ZRZ_MapTooltip.lua).
+-- nil when the zone overlay is off.
+ZRZ.Client.getMapOverlayEntries = function()
+    if not overlayEnabled() then return nil end
+    return mapOverlayEntries
+end
+
 local function onServerCommand(module, command, args)
     if module ~= MODULE then return end
     args = args or {}

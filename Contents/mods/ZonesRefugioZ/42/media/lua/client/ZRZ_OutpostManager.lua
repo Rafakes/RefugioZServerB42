@@ -379,7 +379,7 @@ function ZRZ_OutpostManagerPanel:createChildren()
     -- Faction: owner, treasurers, treasury, bids, abandon.
     y = contentY
     L.factionRowsY = y
-    y = y + LINE_H * 2
+    y = y + LINE_H * 4   -- owner, treasurers, sales revenue, maintenance paid by the treasury
     self.treasurerEntry = ISTextEntryBox:new("", PAD, y, halfW, BTN_H)
     self.treasurerEntry:initialise()
     self.treasurerEntry:instantiate()
@@ -387,6 +387,12 @@ function ZRZ_OutpostManagerPanel:createChildren()
     self.treasurerButton = newButton(self, PAD + halfW + BTN_GAP, y, innerW - halfW - BTN_GAP, ZRZ_OutpostManagerPanel.onTreasurer)
     y = y + BTN_H + BTN_GAP
     self.distributeButton = newButton(self, PAD, y, innerW, ZRZ_OutpostManagerPanel.onDistribute)
+    y = y + BTN_H + BTN_GAP
+    -- Shop price policy: each click steps the percentage up, wrapping to 0.
+    self.memberRateButton = newButton(self, PAD, y, halfW, ZRZ_OutpostManagerPanel.onRate)
+    self.memberRateButton.internal = "member"
+    self.outsiderRateButton = newButton(self, PAD + halfW + BTN_GAP, y, innerW - halfW - BTN_GAP, ZRZ_OutpostManagerPanel.onRate)
+    self.outsiderRateButton.internal = "outsider"
     y = y + BTN_H + GAP
     L.bidsTitleY = y
     y = y + LINE_H
@@ -395,7 +401,8 @@ function ZRZ_OutpostManagerPanel:createChildren()
     y = y + BIDS_H + GAP
     self.abandonButton = newButton(self, PAD, y, innerW, ZRZ_OutpostManagerPanel.onAbandon)
     y = y + BTN_H
-    self.tabControls.faction = { self.treasurerEntry, self.treasurerButton, self.distributeButton, self.bidList, self.abandonButton }
+    self.tabControls.faction = { self.treasurerEntry, self.treasurerButton, self.distributeButton,
+        self.memberRateButton, self.outsiderRateButton, self.bidList, self.abandonButton }
     heights.faction = y - contentY
 
     -- Every tab gets the tallest tab's height, so switching never resizes.
@@ -563,7 +570,10 @@ function ZRZ_OutpostManagerPanel:refreshSummary(v, snap, runtime, opts, loaded, 
 
     local autoOn = runtime ~= nil and runtime.autoMaintain == true
     setAction(self.autoMaintainButton, getText(autoOn and "UI_ZRZ_OPM_BtnAutoOn" or "UI_ZRZ_OPM_BtnAutoOff"),
-        blocked, getText("UI_ZRZ_OPM_TipAutoMaintain", pct(tonumber(opts.autoMaintainThresholdPercent) or 30), tostring(maintainCost)))
+        blocked, opts.treasuryCoversMaintenance == true
+            and getText("UI_ZRZ_OPM_TipAutoMaintainTreasury", pct(tonumber(opts.autoMaintainThresholdPercent) or 30),
+                tostring(maintainCost * math.max(1, num(opts.treasuryMoneyPerOutCoin))), tostring(maintainCost))
+            or getText("UI_ZRZ_OPM_TipAutoMaintain", pct(tonumber(opts.autoMaintainThresholdPercent) or 30), tostring(maintainCost)))
 
     -- Level upgrade: every level adds 6 real hours at the base rate.
     local level = math.max(1, num(runtime and runtime.level or 1))
@@ -714,8 +724,13 @@ function ZRZ_OutpostManagerPanel:refreshFaction(v, runtime, loaded, blocked, fou
             for _, user in ipairs(runtime and runtime.treasurerUsers or {}) do names[#names + 1] = tostring(user) end
             return #names > 0 and table.concat(names, ", ") or "-"
         end)() },
+        -- What the shop and the pumps have earned, and how much of it the
+        -- treasury has already spent keeping the outpost up.
+        { getText("UI_ZRZ_OPM_Revenue"), getText("UI_ZRZ_OPM_Money", str(runtime and runtime.treasuryEarned)) },
+        { getText("UI_ZRZ_OPM_TreasuryMaint"), getText("UI_ZRZ_OPM_Money", str(runtime and runtime.treasurySpentOnMaintenance)) },
     }
-    local labelRoom = math.max(textW(v.factionRows[1][1]), textW(v.factionRows[2][1]))
+    local labelRoom = 0
+    for _, row in ipairs(v.factionRows) do labelRoom = math.max(labelRoom, textW(row[1])) end
     for _, row in ipairs(v.factionRows) do row[2] = fit(row[2], innerW - labelRoom - GAP) end
 
     local founderWhy = blocked or (not founder and getText("UI_ZRZ_OPM_WhyFounder")) or nil
@@ -730,6 +745,19 @@ function ZRZ_OutpostManagerPanel:refreshFaction(v, runtime, loaded, blocked, fou
     if distributeWhy == nil and not (founder or isTreasurer(runtime)) then distributeWhy = getText("UI_ZRZ_OPM_WhyTreasurer") end
     if distributeWhy == nil and treasury <= 0 then distributeWhy = getText("UI_ZRZ_OPM_WhyEmptyTreasury") end
     setAction(self.distributeButton, getText("UI_ZRZ_OPM_Distribute", tostring(treasury)), distributeWhy)
+
+    -- Price policy: only the founder or a treasurer sets it, within the
+    -- ceilings the server's sandbox allows (0 switches that side off).
+    local opts = ZRZ.getOutpostSandboxOptions and ZRZ.getOutpostSandboxOptions() or {}
+    local discount, surcharge = ZRZ.outpostShopRates(runtime and runtime.shop, opts)
+    local ratesWhy = blocked
+    if ratesWhy == nil and not (founder or isTreasurer(runtime)) then ratesWhy = getText("UI_ZRZ_OPM_WhyTreasurer") end
+    setAction(self.memberRateButton, getText("UI_ZRZ_OPM_BtnMemberRate", tostring(discount) .. "%"),
+        ratesWhy or ((tonumber(opts.maxMemberDiscountPercent) or 0) <= 0 and getText("UI_ZRZ_OPM_WhyRateOff") or nil),
+        getText("UI_ZRZ_OPM_TipMemberRate", tostring(num(opts.maxMemberDiscountPercent)) .. "%"))
+    setAction(self.outsiderRateButton, getText("UI_ZRZ_OPM_BtnOutsiderRate", tostring(surcharge) .. "%"),
+        ratesWhy or ((tonumber(opts.maxOutsiderSurchargePercent) or 0) <= 0 and getText("UI_ZRZ_OPM_WhyRateOff") or nil),
+        getText("UI_ZRZ_OPM_TipOutsiderRate", tostring(num(opts.maxOutsiderSurchargePercent)) .. "%"))
 
     local contestOpen = runtime and runtime.contest and runtime.contest.open == true
     v.bidsTitle = getText("UI_ZRZ_OPM_Bids")
@@ -1060,6 +1088,26 @@ end
 
 function ZRZ_OutpostManagerPanel:onDistribute()
     send("requestDistributeOutpostTreasury", { outpostId = self.outpostId })
+end
+
+-- One click steps a shop rate up by a tenth of its ceiling (rounded to a
+-- tidy number), then back to 0 after the ceiling. The server clamps it again.
+function ZRZ_OutpostManagerPanel:onRate(button)
+    local _, _, runtime = self:data()
+    local opts = ZRZ.getOutpostSandboxOptions and ZRZ.getOutpostSandboxOptions() or {}
+    local discount, surcharge = ZRZ.outpostShopRates(runtime and runtime.shop, opts)
+    local isMember = button.internal == "member"
+    local ceiling = num(isMember and opts.maxMemberDiscountPercent or opts.maxOutsiderSurchargePercent)
+    if ceiling <= 0 then return end
+    local current = isMember and discount or surcharge
+    local step = math.max(1, 5 * math.ceil(ceiling / 50))
+    local nextValue = current + step
+    if nextValue > ceiling then nextValue = current < ceiling and ceiling or 0 end
+    send("requestSetOutpostShopRates", {
+        outpostId = self.outpostId,
+        memberDiscountPercent = isMember and nextValue or discount,
+        outsiderSurchargePercent = isMember and surcharge or nextValue,
+    })
 end
 
 function ZRZ_OutpostManagerPanel:onAbandon()

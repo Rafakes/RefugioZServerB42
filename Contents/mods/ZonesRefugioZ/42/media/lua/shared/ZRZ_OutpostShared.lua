@@ -214,6 +214,10 @@ function ZRZ.getOutpostSandboxOptions()
     local lowAlertPercent = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "LowIntegrityAlertPercent")
     local lowAlertItem = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "LowIntegrityAlertItem")
     local lowAlertSound = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "LowIntegrityAlertSound")
+    local treasuryCovers = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "TreasuryCoversMaintenance")
+    local treasuryPerRuby = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "TreasuryMoneyPerOutCoin")
+    local maxMemberDiscount = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "MaxMemberDiscountPercent")
+    local maxOutsiderSurcharge = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "MaxOutsiderSurchargePercent")
     return {
         enabled = enabled ~= false and enabled ~= 0 and enabled ~= "false",
         allowMultipleOutpostsPerFaction = allowMultiple == true or allowMultiple == 1 or allowMultiple == "true",
@@ -239,7 +243,37 @@ function ZRZ.getOutpostSandboxOptions()
         -- Empty means "no item needed" / "no sound", not "use the default".
         lowIntegrityAlertItem = ZRZ.trim(lowAlertItem == nil and "Base.Pager" or lowAlertItem, 128),
         lowIntegrityAlertSound = ZRZ.trim(lowAlertSound == nil and "PocketWatchRinging" or lowAlertSound, 64),
+        -- Treasury: shop revenue pays the automatic maintenance before the
+        -- faction's OutCoin does, at this many dollars per OutCoin of cost.
+        treasuryCoversMaintenance = treasuryCovers ~= false and treasuryCovers ~= 0 and treasuryCovers ~= "false",
+        treasuryMoneyPerOutCoin = math.floor(ZRZ.clamp(treasuryPerRuby, 1, 1000000, 10)),
+        -- Ceilings of the owner's pricing policy; 0 switches that side off.
+        maxMemberDiscountPercent = math.floor(ZRZ.clamp(maxMemberDiscount, 0, 90, 50)),
+        maxOutsiderSurchargePercent = math.floor(ZRZ.clamp(maxOutsiderSurcharge, 0, 500, 100)),
     }
+end
+
+-- Price policy of an outpost's shop, clamped to the sandbox ceilings.  The
+-- owner stores plain percentages in runtime.shop; the server and the client
+-- both read them through here so the price on screen is the price charged.
+function ZRZ.outpostShopRates(shop, opts)
+    opts = opts or ZRZ.getOutpostSandboxOptions()
+    local discount = math.floor(tonumber(shop and shop.memberDiscountPercent) or 0)
+    local surcharge = math.floor(tonumber(shop and shop.outsiderSurchargePercent) or 0)
+    discount = math.max(0, math.min(opts.maxMemberDiscountPercent or 0, discount))
+    surcharge = math.max(0, math.min(opts.maxOutsiderSurchargePercent or 0, surcharge))
+    return discount, surcharge
+end
+
+-- What one unit costs this buyer: members of the owning faction get the
+-- discount, everyone else pays the surcharge.
+function ZRZ.outpostEffectiveUnitPrice(unitPrice, shop, isMember, opts)
+    local base = math.max(0, math.floor(tonumber(unitPrice) or 0))
+    if base <= 0 then return 0 end
+    local discount, surcharge = ZRZ.outpostShopRates(shop, opts)
+    local percent = isMember and (100 - discount) or (100 + surcharge)
+    -- A discount never makes a priced item free.
+    return math.max(1, math.floor(base * percent / 100 + 0.5))
 end
 
 -- Storage an outpost has at a given level: the base limit (the outpost's own

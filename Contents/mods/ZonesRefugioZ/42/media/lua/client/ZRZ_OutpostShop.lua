@@ -361,6 +361,23 @@ function ZRZ_OutpostShopPanel:refresh()
         rows = loaded and D.aggregateListings(runtime) or {}
         local nameX = LIST_PAD + SEL_BAR_W + LIST_ICON + LIST_PAD
         local priceW = 0
+        -- The price this buyer pays: the owner's policy applied, exactly as
+        -- the server will charge it (members of the owning faction get the
+        -- discount, everyone else the surcharge).
+        local mine = tostring(snap.playerFactionId or "")
+        local isMember = mine ~= "" and runtime ~= nil and mine == tostring(runtime.ownerFactionId or "")
+        for _, row in ipairs(rows) do
+            row.unitPrice = ZRZ.outpostEffectiveUnitPrice(row.unitPrice, runtime and runtime.shop, isMember)
+        end
+        -- Tells the buyer why the price differs from the owner's list price.
+        local discount, surcharge = ZRZ.outpostShopRates(runtime and runtime.shop)
+        if isMember and discount > 0 then
+            self.rateNote = getText("UI_ZRZ_SHOP_RateMember", tostring(discount) .. "%")
+        elseif not isMember and surcharge > 0 then
+            self.rateNote = getText("UI_ZRZ_SHOP_RateOutsider", tostring(surcharge) .. "%")
+        else
+            self.rateNote = nil
+        end
         for _, row in ipairs(rows) do
             row.priceText = money(row.unitPrice)
             row.stockText = getText("UI_ZRZ_SHOP_Stock", tostring(row.amount))
@@ -378,7 +395,7 @@ function ZRZ_OutpostShopPanel:refresh()
     v.sectionLabel = getText("UI_ZRZ_SHOP_Products")
     v.empty = loaded and #rows == 0
     v.emptyText = getText("UI_ZRZ_SHOP_EmptyShop")
-    v.hint = fit(getText("UI_ZRZ_SHOP_Hint"), self.width - PAD * 2)
+    v.hint = fit(self.rateNote or getText("UI_ZRZ_SHOP_Hint"), self.width - PAD * 2)
 
     -- Selected product.
     local row = selectedRow(self.shopList)
