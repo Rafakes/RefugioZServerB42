@@ -121,12 +121,9 @@ DAMN.Armor:add("Base.97bushmasterCyberMilitar", BUSH.activeArmor);
 DAMN.Armor:add("Base.97bushmasterAlek", BUSH.activeArmor);
 
 -- 78lamboCountach (LP400.activeArmor)
-DAMN.Armor:add("Base.78lamboCountachLP400ViceNeon", LP400.activeArmor);
 DAMN.Armor:add("Base.78lamboCountachLP400SViceNeon", LP400.activeArmor);
 DAMN.Armor:add("Base.78lamboCountachLP400ScbViceNeon", LP400.activeArmor);
-DAMN.Armor:add("Base.78lamboCountachLP400Miami", LP400.activeArmor);
 DAMN.Armor:add("Base.78lamboCountachLP400SMiami", LP400.activeArmor);
 DAMN.Armor:add("Base.78lamboCountachLP400ScbMiami", LP400.activeArmor);
-DAMN.Armor:add("Base.78lamboCountachLP400MiamiGlow", LP400.activeArmor);
 DAMN.Armor:add("Base.78lamboCountachLP400SMiamiGlow", LP400.activeArmor);
 DAMN.Armor:add("Base.78lamboCountachLP400ScbMiamiGlow", LP400.activeArmor);

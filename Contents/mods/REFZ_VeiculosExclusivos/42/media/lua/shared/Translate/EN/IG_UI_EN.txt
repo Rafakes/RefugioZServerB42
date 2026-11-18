@@ -42,13 +42,10 @@ IG_UI_EN = {
 	IGUI_VehicleName97bushmasterCyber = "'97 ADI Bushmaster - Cyber",
 	IGUI_VehicleName97bushmasterAlek = "'97 ADI Bushmaster - Alek",
 	IGUI_VehicleName97bushmasterCyberMilitar = "'97 ADI Bushmaster - Cyber Militar",
-	IGUI_VehicleName78lamboCountachLP400ViceNeon = "'78 Lamborghini Countach LP400 - Vice Neon",
 	IGUI_VehicleName78lamboCountachLP400SViceNeon = "'78 Lamborghini Countach LP400 S - Vice Neon",
 	IGUI_VehicleName78lamboCountachLP400ScbViceNeon = "'78 Lamborghini Countach LP400 S cb - Vice Neon",
-	IGUI_VehicleName78lamboCountachLP400Miami = "'78 Lamborghini Countach LP400 - Miami",
 	IGUI_VehicleName78lamboCountachLP400SMiami = "'78 Lamborghini Countach LP400 S - Miami",
 	IGUI_VehicleName78lamboCountachLP400ScbMiami = "'78 Lamborghini Countach LP400 S cb - Miami",
-	IGUI_VehicleName78lamboCountachLP400MiamiGlow = "'78 Lamborghini Countach LP400 - Miami Glow",
 	IGUI_VehicleName78lamboCountachLP400SMiamiGlow = "'78 Lamborghini Countach LP400 S - Miami Glow",
 	IGUI_VehicleName78lamboCountachLP400ScbMiamiGlow = "'78 Lamborghini Countach LP400 S cb - Miami Glow",
 

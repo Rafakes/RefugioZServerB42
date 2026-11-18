@@ -137,8 +137,7 @@ def build(tag, cfg, nopaint, H, W):
     grad = np.repeat(gradient_row(cfg["grad"], 512), SCALE, axis=0)[:W]
     gradmap = np.broadcast_to(grad[None, :, :], (H, W, 3))
 
-    for suffix, src in (("", "Vehicles_78lamboCountach_Shell_biancoPoloPark.png"),
-                        ("S", "Vehicles_78lamboCountachS_Shell_biancoPoloPark.png")):
+    for suffix, src in (("S", "Vehicles_78lamboCountachS_Shell_biancoPoloPark.png"),):
         base = Image.open(os.path.join(SRC, src)).convert("RGB").resize((W, H), Image.LANCZOS)
         arr = np.asarray(base, np.float32)
         L = (0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2])[:, :, None]

@@ -13,10 +13,8 @@
 
 local COLOURS = {
 	["Base.92nissanGTRPulseGlow"]           = { 62, 239, 255 },
-	["Base.78lamboCountachLP400ViceNeon"]      = { 255, 45, 150 },
 	["Base.78lamboCountachLP400SViceNeon"]     = { 255, 45, 150 },
 	["Base.78lamboCountachLP400ScbViceNeon"]   = { 255, 45, 150 },
-	["Base.78lamboCountachLP400MiamiGlow"]     = { 255, 70, 180 },
 	["Base.78lamboCountachLP400SMiamiGlow"]    = { 255, 70, 180 },
 	["Base.78lamboCountachLP400ScbMiamiGlow"]  = { 255, 70, 180 },
 };
