@@ -269,8 +269,11 @@ end
 -- One yes/no question to a tile. A method this build does not have answers
 -- nil ("unknown") instead of breaking the whole check.
 local function probe(square, method, ...)
+    -- Checked before the call: PZ logs every exception caught by pcall.
+    local fn = square[method]
+    if not fn then return nil end
     local args = { ... }
-    local ok, answer = pcall(function() return square[method](square, unpack(args)) end)
+    local ok, answer = pcall(function() return fn(square, unpack(args)) end)
     if ok then return answer end
     return nil
 end
@@ -408,6 +411,14 @@ end
 -- The pass: wake the sites that have a holder nearby
 -- ------------------------------------------------------------
 
+-- next() is nil on the B42 server, so emptiness is checked with pairs().
+local function hasEntries(tbl)
+    for _ in pairs(tbl) do
+        return true
+    end
+    return false
+end
+
 function Site.update(now)
     now = now or nowMs()
     local players = onlinePlayers()
@@ -438,7 +449,7 @@ function Site.update(now)
         end
     end
 
-    if next(zombieZones) then
+    if hasEntries(zombieZones) then
         local alive = countZombies(zombieZones)
         for key, entry in pairs(zombieZones) do
             -- Each holder may still be owed zombies: the kills missing, within
