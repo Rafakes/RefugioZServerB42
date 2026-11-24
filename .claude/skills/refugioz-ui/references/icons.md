@@ -1,6 +1,6 @@
 # Ícones do kit
 
-60 ícones planos e brancos (tingidos pela cor do token), em `media/ui/RZUI/icons/<nome>_16.png` e `_24.png`. Arte original gerada por `scripts/gen_ui_icons.py` (grade de 24 unidades, traço de 2, pontas redondas). Para ver todos: `python scripts/gen_ui_icons.py --sheet folha.png`.
+62 ícones planos e brancos (tingidos pela cor do token), em `media/ui/RZUI/icons/<nome>_16.png` e `_24.png`. Arte original gerada por `scripts/gen_ui_icons.py` (grade de 24 unidades, traço de 2, pontas redondas). Para ver todos: `python scripts/gen_ui_icons.py --sheet folha.png`.
 
 Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ausente = nada é desenhado (nunca erro).
 
@@ -10,7 +10,8 @@ Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ause
 | Aviso | `info` `warning` | toasts, chips de estado, dicas |
 | Direção | `chevron_up` `chevron_down` `chevron_left` `chevron_right` | acordeão, paginação, ordenar |
 | Estado / vida | `heart` `drop` `clock` `lock` `pin` | saúde, sede, cooldown, bloqueado, fixado |
-| Economia | `coin` `trophy` `star` | loja, ranking, fama |
+| Economia / favoritos | `coin` `trophy` `star` `star_o` | loja, ranking, fama; `star` = favorito, `star_o` (vazada) = marcar como favorito |
+| Arrastar | `grip` | alça de arrastar/reordenar (mostrada no hover do item arrastável) |
 | Social / mundo | `user` `users` `home` `map_pin` `mail` `bell` `chat` | jogador, facção, safehouse, local, caixa de entrada, avisos, chat |
 | Mecânica | `engine` `battery` `tire` `fuel` `door` `window` `bulb` `seat` `trunk` `brake` `suspension` `exhaust` | categorias e peças do veículo (janela de mecânica) |
 | Equipamento | `figure` `shirt` `hanger` `backpack` `hand` `swap` `eye` `eye_off` `link` `unlink` | painel de equipamento (boneco, roupa, guarda-roupa, mochila, mão, trocar mãos, esconder/mostrar, acoplar/soltar) |

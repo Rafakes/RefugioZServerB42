@@ -28,6 +28,7 @@ require "ISUI/ISInventoryPane"
 require "ISUI/ISTextEntryBox"
 require "RZUI/Skin"
 require "RZUI/Search"
+require "RZUI/Opacity"
 
 local S = RZUI.Skin
 local T = RZUI.T
@@ -41,9 +42,11 @@ local function searchHeight()
     return T.snap(T.fontH.body + 6)
 end
 
+local ENTRY_ALPHA = 0.9
+
 local function styleEntry(entry)
     local c, b = T.color.content, T.color.border
-    entry.backgroundColor = { r = c.r, g = c.g, b = c.b, a = 0.9 }
+    entry.backgroundColor = { r = c.r, g = c.g, b = c.b, a = ENTRY_ALPHA }
     entry.borderColor = { r = b.r, g = b.g, b = b.b, a = 1 }
 end
 
@@ -96,6 +99,12 @@ S.wrap("search", ISInventoryPage, "update", function(orig, self, ...)
     pane:setY(th)                                -- desfaz o deslocamento do quadro anterior: o vanilla calcula a partir do base
     entry:setY(th)
     local r1, r2, r3 = orig(self, ...)
+
+    -- fundo da caixa acompanha a transparencia do inventario (lido todo quadro: muda ao Aplicar)
+    if entry.backgroundColor then
+        local f = S.active("inventory") and RZUI.Opacity.mul("inventory") or 1
+        entry.backgroundColor.a = ENTRY_ALPHA * f
+    end
 
     local sh = entry:getHeight()
     pane:setY(th + sh)

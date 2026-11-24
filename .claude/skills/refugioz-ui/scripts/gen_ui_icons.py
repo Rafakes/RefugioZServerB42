@@ -168,6 +168,20 @@ def star(c):
         r = 9.4 if k % 2 == 0 else 3.9
         pts.append((12 + r * math.cos(a), 12.8 + r * math.sin(a)))
     c.poly(pts)
+def star_points():
+    pts = []
+    for k in range(10):
+        a = math.radians(-90 + k * 36)
+        r = 8.6 if k % 2 == 0 else 3.6
+        pts.append((12 + r * math.cos(a), 12.8 + r * math.sin(a)))
+    return pts
+def star_o(c):
+    pts = star_points()
+    c.line(pts + [pts[0], pts[1]], 1.8)     # estrela vazada (nao favorito)
+def grip(c):
+    for x in (9, 15):                       # alca de arrastar: 2 x 3 pontos
+        for y in (6, 12, 18):
+            c.dot((x, y), 1.8)
 def trophy(c):
     c.poly([(7, 4), (17, 4), (16.4, 11), (12, 14.6), (7.6, 11)])
     c.line([(7, 5.6), (3.8, 5.6), (3.8, 8), (7.6, 10.6)], 1.8); c.line([(17, 5.6), (20.2, 5.6), (20.2, 8), (16.4, 10.6)], 1.8)
@@ -277,7 +291,7 @@ ICONS = {
     "lock": lock, "pin": pin, "chevron_up": chev_up, "chevron_down": chev_down,
     "chevron_left": chev_left, "chevron_right": chev_right, "heart": heart, "drop": drop,
     "clock": clock, "coin": coin, "user": user, "users": users, "home": home, "map_pin": map_pin,
-    "wrench": wrench, "gear": gear, "bell": bell, "mail": mail, "star": star, "trophy": trophy,
+    "wrench": wrench, "gear": gear, "bell": bell, "mail": mail, "star": star, "star_o": star_o, "grip": grip, "trophy": trophy,
     "car": car, "chat": chat,
     "figure": figure, "hanger": hanger, "shirt": shirt, "eye": eye, "eye_off": eye_off, "link": link,
     "unlink": unlink, "hand": hand, "backpack": backpack, "swap": swap,

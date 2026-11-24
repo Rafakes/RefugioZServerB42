@@ -26,11 +26,13 @@ require "ISUI/ISPostDeathUI"
 require "ISUI/ISButton"
 require "RZUI/Skin"
 require "RZUI/Draw"
+require "RZUI/Opacity"
 require "RZUI/SkinButton"
 
 local S = RZUI.Skin
 local T = RZUI.T
 local D = RZUI.Draw
+local P = RZUI.Opacity
 local sameColor = S.sameColor
 
 S.define("dialogs", "UI_RZUI_Opt_skin_dialogs", "UI_RZUI_Opt_skin_dialogs_tip")
@@ -51,10 +53,11 @@ end)
 
 S.wrap("dialogs", ISModalDialog, "prerender", function(orig, self, ...)
     local baseRect, baseBorder = self.drawRect, self.drawRectBorder
+    local f = P.mul("dialogs")
     return S.with("dialogs", self, {
         drawRect = function(s, x, y, w, h, a, r, g, b)
             if x == 0 and y == 0 and w == s.width and h == s.height and sameColor(s.backgroundColor, a, r, g, b) then
-                D.fill(s, x, y, w, h, "card", "window")
+                D.fill(s, x, y, w, h, "card", "window", f)
                 D.rect(s, 8, 0, w - 16, T.accentLine, "accent")          -- detalhe de 2 px
                 return
             end

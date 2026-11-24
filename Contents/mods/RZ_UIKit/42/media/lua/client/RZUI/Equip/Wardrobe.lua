@@ -52,6 +52,7 @@ function W:new(player, equipPanel)
     o.player = player
     o.pn = player:getPlayerNum()
     o.equipPanel = equipPanel
+    o.opacityRegion = "inventory"   -- transparencia junto com o inventario (RZUI/Opacity.lua)
     o.sel = nil                 -- id do conjunto selecionado (nil = novo)
     o.optBags, o.optBelt = false, false
     o.symbol = E.SYMBOLS[1]

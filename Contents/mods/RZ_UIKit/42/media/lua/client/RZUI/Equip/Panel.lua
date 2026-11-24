@@ -80,6 +80,7 @@ function P:new(player, page)
     o.player = player
     o.pn = player:getPlayerNum()
     o.page = page
+    o.opacityRegion = "inventory"   -- transparencia junto com o inventario (RZUI/Opacity.lua)
     o.slots = {}              -- caixas de roupa por id
     o.hands = {}
     o.hotbarSlots = {}
@@ -522,7 +523,8 @@ function P:prerender()
     RZUI.Window.prerender(self)
     -- fundo do boneco
     if self.midX then
-        D.fill(self, self.midX, self.colTop, self.midW, self.colH - self.m.sz - 4, "card", "content")
+        D.fill(self, self.midX, self.colTop, self.midW, self.colH - self.m.sz - 4, "card", "content",
+            RZUI.Opacity.mul(self.opacityRegion))
         D.outline(self, self.midX, self.colTop, self.midW, self.colH - self.m.sz - 4, "card", "border", 0.6)
     end
 end

@@ -86,12 +86,13 @@ function getTexture(path)
 end
 
 -- PZAPI.ModOptions minimo (mesma forma do vanilla)
-PZAPI = {{ ModOptions = {{ Dict = {{}} }} }}
+PZAPI = {{ ModOptions = {{ Dict = {{}}, Data = {{}} }} }}
 local Options = {{}}
 Options.__index = Options
 function PZAPI.ModOptions:create(id, name)
   local o = setmetatable({{ data = {{}}, dict = {{}}, modOptionsID = id, name = name }}, Options)
   PZAPI.ModOptions.Dict[id] = o
+  table.insert(PZAPI.ModOptions.Data, o)   -- ordem das secoes na aba Mods
   return o
 end
 function PZAPI.ModOptions:getOptions(id) return PZAPI.ModOptions.Dict[id] end
@@ -103,6 +104,15 @@ function Options:addTickBox(id, name, value, tip)
   table.insert(self.data, opt); self.dict[id] = opt
   return opt
 end
+function Options:addSlider(id, name, min, max, step, value, tip)
+  local opt = {{ type = "slider", id = id, name = name, min = min, max = max, step = step, value = value }}
+  opt.getValue = function(self) return self.value end
+  opt.setValue = function(self, v) self.value = v end
+  table.insert(self.data, opt); self.dict[id] = opt
+  return opt
+end
+function Options:addDescription(text) table.insert(self.data, {{ type = "description", text = getText(text) }}) end
+function Options:addTitle(name) table.insert(self.data, {{ type = "title", name = name }}) end
 
 -- Motor de UI simulado ------------------------------------------------------------------------
 local function derive(base, name)

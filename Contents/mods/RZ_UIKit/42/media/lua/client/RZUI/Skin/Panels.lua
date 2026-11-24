@@ -26,10 +26,12 @@
 require "ISUI/ISPanel"
 require "RZUI/Skin"
 require "RZUI/Draw"
+require "RZUI/Opacity"
 
 local S = RZUI.Skin
 local T = RZUI.T
 local D = RZUI.Draw
+local P = RZUI.Opacity
 local sameColor = S.sameColor
 
 S.define("panels", "UI_RZUI_Opt_skin_panels", "UI_RZUI_Opt_skin_panels_tip")
@@ -41,6 +43,7 @@ local function panelWrap(flat)
     return function(orig, self, ...)
         local baseRect, baseBorder, baseTex = self.drawRect, self.drawRectBorder, self.drawTextureScaled
         local baseRectS, baseBorderS = self.drawRectStatic, self.drawRectBorderStatic
+        local f = P.mul("panels")
 
         local function isBody(s, x, y, w, h, a, r, g, b)
             return x == 0 and y == 0 and w == s.width and h == s.height and sameColor(s.backgroundColor, a, r, g, b)
@@ -49,7 +52,7 @@ local function panelWrap(flat)
             return x == 0 and y == 0 and w == s.width and h == s.height and sameColor(s.borderColor, a, r, g, b)
         end
         local function body(ui, s, x, y, w, h)
-            if flat then D.rect(ui, x, y, w, h, "window") else D.fill(ui, x, y, w, h, shape, "window") end
+            if flat then D.rect(ui, x, y, w, h, "window", f) else D.fill(ui, x, y, w, h, shape, "window", f) end
         end
         local function border(ui, s, x, y, w, h)
             if flat then
@@ -87,9 +90,9 @@ local function panelWrap(flat)
                 if tex ~= nil and tex == s.titlebarbkg and y == 1 and ((x == 2 and w == s.width - 4) or (x == 1 and w == s.width - 2)) then
                     local th = h + 2
                     if flat then
-                        D.rect(s, 0, 0, s.width, th, "title")
+                        D.rect(s, 0, 0, s.width, th, "title", f)
                     else
-                        D.fill(s, 0, 0, s.width, th, "top8", "title")
+                        D.fill(s, 0, 0, s.width, th, "top8", "title", f)
                     end
                     D.accentLine(s, 0, th - T.accentLine, s.width)
                     return

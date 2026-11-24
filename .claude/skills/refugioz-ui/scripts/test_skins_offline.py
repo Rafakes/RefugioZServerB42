@@ -91,11 +91,13 @@ function __newPage(x, y, w, h)
   return o
 end
 
--- ISInventoryPane:renderdetails (ISInventoryPane.lua:2212-2500): so as chamadas de fundo de linha
+-- ISInventoryPane:renderdetails (ISInventoryPane.lua:2212-2603): coluna dos icones, fundos de linha e
+-- faixa do cabecalho (as duas Static sao pretas e opacas no vanilla)
 ISInventoryPane = derive(ISPanel, "ISInventoryPane")
 package.loaded["ISUI/ISInventoryPane"] = true
 function ISInventoryPane:renderdetails()
   local h = self.itemHgt
+  self:drawRectStatic(0, 0, self.column2, self.height, 0.6, 0, 0, 0)            -- coluna dos icones
   for i, row in ipairs(self.rows) do
     local y = (i - 1) * h + self.headerHgt
     local k = row.kind
@@ -111,10 +113,11 @@ function ISInventoryPane:renderdetails()
     self:drawText(row.name, 8, y + 3, 1, 1, 1, 1, UIFont.Small)
   end
   self:drawRect(1, 2 * h + self.headerHgt - 1, self.column4, 1, 0.2, 1, 1, 1)   -- divisor de equipados
+  self:drawRectStatic(1, 0, self.width - 2, self.headerHgt, 1, 0, 0, 0)          -- faixa do cabecalho
 end
 function __newPane(parent)
   local o = ISInventoryPane:new(0, 16, parent.width - 33, parent.height - 26)
-  o.itemHgt, o.headerHgt, o.column2, o.column4 = 18, 0, 0, parent.width - 33
+  o.itemHgt, o.headerHgt, o.column2, o.column4 = 18, 16, 24, parent.width - 33
   o.rows = {
     { kind = "normal", name = "Machado" }, { kind = "alt", name = "Faca de cozinha" },
     { kind = "selected", name = "Lata de feijao" }, { kind = "hover", name = "Bandagem" },
@@ -123,6 +126,17 @@ function __newPane(parent)
   }
   parent:addChild(o)
   o.parent = parent
+  -- botoes do cabecalho (ISInventoryPane:createChildren): ISButton com fundo preto opaco
+  local function hbtn(x, w, title)
+    local b = ISButton:new(x, 0, w, o.headerHgt, title, nil, function() end)
+    b.backgroundColor = { r = 0, g = 0, b = 0, a = 1.0 }
+    b.borderColor = { r = 0.7, g = 0.7, b = 0.7, a = 0.2 }
+    o:addChild(b); b.parent = o
+    return b
+  end
+  o.filterMenu = hbtn(1, o.headerHgt, "")
+  o.nameHeader = hbtn(o.column2, 180, "Tipo")
+  o.typeHeader = hbtn(o.column2 + 179, o.column4 - o.column2 - 179, "Categoria")
   return o
 end
 
@@ -489,6 +503,10 @@ function __scene(mode)
 
   call(page, "page", "prerender")
   call(pane, "pane", "renderdetails")
+  for _, b in ipairs({ pane.filterMenu, pane.nameHeader, pane.typeHeader }) do
+    if mode == "vanilla" then ISButton.prerender(b) else b:prerender() end
+    b:render()
+  end
   call(page, "page", "render")
   call(menu, "menu", "render")
   call(tipInv, "tipinv", "render")

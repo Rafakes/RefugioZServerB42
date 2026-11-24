@@ -19,25 +19,28 @@
 require "ISUI/ISContextMenu"
 require "RZUI/Skin"
 require "RZUI/Draw"
+require "RZUI/Opacity"
 
 local S = RZUI.Skin
 local T = RZUI.T
 local D = RZUI.Draw
+local P = RZUI.Opacity
 local isRGBA, sameColor = S.isRGBA, S.sameColor
 
 S.define("menu", "UI_RZUI_Opt_skin_menu", "UI_RZUI_Opt_skin_menu_tip")
 
 S.wrap("menu", ISContextMenu, "render", function(orig, self, ...)
     local baseRect, baseBorder, baseStatic = self.drawRect, self.drawRectBorder, self.drawRectBorderStatic
+    local f = P.mul("menu")
 
     return S.with("menu", self, {
         drawRect = function(s, x, y, w, h, a, r, g, b)
             if x == 0 and w == s.width and sameColor(s.backgroundColor, a, r, g, b) then
-                D.fill(s, x, y, w, h, "card", "window")                  -- corpo
+                D.fill(s, x, y, w, h, "card", "window", f)               -- corpo
                 return
             end
             if x == 0 and isRGBA(a, r, g, b, 0.25, 0.1, 0.1, 0.1) then
-                D.rect(s, x, y, w, h, "title", 0.6)                      -- faixa dos icones
+                D.rect(s, x, y, w, h, "title", 0.6 * f)                  -- faixa dos icones
                 return
             end
             if x == 0 and w == s.width and isRGBA(a, r, g, b, 0.8, 0.5, 0.5, 0.5) then
@@ -54,7 +57,7 @@ S.wrap("menu", ISContextMenu, "render", function(orig, self, ...)
                 return
             end
             if x == 0 and w == s.width and isRGBA(a, r, g, b, 0.8, 0.1, 0.1, 0.1) then
-                D.rect(s, x, y, w, h, "title")                           -- indicador de rolagem
+                D.rect(s, x, y, w, h, "title", f)                        -- indicador de rolagem
                 return
             end
             return baseRect(s, x, y, w, h, a, r, g, b)

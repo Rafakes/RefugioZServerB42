@@ -106,13 +106,16 @@ function B:render()
     local gap = (icon and title ~= "") and T.space.xs or 0
     local iconW = icon and isz or 0
     local edge = T.space.sm
+    -- `reserveRight`: px no lado direito guardados para um controle extra desenhado por cima (ex.: a
+    -- estrela de favorito do painel de admin). O texto e truncado/centrado no que sobra.
+    local avail = w - (self.reserveRight or 0)
 
-    local maxText = w - 2 * edge - iconW - gap
+    local maxText = avail - 2 * edge - iconW - gap
     local shown = title
     if title ~= "" then shown = D.truncate(title, maxText, "body") end
     local tw = shown ~= "" and D.textW(shown, "body") or 0
 
-    local x = floor((w - (iconW + gap + tw)) / 2)
+    local x = floor((avail - (iconW + gap + tw)) / 2)
     if self.titleLeft or x < edge then x = edge end
 
     if icon then

@@ -41,11 +41,13 @@ require "XpSystem/ISUI/ISHealthPanel"
 require "Vehicles/ISUI/ISVehicleMechanics"
 require "RZUI/Skin"
 require "RZUI/Draw"
+require "RZUI/Opacity"
 require "RZUI/SkinButton"
 
 local S = RZUI.Skin
 local T = RZUI.T
 local D = RZUI.Draw
+local P = RZUI.Opacity
 local near, sameColor, isRGBA = S.near, S.sameColor, S.isRGBA
 
 S.define("windows", "UI_RZUI_Opt_skin_windows", "UI_RZUI_Opt_skin_windows_tip")
@@ -56,17 +58,18 @@ S.define("lists", "UI_RZUI_Opt_skin_lists", "UI_RZUI_Opt_skin_lists_tip")
 local function framePrerender(orig, self, ...)
     local baseRect, baseBorder, baseTex = self.drawRect, self.drawRectBorder, self.drawTextureScaled
     local th = self:titleBarHeight()
+    local f = P.mul("windows")
 
     return S.with("windows", self, {
         drawRect = function(s, x, y, w, h, a, r, g, b)
             if sameColor(s.backgroundColor, a, r, g, b) and x == 0 and w == s:getWidth() then
                 if y == 0 and h == th then
-                    D.fill(s, 0, 0, w, th, s.isCollapsed and "window" or "top8", "title")   -- barra de titulo
+                    D.fill(s, 0, 0, w, th, s.isCollapsed and "window" or "top8", "title", f) -- barra de titulo
                     D.accentLine(s, 0, th - T.accentLine, w)
                     return
                 end
                 if y == th then
-                    D.rect(s, x, y, w, h, "window")                                         -- corpo
+                    D.rect(s, x, y, w, h, "window", f)                                      -- corpo
                     return
                 end
             end
@@ -91,6 +94,7 @@ local function frameRender(orig, self, ...)
     local baseBorder, baseTex = self.drawRectBorder, self.drawTextureScaled
     local th = self:titleBarHeight()
     local frameH = self.isCollapsed and th or self:getHeight()
+    local f = P.mul("windows")
 
     return S.with("windows", self, {
         drawRectBorder = function(s, x, y, w, h, a, r, g, b)
@@ -106,7 +110,7 @@ local function frameRender(orig, self, ...)
         end,
         drawTextureScaled = function(s, tex, x, y, w, h, a, r, g, b)
             if tex ~= nil and tex == s.statusbarbkg then
-                D.rect(s, x, y, w, h, "title")                                              -- barra de status
+                D.rect(s, x, y, w, h, "title", f)                                           -- barra de status
                 return
             end
             return baseTex(s, tex, x, y, w, h, a, r, g, b)
@@ -144,12 +148,13 @@ end
 
 S.wrap("windows", ISTabPanel, "render", function(orig, self, ...)
     local baseRect, baseBorder, baseTex = self.drawRect, self.drawRectBorder, self.drawTextureScaled
+    local f = P.mul("windows")
 
     return S.with("windows", self, {
         drawRect = function(s, x, y, w, h, a, r, g, b)
             -- fundo da area das vistas (so se o painel tiver fundo): `card`
             if x == 0 and y == s.tabHeight and w == s.width and sameColor(s.backgroundColor, a, r, g, b) then
-                if a > 0 then D.rect(s, x, y, w, h, "card", a) end
+                if a > 0 then D.rect(s, x, y, w, h, "card", a * f) end
                 return
             end
             return baseRect(s, x, y, w, h, a, r, g, b)
@@ -164,12 +169,12 @@ S.wrap("windows", ISTabPanel, "render", function(orig, self, ...)
         drawTextureScaled = function(s, tex, x, y, w, h, a, r, g, b)
             if y == 0 and h == s.tabHeight - 1 and tex ~= nil then
                 if tex == ISTabPanel.tabUnSelected and near(a, s.tabTransparency) then
-                    D.fill(s, x, 0, w, h, "top8", "title")                                  -- aba inativa
+                    D.fill(s, x, 0, w, h, "top8", "title", f)                               -- aba inativa
                     return
                 end
                 if tex == ISTabPanel.tabSelected then
                     if near(a, s.tabTransparency) then
-                        D.fill(s, x, 0, w, h, "top8", "card")                               -- aba ativa
+                        D.fill(s, x, 0, w, h, "top8", "card", f)                            -- aba ativa
                         D.accentLine(s, x, h - T.accentLine, w)
                         return
                     end

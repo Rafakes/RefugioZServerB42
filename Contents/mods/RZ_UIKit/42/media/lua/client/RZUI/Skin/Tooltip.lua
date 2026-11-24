@@ -16,19 +16,22 @@ require "ISUI/ISToolTipInv"
 require "ISUI/ISToolTip"
 require "RZUI/Skin"
 require "RZUI/Draw"
+require "RZUI/Opacity"
 
 local S = RZUI.Skin
 local D = RZUI.Draw
+local P = RZUI.Opacity
 local isRGBA, sameColor = S.isRGBA, S.sameColor
 
 S.define("tooltip", "UI_RZUI_Opt_skin_tooltip", "UI_RZUI_Opt_skin_tooltip_tip")
 
 S.wrap("tooltip", ISToolTipInv, "render", function(orig, self, ...)
     local baseRect, baseBorder = self.drawRect, self.drawRectBorder
+    local f = P.mul("tooltip")
     return S.with("tooltip", self, {
         drawRect = function(s, x, y, w, h, a, r, g, b)
             if x == 0 and y == 0 and w == s.width and h == s.height and sameColor(s.backgroundColor, a, r, g, b) then
-                D.fill(s, x, y, w, h, "chip", "window")
+                D.fill(s, x, y, w, h, "chip", "window", f)
                 return
             end
             return baseRect(s, x, y, w, h, a, r, g, b)
@@ -45,10 +48,11 @@ end)
 
 S.wrap("tooltip", ISToolTip, "render", function(orig, self, ...)
     local baseRect, baseBorder = self.drawRect, self.drawRectBorder
+    local f = P.mul("tooltip")
     return S.with("tooltip", self, {
         drawRect = function(s, x, y, w, h, a, r, g, b)
             if x == 0 and y == 0 and w == s.width and h == s.height and isRGBA(a, r, g, b, 0.7, 0.05, 0.05, 0.05) then
-                D.fill(s, x, y, w, h, "chip", "window")
+                D.fill(s, x, y, w, h, "chip", "window", f)
                 return
             end
             return baseRect(s, x, y, w, h, a, r, g, b)

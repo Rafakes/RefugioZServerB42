@@ -43,6 +43,16 @@ CHECKS = [
     (UI + "ISInventoryPane.lua", "self.column4, self.itemHgt, 0.02, 1.0, 1.0, 1.0);", "fundo alternado (0.02 branco)"),
     (UI + "ISInventoryPane.lua", "self.itemHgt, 0.2, 0.4, 1.0, 0.3);", "progresso de acao (verde)"),
     (UI + "ISInventoryPane.lua", "self.itemHgt, 0.20, 1.0, 0.0, 0.0);", "'nao pode soltar' (fica vanilla)"),
+    # --- transparencia do inventario (RZUI/Opacity.lua): o que o vanilla pinta preto e opaco ---
+    (UI + "ISInventoryPane.lua", "self:drawRectStatic(0, 0, self.column2, self.height, 0.6, 0, 0, 0);", "coluna dos icones (0.6 preto)"),
+    (UI + "ISInventoryPane.lua", "self:drawRectStatic(1, 0, self.width-2, self.headerHgt, 1, 0, 0, 0);", "faixa do cabecalho (1.0 preto)"),
+    (UI + "ISInventoryPane.lua", "self.expandAll = ISButton:new(", "botao expandir do cabecalho"),
+    (UI + "ISInventoryPane.lua", "self.collapseAll = ISButton:new(", "botao recolher do cabecalho"),
+    (UI + "ISInventoryPane.lua", "self.filterMenu = ISButton:new(", "botao filtro do cabecalho"),
+    (UI + "ISInventoryPane.lua", "self.nameHeader = ISResizableButton:new(", "coluna Tipo do cabecalho"),
+    (UI + "ISInventoryPane.lua", "self.typeHeader = ISResizableButton:new(", "coluna Categoria do cabecalho"),
+    (UI + "ISButton.lua", "o.backgroundColor = {r=0, g=0, b=0, a=1.0};", "fundo padrao do ISButton (preto opaco)"),
+    (UI + "ISButton.lua", "self:drawRect(0, 0, self.width, self.height, fill.a * f + backgroundColor.a * (1 - f),", "fundo do ISButton (elemento inteiro)"),
     # --- ISContextMenu (skin menu) ---
     (UI + "ISContextMenu.lua", "function ISContextMenu:render()", "wrap do render"),
     (UI + "ISContextMenu.lua", "self:drawRect(0, dy - self:getYScroll(), self.width, self.height - dy * 2, self.backgroundColor.a", "corpo do menu"),

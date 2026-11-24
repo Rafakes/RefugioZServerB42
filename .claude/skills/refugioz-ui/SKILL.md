@@ -29,16 +29,17 @@ Mod `Contents/mods/RZ_UIKit` (id `RZ_UIKit`, sem dependências):
 | `Tokens.lua` | cores, fontes, espaçamento, raios, formas |
 | `Textures.lua` | cantos sob demanda; textura ausente = nil, nunca erro |
 | `Draw.lua` | `fill`, `outline`, `panel`, `rect`, `accentLine`, `text`, `textW`, `truncate` |
-| `Icons.lua` | `RZUI.Icons.draw(ui, nome, x, y, tam, cor)` · 60 ícones (16 e 24 px) |
+| `Icons.lua` | `RZUI.Icons.draw(ui, nome, x, y, tam, cor)` · 62 ícones (16 e 24 px) |
 | `Skin/Mechanics.lua` | **Janela de mecânica**: ícones, barras de condição, cartão do carro e faixa de ações (opção `skin_mechanics`) |
-| `Skin/AdminPanel.lua` | **Painel administrativo** em seções (Jogadores / Mundo e zonas / Servidor / Refúgio Z / Outros mods), botões vestidos com ícone (opção `skin_admin`). Mod novo declara o botão com `RZUI.AdminPanel.register(internal, "refugio", icone)`; sem declarar, cai em "Outros mods". Teste: `test_admin_offline.py` |
+| `Skin/AdminPanel.lua` | **Painel administrativo** em seções (Jogadores / Mundo e zonas / Servidor / Refúgio Z / Outros mods), botões vestidos com ícone (opção `skin_admin`). Mod novo declara o botão com `RZUI.AdminPanel.register(internal, "refugio", icone)`; sem declarar, cai em "Outros mods". **Favoritos**: estrela em cada botão leva-o à seção Favoritos no topo; dentro dela, arrastar reordena; ordem salva em `Zomboid/Lua/RZUI_AdminFavorites.txt`. Teste: `test_admin_offline.py` |
 | `Equip/*.lua` | **Painel de equipamento + guarda-roupa** (opção `skin_equip`; ver abaixo) |
 | `Window.lua` | `RZUI.Window`: moldura padrão (deriva de `ISCollapsableWindow`) |
 | `Button.lua` | `RZUI.Button` (neutral / primary / danger / ghost, com ícone) |
 | `TabBar.lua` | `RZUI.TabBar` (topo arredondado, indicador vermelho, selo) |
 | `List.lua` | `RZUI.List` virtual (500+ linhas, seleção, roda, barra arrastável) |
 | `Toast.lua` | `RZUI.Toast.show(texto, kind)` |
-| `Options.lua` | `RZUI.Options` (Mod Options: register / enabled / onToggled) |
+| `Options.lua` | `RZUI.Options` (Mod Options: register / enabled / onToggled; `registerSlider` / `value` numa 2ª seção da aba Mods) |
+| `Opacity.lua` | **Transparência por região** (seção "Refúgio Z - Transparência": 7 sliders 0–90%, padrão 0): `RZUI.Opacity.mul(regiao)` multiplica o alfa **só das superfícies** (texto, ícones, contornos, vermelho, seleção e estado não mudam). Regiões: inventory (inventário/loot/equipamento), windows, panels, menu, tooltip, dialogs, kit (`RZUI.Window`; troque com `self.opacityRegion`). Skin nova: passe `P.mul("<regiao>")` no alfa das superfícies. Teste: `test_opacity_offline.py` |
 | `Skin.lua` | infra de skins vanilla: `define`, `wrap`, `with`, `active`, guard (3 falhas desativam) |
 | `Search.lua` · `Skin/InventorySearch.lua` | busca pura (sem acento, vários termos) e a **barra de busca** do inventário/loot (opção `skin_search`) |
 | `SkinButton.lua` | `RZUI.reskinButton(btn, skin, kind, icon)`: veste um ISButton existente (cai no vanilla se a skin for desligada/der erro) |
@@ -72,6 +73,7 @@ Modelo de janela nova: `templates/window.lua`.
    - `python .claude/skills/refugioz-ui/scripts/test_kit_offline.py` (requer `pip install lupa pillow`): roda o Lua do kit num motor de UI simulado (partição de pixels, ícones × PNGs, truncate UTF-8, abas, botões, lista virtual, toasts, opções) e gera prévias PNG. Olhe as imagens.
    - `python .claude/skills/refugioz-ui/scripts/rzui_lint.py <mod ou arquivo>` (ou `--kit`): cor/fonte literal, vermelho em preenchimento, CRLF, `require` com caixa errada, `ISScrollingListBox`, texto sem `getText`, mod sem `require=RZ_UIKit`. Supressão numa linha: `-- rzui-lint: ok (motivo)`.
    - `python .claude/skills/refugioz-ui/scripts/test_skins_offline.py`: skins sobre réplicas do vanilla (desligada = vanilla idêntico; ligada = trocas esperadas; erro forçado cai no vanilla e desativa após 3; erro do vanilla não conta) + cenas `scene_vanilla.png` × `scene_skin.png`.
+   - `python .claude/skills/refugioz-ui/scripts/test_opacity_offline.py`: transparência (seção da aba Mods, 0% = idêntico, 50% = só alfa das superfícies pela metade, isolamento por região, skin desligada = vanilla, botões do cabeçalho do inventário, janela do kit) + prévias `opacity_00/50/90.png` sobre um "mundo" listrado.
    - `python .claude/skills/refugioz-ui/scripts/test_search_offline.py`: barra de busca (busca pura, caixa, layout estável por 50 quadros, filtro + seleção, Transferir tudo/Pegar tudo filtrados, ligar/desligar, erro forçado).
    - `python .claude/skills/refugioz-ui/scripts/test_rankingz_offline.py`: exemplo de teste de **mod migrado** (carrega o Lua real do RankingZ sobre o motor simulado; fluxo, gates, botões, kit ausente, prévias).
    - `python .claude/skills/refugioz-ui/scripts/test_npcz_offline.py`: o mesmo para o **NPCZ** (roster, interação admin/visita, eventos, HUD; stubs mínimos do resto do mod; `D.bar`/`D.chip`; kit ausente sem tentar `require`).

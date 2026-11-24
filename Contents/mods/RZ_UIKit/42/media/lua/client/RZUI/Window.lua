@@ -11,11 +11,15 @@
         MinhaJanela = RZUI.Window:derive("MinhaJanela")
         function MinhaJanela:new(x, y) return RZUI.Window.new(self, x, y, 480, 320, "Titulo") end
         -- area util: local cx, cy, cw, ch = self:contentRect()
+
+    TRANSPARENCIA: corpo e barra de titulo seguem o slider da regiao `self.opacityRegion` (padrao
+    "kit" = "Janelas do Refugio Z" na aba Mods; o painel de equipamento usa "inventory").
 ]]
 
 require "ISUI/ISCollapsableWindow"
 require "RZUI/Tokens"
 require "RZUI/Draw"
+require "RZUI/Opacity"
 
 RZUI.Window = ISCollapsableWindow:derive("RZUI_Window")
 local W = RZUI.Window
@@ -35,6 +39,7 @@ function W:new(x, y, width, height, title)
     o.resizable = false
     o.drawFrame = false     -- a moldura vanilla fica desligada; desenhamos a nossa
     o.background = false
+    o.opacityRegion = "kit"   -- RZUI/Opacity.lua
     return o
 end
 
@@ -77,11 +82,12 @@ function W:prerender()
     local w = self:getWidth()
     local collapsed = self.isCollapsed
     local h = collapsed and th or self:getHeight()
+    local f = RZUI.Opacity.mul(self.opacityRegion or "kit")
 
     if not collapsed then
-        D.fill(self, 0, th, w, h - th, "bot8", "window")
+        D.fill(self, 0, th, w, h - th, "bot8", "window", f)
     end
-    D.fill(self, 0, 0, w, th, collapsed and "window" or "top8", "title")
+    D.fill(self, 0, 0, w, th, collapsed and "window" or "top8", "title", f)
     D.accentLine(self, 0, th - T.accentLine, w)
 
     if self.title then
