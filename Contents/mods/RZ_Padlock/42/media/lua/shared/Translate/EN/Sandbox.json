@@ -11,7 +11,7 @@
   "Sandbox_RZPadlock_Indestructible": "Locked door is indestructible",
   "Sandbox_RZPadlock_Indestructible_tooltip": "A door with a locked padlock cannot be broken by hits, zombies or sledgehammer. Off: breaking in destroys the padlock.",
   "Sandbox_RZPadlock_BlockCommercial": "Forbid in commercial buildings",
-  "Sandbox_RZPadlock_BlockCommercial_tooltip": "Players cannot install padlocks on doors of map buildings that are not homes (shop, gas station, warehouse, office). Houses and player-built structures stay allowed.",
+  "Sandbox_RZPadlock_BlockCommercial_tooltip": "Players cannot install padlocks on doors of map buildings that are not homes (shop, gas station, warehouse, office), unless the door is inside the safehouse of the player. Houses and player-built structures stay allowed.",
   "Sandbox_RZPadlock_SafehouseOnly": "Only inside own safehouse",
   "Sandbox_RZPadlock_SafehouseOnly_tooltip": "Padlocks can only be installed on doors of the safehouse of the player.",
   "Sandbox_RZPadlock_MaxPerPlayer": "Padlock limit per player",

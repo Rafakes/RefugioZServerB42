@@ -11,7 +11,7 @@
   "Sandbox_RZPadlock_Indestructible": "Porta trancada indestrutível",
   "Sandbox_RZPadlock_Indestructible_tooltip": "Porta com cadeado trancado não quebra com golpes, zumbis ou marreta. Desligado, arrombar a porta quebra o cadeado.",
   "Sandbox_RZPadlock_BlockCommercial": "Proibir em local comercial",
-  "Sandbox_RZPadlock_BlockCommercial_tooltip": "Jogadores não instalam cadeado em portas de prédios do mapa que não são residência (loja, posto, armazém, escritório). Casas e construções de jogador continuam liberadas.",
+  "Sandbox_RZPadlock_BlockCommercial_tooltip": "Jogadores não instalam cadeado em portas de prédios do mapa que não são residência (loja, posto, armazém, escritório), a não ser que a porta fique dentro da safehouse do jogador. Casas e construções de jogador continuam liberadas.",
   "Sandbox_RZPadlock_SafehouseOnly": "Só dentro da própria safehouse",
   "Sandbox_RZPadlock_SafehouseOnly_tooltip": "Só permite instalar cadeado em portas da safehouse do jogador.",
   "Sandbox_RZPadlock_MaxPerPlayer": "Limite de cadeados por jogador",

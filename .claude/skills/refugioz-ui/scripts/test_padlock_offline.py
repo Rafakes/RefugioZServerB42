@@ -421,10 +421,26 @@ lua.execute('__user = "dani"; __give("dani")')
 check(lua.eval("__fill(shop).options[1].notAvailable") is None, "para admin a opcao em local comercial fica liberada")
 lua.execute("__try(shop)")
 check(lua.eval("shop.md.RZPL_State") == "locked", "admin instala em local comercial")
+lua.execute("""
+shop3 = __door(21, 12, 0, true); shop3.sq.building = shop.sq.building
+__base = { playerAllowed = function(_, p) return p:getUsername() == "bia" end }
+SafeHouse.getSafeHouse = function(sq) if sq == shop3.sq then return __base end return nil end
+__user = "bia"; __give("bia")
+""")
+check(lua.eval("__fill(shop3).options[1].notAvailable") is None, "local comercial dentro da propria safehouse fica liberado")
+lua.execute("__try(shop3)")
+check(lua.eval("shop3.md.RZPL_State") == "locked", "membro instala em local comercial que e a sua safehouse")
+lua.execute('SandboxVars.RZPadlock.SafehouseOnly = true; __give("bia"); shop5 = __door(22, 12, 0, true); shop5.sq.building = shop.sq.building')
+lua.execute("__try(shop5)")
+check(note() == "bad:IGUI_RZPadlock_Err_onlysafe", f"com 'so na safehouse', comercial fora da base cai na regra de safehouse: {note()}")
+lua.execute('__user = "caio"; __give("caio"); shop4 = __door(19, 12, 0, true); shop4.sq.building = shop.sq.building')
+lua.execute('SafeHouse.getSafeHouse = function(sq) if sq == shop3.sq or sq == shop4.sq then return __base end return nil end; __try(shop4)')
+check(note() == "bad:IGUI_RZPadlock_Err_safehouse", f"safehouse de outro jogador continua proibida: {note()}")
+lua.execute('SandboxVars.RZPadlock.SafehouseOnly = nil; SafeHouse.getSafeHouse = function() return nil end; __user = "bia"')
 lua.execute('SandboxVars.RZPadlock.BlockCommercial = false; shop2 = __door(20, 12, 0, true); shop2.sq.building = shop.sq.building; __user = "bia"; __give("bia")')
 check(lua.eval("__fill(shop2).options[1].notAvailable") is None, "com a opcao de sandbox desligada, local comercial fica liberado")
 lua.execute('SandboxVars.RZPadlock.BlockCommercial = nil; __pos.x = 10.5; __user = "ana"')
-print("8b) local comercial: jogador bloqueado (menu e servidor), residencia liberada, admin livre")
+print("8b) local comercial: bloqueado fora da base, liberado na propria safehouse, residencia liberada, admin livre")
 print("8) servidor recusa: sem autorizacao, longe, sem item, senha invalida; admin passa")
 
 # ---------- 11) previas (antes de remover) -----------------------------------------------------
@@ -441,7 +457,7 @@ def previews(outdir):
     lua.execute("__win():close()")
     ops.clear()
     lua.execute("__tick(60)")    # varredura: enche RZPadlock.Client.doors
-    check(lua.eval("#RZPadlock.Client.doors") == 3, f"a varredura deveria achar as 3 portas com cadeado: {lua.eval('#RZPadlock.Client.doors')}")
+    check(lua.eval("#RZPadlock.Client.doors") == 4, f"a varredura deveria achar as 4 portas com cadeado: {lua.eval('#RZPadlock.Client.doors')}")
     ops.clear()
     lua.execute("for _, f in ipairs(__markers) do f:render() end")
     check(any(o[0] == "tex" and "lock" in str(o[1]) for o in ops), "o marcador deveria desenhar o icone de cadeado")

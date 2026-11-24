@@ -27,7 +27,7 @@
   "IGUI_RZPadlock_Err_cant": "Não foi possível trancar esta porta",
   "IGUI_RZPadlock_Err_denied": "Você precisa da senha deste cadeado",
   "IGUI_RZPadlock_Err_safehouse": "Você não pode instalar cadeado na safehouse de outro jogador",
-  "IGUI_RZPadlock_Err_commercial": "Não é permitido instalar cadeado em local comercial",
+  "IGUI_RZPadlock_Err_commercial": "Local comercial: só é permitido instalar cadeado dentro da sua safehouse",
   "IGUI_RZPadlock_Err_onlysafe": "Cadeado só pode ser instalado dentro da sua safehouse",
   "IGUI_RZPadlock_Err_limit": "Você atingiu o limite de cadeados instalados"
 }

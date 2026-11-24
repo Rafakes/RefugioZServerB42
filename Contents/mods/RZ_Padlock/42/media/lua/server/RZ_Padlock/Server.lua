@@ -131,22 +131,18 @@ local function authorized(rec, player)
     return false
 end
 
---- Regras de onde pode instalar (admin com AdminBypass passa por todas): local comercial,
---- safehouse dos dois lados da porta (quem nao e membro nao instala na casa dos outros) e limite.
+--- Regras de onde pode instalar (admin com AdminBypass passa por todas): safehouse dos dois lados
+--- da porta (quem nao e membro nao instala na casa dos outros), local comercial (liberado dentro
+--- da propria safehouse) e limite.
 local function placementError(player, door)
     if P.opt("AdminBypass") and P.isAdmin(player) then return nil end
-    if P.opt("BlockCommercial") and P.isCommercialDoor(door) then return "commercial" end
-    local sq = door:getSquare()
-    local other = P.otherSquare(door)
-    local sh = nil
-    pcall(function() sh = SafeHouse.getSafeHouse(sq) or (other and SafeHouse.getSafeHouse(other)) or nil end)
+    local sh = P.doorSafehouse(door)
     if sh then
-        local allowed = true
-        pcall(function() allowed = sh:playerAllowed(player) end)
-        if not allowed then return "safehouse" end
+        if not P.isMemberOf(sh, player) then return "safehouse" end
     elseif P.opt("SafehouseOnly") then
         return "onlysafe"
     end
+    if P.commercialBlocks(door, player) then return "commercial" end
     local max = P.opt("MaxPerPlayer") or 0
     if max > 0 then
         local user, count = player:getUsername(), 0

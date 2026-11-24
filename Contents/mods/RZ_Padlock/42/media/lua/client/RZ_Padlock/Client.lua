@@ -216,7 +216,7 @@ local function onFillMenu(playerNum, context, worldobjects, test)
         if door:isBarricaded() then
             option.notAvailable = true
             addTip(option, errText("barricaded"))
-        elseif P.opt("BlockCommercial") and P.isCommercialDoor(door)
+        elseif P.commercialBlocks(door, playerObj)
                and not (P.opt("AdminBypass") and P.isAdmin(playerObj)) then
             option.notAvailable = true
             addTip(option, errText("commercial"))

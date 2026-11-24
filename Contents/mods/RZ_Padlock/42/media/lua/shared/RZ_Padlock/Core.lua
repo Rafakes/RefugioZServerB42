@@ -147,6 +147,31 @@ function RZPadlock.isCommercialDoor(door)
     return commercial(door:getSquare()) or commercial(RZPadlock.otherSquare(door))
 end
 
+--- Safehouse em que a porta fica (qualquer um dos dois lados), ou nil.
+function RZPadlock.doorSafehouse(door)
+    local sh = nil
+    pcall(function()
+        local other = RZPadlock.otherSquare(door)
+        sh = SafeHouse.getSafeHouse(door:getSquare()) or (other and SafeHouse.getSafeHouse(other)) or nil
+    end)
+    return sh
+end
+
+--- Jogador e dono/membro da safehouse da porta.
+function RZPadlock.isMemberOf(sh, player)
+    if not sh or not player then return false end
+    local allowed = false
+    pcall(function() allowed = sh:playerAllowed(player) and true or false end)
+    return allowed
+end
+
+--- Local comercial bloqueia o jogador? Dentro da PROPRIA safehouse nunca: a base do jogador
+--- pode ser loja, posto ou armazem.
+function RZPadlock.commercialBlocks(door, player)
+    if not RZPadlock.opt("BlockCommercial") or not RZPadlock.isCommercialDoor(door) then return false end
+    return not RZPadlock.isMemberOf(RZPadlock.doorSafehouse(door), player)
+end
+
 function RZPadlock.isAdmin(player)
     if not player then return false end
     local ok, level = pcall(function() return player:getAccessLevel() end)

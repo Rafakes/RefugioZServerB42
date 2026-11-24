@@ -27,7 +27,7 @@
   "IGUI_RZPadlock_Err_cant": "This door could not be locked",
   "IGUI_RZPadlock_Err_denied": "You need the code for this padlock",
   "IGUI_RZPadlock_Err_safehouse": "You cannot install a padlock in the safehouse of another player",
-  "IGUI_RZPadlock_Err_commercial": "Padlocks are not allowed in commercial buildings",
+  "IGUI_RZPadlock_Err_commercial": "Commercial building: padlocks are only allowed inside your safehouse",
   "IGUI_RZPadlock_Err_onlysafe": "Padlocks can only be installed inside your safehouse",
   "IGUI_RZPadlock_Err_limit": "You reached the installed padlock limit"
 }
