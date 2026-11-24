@@ -239,6 +239,40 @@ local function describeProtection(lines, rules)
     add(lines, "lock", "bad", tr("UI_ZRZ_MapTip_Forbidden", "Proibido: %1", table.concat(names, ", ")))
 end
 
+local function describeRadiation(lines, rules)
+    if not rules or rules.mode ~= "override" then return end
+    if (tonumber(rules.damagePerMinute) or 0) <= 0 then
+        add(lines, "warning", "warn", tr("UI_ZRZ_MapTip_RadiationVisual", "Area radioativa"))
+        return
+    end
+    local gear = {}
+    if rules.maskProtects ~= false then gear[#gear + 1] = tr("UI_ZRZ_MapTip_RadiationMask", "mascara com filtro") end
+    if rules.suitProtects ~= false then gear[#gear + 1] = tr("UI_ZRZ_MapTip_RadiationSuit", "traje Hazmat") end
+    if #gear == 0 then
+        add(lines, "warning", "bad", tr("UI_ZRZ_MapTip_RadiationNoGear", "Radiacao: perde vida aqui, nada protege"))
+    else
+        add(lines, "warning", "bad", tr("UI_ZRZ_MapTip_Radiation", "Radiacao: perde vida aqui sem %1",
+            table.concat(gear, tr("UI_ZRZ_MapTip_Or", " ou "))))
+    end
+end
+
+local function describeHunting(lines, rules)
+    if not rules or rules.mode ~= "override" then return end
+    if rules.spawnEnabled ~= false and type(rules.species) == "table" and #rules.species > 0
+        and (tonumber(rules.maxAnimals) or 0) > 0 then
+        local names = {}
+        for _, id in ipairs(rules.species) do
+            names[#names + 1] = tr("UI_ZRZ_HuntingSpecies_" .. tostring(id), tostring(id))
+        end
+        add(lines, "star", "good", tr("UI_ZRZ_MapTip_Hunting", "Zona de caca: %1", table.concat(names, ", ")))
+    end
+    local bonus = tonumber(rules.bonusPercent) or 0
+    if bonus > 0 then
+        add(lines, "check", "good", tr("UI_ZRZ_MapTip_HuntingBonus", "Armadilhas e coleta de animais: +%1%",
+            tostring(math.floor(bonus + 0.5))))
+    end
+end
+
 local function describeAccess(lines, rules)
     if not rules or rules.mode ~= "override" then return end
     local policy = rules.policy
@@ -273,7 +307,9 @@ function Tip.describe(zones, x, y)
     if not PVP_TONE[state] then state = "disabled" end
     add(model.lines, PVP_ICON[state], PVP_TONE[state], tr("UI_ZRZ_MapTip_PvP_" .. state, PVP_FALLBACK[state]))
 
+    describeRadiation(model.lines, (winning(hits, "radiation")))
     local noZombies = describeZombies(model.lines, (winning(hits, "zombies")))
+    describeHunting(model.lines, (winning(hits, "hunting")))
     describeLoot(model.lines, (winning(hits, "loot")), noZombies == true)
     describeProtection(model.lines, (winning(hits, "protection")))
     describeAccess(model.lines, (winning(hits, "access")))

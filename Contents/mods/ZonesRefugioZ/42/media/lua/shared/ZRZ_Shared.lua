@@ -27,7 +27,22 @@ ZRZ.EDITABLE_PRESETS_FILE = "ZonesRefugioZ_presets.ini"
 ZRZ.EDITABLE_TEMPLATES_FILE = "ZonesRefugioZ_templates.ini"
 ZRZ.EDITABLE_ZONES_FILE = "ZonesRefugioZ_zones.ini"
 
-ZRZ.GROUPS = { "access", "loot", "zombies", "protection", "pvp", "presentation" }
+ZRZ.GROUPS = { "access", "loot", "zombies", "protection", "pvp", "presentation", "radiation", "hunting" }
+
+-- Hunting zones: wild species the server may spawn, as vanilla animal types
+-- (adult female and male) and the breeds each one can roll.
+ZRZ.HUNTING_SPECIES = {
+    { id = "deer", types = { "doe", "buck" }, breeds = { "whitetailed" } },
+    { id = "rabbit", types = { "rabdoe", "rabbuck" }, breeds = { "swamp", "appalachian", "cottontail" } },
+    { id = "raccoon", types = { "raccoonsow", "raccoonboar" }, breeds = { "grey" } },
+}
+
+-- Foraging categories that the hunting bonus raises.
+ZRZ.HUNTING_FORAGE_CATEGORIES = { Animals = true, DeadAnimals = true, FishBait = true }
+
+-- Worn items that shield from radiation. Masks only with a filter in.
+ZRZ.RADIATION_MASKS = { ["Base.Hat_GasMask"] = true, ["Base.Hat_NBCmask"] = true }
+ZRZ.RADIATION_SUITS = { ["Base.HazmatSuit"] = true }
 ZRZ.GROUP_MODES = { inherit = true, override = true, disabled = true }
 ZRZ.PRESETS = { "neutral", "visual_refuge", "visual_danger" }
 
@@ -671,6 +686,19 @@ function ZRZ.defaultRules(preset)
             overlayOpacity = 0.18,
             visibility = "everyone",
         },
+        -- Radioactive area: health drains while inside, unless a filtered
+        -- gas mask or a hazmat suit is worn. The client draws a green haze.
+        radiation = {
+            mode = "inherit", damagePerMinute = 2, maskProtects = true, suitProtects = true,
+            showFog = true, fogStrength = 0.35,
+        },
+        -- Hunting ground: the server keeps wild animals around (up to a cap)
+        -- and traps / foraging for animals do better here.
+        hunting = {
+            mode = "inherit", spawnEnabled = true, species = { "deer", "rabbit" },
+            maxAnimals = 6, spawnIntervalHours = 6, groupSize = 2,
+            bonusPercent = 50,
+        },
     }
     if preset == "visual_refuge" then
         rules.access.mode = "override"
@@ -905,7 +933,42 @@ function ZRZ.normalizeRules(rules, preset)
     end
     pvp.entryCountdown = ZRZ.clamp(pvp.entryCountdown, 0, 3600, 0)
     pvp.exitGrace = ZRZ.clamp(pvp.exitGrace, 0, 3600, 0)
+    local radiation = rules.radiation
+    radiation.damagePerMinute = ZRZ.clamp(radiation.damagePerMinute, 0, 50, 2)
+    radiation.maskProtects = radiation.maskProtects ~= false
+    radiation.suitProtects = radiation.suitProtects ~= false
+    radiation.showFog = radiation.showFog ~= false
+    radiation.fogStrength = ZRZ.clamp(radiation.fogStrength, 0, 1, 0.35)
+    local hunting = rules.hunting
+    hunting.spawnEnabled = hunting.spawnEnabled ~= false
+    local knownSpecies = {}
+    for _, def in ipairs(ZRZ.HUNTING_SPECIES) do knownSpecies[def.id] = true end
+    local species, seenSpecies = {}, {}
+    for _, id in ipairs(type(hunting.species) == "table" and hunting.species or {}) do
+        id = tostring(id)
+        if knownSpecies[id] and not seenSpecies[id] then
+            seenSpecies[id] = true
+            species[#species + 1] = id
+        end
+    end
+    hunting.species = species
+    hunting.maxAnimals = math.floor(ZRZ.clamp(hunting.maxAnimals, 0, 40, 6))
+    hunting.spawnIntervalHours = ZRZ.clamp(hunting.spawnIntervalHours, 0.5, 720, 6)
+    hunting.groupSize = math.floor(ZRZ.clamp(hunting.groupSize, 1, 6, 2))
+    hunting.bonusPercent = math.floor(ZRZ.clamp(hunting.bonusPercent, 0, 300, 50))
     return rules
+end
+
+--- PURE: does a list of worn full types shield from these radiation rules?
+--- A mask without its filter is a different item type (*_nofilter), so it
+--- never matches RADIATION_MASKS.
+function ZRZ.radiationShielded(rules, wornTypes)
+    if type(rules) ~= "table" then return false end
+    for _, fullType in ipairs(wornTypes or {}) do
+        if rules.suitProtects ~= false and ZRZ.RADIATION_SUITS[fullType] then return true end
+        if rules.maskProtects ~= false and ZRZ.RADIATION_MASKS[fullType] then return true end
+    end
+    return false
 end
 
 function ZRZ.generateId()

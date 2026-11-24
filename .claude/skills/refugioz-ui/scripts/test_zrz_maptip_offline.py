@@ -99,7 +99,18 @@ local vip = zone({{ id = "vip", name = "Cofre", preset = "neutral", priority = 5
 vip.rules.access.mode = "override"
 vip.rules.access.policy = "faction"
 
-__zones = {{ refuge, danger, vip }}
+local rad = zone({{ id = "rad", name = "Usina", preset = "neutral", priority = 5,
+  areas = {{ {{ x1 = 1000, y1 = 1000, x2 = 1099, y2 = 1099 }} }} }})
+rad.rules.radiation.mode = "override"
+rad.rules.radiation.damagePerMinute = 3
+
+local hunt = zone({{ id = "hunt", name = "Mata", preset = "neutral", priority = 4,
+  areas = {{ {{ x1 = 1050, y1 = 1050, x2 = 1199, y2 = 1199 }} }} }})
+hunt.rules.hunting.mode = "override"
+hunt.rules.hunting.species = {{ "deer", "rabbit" }}
+hunt.rules.hunting.bonusPercent = 50
+
+__zones = {{ refuge, danger, vip, rad, hunt }}
 __entries = {{}}
 for i, z in ipairs(__zones) do __entries[i] = {{ zone = z }} end
 
@@ -161,6 +172,27 @@ def check_describe():
     check(m.zoneId == "vip", "zona em andar alto devia ser achada no mapa plano")
     check("Acesso: Somente faccoes permitidas" in txt, f"acesso por faccao: {txt}")
     check(txt[0].startswith("PvP desativado"), "PvP vem sempre da zona de cima")
+
+    m = Tip.describe(zones, 1010, 1010)  # so a zona radioativa
+    txt = lines_of(m)
+    rad = [i for i, t in enumerate(txt) if t.startswith("Radiação")]
+    check(rad and txt[rad[0]] == "Radiação: perde vida aqui sem máscara com filtro ou traje Hazmat",
+          f"linha de radiacao: {txt}")
+    check(rad and tones_of(m)[rad[0]] == "bad", "radiacao devia ser vermelha (bad)")
+    check(not any("caça" in t for t in txt), "zona radioativa sozinha nao e de caca")
+
+    m = Tip.describe(zones, 1150, 1150)  # so a zona de caca
+    txt = lines_of(m)
+    check("Zona de caça: Cervo, Coelho" in txt, f"linha de caca: {txt}")
+    check("Armadilhas e coleta de animais: +50%" in txt, f"bonus de caca: {txt}")
+    check(not any(t.startswith("Radiação") for t in txt), "caca sozinha nao tem radiacao")
+
+    m = Tip.describe(zones, 1075, 1075)  # as duas: cada grupo vem da zona que vence
+    txt = lines_of(m)
+    check(m.zoneId == "rad", "radioativa (prioridade 5) devia vencer")
+    check(any(t.startswith("Radiação") for t in txt) and "Zona de caça: Cervo, Coelho" in txt,
+          f"sobreposicao radiacao + caca: {txt}")
+    check(not any("$" in t for t in txt), f"sobrou marcador de formato: {txt}")
 
     check(Tip.describe(zones, 199.9, 199.9).zoneId == "refuge", "borda interna do refugio")
     check(Tip.describe(zones, 200.0, 150).zoneId == "danger", "logo depois da borda ja e a zona de baixo")
