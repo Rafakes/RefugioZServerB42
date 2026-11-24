@@ -1,0 +1,6 @@
+name=Refugio Z - Passe e Apoiador
+id=RZ_Apoiador
+author=Refugio Z
+modversion=0.1.0
+versionMin=42.19
+description=Passe da temporada (trilha gratis + trilha do passe, liberada por cargo do jogo ou ativacao manual do admin) e vitrine dos beneficios de Apoiador. Interface usa o RZ_UIKit (dependencia soft).
