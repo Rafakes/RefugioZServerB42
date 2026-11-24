@@ -309,8 +309,9 @@ local function equipGun(record, one)
     if record.gunEntry == nil then old.iss = true end
     if not add(inv, old) then inv.list[#inv.list + 1] = old end
 
-    local loaded = math.floor(tonumber(one.ca) or 0)
-    one.ca = nil
+    -- (the chambered round too: left on the entry it came back as a free one)
+    local loaded = math.floor(tonumber(one.ca) or 0) + (one.rc and 1 or 0)
+    one.ca, one.rc = nil, nil
     one.n = 1
     record.weapon = one.t
     record.gunEntry = (not one.iss) and one or nil
@@ -684,11 +685,10 @@ local function handlePut(player, args)
     for index = 1, math.min(#ids, MAX_PER_REQUEST) do
         local item, container = findPlayerItem(player, tonumber(ids[index]))
         if item then
-            local equipped = NPCZ.invoke(player, "isEquipped", item) == true
-                or NPCZ.invoke(player, "isEquippedClothing", item) == true
+            local equipped = Items.isHeld(player, item)
             local kind, notTaken = Items.acceptance(item, record.weapon, record)
             if equipped then
-                refused = refused or "tire o item da mao/corpo antes"
+                refused = refused or "tire o item da mao, do corpo, da bandoleira ou do coldre antes"
             elseif kind == nil then
                 refused = refused or Items.REFUSAL_TEXT[notTaken] or notTaken
             elseif visitor and not Items.VISITOR_KINDS[kind] then

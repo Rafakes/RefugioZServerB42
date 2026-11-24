@@ -312,6 +312,21 @@ function I.acceptance(item, weaponType, who)
     return nil, "nao_aceita"
 end
 
+-- Is the item on the player rather than in the bag: in a hand, worn, or
+-- hung on the body (a rifle on the sling, a pistol in the holster, a tool on
+-- the belt -- getAttachedSlot is -1 otherwise). Neither the panel lists these
+-- nor the server takes them: "Guardar tudo" once emptied the holster.
+function I.isHeld(player, item)
+    if player == nil or item == nil then return false end
+    if NPCZ.invoke(player, "isEquipped", item) == true then return true end
+    if NPCZ.invoke(player, "isEquippedClothing", item) == true then return true end
+    local slot = tonumber(NPCZ.invoke(item, "getAttachedSlot"))
+    return slot ~= nil and slot > -1
+end
+
+-- Parts kept per weapon (a gun has a handful of slots).
+I.MAX_PARTS = 8
+
 -- The item as a table. Only what differs from a fresh item of the type is
 -- written, so plain items (rounds, nails, an empty bag) stack by type.
 -- `kind`: what acceptance() called it (passed on to refusal()).
@@ -359,10 +374,45 @@ function I.snapshot(item, kind)
     local units = I.waterUnits(item)
     if units > 0 then entry.wu = units end
 
+    -- How many times it was repaired: each repair gives back less, so a
+    -- fresh count would make a worn weapon as good as new to fix again.
+    local repaired = tonumber(NPCZ.invoke(item, "getTimesRepaired") or NPCZ.invoke(item, "getHaveBeenRepaired")) or 0
+    if repaired > 0 then entry.r = math.floor(repaired) end
+    local headRepaired = tonumber(NPCZ.invoke(item, "getTimesHeadRepaired")) or 0
+    if headRepaired > 0 then entry.hr = math.floor(headRepaired) end
+    if NPCZ.invoke(item, "hasHeadCondition") == true then
+        local head, headMax = NPCZ.invoke(item, "getHeadCondition"), NPCZ.invoke(item, "getHeadConditionMax") or 0
+        if head ~= nil and head < headMax then entry.hc = head end
+    end
+    if NPCZ.invoke(item, "hasSharpness") == true then
+        local sharp, sharpMax = NPCZ.invoke(item, "getSharpness"), NPCZ.invoke(item, "getMaxSharpness") or 1
+        if sharp ~= nil and sharp < sharpMax then entry.sh = round(sharp, 0.001) end
+    end
+
     if isA(item, "HandWeapon") then
         local rounds = NPCZ.invoke(item, "getCurrentAmmoCount") or 0
         if rounds > 0 then entry.ca = rounds end
         if NPCZ.invoke(item, "isContainsClip") == true then entry.cl = true end
+        if NPCZ.invoke(item, "isRoundChambered") == true then entry.rc = true end
+        if NPCZ.invoke(item, "isJammed") == true then entry.jm = true end
+        local fireMode = NPCZ.invoke(item, "getFireMode")
+        if fireMode ~= nil and tostring(fireMode) ~= "" then entry.fm = tostring(fireMode) end
+        -- The parts on it (scope, suppressor, sling, stock...), each with its
+        -- own wear: without them the gun came back bare.
+        local parts = NPCZ.invoke(item, "getAllWeaponParts")
+        local count = parts and (NPCZ.invoke(parts, "size") or 0) or 0
+        for index = 0, math.min(count, I.MAX_PARTS) - 1 do
+            local part = NPCZ.invoke(parts, "get", index)
+            local partType = part and NPCZ.invoke(part, "getFullType")
+            if partType then
+                local one = { t = tostring(partType) }
+                local partMax = NPCZ.invoke(part, "getConditionMax") or 0
+                local partCond = NPCZ.invoke(part, "getCondition")
+                if partMax > 0 and partCond ~= nil and partCond < partMax then one.c = partCond end
+                entry.wp = entry.wp or {}
+                entry.wp[#entry.wp + 1] = one
+            end
+        end
     end
     -- Kept and put back on restore, so a tag another mod wrote survives
     -- the trip through the NPC.
@@ -381,6 +431,8 @@ function I.isPlain(entry)
     return entry.c == nil and entry.a == nil and entry.h == nil and entry.f == nil
         and entry.d == nil and entry.ca == nil and entry.cl == nil
         and entry.fu == nil and entry.wu == nil and entry.md == nil
+        and entry.r == nil and entry.hr == nil and entry.hc == nil and entry.sh == nil
+        and entry.rc == nil and entry.jm == nil and entry.fm == nil and entry.wp == nil
 end
 
 local function same(a, b)
@@ -394,7 +446,8 @@ local function same(a, b)
     return true
 end
 
-local STATE_FIELDS = { "c", "a", "h", "f", "ft", "d", "ca", "cl", "fu", "wu", "md", "iss" }
+local STATE_FIELDS = { "c", "a", "h", "f", "ft", "d", "ca", "cl", "fu", "wu", "md", "iss",
+    "r", "hr", "hc", "sh", "rc", "jm", "fm", "wp" }
 
 -- Two entries of one type in the same state stack: plain rounds, and also
 -- rounds that all carry the same tag from another mod.
@@ -430,8 +483,32 @@ function I.restore(entry)
     if entry.d then
         if not NPCZ.call(item, "setCurrentUsesFloat", entry.d) then NPCZ.call(item, "setUsedDelta", entry.d) end
     end
+    -- Parts first: attaching one can change the weapon's numbers.
+    if type(entry.wp) == "table" and #entry.wp > 0 then
+        NPCZ.call(item, "clearAllWeaponParts")
+        for index = 1, math.min(#entry.wp, I.MAX_PARTS) do
+            local one = entry.wp[index]
+            local part = type(one) == "table" and one.t and NPCZ.Arms.makeItem(one.t)
+            if part then
+                if one.c then NPCZ.call(part, "setCondition", math.floor(one.c)) end
+                NPCZ.call(item, "attachWeaponPart", part, true)
+            end
+        end
+    end
+    if entry.c then NPCZ.call(item, "setCondition", math.floor(entry.c)) end
+    if entry.hc then NPCZ.call(item, "setHeadCondition", math.floor(entry.hc)) end
+    if entry.sh then NPCZ.call(item, "setSharpness", entry.sh) end
+    if entry.r then
+        if not NPCZ.call(item, "setTimesRepaired", math.floor(entry.r)) then
+            NPCZ.call(item, "setHaveBeenRepaired", math.floor(entry.r))
+        end
+    end
+    if entry.hr then NPCZ.call(item, "setTimesHeadRepaired", math.floor(entry.hr)) end
     if entry.ca then NPCZ.call(item, "setCurrentAmmoCount", math.floor(entry.ca)) end
     if entry.cl then NPCZ.call(item, "setContainsClip", true) end
+    if entry.rc then NPCZ.call(item, "setRoundChambered", true) end
+    if entry.jm then NPCZ.call(item, "setJammed", true) end
+    if entry.fm then NPCZ.call(item, "setFireMode", entry.fm) end
     if type(entry.md) == "table" then
         local data = NPCZ.invoke(item, "getModData")
         if data then

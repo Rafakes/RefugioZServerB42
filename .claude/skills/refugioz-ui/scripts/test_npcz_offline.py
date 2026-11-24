@@ -143,6 +143,7 @@ NPCZ.Items = {{
     if NPCZ.invoke(item, "getFullType") == "Base.Bandage" then return "bandage" end
     return "food"
   end,
+  isHeld = function(player, item) return NPCZ.invoke(player, "isEquipped", item) == true end,
   bandageGain = function(t) return t == "Base.Bandage" and 0.4 or nil end,
   isAmmo = function(t) return false end,
   ammoFor = function(weapon)

@@ -9,7 +9,7 @@
 
 NPCZ = NPCZ or {}
 
-NPCZ.VERSION = "1.2.0"
+NPCZ.VERSION = "1.2.1"
 
 -- Client <-> server command module (sendClientCommand / sendServerCommand).
 NPCZ.MODULE = "NPCZ"

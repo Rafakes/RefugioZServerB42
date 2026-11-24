@@ -212,7 +212,8 @@ local function liveFluid(item)
 end
 
 -- The player's own items, one group per type: { key, name, count, ids,
--- weight, tex }. Only the main inventory, nothing in the hands or worn, and
+-- weight, tex }. Only the main inventory, nothing in the hands, worn or on
+-- the sling/holster (Items.isHeld), and
 -- only what the NPC takes from this player -- all it uses for whoever is in
 -- charge, `kinds` (NPCZ.Items.VISITOR_KINDS) for anyone else. `who`: the
 -- NPC's summary, for an owner mod's extra kinds (Items.addAcceptance).
@@ -224,8 +225,7 @@ local function playerGroups(playerObj, weaponType, kinds, who)
     for index = 0, count - 1 do
         local item = NPCZ.invoke(items, "get", index)
         if item then
-            local held = NPCZ.invoke(playerObj, "isEquipped", item) == true
-                or NPCZ.invoke(playerObj, "isEquippedClothing", item) == true
+            local held = Items.isHeld(playerObj, item)
             local kind = not held and Items.acceptance(item, weaponType, who) or nil
             if kind ~= nil and (kinds == nil or kinds[kind]) then
                 local key = tostring(NPCZ.invoke(item, "getFullType") or "?")

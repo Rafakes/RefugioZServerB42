@@ -30,6 +30,19 @@ local function num(value, low, high)
     return NPCZ.clamp(value, low, high, nil)
 end
 
+-- A weapon's parts: { { t, c }, ... }, or nil.
+local function sanitizeParts(parts)
+    if type(parts) ~= "table" then return nil end
+    local out = {}
+    for _, one in ipairs(parts) do
+        if #out >= 8 then break end
+        if type(one) == "table" and type(one.t) == "string" and one.t ~= "" then
+            out[#out + 1] = { t = NPCZ.trim(one.t, 96), c = num(one.c, 0, 1000) }
+        end
+    end
+    return #out > 0 and out or nil
+end
+
 -- One item snapshot (NPCZ_07_Items), or nil.
 local function sanitizeEntry(entry)
     if type(entry) ~= "table" or type(entry.t) ~= "string" or entry.t == "" then return nil end
@@ -51,6 +64,16 @@ local function sanitizeEntry(entry)
         wu = entry.wu and math.floor(NPCZ.clamp(entry.wu, 0, 4, 0)) or nil,
         -- the item's own ModData, plain values only (NPCZ_07_Items)
         md = type(entry.md) == "table" and NPCZ.Items.plainData(entry.md) or nil,
+        -- repairs, head and edge wear, chamber, jam, fire mode, and the
+        -- weapon's parts with their wear (NPCZ_07_Items)
+        r = entry.r and math.floor(NPCZ.clamp(entry.r, 0, 1000, 0)) or nil,
+        hr = entry.hr and math.floor(NPCZ.clamp(entry.hr, 0, 1000, 0)) or nil,
+        hc = num(entry.hc, 0, 1000),
+        sh = num(entry.sh, 0, 100),
+        rc = entry.rc == true or nil,
+        jm = entry.jm == true or nil,
+        fm = entry.fm and NPCZ.trim(entry.fm, 32) or nil,
+        wp = sanitizeParts(entry.wp),
         -- a weapon: "gun" or "melee"; and a service weapon (issued at hire,
         -- never handed out -- NPCZ_19_Inventory)
         k = (entry.k == "gun" or entry.k == "melee") and entry.k or nil,
