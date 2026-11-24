@@ -71,8 +71,7 @@ local TABS = {
     { id = "missions", title = "Missoes" },
     { id = "daily", title = "Diarias" },
     { id = "events", title = "Eventos Globais" },
-    { id = "weekend", title = "Desafio Global" },
-    { id = "fishing", title = "Pesca Global" },
+    { id = "challenges", title = "Desafios Globais" },
     { id = "shop", title = "Loja" },
     { id = "players", title = "Jogadores" },
 }
@@ -99,6 +98,11 @@ local weekendCache = nil
 -- "Pesca Global" tab: same shape, from module "TsT_Fishing" (see
 -- TsT_FishingEvent.lua) - goal/progress are kg instead of kill count.
 local fishingCache = nil
+-- "Entrega Global" tab: from module "TsT_Delivery" (TsT_DeliveryEvent.lua) -
+-- admin picks the items the community has to hand in.
+local deliveryCache = nil
+-- "Cacada Global" (NPCs): from module "TsT_NpcHunt" (TsT_NpcHuntEvent.lua).
+local npcHuntCache = nil
 
 -- Mission/daily form: "create" (blank form) or "edit" (prefilled from the
 -- selected row, submit updates it in place instead of adding a new one).
@@ -160,6 +164,46 @@ end
 
 local function requestFishingSync()
     sendFishingAdmin("RequestSync", {})
+end
+
+-- "Entrega Global" feature (TsT_DeliveryEvent.lua), own "TsT_Delivery" module.
+local function sendDeliveryAdmin(command, args)
+    local player = getPlayer()
+    if player and isClient() then
+        sendClientCommand(player, "TsT_Delivery", command, args or {})
+    end
+end
+
+local function requestDeliverySync()
+    sendDeliveryAdmin("RequestSync", {})
+end
+
+local function sendNpcHuntAdmin(command, args)
+    local player = getPlayer()
+    if player and isClient() then
+        sendClientCommand(player, "TsT_NpcHunt", command, args or {})
+    end
+end
+
+local function requestNpcHuntSync()
+    sendNpcHuntAdmin("RequestSync", {})
+end
+
+-- Start / stop pair shared by the three challenge forms: start is the primary
+-- action, stop is the destructive one (kit kinds), and stop is greyed out
+-- while nothing is running. With the kit the disabled look comes from the
+-- button itself; the old literal grey is only the no-kit fallback.
+local function styleChallengeButtons(startBtn, stopBtn, active)
+    if S.setKind then
+        S.setKind(startBtn, "primary")
+        S.setKind(stopBtn, "danger")
+    end
+    if not active then
+        stopBtn.enable = false
+        if not S.kit then
+            stopBtn.backgroundColor = { r = 0.11, g = 0.11, b = 0.13, a = 1 }  -- rzui-lint: ok (visual de reserva sem o kit)
+        end
+    end
 end
 
 -- Parses "Tipo:Qtd, Tipo2:Qtd2" into { {[keyName]=Tipo, count=Qtd}, ... }
@@ -1262,6 +1306,13 @@ local function renderWeekendTab(cp)
     if (w.timeLimitHours or 0) > 0 then
         y = addHint(cp, y, "Tempo restante: " .. (w.active and formatDurationHM(w.timeRemaining) or "-") .. " (limite: " .. tostring(w.timeLimitHours) .. "h)")
     end
+    if w.scheduledStart and w.scheduledStart ~= "" then
+        local repeatTxt = ((w.repeatDays or 0) > 0) and (" - repete a cada " .. tostring(w.repeatDays) .. " dia(s)") or ""
+        y = addHint(cp, y, "Inicio programado: " .. w.scheduledStart .. repeatTxt .. " (inicia sozinho e aparece no calendario do mod Eventos)")
+    end
+    if (w.xpBonusAdd or 0) > 0 and (w.xpBonusHours or 0) > 0 then
+        y = addHint(cp, y, "Premio extra: bonus de XP +" .. tostring(w.xpBonusAdd) .. " em todas as habilidades por " .. tostring(w.xpBonusHours) .. "h quando a meta for atingida.")
+    end
     if (w.minKillsForReward or 0) > 0 then
         y = addHint(cp, y, "Requisito de premiacao: minimo de " .. tostring(w.minKillsForReward) .. " kills pessoais no ciclo.")
     end
@@ -1275,10 +1326,7 @@ local function renderWeekendTab(cp)
     local stopBtn = addFitButton(cp, ax, y, "Encerrar desafio", function()
         sendWeekendAdmin("AdminStop", {})
     end)
-    if not w.active then
-        stopBtn.enable = false
-        stopBtn.backgroundColor = { r = 0.11, g = 0.11, b = 0.13, a = 1 }
-    end
+    styleChallengeButtons(startBtn, stopBtn, w.active)
     y = y + BTN_H + GAP_SEC
 
     if #(w.rewardItems or {}) > 0 then
@@ -1303,6 +1351,13 @@ local function renderWeekendTab(cp)
     cursor.y = cursor.y + ROW_H
 
     local minKillsEntry = inlineEntry(cp, 0, cursor.y, "Mortes minimas para premiacao (0 = sem minimo):", 64, tostring(w.minKillsForReward or 0))
+    cursor.y = cursor.y + ROW_H
+    local scheduleEntry = inlineEntry(cp, 0, cursor.y, "Inicio programado (AAAA-MM-DD HH:MM, vazio = so manual):", 150, w.scheduledStart or "")
+    cursor.y = cursor.y + ROW_H
+    local repeatEntry = inlineEntry(cp, 0, cursor.y, "Repetir a cada (dias, 0 = nao repete; 7 = toda semana):", 64, tostring(w.repeatDays or 0))
+    cursor.y = cursor.y + ROW_H
+    local xpAddEntry, xpRx = inlineEntry(cp, 0, cursor.y, "Premio: bonus de XP se atingir a meta (+, ex. 0.2; 0 = sem):", 64, tostring(w.xpBonusAdd or 0))
+    local xpHoursEntry = inlineEntry(cp, xpRx, cursor.y, "por (horas):", 64, tostring(w.xpBonusHours or 48))
     cursor.y = cursor.y + ROW_H
 
     -- Two independent pools instead of one field with an inline flag: picking
@@ -1338,6 +1393,10 @@ local function renderWeekendTab(cp)
             goal = tonumber(goalEntry:getText()) or 0,
             timeLimitHours = tonumber(timeLimitEntry:getText()) or 0,
             minKillsForReward = tonumber(minKillsEntry:getText()) or 0,
+            scheduledStart = scheduleEntry:getText(),
+            repeatDays = tonumber(repeatEntry:getText()) or 0,
+            xpBonusAdd = tonumber(xpAddEntry:getText()) or 0,
+            xpBonusHours = tonumber(xpHoursEntry:getText()) or 0,
             rewardItems = rewardItems,
         })
     end)
@@ -1383,6 +1442,13 @@ local function renderFishingTab(cp)
     if (f.timeLimitHours or 0) > 0 then
         y = addHint(cp, y, "Tempo restante: " .. (f.active and formatDurationHM(f.timeRemaining) or "-") .. " (limite: " .. tostring(f.timeLimitHours) .. "h)")
     end
+    if f.scheduledStart and f.scheduledStart ~= "" then
+        local repeatTxt = ((f.repeatDays or 0) > 0) and (" - repete a cada " .. tostring(f.repeatDays) .. " dia(s)") or ""
+        y = addHint(cp, y, "Inicio programado: " .. f.scheduledStart .. repeatTxt .. " (inicia sozinho e aparece no calendario do mod Eventos)")
+    end
+    if (f.xpBonusAdd or 0) > 0 and (f.xpBonusHours or 0) > 0 then
+        y = addHint(cp, y, "Premio extra: bonus de XP +" .. tostring(f.xpBonusAdd) .. " em todas as habilidades por " .. tostring(f.xpBonusHours) .. "h quando a meta for atingida.")
+    end
     if (f.minWeightForReward or 0) > 0 then
         y = addHint(cp, y, "Requisito de premiacao: minimo de " .. string.format("%.2f", f.minWeightForReward) .. "kg pessoais no ciclo.")
     end
@@ -1406,10 +1472,7 @@ local function renderFishingTab(cp)
     local stopBtn = addFitButton(cp, ax, y, "Encerrar torneio", function()
         sendFishingAdmin("AdminStop", {})
     end)
-    if not f.active then
-        stopBtn.enable = false
-        stopBtn.backgroundColor = { r = 0.11, g = 0.11, b = 0.13, a = 1 }
-    end
+    styleChallengeButtons(startBtn, stopBtn, f.active)
     y = y + BTN_H + GAP_SEC
 
     if #(f.rewardItems or {}) > 0 then
@@ -1435,6 +1498,13 @@ local function renderFishingTab(cp)
     cursor.y = cursor.y + ROW_H
 
     local minWeightEntry = inlineEntry(cp, 0, cursor.y, "Peso minimo pessoal para premiacao (kg, 0 = sem minimo):", 64, tostring(f.minWeightForReward or 0))
+    cursor.y = cursor.y + ROW_H
+    local scheduleEntry = inlineEntry(cp, 0, cursor.y, "Inicio programado (AAAA-MM-DD HH:MM, vazio = so manual):", 150, f.scheduledStart or "")
+    cursor.y = cursor.y + ROW_H
+    local repeatEntry = inlineEntry(cp, 0, cursor.y, "Repetir a cada (dias, 0 = nao repete; 7 = toda semana):", 64, tostring(f.repeatDays or 0))
+    cursor.y = cursor.y + ROW_H
+    local xpAddEntry, xpRx = inlineEntry(cp, 0, cursor.y, "Premio: bonus de XP se atingir a meta (+, ex. 0.2; 0 = sem):", 64, tostring(f.xpBonusAdd or 0))
+    local xpHoursEntry = inlineEntry(cp, xpRx, cursor.y, "por (horas):", 64, tostring(f.xpBonusHours or 48))
     cursor.y = cursor.y + ROW_H
 
     cursor.y = addSection(cp, cursor.y, "Itens de premiacao - GERAL")
@@ -1464,10 +1534,334 @@ local function renderFishingTab(cp)
             goal = tonumber(goalEntry:getText()) or 0,
             timeLimitHours = tonumber(timeLimitEntry:getText()) or 0,
             minWeightForReward = tonumber(minWeightEntry:getText()) or 0,
+            scheduledStart = scheduleEntry:getText(),
+            repeatDays = tonumber(repeatEntry:getText()) or 0,
+            xpBonusAdd = tonumber(xpAddEntry:getText()) or 0,
+            xpBonusHours = tonumber(xpHoursEntry:getText()) or 0,
             rewardItems = rewardItems,
         })
     end)
     cursor.y = cursor.y + BTN_H + GAP
+end
+
+-- ------------------------------------------------------------
+-- "Entrega Global" tab (TsT_DeliveryEvent.lua): the admin configures WHICH
+-- items the community must deliver (Tipo:Qtd list) plus the reward, then
+-- starts/stops the event. Same status + form shape as the tabs above.
+-- ------------------------------------------------------------
+
+local function renderDeliveryTab(cp)
+    local d = deliveryCache or {
+        active = false, completed = false, progress = 0, goal = 0,
+        title = "Entrega Global", description = "", rewardDescription = "",
+        requiredItems = {}, rewardItems = {}, timeLimitHours = 0, timeRemaining = 0,
+        minDeliveredForReward = 0,
+    }
+    local generalRewardItems, top3RewardItems = splitWeekendRewardItems(d.rewardItems)
+
+    local y = addSection(cp, 0, "Status: " .. ellipsizeText(d.title or "Entrega Global", FONT_SECTION, cp:getWidth() - 160))
+    local statusText
+    if d.active and d.completed then statusText = "EM ANDAMENTO - tudo entregue, aguardando o admin encerrar"
+    elseif d.active then statusText = "EM ANDAMENTO"
+    else statusText = "PARADO" end
+    y = addHint(cp, y, statusText)
+    y = addHint(cp, y, (d.active and "Progresso: " or "Progresso do ultimo ciclo: ") ..
+        tostring(d.progress or 0) .. " / " .. tostring(d.goal or 0) .. " itens" .. (d.active and "" or " (zera ao iniciar de novo)"))
+    for _, row in ipairs(d.requiredItems or {}) do
+        local name = (TsT.getItemDisplayName and TsT.getItemDisplayName(row.type)) or tostring(row.type)
+        y = addHint(cp, y, "  " .. name .. ": " .. tostring(row.delivered or 0) .. " / " .. tostring(row.count or 0))
+    end
+    if (d.timeLimitHours or 0) > 0 then
+        y = addHint(cp, y, "Tempo restante: " .. (d.active and formatDurationHM(d.timeRemaining) or "-") .. " (limite: " .. tostring(d.timeLimitHours) .. "h)")
+    end
+    if d.scheduledStart and d.scheduledStart ~= "" then
+        local repeatTxt = ((d.repeatDays or 0) > 0) and (" - repete a cada " .. tostring(d.repeatDays) .. " dia(s)") or ""
+        y = addHint(cp, y, "Inicio programado: " .. d.scheduledStart .. repeatTxt .. " (inicia sozinho e aparece no calendario do mod Eventos)")
+    end
+    if (d.xpBonusAdd or 0) > 0 and (d.xpBonusHours or 0) > 0 then
+        y = addHint(cp, y, "Premio extra: bonus de XP +" .. tostring(d.xpBonusAdd) .. " em todas as habilidades por " .. tostring(d.xpBonusHours) .. "h quando a meta for atingida.")
+    end
+    if (d.minDeliveredForReward or 0) > 0 then
+        y = addHint(cp, y, "Requisito de premiacao: minimo de " .. tostring(d.minDeliveredForReward) .. " itens entregues pessoalmente no ciclo.")
+    end
+    y = y + GAP
+
+    local ax = 0
+    local startBtn
+    startBtn, ax = addFitButton(cp, ax, y, d.active and "Reiniciar entrega agora" or "Iniciar entrega", function()
+        sendDeliveryAdmin("AdminStart", {})
+    end)
+    local stopBtn = addFitButton(cp, ax, y, "Encerrar entrega", function()
+        sendDeliveryAdmin("AdminStop", {})
+    end)
+    styleChallengeButtons(startBtn, stopBtn, d.active)
+    y = y + BTN_H + GAP_SEC
+
+    if #(d.rewardItems or {}) > 0 then
+        y = addSection(cp, y, "Itens de premiacao configurados")
+        y = drawWeekendRewardGroup(cp, y, "GERAL (todos que contribuirem):", generalRewardItems, C_LABEL)
+        y = drawWeekendRewardGroup(cp, y, "TOP 3 (so os 3 que mais entregaram):", top3RewardItems, C_GOLD)
+        y = y + GAP_SM
+    end
+
+    y = addSection(cp, y, "Configurar entrega")
+    y = addHint(cp, y, "Salvar aplica na hora. Mudar os itens pedidos no meio do ciclo mantem o que ja foi entregue de cada tipo.") + GAP_SM
+
+    local cursor = { y = y, rowH = ROW_H }
+    local titleEntry = fieldRow(cp, cursor, "Nome:", d.title or "")
+    local descEntry = fieldRow(cp, cursor, "Descricao:", d.description or "")
+    local rewardDescEntry = fieldRow(cp, cursor, "Descricao da premiacao:", d.rewardDescription or "")
+
+    local timeLimitEntry = inlineEntry(cp, 0, cursor.y, "Tempo limite (h, 0 = sem limite):", 64, tostring(d.timeLimitHours or 0))
+    cursor.y = cursor.y + ROW_H
+    local minEntry = inlineEntry(cp, 0, cursor.y, "Itens minimos entregues para premiacao (0 = sem minimo):", 64, tostring(d.minDeliveredForReward or 0))
+    cursor.y = cursor.y + ROW_H
+    local scheduleEntry = inlineEntry(cp, 0, cursor.y, "Inicio programado (AAAA-MM-DD HH:MM, vazio = so manual):", 150, d.scheduledStart or "")
+    cursor.y = cursor.y + ROW_H
+    local repeatEntry = inlineEntry(cp, 0, cursor.y, "Repetir a cada (dias, 0 = nao repete; 7 = toda semana):", 64, tostring(d.repeatDays or 0))
+    cursor.y = cursor.y + ROW_H
+    local xpAddEntry, xpRx = inlineEntry(cp, 0, cursor.y, "Premio: bonus de XP se atingir a meta (+, ex. 0.2; 0 = sem):", 64, tostring(d.xpBonusAdd or 0))
+    local xpHoursEntry = inlineEntry(cp, xpRx, cursor.y, "por (horas):", 64, tostring(d.xpBonusHours or 48))
+    cursor.y = cursor.y + ROW_H
+
+    cursor.y = addSection(cp, cursor.y, "Itens a ENTREGAR")
+    cursor.y = addHint(cp, cursor.y, "Escolha cada item e a quantidade total que a comunidade precisa entregar.") + GAP_SM
+    local requiredDefault = formatItemList(d.requiredItems or {}, "type")
+    local requiredEntry = fieldRow(cp, cursor, "Itens (Tipo:Qtd, ...)", requiredDefault)
+    cursor.y = addItemPicker(cp, 0, cursor.y, cp:getWidth(), requiredEntry) + GAP
+
+    cursor.y = addSection(cp, cursor.y, "Itens de premiacao - GERAL")
+    cursor.y = addHint(cp, cursor.y, "Vale para todos que contribuirem no ciclo.") + GAP_SM
+    local generalItemsEntry = fieldRow(cp, cursor, "Itens (Tipo:Qtd, ...)", formatItemList(generalRewardItems, "type"))
+    cursor.y = addItemPicker(cp, 0, cursor.y, cp:getWidth(), generalItemsEntry) + GAP
+
+    cursor.y = addSection(cp, cursor.y, "Itens de premiacao - TOP 3")
+    cursor.y = addHint(cp, cursor.y, "Vale apenas para os 3 jogadores que mais entregaram itens no ciclo.") + GAP_SM
+    local top3ItemsEntry = fieldRow(cp, cursor, "Itens (Tipo:Qtd, ...)", formatItemList(top3RewardItems, "type"))
+    cursor.y = addItemPicker(cp, 0, cursor.y, cp:getWidth(), top3ItemsEntry) + GAP
+
+    addFitButton(cp, 0, cursor.y, "Salvar configuracao", function()
+        local rewardItems = {}
+        for _, it in ipairs(parseItemList(generalItemsEntry:getText(), "type")) do
+            table.insert(rewardItems, { type = it.type, count = it.count, top3Only = false })
+        end
+        for _, it in ipairs(parseItemList(top3ItemsEntry:getText(), "type")) do
+            table.insert(rewardItems, { type = it.type, count = it.count, top3Only = true })
+        end
+        sendDeliveryAdmin("AdminSetConfig", {
+            title = titleEntry:getText(),
+            description = descEntry:getText(),
+            rewardDescription = rewardDescEntry:getText(),
+            requiredItems = parseItemList(requiredEntry:getText(), "type"),
+            timeLimitHours = tonumber(timeLimitEntry:getText()) or 0,
+            minDeliveredForReward = tonumber(minEntry:getText()) or 0,
+            scheduledStart = scheduleEntry:getText(),
+            repeatDays = tonumber(repeatEntry:getText()) or 0,
+            xpBonusAdd = tonumber(xpAddEntry:getText()) or 0,
+            xpBonusHours = tonumber(xpHoursEntry:getText()) or 0,
+            rewardItems = rewardItems,
+        })
+    end)
+    cursor.y = cursor.y + BTN_H + GAP
+end
+
+-- "Cacada Global" (TsT_NpcHuntEvent.lua): same form as Desafio Global, counting
+-- NPCZ bandits killed instead of zombies.
+local function renderNpcHuntTab(cp)
+    local w = npcHuntCache or {
+        active = false, completed = false, progress = 0, goal = 50,
+        title = "Cacada Global", description = "", rewardDescription = "",
+        rewardItems = {}, timeLimitHours = 0, timeRemaining = 0, minKillsForReward = 0,
+    }
+    local generalRewardItems, top3RewardItems = splitWeekendRewardItems(w.rewardItems)
+
+    local y = addSection(cp, 0, "Status: " .. ellipsizeText(w.title or "Cacada Global", FONT_SECTION, cp:getWidth() - 160))
+    local statusText
+    if w.active and w.completed then statusText = "EM ANDAMENTO - meta atingida, aguardando o admin encerrar"
+    elseif w.active then statusText = "EM ANDAMENTO"
+    else statusText = "PARADO" end
+    y = addHint(cp, y, statusText)
+    if w.npczInstalled == false then
+        y = addHint(cp, y, "ATENCAO: mod NPCZ nao encontrado no servidor - nenhuma morte de NPC sera contada.")
+    end
+    local goalTxt = ((w.goal or 0) > 0) and (" / " .. tostring(w.goal) .. " bandidos") or " bandidos (sem meta - so ranking)"
+    if w.active then
+        y = addHint(cp, y, "Progresso: " .. tostring(w.progress or 0) .. goalTxt)
+    else
+        y = addHint(cp, y, "Progresso do ultimo ciclo: " .. tostring(w.progress or 0) .. goalTxt .. " (zera ao iniciar de novo)")
+    end
+    if (w.timeLimitHours or 0) > 0 then
+        y = addHint(cp, y, "Tempo restante: " .. (w.active and formatDurationHM(w.timeRemaining) or "-") .. " (limite: " .. tostring(w.timeLimitHours) .. "h)")
+    end
+    if w.scheduledStart and w.scheduledStart ~= "" then
+        local repeatTxt = ((w.repeatDays or 0) > 0) and (" - repete a cada " .. tostring(w.repeatDays) .. " dia(s)") or ""
+        y = addHint(cp, y, "Inicio programado: " .. w.scheduledStart .. repeatTxt .. " (inicia sozinho e aparece no calendario do mod Eventos)")
+    end
+    if (w.xpBonusAdd or 0) > 0 and (w.xpBonusHours or 0) > 0 then
+        y = addHint(cp, y, "Premio extra: bonus de XP +" .. tostring(w.xpBonusAdd) .. " em todas as habilidades por " .. tostring(w.xpBonusHours) .. "h quando a meta for atingida.")
+    end
+    if (w.minKillsForReward or 0) > 0 then
+        y = addHint(cp, y, "Requisito de premiacao: minimo de " .. tostring(w.minKillsForReward) .. " bandidos abatidos no ciclo.")
+    end
+    y = y + GAP
+
+    local ax = 0
+    local startBtn
+    startBtn, ax = addFitButton(cp, ax, y, w.active and "Reiniciar cacada agora" or "Iniciar cacada", function()
+        sendNpcHuntAdmin("AdminStart", {})
+    end)
+    local stopBtn = addFitButton(cp, ax, y, "Encerrar cacada", function()
+        sendNpcHuntAdmin("AdminStop", {})
+    end)
+    styleChallengeButtons(startBtn, stopBtn, w.active)
+    y = y + BTN_H + GAP_SEC
+
+    if #(w.rewardItems or {}) > 0 then
+        y = addSection(cp, y, "Itens de premiacao configurados")
+        y = drawWeekendRewardGroup(cp, y, "GERAL (todos que contribuirem):", generalRewardItems, C_LABEL)
+        y = drawWeekendRewardGroup(cp, y, "TOP 3 (so os 3 maiores cacadores):", top3RewardItems, C_GOLD)
+        y = y + GAP_SM
+    end
+
+    y = addSection(cp, y, "Configurar cacada")
+    y = addHint(cp, y, "Conta so os BANDIDOS dos eventos do NPCZ (nunca os NPCs dos postos). Meta 0 = sem meta: vira ranking e a premiacao sai no encerramento.") + GAP_SM
+
+    local cursor = { y = y, rowH = ROW_H }
+    local titleEntry = fieldRow(cp, cursor, "Nome:", w.title or "")
+    local descEntry = fieldRow(cp, cursor, "Descricao:", w.description or "")
+    local rewardDescEntry = fieldRow(cp, cursor, "Descricao da premiacao:", w.rewardDescription or "")
+
+    local rx
+    local goalEntry, timeLimitEntry
+    goalEntry, rx = inlineEntry(cp, 0, cursor.y, "Meta de bandidos (0 = sem meta):", 96, tostring(w.goal or 50))
+    timeLimitEntry = inlineEntry(cp, rx, cursor.y, "Tempo limite (h, 0 = sem limite):", 64, tostring(w.timeLimitHours or 0))
+    cursor.y = cursor.y + ROW_H
+
+    local minKillsEntry = inlineEntry(cp, 0, cursor.y, "Bandidos minimos para premiacao (0 = sem minimo):", 64, tostring(w.minKillsForReward or 0))
+    cursor.y = cursor.y + ROW_H
+    local scheduleEntry = inlineEntry(cp, 0, cursor.y, "Inicio programado (AAAA-MM-DD HH:MM, vazio = so manual):", 150, w.scheduledStart or "")
+    cursor.y = cursor.y + ROW_H
+    local repeatEntry = inlineEntry(cp, 0, cursor.y, "Repetir a cada (dias, 0 = nao repete; 7 = toda semana):", 64, tostring(w.repeatDays or 0))
+    cursor.y = cursor.y + ROW_H
+    local xpAddEntry, xpRx = inlineEntry(cp, 0, cursor.y, "Premio: bonus de XP se atingir a meta (+, ex. 0.2; 0 = sem):", 64, tostring(w.xpBonusAdd or 0))
+    local xpHoursEntry = inlineEntry(cp, xpRx, cursor.y, "por (horas):", 64, tostring(w.xpBonusHours or 48))
+    cursor.y = cursor.y + ROW_H
+
+    cursor.y = addSection(cp, cursor.y, "Itens de premiacao - GERAL")
+    cursor.y = addHint(cp, cursor.y, "Vale para todos que contribuirem no ciclo.") + GAP_SM
+    local generalItemsDefault = formatItemList(generalRewardItems, "type")
+    local generalItemsEntry = fieldRow(cp, cursor, "Itens (Tipo:Qtd, ...)", generalItemsDefault)
+    cursor.y = addItemPicker(cp, 0, cursor.y, cp:getWidth(), generalItemsEntry) + GAP
+
+    cursor.y = addSection(cp, cursor.y, "Itens de premiacao - TOP 3")
+    cursor.y = addHint(cp, cursor.y, "Vale apenas para os 3 jogadores que mais abateram bandidos no ciclo.") + GAP_SM
+    local top3ItemsDefault = formatItemList(top3RewardItems, "type")
+    local top3ItemsEntry = fieldRow(cp, cursor, "Itens (Tipo:Qtd, ...)", top3ItemsDefault)
+    cursor.y = addItemPicker(cp, 0, cursor.y, cp:getWidth(), top3ItemsEntry) + GAP
+
+    addFitButton(cp, 0, cursor.y, "Salvar configuracao", function()
+        local rewardItems = {}
+        for _, it in ipairs(parseItemList(generalItemsEntry:getText(), "type")) do
+            table.insert(rewardItems, { type = it.type, count = it.count, top3Only = false })
+        end
+        for _, it in ipairs(parseItemList(top3ItemsEntry:getText(), "type")) do
+            table.insert(rewardItems, { type = it.type, count = it.count, top3Only = true })
+        end
+        sendNpcHuntAdmin("AdminSetConfig", {
+            title = titleEntry:getText(),
+            description = descEntry:getText(),
+            rewardDescription = rewardDescEntry:getText(),
+            goal = tonumber(goalEntry:getText()) or 0,
+            timeLimitHours = tonumber(timeLimitEntry:getText()) or 0,
+            minKillsForReward = tonumber(minKillsEntry:getText()) or 0,
+            scheduledStart = scheduleEntry:getText(),
+            repeatDays = tonumber(repeatEntry:getText()) or 0,
+            xpBonusAdd = tonumber(xpAddEntry:getText()) or 0,
+            xpBonusHours = tonumber(xpHoursEntry:getText()) or 0,
+            rewardItems = rewardItems,
+        })
+    end)
+    cursor.y = cursor.y + BTN_H + GAP
+end
+
+-- ------------------------------------------------------------
+-- "Desafios Globais" tab: one entry point for the three standalone challenge
+-- types (kills / fishing / delivery). A type selector on top picks which
+-- one's status + form is shown below; each keeps its own server module.
+-- ------------------------------------------------------------
+
+local CHALLENGE_TYPES = {
+    { id = "weekend", title = "Zumbis", render = renderWeekendTab },
+    { id = "fishing", title = "Pesca", render = renderFishingTab },
+    { id = "delivery", title = "Entrega", render = renderDeliveryTab },
+    { id = "npchunt", title = "NPCs", render = renderNpcHuntTab },
+}
+local challengeType = "weekend"
+
+local function activeChallengeCache()
+    if challengeType == "fishing" then return fishingCache end
+    if challengeType == "delivery" then return deliveryCache end
+    if challengeType == "npchunt" then return npcHuntCache end
+    return weekendCache
+end
+
+local function requestChallengeSync(typeId)
+    if typeId == "fishing" then requestFishingSync()
+    elseif typeId == "delivery" then requestDeliverySync()
+    elseif typeId == "npchunt" then requestNpcHuntSync()
+    else requestWeekendSync() end
+end
+
+local function renderChallengesTab(cp)
+    local selW = 120
+    local selH = 28
+    local x = 0
+    local top0 = 0
+    -- Active XP bonus (reward of a completed challenge, TsT_XpBonus.lua).
+    local xb = TsT.XpBonusUI and TsT.XpBonusUI.status
+    if xb and xb.active then
+        local left = TsT.XpBonusUI.remaining and TsT.XpBonusUI.remaining() or (tonumber(xb.remaining) or 0)
+        top0 = addHint(cp, 0, "BONUS DE XP ATIVO: +" .. tostring(xb.add) .. " em todas as habilidades - restam " ..
+            formatDurationHM(left) .. " (" .. tostring(xb.source or "evento") .. ")")
+        local stopXp = addFitButton(cp, 0, top0, "Encerrar bonus de XP", function()
+            if TsT.XpBonusUI and TsT.XpBonusUI.stop then TsT.XpBonusUI.stop() end
+        end)
+        if S.setKind then S.setKind(stopXp, "danger") end
+        top0 = top0 + BTN_H + GAP
+    end
+    for _, ct in ipairs(CHALLENGE_TYPES) do
+        local btn = S.button(x, top0, selW, selH, ct.title, nil, function()
+            challengeType = ct.id
+            if not activeChallengeCache() then requestChallengeSync(ct.id) end
+            if TsT_AdminWindow.instance then TsT_AdminWindow.instance:refreshContent() end
+        end)
+        S.tabButton(btn, S.c.brand, ct.id == challengeType)
+        btn.font = FONT_BODY
+        btn:initialise()
+        cp:addChild(btn)
+        x = x + selW + GAP_SM
+    end
+
+    local top = top0 + selH + GAP_SEC
+    local sub = ISPanel:new(0, top, cp:getWidth(), 100)
+    sub.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
+    sub.borderColor = { r = 0, g = 0, b = 0, a = 0 }
+    sub:initialise()
+    cp:addChild(sub)
+
+    for _, ct in ipairs(CHALLENGE_TYPES) do
+        if ct.id == challengeType then ct.render(sub) end
+    end
+
+    -- The sub panel must be as tall as what it holds, since the window sizes
+    -- its scroll area from the bottom of cp's direct children.
+    local bottom = 0
+    local okKids, kids = pcall(function() return sub:getChildren() end)
+    for _, child in pairs((okKids and kids) or {}) do
+        local ok, b = pcall(function() return child:getY() + child:getHeight() end)
+        if ok and b and b > bottom then bottom = b end
+    end
+    sub:setHeight(bottom + GAP)
 end
 
 -- ------------------------------------------------------------
@@ -1707,12 +2101,10 @@ function TsT_AdminWindow:refreshContent()
             if tab.id == "events" and not eventsCache then
                 requestEvents()
             end
-            if tab.id == "weekend" and not weekendCache then
-                requestWeekendSync()
+            if tab.id == "challenges" and not activeChallengeCache() then
+                requestChallengeSync(challengeType)
             end
-            if tab.id == "fishing" and not fishingCache then
-                requestFishingSync()
-            end
+            if tab.id == "challenges" and TsT.XpBonusUI and TsT.XpBonusUI.request then TsT.XpBonusUI.request() end
             if tab.id == "players" and #playersCache == 0 then
                 sendAdmin("adminListOnlinePlayers", {})
             end
@@ -1770,8 +2162,7 @@ function TsT_AdminWindow:refreshContent()
     if abaAtiva == "missions" then renderMissionCrudCore(cp, false)
     elseif abaAtiva == "daily" then renderMissionCrudCore(cp, true)
     elseif abaAtiva == "events" then renderEventsTab(cp)
-    elseif abaAtiva == "weekend" then renderWeekendTab(cp)
-    elseif abaAtiva == "fishing" then renderFishingTab(cp)
+    elseif abaAtiva == "challenges" then renderChallengesTab(cp)
     elseif abaAtiva == "shop" then renderShopTab(cp)
     elseif abaAtiva == "players" then renderPlayersTab(cp)
     end
@@ -1808,6 +2199,8 @@ function TsT_AdminWindow:openPanel()
     requestEvents()
     requestWeekendSync()
     requestFishingSync()
+    requestDeliverySync()
+    requestNpcHuntSync()
     return ui
 end
 
@@ -1872,7 +2265,7 @@ local function onWeekendServerCommand(module, command, args)
 
     if command == "Sync" then
         weekendCache = args
-        if TsT_AdminWindow.instance and abaAtiva == "weekend" then TsT_AdminWindow.instance:refreshContent() end
+        if TsT_AdminWindow.instance and abaAtiva == "challenges" and challengeType == "weekend" then TsT_AdminWindow.instance:refreshContent() end
         return
     end
 
@@ -1899,7 +2292,7 @@ local function onFishingServerCommand(module, command, args)
 
     if command == "Sync" then
         fishingCache = args
-        if TsT_AdminWindow.instance and abaAtiva == "fishing" then TsT_AdminWindow.instance:refreshContent() end
+        if TsT_AdminWindow.instance and abaAtiva == "challenges" and challengeType == "fishing" then TsT_AdminWindow.instance:refreshContent() end
         return
     end
 
@@ -1916,6 +2309,63 @@ local function onFishingServerCommand(module, command, args)
 end
 
 Events.OnServerCommand.Add(onFishingServerCommand)
+
+-- Same idea again for the "Entrega Global" feature ("TsT_Delivery", see
+-- TsT_DeliveryEvent.lua).
+local function onDeliveryServerCommand(module, command, args)
+    if module ~= "TsT_Delivery" then return end
+    args = args or {}
+    local player = getPlayer()
+
+    if command == "Sync" then
+        deliveryCache = args
+        if TsT_AdminWindow.instance and abaAtiva == "challenges" and challengeType == "delivery" then TsT_AdminWindow.instance:refreshContent() end
+        return
+    end
+
+    if command == "AdminActionOk" then
+        halo(player, tostring(args.msg or "OK"), 120, 255, 140)
+        requestDeliverySync()
+        return
+    end
+
+    if command == "AdminActionError" then
+        halo(player, tostring(args.msg or "Erro"), 255, 90, 90)
+        return
+    end
+end
+
+Events.OnServerCommand.Add(onDeliveryServerCommand)
+
+-- "Cacada Global" (module "TsT_NpcHunt", see TsT_NpcHuntEvent.lua).
+local function onNpcHuntServerCommand(module, command, args)
+    if module ~= "TsT_NpcHunt" then return end
+    args = args or {}
+    local player = getPlayer()
+    if command == "Sync" then
+        npcHuntCache = args
+        if TsT_AdminWindow.instance and abaAtiva == "challenges" and challengeType == "npchunt" then TsT_AdminWindow.instance:refreshContent() end
+        return
+    end
+    if command == "AdminActionOk" then
+        halo(player, tostring(args.msg or "OK"), 120, 255, 140)
+        requestNpcHuntSync()
+        return
+    end
+    if command == "AdminActionError" then
+        halo(player, tostring(args.msg or "Erro"), 255, 90, 90)
+        return
+    end
+end
+
+Events.OnServerCommand.Add(onNpcHuntServerCommand)
+
+-- XP bonus status (TsT_UI_XpBonus.lua loads after this file, so the table is
+-- created here and that file fills in the functions).
+TsT.XpBonusUI = TsT.XpBonusUI or { status = { active = false }, receivedAt = 0 }
+TsT.XpBonusUI.onChange = function()
+    if TsT_AdminWindow.instance and abaAtiva == "challenges" then TsT_AdminWindow.instance:refreshContent() end
+end
 
 -- ------------------------------------------------------------
 -- Vanilla admin panel hook

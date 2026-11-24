@@ -283,6 +283,11 @@ local function buildSyncPayload()
         rewardDescription = cfg.rewardDescription or DEFAULT_REWARD_DESCRIPTION,
         rewardItems = normalizeList(cfg.rewardItems),
         timeLimitHours = tonumber(cfg.timeLimitHours) or 0,
+        scheduledStart = cfg.scheduledStart,
+        scheduledAt = cfg.scheduledAt,
+        repeatDays = tonumber(cfg.repeatDays) or 0,
+        xpBonusAdd = tonumber(cfg.xpBonusAdd) or 0,
+        xpBonusHours = tonumber(cfg.xpBonusHours) or 0,
         timeRemaining = timeRemaining,
         minKillsForReward = tonumber(cfg.minKillsForReward) or 0,
         -- Sent so the UI can spell out the claim rule ("resgate na aba Evento
@@ -618,6 +623,7 @@ local function closeCycle(state, now)
     now = now or TsT.getTimestamp()
     state.active = false
     state.closedAt = now
+    state.closedWall = os.time()
     cachedCounting = false
     stampClaimDeadlines(state, now)
 end
@@ -670,6 +676,8 @@ local function purgeExpiredData(state, now)
         state.completedAt = nil
         state.startedAt = nil
         state.closedAt = nil
+        state.startedWall = nil
+        state.closedWall = nil
         wiped = true
         print("[TsT-Weekend] Ciclo " .. tostring(state.cycleId) .. ": prazo de resgate encerrado - " ..
             "dados do ciclo (contribuicoes, progresso, premiacoes) removidos do ModData.")
@@ -690,6 +698,8 @@ end
 local function completeCycle(state)
     state.completed = true
     state.completedAt = TsT.getTimestamp()
+    -- Reward: temporary server-wide XP bonus, when configured (TsT_XpBonus.lua).
+    if TsT.XpBonus and TsT.XpBonus.grantFromConfig then pcall(TsT.XpBonus.grantFromConfig, state.config) end
     queuePendingRewardsForContributors(state)
     local claimHint = (#(state.config.rewardItems or {}) > 0)
         and (" Quem contribuiu e atingiu os requisitos ja pode resgatar a premiacao na aba Evento do mod de missoes" ..
@@ -710,6 +720,8 @@ local function startCycle()
     state.completed = false
     state.completedAt = nil
     state.startedAt = TsT.getTimestamp()
+    state.startedWall = os.time()
+    state.closedWall = nil
     state.contributions = {}
     state.uncreditedKills = 0
     -- Any reward still pending from an earlier cycle keeps its own deadline;
@@ -746,6 +758,7 @@ end
 -- progress-sync flush, same cadence the old sandbox edge-detection used.
 local function onTick()
     local state = ensureState()
+    if TsT.ChallengeCalendar then TsT.ChallengeCalendar.tick("weekend", state, startCycle) end
     local now = TsT.getTimestamp()
 
     if state.active and not state.completed then
@@ -874,6 +887,15 @@ local function applyConfig(args)
     local timeLimitHours = math.max(0, tonumber(args.timeLimitHours) or 0)
     local minKillsForReward = math.max(0, math.floor(tonumber(args.minKillsForReward) or 0))
 
+    local scheduledAt, scheduledStart = nil, nil
+    local CC = TsT.ChallengeCalendar
+    if CC and args.scheduledStart ~= nil then
+        local epoch, schedErr = CC.parseSchedule(args.scheduledStart)
+        if schedErr then return nil, schedErr end
+        scheduledAt = epoch
+        scheduledStart = epoch and CC.formatSchedule(epoch) or nil
+    end
+
     state.config = {
         title = title,
         description = sanitizeString(args.description, 400),
@@ -882,6 +904,11 @@ local function applyConfig(args)
         timeLimitHours = timeLimitHours,
         minKillsForReward = minKillsForReward,
         rewardItems = sanitizeRewardItems(args.rewardItems),
+        scheduledAt = scheduledAt,
+        scheduledStart = scheduledStart,
+        repeatDays = CC and CC.parseRepeatDays(args.repeatDays) or 0,
+        xpBonusAdd = math.max(0, math.min(10, tonumber(args.xpBonusAdd) or 0)),
+        xpBonusHours = math.max(0, math.min(720, tonumber(args.xpBonusHours) or 0)),
     }
 
     -- Editing the goal mid-cycle can drop it below progress already made;

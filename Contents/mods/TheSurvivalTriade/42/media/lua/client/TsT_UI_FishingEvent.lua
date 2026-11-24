@@ -667,6 +667,13 @@ local function ensureWidget()
     widget:bringToTop()
 end
 
+-- Lets TsT_UI_DeliveryEvent.lua dock above this icon while it is showing.
+TsT.FishingUI = TsT.FishingUI or {}
+function TsT.FishingUI.getIconRect()
+    if not (shouldShow() and widget) then return nil end
+    return widget:getX(), widget:getY(), ICON_SIZE, ICON_SIZE
+end
+
 local function applyState(args)
     FishingState.active = args.active == true
     FishingState.completed = args.completed == true

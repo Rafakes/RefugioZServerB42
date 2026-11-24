@@ -57,6 +57,10 @@ local weekendCache = nil
 -- Global above, own network module ("TsT_Fishing"), reward claim shown right
 -- below it on the "Evento" tab.
 local fishingCache = nil
+-- Entrega Global (TsT_DeliveryEvent.lua): same shape, module "TsT_Delivery".
+local deliveryCache = nil
+-- Cacada Global (TsT_NpcHuntEvent.lua): same shape, module "TsT_NpcHunt".
+local npcHuntCache = nil
 local shopTierExpanded = {}
 local camilaTexture = nil
 -- Which specialization each tab is currently showing, remembered alongside the
@@ -181,6 +185,8 @@ local function requestEventSyncs(player)
     sendClientCommand(player, "TsT", "RequestEventSync", {})
     sendClientCommand(player, "TsT_Weekend", "RequestSync", {})
     sendClientCommand(player, "TsT_Fishing", "RequestSync", {})
+    sendClientCommand(player, "TsT_Delivery", "RequestSync", {})
+    sendClientCommand(player, "TsT_NpcHunt", "RequestSync", {})
 end
 
 -- How many of the three event systems hold a reward this player can claim.
@@ -189,6 +195,8 @@ local function pendingRewardCount()
     if eventCache and eventCache.hasPendingReward then count = count + 1 end
     if weekendCache and weekendCache.hasPendingReward then count = count + 1 end
     if fishingCache and fishingCache.hasPendingReward then count = count + 1 end
+    if deliveryCache and deliveryCache.hasPendingReward then count = count + 1 end
+    if npcHuntCache and npcHuntCache.hasPendingReward then count = count + 1 end
     return count
 end
 
@@ -868,6 +876,37 @@ function TsT_MissionBoard.onFishingSync(data)
     end
     local pendingBefore = pendingRewardCount()
     fishingCache = data
+    refreshAfterEventSync(pendingBefore)
+end
+
+-- Same personal-fields-preservation reasoning, for "Entrega Global"
+-- (TsT_DeliveryEvent.lua, module "TsT_Delivery").
+function TsT_MissionBoard.onDeliverySync(data)
+    if not data then return end
+    if data.hasPendingReward == nil and deliveryCache then
+        data.hasPendingReward = deliveryCache.hasPendingReward
+        data.pendingRewardItems = deliveryCache.pendingRewardItems
+        data.pendingRewardTitle = deliveryCache.pendingRewardTitle
+        data.pendingRewardDeadline = deliveryCache.pendingRewardDeadline
+        data.pendingRewardTimeLeft = deliveryCache.pendingRewardTimeLeft
+    end
+    local pendingBefore = pendingRewardCount()
+    deliveryCache = data
+    refreshAfterEventSync(pendingBefore)
+end
+
+-- Same for "Cacada Global" (module "TsT_NpcHunt").
+function TsT_MissionBoard.onNpcHuntSync(data)
+    if not data then return end
+    if data.hasPendingReward == nil and npcHuntCache then
+        data.hasPendingReward = npcHuntCache.hasPendingReward
+        data.pendingRewardItems = npcHuntCache.pendingRewardItems
+        data.pendingRewardTitle = npcHuntCache.pendingRewardTitle
+        data.pendingRewardDeadline = npcHuntCache.pendingRewardDeadline
+        data.pendingRewardTimeLeft = npcHuntCache.pendingRewardTimeLeft
+    end
+    local pendingBefore = pendingRewardCount()
+    npcHuntCache = data
     refreshAfterEventSync(pendingBefore)
 end
 
@@ -2715,7 +2754,27 @@ function TsT_MissionBoard:renderFishingReward(cp, y)
     })
 end
 
--- The Evento page stacks up to three cards (community event, Desafio Global
+-- "Entrega Global" (TsT_DeliveryEvent.lua) pending-reward claim, if any.
+function TsT_MissionBoard:renderDeliveryReward(cp, y)
+    return addPendingRewardCard(cp, self, y, deliveryCache, {
+        title = "Entrega Global",
+        module = "TsT_Delivery",
+        closedText = "(evento encerrado)",
+        windowText = "depois que o evento for encerrado.",
+    })
+end
+
+-- "Cacada Global" (TsT_NpcHuntEvent.lua) pending-reward claim, if any.
+function TsT_MissionBoard:renderNpcHuntReward(cp, y)
+    return addPendingRewardCard(cp, self, y, npcHuntCache, {
+        title = "Cacada Global",
+        module = "TsT_NpcHunt",
+        closedText = "(cacada encerrada)",
+        windowText = "depois que a cacada for encerrada.",
+    })
+end
+
+-- The Evento page stacks up to five cards (community event, Desafio Global
 -- reward, Pesca Global reward), which together can be taller than the page.
 -- So the cards live in a scrolling viewport, set up the same way as the
 -- admin panel's (TsT_UI_AdminPanel.lua): scroll children, a wheel handler and
@@ -2763,6 +2822,8 @@ function TsT_MissionBoard:renderEvent(cp, pos)
     -- finishing their own path.
     y = self:renderWeekendReward(inner, y)
     y = self:renderFishingReward(inner, y)
+    y = self:renderDeliveryReward(inner, y)
+    y = self:renderNpcHuntReward(inner, y)
 
     inner:setHeight(math.max(viewport:getHeight(), y))
     viewport:setScrollHeight(inner:getHeight())
@@ -2825,5 +2886,43 @@ local function onFishingServerCommand(module, command, args)
 end
 
 Events.OnServerCommand.Add(onFishingServerCommand)
+
+-- Same idea for the "Entrega Global" feature's own module ("TsT_Delivery").
+local function onDeliveryServerCommand(module, command, args)
+    if module ~= "TsT_Delivery" then return end
+    args = args or {}
+
+    if command == "Sync" then
+        TsT_MissionBoard.onDeliverySync(args)
+        return
+    end
+
+    if command == "ClaimOk" then
+        halo(getPlayer(), tostring(args.msg or "Premiacao resgatada!"), 120, 255, 140)
+        return
+    end
+
+    if command == "ClaimError" then
+        halo(getPlayer(), tostring(args.msg or "Nao ha premiacao pendente."), 255, 90, 90)
+        return
+    end
+end
+
+Events.OnServerCommand.Add(onDeliveryServerCommand)
+
+-- Same for the "Cacada Global" module ("TsT_NpcHunt").
+local function onNpcHuntServerCommand(module, command, args)
+    if module ~= "TsT_NpcHunt" then return end
+    args = args or {}
+    if command == "Sync" then
+        TsT_MissionBoard.onNpcHuntSync(args)
+    elseif command == "ClaimOk" then
+        halo(getPlayer(), tostring(args.msg or "Premiacao resgatada!"), 120, 255, 140)
+    elseif command == "ClaimError" then
+        halo(getPlayer(), tostring(args.msg or "Nao ha premiacao pendente."), 255, 90, 90)
+    end
+end
+
+Events.OnServerCommand.Add(onNpcHuntServerCommand)
 
 
