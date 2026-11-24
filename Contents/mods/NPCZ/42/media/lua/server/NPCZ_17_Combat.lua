@@ -138,6 +138,9 @@ function C.noteHit(record, player, source)
     -- them (NPCZ_11_Registry.markDead -> "died" { killer }). Every hit
     -- counts here, duplicates too.
     record.lastHitBy, record.lastHitAt = user, now
+    -- What they hit with, for the kill log (NPCZ_16_KillLog). Bare hands: nil.
+    local held = NPCZ.invoke(player, "getPrimaryHandItem")
+    record.lastHitWeapon = held and NPCZ.invoke(held, "getDisplayName") or nil
     local key = record.id .. "|" .. user
     if now - (hitSeen[key] or 0) < 400 then return false end
     hitSeen[key] = now

@@ -3,4 +3,4 @@ id=NPCZ
 versionMin=42.14
 description=Persistent survivor NPCs for Project Zomboid Build 42. Server-authoritative records, streamed bodies, hunger and thirst, and a public API other mods build on.
 author=RefugioZ
-modversion=1.2.1
+modversion=1.3.0

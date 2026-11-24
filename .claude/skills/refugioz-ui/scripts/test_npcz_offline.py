@@ -351,7 +351,8 @@ check(lua.eval(f"{w}.list.count") == 1, "busca pelo posto deveria achar 1")
 lua.execute(f'{w}.search:setText("")')
 frame(w)
 check(lua.eval(f"{w}.list.count") == 6, "limpar a busca deveria voltar a 6")
-check(lua.eval(f"{w}.hasTabs") is False, "jogador comum nao tem abas")
+ids = [t["id"] for t in lua.eval(f"{w}.tabBar.tabs").values()]
+check(ids == ["outpost", "log"], f"jogador comum: abas NPCs + Log de mortes, sem evento: {ids}")
 
 # a selecao sobrevive a uma atualizacao do roster
 list_click(f"{w}.list", 4)
@@ -364,7 +365,8 @@ check(lua.eval(f"{w}.selectedId") == sel, "a selecao deveria sobreviver a um nov
 ev_rows = rows + [npc(7, name="Bandido 1", meta=dict(bandit=True)), npc(8, name="Bandido 2", owner="evt:3")]
 send_roster(ev_rows, staff=True)
 frame(w)
-check(lua.eval(f"{w}.hasTabs") is True, "staff deveria ter abas")
+ids = [t["id"] for t in lua.eval(f"{w}.tabBar.tabs").values()]
+check(ids == ["outpost", "event", "log"], f"staff: abas outpost/evento/log: {ids}")
 check(lua.eval(f"{w}.list.count") == 6, f"aba de outpost deveria ter 6: {lua.eval(w + '.list.count')}")
 tabs = lua.eval(f"{w}.tabBar.tabs")
 check("(6)" in tabs[1]["label"] and "(2)" in tabs[2]["label"], f"contagens nas abas: {tabs[1]['label']} / {tabs[2]['label']}")
@@ -376,8 +378,70 @@ lua.execute(f"{w}.tabBar:setActive('outpost')")
 frame(w)
 send_roster(rows, staff=False)
 frame(w)
-check(lua.eval(f"{w}.hasTabs") is False, "ao perder o staff as abas somem")
+ids = [t["id"] for t in lua.eval(f"{w}.tabBar.tabs").values()]
+check("event" not in ids, f"ao perder o staff a aba de evento some: {ids}")
 print("3) painel: pede o roster, contagens nos botoes, filtro, busca, selecao mantida, abas do staff, tudo dentro da janela")
+
+# ---------- 3b) log de mortes ---------------------------------------------------------------------------
+def send_log(entries, staff):
+    data = "{" + ",".join(lua_val(e) for e in entries) + "}"
+    lua.execute(f"__handlers.killLog({{ entries = {data}, now = __now, staff = {str(staff).lower()} }})")
+
+
+log_rows = [
+    dict(seq=3, at=0, name="Ana Guarda", label="Posto 1", role="guard", killer="Takahashi", weapon="Machado",
+         hiredBy="Rafa", x=10, y=20, z=0, reason="morto no mundo", date="10/07/1993 14:05"),
+    dict(seq=2, at=0, name="Bruno Faminto", label="Posto 2", lastHit="Zeca", x=1, y=2, z=0, reason="morto no mundo"),
+]
+clear_sent()
+lua.execute(f"{w}.tabBar:setActive('log')")
+check("killLog" in sent(), f"abrir a aba de log deveria pedir o log: {sent()}")
+send_log(log_rows, staff=False)
+o = frame(w)
+check(lua.eval(f"{w}.list.count") == 2, f"log deveria ter 2 linhas: {lua.eval(w + '.list.count')}")
+check(lua.eval(f"{w}.allBtn:getIsVisible()") is False, "filtros somem na aba de log")
+check(lua.eval(f"{w}.clearBtn:getIsVisible()") is False, "jogador comum nao ve 'Limpar log'")
+check(lua.eval(f"{w}.logDetail.deleteBtn:getIsVisible()") is False, "jogador comum nao ve 'Apagar este registro'")
+t = texts(o)
+check("Takahashi" in t, f"assassino nao apareceu no detalhe: {t}")
+check(any("Log de mortes (2)" == x for x in t) or "(2)" in lua.eval(f"{w}.tabBar.tabs")[2]["label"], "contagem na aba de log")
+for op in o:
+    if op[0] == "text" and op[9] == "l":
+        check(wx <= op[2] <= wx + ww and wy <= op[3] <= wy + wh, f"texto do log fora da janela: {op[1]!r}")
+lua.execute(f'{w}.search:setText("zeca")')   # o ultimo agressor (sem credito) nao entra na busca
+frame(w)
+check(lua.eval(f"{w}.list.count") == 0, "busca por quem nao matou nao acha")
+lua.execute(f'{w}.search:setText("takahashi")')
+frame(w)
+check(lua.eval(f"{w}.list.count") == 1 and lua.eval(f"{w}.selectedSeq") == 3, "busca pelo assassino")
+lua.execute(f'{w}.search:setText("")')
+# staff: limpar tudo e apagar um, sempre com confirmacao
+send_roster(rows, staff=True)
+send_log(log_rows, staff=True)
+frame(w)
+check(lua.eval(f"{w}.clearBtn:getIsVisible()") is True, "staff ve 'Limpar log'")
+check(lua.eval(f"{w}.eventsBtn:getIsVisible()") is False, "botao Eventos some na aba de log")
+clear_sent()
+btn(f"{w}.clearBtn")
+check(lua.eval("#__confirms") == 1 and not sent("killLogClear"), "limpar pede confirmacao antes")
+lua.execute("__confirms[1].fn()")
+check(sent("killLogClear") == ["killLogClear"], f"confirmar envia killLogClear: {sent()}")
+clear_sent()
+list_click(f"{w}.list", 2)
+frame(w)
+check(lua.eval(f"{w}.selectedSeq") == 2, "clique seleciona o registro 2")
+check(lua.eval(f"{w}.logDetail.deleteBtn:getIsVisible()") is True, "staff ve 'Apagar este registro'")
+btn(f"{w}.logDetail.deleteBtn")
+lua.execute("__confirms[1].fn()")
+check(sent("killLogDelete") == ["killLogDelete"] and lua.eval("__sent[#__sent].args.seq") == 2, "apagar envia o seq")
+send_log([], staff=True)
+frame(w)
+check(lua.eval(f"{w}.list.count") == 0, "log vazio depois de limpar")
+lua.execute(f"{w}.tabBar:setActive('outpost')")
+send_roster(rows, staff=False)
+frame(w)
+check(lua.eval(f"{w}.list.count") == 6 and lua.eval(f"{w}.detail:getIsVisible()") is True, "voltar a aba de NPCs")
+print("3b) log de mortes: pede ao abrir, assassino no detalhe, busca, limpar/apagar so staff e com confirmacao")
 
 # ---------- 4) detalhe ----------------------------------------------------------------------------------
 lua.execute(f"{w}.selectedId = 1; {w}.shownVersion = -1")
@@ -868,6 +932,15 @@ def previews(outdir):
     lua.execute("NPCZ.RosterUI.open(2)")
     lua.execute("NPCZ.RosterUI.window:setX(40); NPCZ.RosterUI.window:setY(20)")
     shot("NPCZ.RosterUI.window", "npcz_painel.png")
+    # aba de log de mortes (staff)
+    lua.execute("NPCZ.RosterUI.window.tabBar:setActive('log')")
+    send_log([dict(seq=3, at=lua.eval("__now") - 7200000, name="[NFA] Leon", label="Fallas Lake Fuel Outpost",
+                   role="guard", killer="Takahashi", weapon="Machado", hiredBy="Rafa", x=7318, y=8188, z=0,
+                   reason="morto no mundo", date="10/07/1993 14:05"),
+              dict(seq=2, at=lua.eval("__now") - 90000000, name="Sofia Falcone", label="Riverside Fuel Outpost",
+                   role="trader", lastHit="Zeca", x=6100, y=5300, z=0, reason="morto no mundo")], staff=True)
+    shot("NPCZ.RosterUI.window", "npcz_log.png")
+    lua.execute("NPCZ.RosterUI.window.tabBar:setActive('outpost')")
     # interacao admin
     lua.execute("__bodies['1'].zed.getX = function() return 101 end")
     lua.execute(f"NPCZ.Interact.open(__player, {{ zed = __bodies['1'].zed, stamp = __bodies['1'].stamp }})")

@@ -121,6 +121,7 @@ E dois do próprio engine:
 | `server/NPCZ_14_Server` | tick, sincronismo e comandos |
 | `server/NPCZ_15_API` | **a superfície pública** |
 | `server/NPCZ_16_Admin` | colocar/dispensar NPC de teste |
+| `server/NPCZ_16_KillLog` | log de mortes dos NPCs de outpost (quem matou, arma, quando, onde) |
 | `server/NPCZ_17_Combat` | quem machucou, rancor, tiro, avisos de mira, curativo |
 | `server/NPCZ_18_Wander` | ronda dentro da área |
 | `server/NPCZ_19_Talk` | cumprimentos |
@@ -251,6 +252,26 @@ interação (e, longe do NPC, um aviso diz por quê), o motivo de "Interagir"
 estar desligado fica escrito sob o botão, o botão do HUD mostra **quantos NPCs
 precisam de atenção** (número + cor do pior) e a janela lembra onde foi
 deixada.
+
+### Log de mortes
+
+A aba **Log de mortes** do painel lista, da mais nova para a mais antiga,
+cada morte de NPC de **outpost** (bandidos de evento ficam de fora): nome,
+posto, função, quem contratou, local, **assassino** e a **arma** que ele
+segurava no golpe, há quanto tempo e a data no jogo. O assassino é o último
+jogador que acertou o NPC até 30 s antes da morte (`KILL_CREDIT_MS` em
+`NPCZ_11_Registry`); sem isso a morte entra como "sem jogador" (zumbi, queda,
+fogo) e, se algum jogador bateu antes disso, ele aparece como "Último golpe".
+
+Staff vê todas as linhas; os demais veem as dos NPCs que poderiam acompanhar
+vivos (`Server.canView`, a mesma regra do roster). Só staff vê **Limpar log**
+(apaga tudo) e **Apagar este registro**, ambos com confirmação; o servidor
+confere o acesso de novo e grava no log do console quem apagou.
+
+Persistência: bucket próprio de ModData `NPCZ_KillLog` (salvo com o mundo),
+até 300 linhas (as mais antigas saem primeiro). Wire: `killLog {}` →
+`killLog { entries, now, staff }`; `killLogClear {}` e `killLogDelete { seq }`
+(staff).
 
 ## Painel de interação e inventário
 
