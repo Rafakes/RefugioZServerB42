@@ -177,6 +177,12 @@ Opções no **Sandbox** (página *Factions Z*):
 
 O líder escolhe um **brasão** (40: escudo, caveira, estrela, coroa, raio, chama, espadas, castelo, lobo, asas, radiação, âncora, machado, mira, gema, cruz médica, sol, lua, pinheiro, pata, aranha, engrenagem, elmo viking, tridente, coração, chave, malho, olho, ferradura, trevo, caveira e ossos, bússola, divisas, base, fogueira, flecha, serpente, touro, coruja, dado) e uma **cor** na aba *Gerenciar*: 8 cores prontas **ou** a **barra de cores**, que cobre todo o espectro (clique ou arraste; escolher uma cor pronta tira a cor livre). O brasão e a tag aparecem coloridos nos cards, no pódio e no cabeçalho da facção. Sem escolha, a facção recebe um padrão estável derivado da sua chave (sorteado só entre os 24 primeiros brasões, então adicionar brasões novos nunca muda o visual de quem não escolheu). A cor livre é guardada como um matiz (0 a 359) validado no servidor. Arte: silhuetas brancas geradas por [gen_crest_icons.py](gen_crest_icons.py) (`media/ui/FactionsZ/crest_<n>_<16|24|48>.png`), tingidas na hora de desenhar.
 
+**Brasão sobre a cabeça.** O brasão também aparece, na cor da facção e na altura do texto, logo à esquerda do nome
+que o jogo escreve sobre a cabeça dos membros (`[TAG] nome`). Ele segue as mesmas regras da tag do jogo: só aparece
+quando a tag aparece (tag pública, você mesmo ou alguém da sua facção; nome visível; sem disfarce; fora de veículo).
+O servidor manda o mapa *nome da facção → brasão/cor* (`Crests`) quando um cliente vê uma facção que não conhece e
+para todos quando o líder troca o estilo; o desenho é do cliente ([FactionsZ_Nameplate.lua](42/media/lua/client/FactionsZ_Nameplate.lua)).
+
 ## Avisos aos membros
 
 O servidor manda um aviso pequeno (toast) **só para os membros online da facção** quando alguém **entra** ou **sai**, a facção **sobe/cai de liga**, ganha uma **conquista** ou alguém vira/deixa de ser **oficial**. Ao entrar no jogo, quem tem mensagens não lidas recebe um aviso, além do selo do botão. Nada é transmitido para o servidor todo.
@@ -210,6 +216,12 @@ O servidor manda um aviso pequeno (toast) **só para os membros online da facç�
   card pode mostrar "Outposts 100%" com 0 outposts agora; a aba *Facção* escreve "Sem outposts agora - histórico Xh".
 - **Tempo ativo de outpost** só acumula enquanto o servidor roda (a cada 10 minutos de jogo) e **fica** quando a
   facção perde o outpost (histórico de domínio). Se preferir que o histórico zere ao perder o outpost, é um ajuste pequeno em `FactionsZ_20_Tracker.lua`.
+
+- **Brasão sobre a cabeça é desenhado por fora.** O nome sobre a cabeça é um texto único do jogo que não aceita
+  ícone colorido, então o mod remonta a mesma linha para medir onde ela começa. Fica à esquerda da linha inteira:
+  com cargo visível (ex.: `admin`) o brasão vem antes do cargo. O ícone de voz (VOIP falando) não é visível ao Lua,
+  então enquanto alguém fala a linha cresce e o brasão pode encostar no ícone de voz. Com a opção de servidor
+  *MouseOverToSeeDisplayName* ligada o brasão não aparece nos outros jogadores (não dá para saber o hover).
 
 ## Desempenho (servidor 30+ jogadores)
 

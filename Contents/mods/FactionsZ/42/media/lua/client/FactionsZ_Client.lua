@@ -222,6 +222,8 @@ local function onServerCommand(module, command, args)
         if FactionsZ_Window and FactionsZ_Window.onVault then FactionsZ_Window.onVault(args) end
     elseif command == "Seekers" then
         if FactionsZ_Window and FactionsZ_Window.onSeekers then FactionsZ_Window.onSeekers(args) end
+    elseif command == "Crests" then
+        if FactionsZ.Nameplate and FactionsZ.Nameplate.onCrests then FactionsZ.Nameplate.onCrests(args) end
     elseif command == "FactionNotice" then
         onFactionNotice(args)
     elseif command == "Result" then

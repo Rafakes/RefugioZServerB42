@@ -3,10 +3,10 @@ id=FactionsZ
 description=Ranking de faccoes com top 3 do servidor, lista de faccoes em cards e caixa de e-mail de recrutamento (pedidos de entrada e convites).
 description=Pontua tempo de personagens vivos, outposts (tempo ativo, nivel e NPCs), missoes do The Survival Triade e zumbis mortos.
 description=Le as faccoes nativas do jogo (nao substitui nada). Requer o mod RZ_UIKit no CLIENTE (UI; dependencia soft, sem require= no mod.info).
-description=Oficiais, conquistas, 40 brasoes e cor livre da faccao, avisos aos membros, quadro Procuro faccao, contribuicao por membro, metas semanais, temporadas com premios e cofre da faccao com vagas premiacao semanal por contribuicao e aba Admin para as temporadas.
+description=Oficiais, conquistas, 40 brasoes e cor livre da faccao (brasao tambem antes da tag sobre a cabeca), avisos aos membros, quadro Procuro faccao, contribuicao por membro, metas semanais, temporadas com premios e cofre da faccao com vagas premiacao semanal por contribuicao e aba Admin para as temporadas.
 description=Integracoes opcionais: ZonesRefugioZ (outposts), The Survival Triade (missoes).
 author=Refugio Z
 tags=Build 42,Multiplayer,UI,QoL
 pzversion=42
 versionMin=42.0.2
-modversion=1.6.0
+modversion=1.7.0

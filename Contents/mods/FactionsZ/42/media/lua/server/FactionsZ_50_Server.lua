@@ -85,6 +85,25 @@ end
 
 local handlers = {}
 
+-- Crest + colour of every faction, keyed by lowercase faction name, for the crest drawn
+-- before the [tag] above players' heads (client/FactionsZ_Nameplate.lua). Styles are
+-- resolved here because the default style depends on the faction key (zrzId), which
+-- clients do not know.
+local function crestMap()
+    local d = FactionsZ.Tracker.data()
+    local map = {}
+    for _, entry in ipairs(FactionsZ.Roster.read().list) do
+        local rec = d.factions[entry.key]
+        local s = FactionsZ.cleanStyle(rec and rec.style, entry.key)
+        map[string.lower(entry.name)] = { e = s.e, c = s.c, h = s.h }
+    end
+    return map
+end
+
+handlers.RequestCrests = function(player)
+    sendServerCommand(player, FactionsZ.MODULE, "Crests", { map = crestMap() })
+end
+
 handlers.RequestRanking = function(player)
     local payload = FactionsZ.Ranking.bundle(player)
     local lower = lowerOf(player)
@@ -218,7 +237,12 @@ handlers.SetProfile = function(player, args)
     if role == "owner" then
         rec.desc = FactionsZ.clipText(args.desc, FactionsZ.TEXT_MAX.desc)
         if args.emblem ~= nil or args.color ~= nil or args.hue ~= nil then
+            local before = FactionsZ.cleanStyle(rec.style, entry.key)
             rec.style = FactionsZ.cleanStyle({ e = args.emblem, c = args.color, h = args.hue }, entry.key)
+            if before.e ~= rec.style.e or before.c ~= rec.style.c or before.h ~= rec.style.h then
+                -- Everyone redraws the crest above this faction's members.
+                sendServerCommand(FactionsZ.MODULE, "Crests", { map = crestMap() })
+            end
         end
     end
     FactionsZ.Ranking.invalidate()

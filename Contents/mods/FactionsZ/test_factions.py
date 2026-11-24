@@ -414,6 +414,23 @@ def run():
     ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 33, color = 2, hue = 120 })")
     ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 33, color = 4 })")
     check("escolher a paleta sem matiz apaga o matiz livre", ev(A + ".h") is None and ev(A + ".c") == 4)
+
+    print("== brasao sobre a cabeca (mapa Crests) ==")
+    # Mudar o estilo avisa TODOS os clientes (sendServerCommand sem jogador: module = "Crests").
+    check("mudar o estilo transmite o mapa a todos",
+          ev("(function() for _, s in ipairs(__sent) do if s.module == 'Crests' then return true end end return false end)()") is True)
+    ex("clearSent(); cmd(pAna, 'SetProfile', { emblem = 33, color = 4, msg = 'outra' })")
+    check("salvar sem mudar o estilo nao transmite",
+          ev("(function() for _, s in ipairs(__sent) do if s.module == 'Crests' then return false end end return true end)()") is True)
+    ex("clearSent(); cmd(pHal, 'RequestCrests', {})")
+    check("RequestCrests responde com o estilo de cada faccao pelo nome",
+          ev("(function() local s = lastSent('Crests') if not s then return false end "
+             "local name = string.lower(FactionsZ.Roster.read().byUser.ana.name) "
+             "local st = s.args.map[name] return st ~= nil and st.e == 33 and st.c == 4 and st.h == nil end)()") is True)
+    check("faccao sem estilo escolhido recebe o padrao",
+          ev("(function() local s = lastSent('Crests') local n = 0 for _, st in pairs(s.args.map) do "
+             "if st.e < 1 or st.e > 40 then return false end n = n + 1 end "
+             "return n == #FactionsZ.Roster.read().list end)()") is True)
     check("hsvToRgb: 0=vermelho, 120=verde, 240=azul",
           ev("(function() local r, g, b = FactionsZ.hsvToRgb(0, 1, 1) return r == 1 and g == 0 and b == 0 end)()") is True
           and ev("(function() local r, g, b = FactionsZ.hsvToRgb(120, 1, 1) return r == 0 and g == 1 and b == 0 end)()") is True
