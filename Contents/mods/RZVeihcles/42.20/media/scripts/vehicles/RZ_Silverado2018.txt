@@ -1,0 +1,511 @@
+module Base
+{
+    model RZ_Silverado_Cabin
+    {
+        mesh = vehicles/RZ_Silverado_Cabin,
+        texture = Vehicles/RZ_Silverado_Cabin,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Silverado_Body
+    {
+        mesh = vehicles/RZ_Silverado_Body,
+        texture = Vehicles/RZ_Silverado_Shell,
+        shader = damn_vehicle_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Silverado_Details
+    {
+        mesh = vehicles/RZ_Silverado_Details,
+        texture = Vehicles/RZ_Silverado_Shell,
+        shader = damn_vehicle_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Silverado_DoorFL
+    {
+        mesh = vehicles/RZ_Silverado_Parts|door_fl,
+        texture = Vehicles/RZ_Silverado_Shell,
+        shader = damn_vehicle_shader,
+        static = FALSE,
+        invertX = FALSE,
+        scale = 0.1,
+        boneWeight = door_fl_bone 1.0,
+    }
+    model RZ_Silverado_DoorFR
+    {
+        mesh = vehicles/RZ_Silverado_Parts|door_fr,
+        texture = Vehicles/RZ_Silverado_Shell,
+        shader = damn_vehicle_shader,
+        static = FALSE,
+        invertX = FALSE,
+        scale = 0.1,
+        boneWeight = door_fr_bone 1.0,
+    }
+    model RZ_Silverado_DoorRL
+    {
+        mesh = vehicles/RZ_Silverado_Parts|door_rl,
+        texture = Vehicles/RZ_Silverado_Shell,
+        shader = damn_vehicle_shader,
+        static = FALSE,
+        invertX = FALSE,
+        scale = 0.1,
+        boneWeight = door_rl_bone 1.0,
+    }
+    model RZ_Silverado_DoorRR
+    {
+        mesh = vehicles/RZ_Silverado_Parts|door_rr,
+        texture = Vehicles/RZ_Silverado_Shell,
+        shader = damn_vehicle_shader,
+        static = FALSE,
+        invertX = FALSE,
+        scale = 0.1,
+        boneWeight = door_rr_bone 1.0,
+    }
+    model RZ_Silverado_WheelFL
+    {
+        mesh = vehicles/RZ_Silverado_WheelFL,
+        texture = Vehicles/RZ_Silverado_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Silverado_WheelFR
+    {
+        mesh = vehicles/RZ_Silverado_WheelFR,
+        texture = Vehicles/RZ_Silverado_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Silverado_WheelBL
+    {
+        mesh = vehicles/RZ_Silverado_WheelBL,
+        texture = Vehicles/RZ_Silverado_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Silverado_WheelBR
+    {
+        mesh = vehicles/RZ_Silverado_WheelBR,
+        texture = Vehicles/RZ_Silverado_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    vehicle RZ_Silverado2018
+    {
+        mechanicType = 2,
+        offRoadEfficiency = 1.15,
+        engineRepairLevel = 5,
+        playerDamageProtection = 1.2,
+        model
+        {
+            file = RZ_Silverado_Body,
+            scale = 1.0,
+            offset = 0.0 0.6 0.0,
+        }
+        skin
+        {
+            texture = Vehicles/RZ_Silverado_Shell,
+        }
+        textureMask = Vehicles/RZ_Silverado_Mask,
+        textureLights = Vehicles/RZ_Silverado_Lights,
+        textureRust = Vehicles/RZ_Silverado_Rust,
+        textureDamage1Shell = Vehicles/RZ_Silverado_Damage1,
+        textureDamage2Shell = Vehicles/RZ_Silverado_Damage2,
+        textureDamage1Overlay = Vehicles/RZ_Silverado_Blood,
+        textureDamage2Overlay = Vehicles/RZ_Silverado_Blood,
+        sound
+        {
+            engine = VehicleEnginePickUpTruck,
+            engineStart = VehicleEnginePickUpTruck,
+            engineTurnOff = VehicleEnginePickUpTruck,
+            ignitionFail = VehicleIgnitionFailPickUpTruck,
+            horn = VehicleHornStandard,
+        }
+        extents = 2.08 1.65 5.86,
+        physicsChassisShape = 2.08 1.65 5.86,
+        centerOfMassOffset = 0.0 0.45 0.0,
+        shadowExtents = 2.15 5.95,
+        shadowOffset = 0.0 0.0,
+        mass = 1150,
+        engineForce = 5100,
+        engineQuality = 90,
+        engineLoudness = 100,
+        maxSpeed = 100,
+        brakingForce = 100,
+        stoppingMovementForce = 4.0,
+        rollInfluence = 0.85,
+        steeringIncrement = 0.04,
+        steeringClamp = 0.30,
+        suspensionStiffness = 40,
+        suspensionCompression = 4.0,
+        suspensionDamping = 3.0,
+        maxSuspensionTravelCm = 18,
+        suspensionRestLength = 0.35,
+        wheelFriction = 1.9,
+        frontEndHealth = 220,
+        rearEndHealth = 200,
+        seats = 4,
+        template = PassengerSeat4,
+        template = Seat/part/SeatFrontLeft,
+        template = Seat/part/SeatFrontRight,
+        template = Seat/part/SeatRearLeft,
+        template = Seat/part/SeatRearRight,
+        template = GloveBox,
+        template = GasTank,
+        template = Battery,
+        template = Engine,
+        template = Muffler,
+        template = EngineDoor,
+        template = Heater,
+        template = Windshield/part/Windshield,
+        template = Windshield/part/WindshieldRear,
+        template = Tire,
+        template = Brake,
+        template = Suspension,
+        template = Radio,
+        template = Headlight,
+        template = Trunk/part/TruckBed,
+        template = TrunkDoor,
+        part TruckBed
+        {
+            container
+            {
+                capacity = 160,
+            }
+        }
+        part GloveBox
+        {
+            model RZ_Silverado_Details
+            {
+                file = RZ_Silverado_Details,
+                offset = 0.0 0.0 0.0,
+                rotate = 0.0 0.0 0.0,
+            }
+
+            model RZ_Silverado_Cabin
+            {
+                file = RZ_Silverado_Cabin,
+                offset = 0.0 0.0 0.0,
+                rotate = 0.0 0.0 0.0,
+            }
+        }
+        part PassengerCompartment
+        {
+            category = nodisplay,
+            lua
+            {
+                update = Vehicles.Update.PassengerCompartment,
+            }
+        }
+        area Engine
+        {
+            xywh = 0.0 3.15 1.8 0.7,
+        }
+        area TruckBed
+        {
+            xywh = 0.0 -3.15 1.8 0.7,
+        }
+        area GasTank
+        {
+            xywh = 1.25 -1.15 0.65 0.65,
+        }
+        attachment trailer
+        {
+            offset = 0.0 -0.3 -3.05,
+            rotate = 0.0 0.0 0.0,
+            zoffset = -1.0,
+        }
+        attachment trailerfront
+        {
+            offset = 0.0 -0.3 3.0,
+            rotate = 0.0 0.0 0.0,
+            zoffset = 1.0,
+        }
+        wheel FrontLeft
+        {
+            front = true,
+            offset = 0.95375 -0.6 1.81,
+            radius = 0.475,
+            width = 0.32,
+        }
+        part TireFrontLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_Silverado_WheelFL,
+            }
+        }
+        area TireFrontLeft
+        {
+            xywh = 1.3 1.81 0.7 0.8,
+        }
+        wheel FrontRight
+        {
+            front = true,
+            offset = -0.95375 -0.6 1.81,
+            radius = 0.475,
+            width = 0.32,
+        }
+        part TireFrontRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_Silverado_WheelFR,
+            }
+        }
+        area TireFrontRight
+        {
+            xywh = -1.3 1.81 0.7 0.8,
+        }
+        wheel RearLeft
+        {
+            front = false,
+            offset = 0.95375 -0.6 -1.81,
+            radius = 0.475,
+            width = 0.32,
+        }
+        part TireRearLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_Silverado_WheelBL,
+            }
+        }
+        area TireRearLeft
+        {
+            xywh = 1.3 -1.81 0.7 0.8,
+        }
+        wheel RearRight
+        {
+            front = false,
+            offset = -0.95375 -0.6 -1.81,
+            radius = 0.475,
+            width = 0.32,
+        }
+        part TireRearRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_Silverado_WheelBR,
+            }
+        }
+        area TireRearRight
+        {
+            xywh = -1.3 -1.81 0.7 0.8,
+        }
+        template = Door/part/DoorFrontLeft,
+        template = Window/part/WindowFrontLeft,
+        part DoorFrontLeft
+        {
+            model Default
+            {
+                file = RZ_Silverado_DoorFL,
+            }
+            anim Close
+            {
+                anim = door_fl_opening,
+                reverse = TRUE,
+                rate = 1.5,
+            }
+            anim Open
+            {
+                anim = door_fl_opening,
+                rate = 1.0,
+            }
+            anim Closed
+            {
+                anim = door_fl_opening,
+                animate = FALSE,
+            }
+            anim Opened
+            {
+                anim = door_fl_opening,
+                reverse = TRUE,
+                animate = FALSE,
+            }
+        }
+        passenger FrontLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
+            door = DoorFrontLeft,
+            position inside
+            {
+                offset = 0.52 0.0 0.65,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = 1.4 -0.95 0.65,
+                rotate = 0.0 0.0 0.0,
+                area = SeatFrontLeft,
+            }
+        }
+        area SeatFrontLeft
+        {
+            xywh = 1.35 0.65 0.7 0.85,
+        }
+        template = Door/part/DoorFrontRight,
+        template = Window/part/WindowFrontRight,
+        part DoorFrontRight
+        {
+            model Default
+            {
+                file = RZ_Silverado_DoorFR,
+            }
+            anim Close
+            {
+                anim = door_fr_opening,
+                reverse = TRUE,
+                rate = 1.5,
+            }
+            anim Open
+            {
+                anim = door_fr_opening,
+                rate = 1.0,
+            }
+            anim Closed
+            {
+                anim = door_fr_opening,
+                animate = FALSE,
+            }
+            anim Opened
+            {
+                anim = door_fr_opening,
+                reverse = TRUE,
+                animate = FALSE,
+            }
+        }
+        passenger FrontRight
+        {
+            showPassenger = true,
+            hasRoof = true,
+            door = DoorFrontRight,
+            position inside
+            {
+                offset = -0.52 0.0 0.65,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = -1.4 -0.95 0.65,
+                rotate = 0.0 0.0 0.0,
+                area = SeatFrontRight,
+            }
+        }
+        area SeatFrontRight
+        {
+            xywh = -1.35 0.65 0.7 0.85,
+        }
+        template = Door/part/DoorRearLeft,
+        template = Window/part/WindowRearLeft,
+        part DoorRearLeft
+        {
+            model Default
+            {
+                file = RZ_Silverado_DoorRL,
+            }
+            anim Close
+            {
+                anim = door_rl_opening,
+                reverse = TRUE,
+                rate = 1.5,
+            }
+            anim Open
+            {
+                anim = door_rl_opening,
+                rate = 1.0,
+            }
+            anim Closed
+            {
+                anim = door_rl_opening,
+                animate = FALSE,
+            }
+            anim Opened
+            {
+                anim = door_rl_opening,
+                reverse = TRUE,
+                animate = FALSE,
+            }
+        }
+        passenger RearLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
+            door = DoorRearLeft,
+            position inside
+            {
+                offset = 0.52 0.0 -0.4,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = 1.4 -0.95 -0.4,
+                rotate = 0.0 0.0 0.0,
+                area = SeatRearLeft,
+            }
+        }
+        area SeatRearLeft
+        {
+            xywh = 1.35 -0.4 0.7 0.85,
+        }
+        template = Door/part/DoorRearRight,
+        template = Window/part/WindowRearRight,
+        part DoorRearRight
+        {
+            model Default
+            {
+                file = RZ_Silverado_DoorRR,
+            }
+            anim Close
+            {
+                anim = door_rr_opening,
+                reverse = TRUE,
+                rate = 1.5,
+            }
+            anim Open
+            {
+                anim = door_rr_opening,
+                rate = 1.0,
+            }
+            anim Closed
+            {
+                anim = door_rr_opening,
+                animate = FALSE,
+            }
+            anim Opened
+            {
+                anim = door_rr_opening,
+                reverse = TRUE,
+                animate = FALSE,
+            }
+        }
+        passenger RearRight
+        {
+            showPassenger = true,
+            hasRoof = true,
+            door = DoorRearRight,
+            position inside
+            {
+                offset = -0.52 0.0 -0.4,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = -1.4 -0.95 -0.4,
+                rotate = 0.0 0.0 0.0,
+                area = SeatRearRight,
+            }
+        }
+        area SeatRearRight
+        {
+            xywh = -1.35 -0.4 0.7 0.85,
+        }
+    }
+}

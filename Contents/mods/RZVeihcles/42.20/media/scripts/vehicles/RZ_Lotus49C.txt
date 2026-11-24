@@ -1,0 +1,365 @@
+module Base
+{
+    model RZ_Lotus49C_Details
+    {
+        mesh = vehicles/RZ_Lotus49C_Details,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_Details2
+    {
+        mesh = vehicles/RZ_Lotus49C_Details2,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_Details3
+    {
+        mesh = vehicles/RZ_Lotus49C_Details3,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_Details4
+    {
+        mesh = vehicles/RZ_Lotus49C_Details4,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_Details5
+    {
+        mesh = vehicles/RZ_Lotus49C_Details5,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_Details6
+    {
+        mesh = vehicles/RZ_Lotus49C_Details6,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_Body
+    {
+        mesh = vehicles/RZ_Lotus49C_Body,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_Body2
+    {
+        mesh = vehicles/RZ_Lotus49C_Body2,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_WheelFR
+    {
+        mesh = vehicles/RZ_Lotus49C_WheelFR,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_WheelFL
+    {
+        mesh = vehicles/RZ_Lotus49C_WheelFL,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_WheelBR
+    {
+        mesh = vehicles/RZ_Lotus49C_WheelBR,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_WheelBL
+    {
+        mesh = vehicles/RZ_Lotus49C_WheelBL,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_UprightL
+    {
+        mesh = vehicles/RZ_Lotus49C_UprightL,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_UprightR
+    {
+        mesh = vehicles/RZ_Lotus49C_UprightR,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_ArmsL
+    {
+        mesh = vehicles/RZ_Lotus49C_ArmsL,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_Lotus49C_ArmsR
+    {
+        mesh = vehicles/RZ_Lotus49C_ArmsR,
+        texture = Vehicles/RZ_Lotus49C_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    vehicle RZ_Lotus49C
+    {
+        mechanicType = 3,
+        offRoadEfficiency = 0.31,
+        engineRepairLevel = 7,
+        playerDamageProtection = 0.9,
+        model
+        {
+            file = RZ_Lotus49C_Body,
+            scale = 1.0,
+            offset = 0.0 0.0 0.0,
+        }
+        skin
+        {
+            texture = Vehicles/RZ_Lotus49C_Shell,
+        }
+        sound
+        {
+            engine = VehicleEngineSportsCar,
+            engineStart = VehicleEngineSportsCar,
+            engineTurnOff = VehicleEngineSportsCar,
+            ignitionFail = VehicleIgnitionFailSportsCar,
+            horn = VehicleHornSportsCar,
+        }
+        extents = 2.2040 0.9959 4.3500,
+        physicsChassisShape = 1.25 0.45 3.65,
+        centerOfMassOffset = 0.0 0.25 0.0,
+        shadowExtents = 2.204 4.350,
+        shadowOffset = 0.0 0.0,
+        mass = 580,
+        engineForce = 6800,
+        engineQuality = 95,
+        engineLoudness = 130,
+        maxSpeed = 175,
+        gearRatioCount = 5,
+        gearRatioR = 3.5,
+        gearRatio1 = 4.11,
+        gearRatio2 = 2.6,
+        gearRatio3 = 1.8,
+        gearRatio4 = 1.35,
+        gearRatio5 = 1.0,
+        brakingForce = 140,
+        stoppingMovementForce = 2.5,
+        rollInfluence = 0.6,
+        steeringIncrement = 0.045,
+        steeringClamp = 0.32,
+        suspensionStiffness = 60,
+        suspensionCompression = 4.4,
+        suspensionDamping = 3.6,
+        maxSuspensionTravelCm = 10,
+        suspensionRestLength = 0.2,
+        wheelFriction = 2.1,
+        frontEndHealth = 150,
+        rearEndHealth = 150,
+        seats = 1,
+        template = Seat/part/SeatFrontLeft,
+        template = GloveBox,
+        template = GasTank,
+        template = Battery,
+        template = Engine,
+        template = Muffler,
+        template = EngineDoor,
+        template = Heater,
+        template = Tire,
+        template = Brake,
+        template = Suspension,
+        template = Radio,
+        /* Suspensao dianteira: 4 pecas rigidas giradas com o esterco (RZVeihcles_SteerVisual.lua). */
+        part RZSteerVisual
+        {
+            category = nodisplay,
+            model UprightL { file = RZ_Lotus49C_UprightL, offset = -0.860270 -0.004510 1.231780, scale = 1.0, }
+            model UprightR { file = RZ_Lotus49C_UprightR, offset = 0.860270 -0.004510 1.231780, scale = 1.0, }
+            model ArmsL { file = RZ_Lotus49C_ArmsL, offset = -0.340808 -0.004510 1.178168, scale = 1.0, }
+            model ArmsR { file = RZ_Lotus49C_ArmsR, offset = 0.340808 -0.004510 1.178168, scale = 1.0, }
+        }
+        part GloveBox
+        {
+            model RZ_Lotus49C_Details
+            {
+                file = RZ_Lotus49C_Details,
+            }
+            model RZ_Lotus49C_Details2
+            {
+                file = RZ_Lotus49C_Details2,
+            }
+            model RZ_Lotus49C_Details3
+            {
+                file = RZ_Lotus49C_Details3,
+            }
+            model RZ_Lotus49C_Details4
+            {
+                file = RZ_Lotus49C_Details4,
+            }
+            model RZ_Lotus49C_Details5
+            {
+                file = RZ_Lotus49C_Details5,
+            }
+            model RZ_Lotus49C_Details6
+            {
+                file = RZ_Lotus49C_Details6,
+            }
+            model RZ_Lotus49C_Body2
+            {
+                file = RZ_Lotus49C_Body2,
+            }
+        }
+        part PassengerCompartment
+        {
+            category = nodisplay,
+            lua
+            {
+                update = Vehicles.Update.PassengerCompartment,
+            }
+        }
+        area Engine
+        {
+            xywh = 0.0 -2.5 1.4 0.7,
+        }
+        area GasTank
+        {
+            xywh = 1.2 -0.9 0.6 0.6,
+        }
+        wheel FrontLeft
+        {
+            front = true,
+            offset = 0.86027 -0.00451 1.23178,
+            radius = 0.31320,
+            width = 0.31132,
+        }
+        part TireFrontLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_Lotus49C_WheelFL,
+            }
+        }
+        area TireFrontLeft
+        {
+            xywh = 1.3020 1.2318 0.6 0.7,
+        }
+        wheel FrontRight
+        {
+            front = true,
+            offset = -0.86026 -0.00451 1.23178,
+            radius = 0.31320,
+            width = 0.31132,
+        }
+        part TireFrontRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_Lotus49C_WheelFR,
+            }
+        }
+        area TireFrontRight
+        {
+            xywh = -1.3020 1.2318 0.6 0.7,
+        }
+        wheel RearLeft
+        {
+            front = false,
+            offset = 0.88406 0.03828 -1.40190,
+            radius = 0.35828,
+            width = 0.43587,
+        }
+        part TireRearLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_Lotus49C_WheelBL,
+            }
+        }
+        area TireRearLeft
+        {
+            xywh = 1.3020 -1.4019 0.6 0.7,
+        }
+        wheel RearRight
+        {
+            front = false,
+            offset = -0.88405 0.03828 -1.40190,
+            radius = 0.35828,
+            width = 0.43587,
+        }
+        part TireRearRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_Lotus49C_WheelBR,
+            }
+        }
+        area TireRearRight
+        {
+            xywh = -1.3020 -1.4019 0.6 0.7,
+        }
+        passenger FrontLeft
+        {
+            area = SeatFrontLeft,
+            position inside
+            {
+                offset = 0.00001 -0.10006 0.13939,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = 1.02 -0.32 0.13939,
+                area = SeatFrontLeft,
+            }
+        }
+        passenger FrontLeft
+        {
+            hasRoof = false,
+            showPassenger = true,
+            anim enter
+            {
+                anim = Climb_WindowA,
+                rate = 0.33,
+            }
+            anim idle
+            {
+                anim = Idle,
+                rate = 1.0,
+            }
+            anim exit
+            {
+                anim = Climb_WindowB,
+                rate = 0.33,
+            }
+        }
+        area SeatFrontLeft
+        {
+            xywh = 1.02 0.13939 0.7 0.9,
+        }
+    }
+}

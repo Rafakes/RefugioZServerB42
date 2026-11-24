@@ -1,0 +1,33 @@
+{
+ "src_dir": "<pasta models_X/vehicles>",
+ "out_dir": "<pasta de saida>",
+ "prefix": "RZ_Ferrari312",
+ "sources": [
+  "RZ_Ferrari312_Details",
+  "RZ_Ferrari312_Details2"
+ ],
+ "wheel": [
+  7.6857,
+  10.9514,
+  -0.1295
+ ],
+ "box": {
+  "x": [
+   3.3,
+   7.2
+  ],
+  "y": [
+   7.4,
+   13.2
+  ],
+  "z": [
+   -2.3,
+   2.3
+  ]
+ },
+ "x_in": 3.6,
+ "x_hub": 6.0,
+ "steps": 15,
+ "max_angle": 0.32,
+ "preview": false
+}

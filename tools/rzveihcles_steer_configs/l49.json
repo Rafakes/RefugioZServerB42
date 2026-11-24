@@ -1,0 +1,34 @@
+{
+ "src_dir": "<pasta models_X/vehicles>",
+ "out_dir": "<pasta de saida>",
+ "prefix": "RZ_Lotus49C",
+ "sources": [
+  "RZ_Lotus49C_Details2",
+  "RZ_Lotus49C_Details4",
+  "RZ_Lotus49C_Details6"
+ ],
+ "wheel": [
+  8.6027,
+  12.3178,
+  -0.0451
+ ],
+ "box": {
+  "x": [
+   4.2,
+   10.4
+  ],
+  "y": [
+   9.5,
+   15.3
+  ],
+  "z": [
+   -3.2,
+   3.2
+  ]
+ },
+ "x_in": 4.4,
+ "x_hub": 6.2,
+ "steps": 15,
+ "max_angle": 0.32,
+ "preview": false
+}

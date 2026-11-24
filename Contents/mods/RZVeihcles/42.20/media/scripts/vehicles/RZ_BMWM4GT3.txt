@@ -1,0 +1,455 @@
+module Base
+{
+    model RZ_BMWM4GT3_Body
+    {
+        mesh = vehicles/RZ_BMWM4GT3_Body,
+        texture = Vehicles/RZ_BMWM4GT3_Shell,
+        shader = damn_vehicle_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_BMWM4GT3_Details
+    {
+        mesh = vehicles/RZ_BMWM4GT3_Details,
+        texture = Vehicles/RZ_BMWM4GT3_Shell,
+        shader = damn_vehicle_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_BMWM4GT3_Details2
+    {
+        mesh = vehicles/RZ_BMWM4GT3_Details2,
+        texture = Vehicles/RZ_BMWM4GT3_Shell,
+        shader = damn_vehicle_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_BMWM4GT3_WheelFL
+    {
+        mesh = vehicles/RZ_BMWM4GT3_WheelFL,
+        texture = Vehicles/RZ_BMWM4GT3_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_BMWM4GT3_WheelFR
+    {
+        mesh = vehicles/RZ_BMWM4GT3_WheelFR,
+        texture = Vehicles/RZ_BMWM4GT3_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_BMWM4GT3_WheelBL
+    {
+        mesh = vehicles/RZ_BMWM4GT3_WheelBL,
+        texture = Vehicles/RZ_BMWM4GT3_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_BMWM4GT3_WheelBR
+    {
+        mesh = vehicles/RZ_BMWM4GT3_WheelBR,
+        texture = Vehicles/RZ_BMWM4GT3_Shell,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_BMWM4GT3_Cabin1
+    {
+        mesh = vehicles/RZ_BMWM4GT3_Cabin1,
+        texture = Vehicles/RZ_Silverado_Cabin,
+        shader = damn_wheel_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_BMWM4GT3_DoorFL
+    {
+        mesh = vehicles/RZ_BMWM4GT3_Parts|door_fl,
+        texture = Vehicles/RZ_BMWM4GT3_Shell,
+        shader = damn_vehicle_shader,
+        static = FALSE,
+        invertX = FALSE,
+        scale = 0.1,
+        boneWeight = door_fl_bone 1.0,
+    }
+    model RZ_BMWM4GT3_DoorFR
+    {
+        mesh = vehicles/RZ_BMWM4GT3_Parts|door_fr,
+        texture = Vehicles/RZ_BMWM4GT3_Shell,
+        shader = damn_vehicle_shader,
+        static = FALSE,
+        invertX = FALSE,
+        scale = 0.1,
+        boneWeight = door_fr_bone 1.0,
+    }
+    model RZ_BMWM4GT3_Deck
+    {
+        mesh = vehicles/RZ_BMWM4GT3_Parts|trunk,
+        texture = Vehicles/RZ_BMWM4GT3_Shell,
+        shader = damn_vehicle_shader,
+        static = FALSE,
+        invertX = FALSE,
+        scale = 0.1,
+        boneWeight = trunk_bone 1.0,
+    }
+    model RZ_BMWM4GT3_Glass
+    {
+        mesh = vehicles/RZ_BMWM4GT3_Glass,
+        texture = Vehicles/RZ_BMWM4GT3_Shell,
+        shader = damn_vehicle_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    vehicle RZ_BMWM4GT3
+    {
+        mechanicType = 3,
+        offRoadEfficiency = 0.6,
+        engineRepairLevel = 7,
+        playerDamageProtection = 0.9,
+        model
+        {
+            file = RZ_BMWM4GT3_Body,
+            scale = 1.0,
+            offset = 0.0 0.6 0.0,
+        }
+        skin
+        {
+            texture = Vehicles/RZ_BMWM4GT3_Shell,
+        }
+        textureMask = Vehicles/RZ_BMWM4GT3_Mask,
+        textureLights = Vehicles/RZ_BMWM4GT3_Lights,
+        textureRust = Vehicles/RZ_BMWM4GT3_Rust,
+        textureDamage1Shell = Vehicles/RZ_BMWM4GT3_Damage1,
+        textureDamage2Shell = Vehicles/RZ_BMWM4GT3_Damage2,
+        textureDamage1Overlay = Vehicles/RZ_BMWM4GT3_Blood,
+        textureDamage2Overlay = Vehicles/RZ_BMWM4GT3_Blood,
+        sound
+        {
+            engine = VehicleEngineSportsCar,
+            engineStart = VehicleEngineSportsCar,
+            engineTurnOff = VehicleEngineSportsCar,
+            ignitionFail = VehicleIgnitionFailSportsCar,
+            horn = VehicleHornSportsCar,
+        }
+        extents = 2.06 1.39 5.02,
+        physicsChassisShape = 2.06 1.39 5.02,
+        centerOfMassOffset = 0.0 0.695 0.0,
+        shadowExtents = 2.12 5.1,
+        shadowOffset = 0.0 0.0,
+        mass = 950,
+        engineForce = 6800,
+        engineQuality = 95,
+        engineLoudness = 130,
+        maxSpeed = 150,
+        gearRatioCount = 6,
+        gearRatioR = 3.5,
+        gearRatio1 = 4.11,
+        gearRatio2 = 2.6,
+        gearRatio3 = 1.8,
+        gearRatio4 = 1.35,
+        gearRatio5 = 1.0,
+        gearRatio6 = 0.75,
+        brakingForce = 140,
+        stoppingMovementForce = 2.5,
+        rollInfluence = 0.6,
+        steeringIncrement = 0.045,
+        steeringClamp = 0.32,
+        suspensionStiffness = 60,
+        suspensionCompression = 4.4,
+        suspensionDamping = 3.6,
+        maxSuspensionTravelCm = 10,
+        suspensionRestLength = 0.2,
+        wheelFriction = 2.1,
+        frontEndHealth = 150,
+        rearEndHealth = 150,
+        seats = 2,
+        template = PassengerSeat2,
+        template = Seat/part/SeatFrontLeft,
+        template = Seat/part/SeatFrontRight,
+        template = GloveBox,
+        template = GasTank,
+        template = Battery,
+        template = Engine,
+        template = Muffler,
+        template = EngineDoor,
+        template = Heater,
+        template = Windshield/part/Windshield,
+        template = Windshield/part/WindshieldRear,
+        template = Tire,
+        template = Brake,
+        template = Suspension,
+        template = Radio,
+        template = Headlight,
+        template = Trunk/part/TruckBed,
+        template = TrunkDoor,
+        part TruckBed
+        {
+            container
+            {
+                capacity = 30,
+            }
+        }
+        part GloveBox
+        {
+            model Cabin
+            {
+                file = RZ_BMWM4GT3_Cabin1,
+            }
+            model RZ_BMWM4GT3_Details
+            {
+                file = RZ_BMWM4GT3_Details,
+                offset = 0.0 0.0 0.0,
+                rotate = 0.0 0.0 0.0,
+            }
+            model RZ_BMWM4GT3_Details2
+            {
+                file = RZ_BMWM4GT3_Details2,
+                offset = 0.0 0.0 0.0,
+                rotate = 0.0 0.0 0.0,
+            }
+            model Glass
+            {
+                file = RZ_BMWM4GT3_Glass,
+            }
+        }
+        part TrunkDoor
+        {
+            model Default
+            {
+                file = RZ_BMWM4GT3_Deck,
+            }
+            anim Close
+            {
+                anim = rz_bmw_trunk_opening,
+                reverse = TRUE,
+                rate = 1.5,
+            }
+            anim Open
+            {
+                anim = rz_bmw_trunk_opening,
+                rate = 1.0,
+            }
+            anim Closed
+            {
+                anim = rz_bmw_trunk_opening,
+                animate = FALSE,
+            }
+            anim Opened
+            {
+                anim = rz_bmw_trunk_opening,
+                reverse = TRUE,
+                animate = FALSE,
+            }
+        }
+        part PassengerCompartment
+        {
+            category = nodisplay,
+            lua
+            {
+                update = Vehicles.Update.PassengerCompartment,
+            }
+        }
+        area Engine
+        {
+            xywh = 0.0 2.72 1.7 0.6,
+        }
+        area TruckBed
+        {
+            xywh = 0.0 -2.72 1.7 0.6,
+        }
+        area GasTank
+        {
+            xywh = 1.2 -0.9 0.6 0.6,
+        }
+        attachment trailer
+        {
+            offset = 0.0 -0.3 -2.63,
+            rotate = 0.0 0.0 0.0,
+            zoffset = -1.0,
+        }
+        attachment trailerfront
+        {
+            offset = 0.0 -0.3 2.63,
+            rotate = 0.0 0.0 0.0,
+            zoffset = 1.0,
+        }
+        wheel FrontLeft
+        {
+            front = true,
+            offset = 0.85615 -0.609 1.5688,
+            radius = 0.3425,
+            width = 0.35,
+        }
+        part TireFrontLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_BMWM4GT3_WheelFL,
+            }
+        }
+        area TireFrontLeft
+        {
+            xywh = 1.25 1.57 0.6 0.7,
+        }
+        wheel FrontRight
+        {
+            front = true,
+            offset = -0.85615 -0.609 1.5688,
+            radius = 0.3425,
+            width = 0.35,
+        }
+        part TireFrontRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_BMWM4GT3_WheelFR,
+            }
+        }
+        area TireFrontRight
+        {
+            xywh = -1.25 1.57 0.6 0.7,
+        }
+        wheel RearLeft
+        {
+            front = false,
+            offset = 0.84396 -0.591 -1.34624,
+            radius = 0.358,
+            width = 0.37,
+        }
+        part TireRearLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_BMWM4GT3_WheelBL,
+            }
+        }
+        area TireRearLeft
+        {
+            xywh = 1.25 -1.35 0.6 0.7,
+        }
+        wheel RearRight
+        {
+            front = false,
+            offset = -0.84396 -0.591 -1.34624,
+            radius = 0.358,
+            width = 0.37,
+        }
+        part TireRearRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_BMWM4GT3_WheelBR,
+            }
+        }
+        area TireRearRight
+        {
+            xywh = -1.25 -1.35 0.6 0.7,
+        }
+        template = Door/part/DoorFrontLeft,
+        template = Window/part/WindowFrontLeft,
+        part DoorFrontLeft
+        {
+            model Default
+            {
+                file = RZ_BMWM4GT3_DoorFL,
+            }
+            anim Close
+            {
+                anim = rz_bmw_door_fl_opening,
+                reverse = TRUE,
+                rate = 1.5,
+            }
+            anim Open
+            {
+                anim = rz_bmw_door_fl_opening,
+                rate = 1.0,
+            }
+            anim Closed
+            {
+                anim = rz_bmw_door_fl_opening,
+                animate = FALSE,
+            }
+            anim Opened
+            {
+                anim = rz_bmw_door_fl_opening,
+                reverse = TRUE,
+                animate = FALSE,
+            }
+        }
+        passenger FrontLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
+            door = DoorFrontLeft,
+            position inside
+            {
+                offset = 0.4 -0.1 -0.15,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = 1.35 -0.95 -0.15,
+                rotate = 0.0 0.0 0.0,
+                area = SeatFrontLeft,
+            }
+        }
+        area SeatFrontLeft
+        {
+            xywh = 1.3 -0.15 0.6 0.9,
+        }
+        template = Door/part/DoorFrontRight,
+        template = Window/part/WindowFrontRight,
+        part DoorFrontRight
+        {
+            model Default
+            {
+                file = RZ_BMWM4GT3_DoorFR,
+            }
+            anim Close
+            {
+                anim = rz_bmw_door_fr_opening,
+                reverse = TRUE,
+                rate = 1.5,
+            }
+            anim Open
+            {
+                anim = rz_bmw_door_fr_opening,
+                rate = 1.0,
+            }
+            anim Closed
+            {
+                anim = rz_bmw_door_fr_opening,
+                animate = FALSE,
+            }
+            anim Opened
+            {
+                anim = rz_bmw_door_fr_opening,
+                reverse = TRUE,
+                animate = FALSE,
+            }
+        }
+        passenger FrontRight
+        {
+            showPassenger = true,
+            hasRoof = true,
+            door = DoorFrontRight,
+            position inside
+            {
+                offset = -0.4 -0.1 -0.15,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = -1.35 -0.95 -0.15,
+                rotate = 0.0 0.0 0.0,
+                area = SeatFrontRight,
+            }
+        }
+        area SeatFrontRight
+        {
+            xywh = -1.3 -0.15 0.6 0.9,
+        }
+    }
+}
