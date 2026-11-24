@@ -126,3 +126,6 @@ A suspensão estercada não alterna mais 15 poses. Cada `setModelVisible` recria
 ## 0.4.16
 
 Os vidros do Porsche (a malha `RZ_Porsche992GT3R_Glass` da peça `RexyWindows`) usavam um cinza-azulado opaco do atlas. Agora usam `RZ_Porsche992GT3R_GlassTint.png`, uma textura azul translúcida, para o para-brisa e os vidros traseiros ficarem como a janela da porta.
+
+
+BMW M3 E92 LB WORKS Ver.2 (2013): Base.RZ_BMWM3E92LB. Dois lugares, portas articuladas, rodas independentes. Capô/tampa traseira fixos visualmente. Validação em jogo e servidor pendente.

@@ -71,3 +71,13 @@ Modelo por [VTX](https://sketchfab.com/VTX_car). [Original](https://sketchfab.co
 ## 2022 Ford SuperVan 4
 
 Modelo e texturas por [Ddiaz Design](https://sketchfab.com/ddiaz-design). [Modelo original](https://sketchfab.com/3d-models/2022-ford-supervan-4-7af9f45faa054ef0942c38c566cb523c). Adaptacao RZ das malhas, atlas e portas, sob [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+## BMW M3 E92 LB WORKS Ver.2 (2013)
+
+Modelo e texturas por Ddiaz Design (https://sketchfab.com/ddiaz-design).
+Origem nos metadados do GLB: https://sketchfab.com/3d-models/2013-bmw-m3-e92-lbworks-ver2-8cac09243a454b93a64ebef6d34c5a63 .
+Licença declarada: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/).
+Arquivo fornecido pelo usuário: 2013_bmw_m3_e92_lbworks_ver.2.glb.
+RZ adaptou escala, atlas, máscaras, rodas, portas articuladas e integração B42.
+Os arquivos RZ_BMWM3E92LB_* são adaptações sob a mesma licença, para uso não comercial.
+BMW, Liberty Walk e as marcas da pintura pertencem aos seus titulares; sem afiliação oficial.

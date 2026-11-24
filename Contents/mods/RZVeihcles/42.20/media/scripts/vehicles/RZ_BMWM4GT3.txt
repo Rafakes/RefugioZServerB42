@@ -209,10 +209,6 @@ module Base
                 offset = 0.0 0.0 0.0,
                 rotate = 0.0 0.0 0.0,
             }
-            model Glass
-            {
-                file = RZ_BMWM4GT3_Glass,
-            }
         }
         part TrunkDoor
         {
@@ -450,6 +446,14 @@ module Base
         area SeatFrontRight
         {
             xywh = -1.3 -0.15 0.6 0.9,
+        }
+        part BMWFixedGlass
+        {
+            category = nodisplay,
+            model Glass
+            {
+                file = RZ_BMWM4GT3_Glass,
+            }
         }
     }
 }

@@ -132,6 +132,14 @@ module Base
         scale = 0.1,
         boneWeight = door_fr_bone 1.0,
     }
+    model RZ_Porsche992GT3R_HeadlampLenses
+    {
+        mesh = vehicles/RZ_Porsche992GT3R_HeadlampLenses,
+        texture = Vehicles/RZ_Porsche992GT3R_Lenses,
+        shader = rz_headlamp_lens,
+        invertX = FALSE,
+        scale = 0.1,
+    }
     vehicle RZ_Porsche992GT3R
     {
         mechanicType = 3,
@@ -449,6 +457,14 @@ module Base
             model RZ_Porsche992GT3R_Glass
             {
                 file = RZ_Porsche992GT3R_Glass,
+            }
+        }
+        part RexyHeadlampLenses
+        {
+            category = nodisplay,
+            model Lenses
+            {
+                file = RZ_Porsche992GT3R_HeadlampLenses,
             }
         }
     }

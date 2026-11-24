@@ -27,6 +27,8 @@ ISCarMechanicsOverlay.CarList["Base.RZ_VirginVR01"] = { imgPrefix = "sportscar_"
 ISCarMechanicsOverlay.CarList["Base.RZ_VR01RefugioZ"] = ISCarMechanicsOverlay.CarList["Base.RZ_VirginVR01"]
 
 DAMN.EnterAnimations:registerVehicleScript("Base.RZ_Porsche992GT3R", "basic")
+DAMN.EnterAnimations:registerVehicleScript("Base.RZ_Porsche992GT3RSkeleton", "basic")
+DAMN.EnterAnimations:registerVehicleScript("Base.RZ_Porsche992GT3RRoxy", "basic")
 ISCarMechanicsOverlay.CarList["Base.RZ_Porsche992GT3R"] = { imgPrefix = "sportscar_", x = 10, y = 0 }
 
 ISCarMechanicsOverlay.CarList["Base.RZ_Lotus49C"] = ISCarMechanicsOverlay.CarList["Base.RZ_VirginVR01"]
@@ -41,3 +43,6 @@ ISCarMechanicsOverlay.CarList["Base.RZ_Challenger2015"] = { imgPrefix = "sportsc
 
 DAMN.EnterAnimations:registerVehicleScript("Base.RZ_FordSuperVan4", "basic")
 ISCarMechanicsOverlay.CarList["Base.RZ_FordSuperVan4"] = { imgPrefix = "sportscar_", x = 10, y = 0 }
+
+DAMN.EnterAnimations:registerVehicleScript("Base.RZ_BMWM3E92LB", "basic")
+ISCarMechanicsOverlay.CarList["Base.RZ_BMWM3E92LB"] = { imgPrefix = "sportscar_", x = 10, y = 0 }

@@ -16,8 +16,11 @@ for zoneName, weight in pairs(gt3Weights) do
     local zone = VehicleZoneDistribution[zoneName]
     if zone and zone.vehicles then
         zone.vehicles["Base.RZ_BMWM4GT3"] = { index = -1, spawnChance = weight }
+        zone.vehicles["Base.RZ_BMWM3E92LB"] = { index = -1, spawnChance = weight * 0.15 }
         zone.vehicles["Base.RZ_BMWM4GT3Tuning"] = { index = -1, spawnChance = weight * 0.25 }
         zone.vehicles["Base.RZ_Porsche992GT3R"] = { index = -1, spawnChance = weight * 0.15 }
+        zone.vehicles["Base.RZ_Porsche992GT3RSkeleton"] = { index = -1, spawnChance = weight * 0.075 }
+        zone.vehicles["Base.RZ_Porsche992GT3RRoxy"] = { index = -1, spawnChance = weight * 0.075 }
         zone.vehicles["Base.RZ_VirginVR01"] = { index = -1, spawnChance = weight * 0.10 }
         zone.vehicles["Base.RZ_Ferrari312"] = { index = -1, spawnChance = weight * 0.10 }
         zone.vehicles["Base.RZ_Lotus49C"] = { index = -1, spawnChance = weight * 0.10 }
