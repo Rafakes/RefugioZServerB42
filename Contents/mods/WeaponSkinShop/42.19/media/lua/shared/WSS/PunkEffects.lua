@@ -30,6 +30,40 @@ local function partsFor(fullType, id)
     return parts
 end
 
+-- Silenciador, compensador e quebra-chamas (peca "Canon") zeram o flash no Guns
+-- of Marz. As lendarias mantem o fogo colorido mesmo assim, usando o flash
+-- padrao da arma como base. Municao de festim (sem peca no cano) segue sem flash.
+local defaultFlashes = {}
+
+local function rememberDefault(item, key)
+    if key then defaultFlashes[item:getFullType()] = tostring(key) end
+end
+
+local function defaultFlash(item)
+    local fullType = item:getFullType()
+    local cached = defaultFlashes[fullType]
+    if cached ~= nil then return cached or nil end
+    local name = false
+    local script = item.getScriptItem and item:getScriptItem()
+    if script and script.getMuzzleFlashModelKey then
+        local ok, key = pcall(script.getMuzzleFlashModelKey, script)
+        if ok and key then name = tostring(key) end
+    end
+    if not name then
+        local fresh = instanceItem(fullType)
+        if fresh and fresh.getMuzzleFlashModelKey and not fresh:getWeaponPart("Canon") then
+            local key = fresh:getMuzzleFlashModelKey()
+            if key then name = tostring(key) end
+        end
+    end
+    defaultFlashes[fullType] = name
+    return name or nil
+end
+
+local function muzzleDevice(item)
+    return item.getWeaponPart and item:getWeaponPart("Canon") ~= nil
+end
+
 function FX.apply(item, id)
     if not item or not item.getMuzzleFlashModelKey or not item.setMuzzleFlashModelKey then return false end
     local active = data.finishes[id] ~= nil
@@ -45,10 +79,14 @@ function FX.apply(item, id)
     local currentName = current and tostring(current) or nil
     if not currentName or not data.reverseFlashes[currentName] then
         -- Keep the latest effective value, including nil from a suppressor or
-        -- blank ammunition. Never restore the weapon's unsuppressed default.
+        -- blank ammunition. Only legendaries borrow the default below.
         state.baseFlash = current
+        if current and not muzzleDevice(item) then rememberDefault(item, current) end
     end
     local baseName = state.baseFlash and tostring(state.baseFlash) or nil
+    if not baseName and data.legendary[id] and muzzleDevice(item) then
+        baseName = defaultFlash(item)
+    end
     local flashes = data.flashes[id]
     local target = flashes and baseName and flashes[baseName] or nil
     if target then

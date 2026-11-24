@@ -453,8 +453,10 @@ local data = { finishes = { acidgrin = true, pinkriot = true, deadstatic = true 
 }
 -- Legendary skull finishes reuse the validated render/flash projection.
 local legendary = { necrogold = "NecroGold", soulfrost = "SoulFrost", bloodreign = "BloodReign" }
+data.legendary = {}
 for id, suffix in pairs(legendary) do
     data.finishes[id] = true
+    data.legendary[id] = true
     for _, parts in pairs(data.parts) do
         if parts.deadstatic then parts[id] = string.gsub(parts.deadstatic, "DeadStatic", suffix) end
     end
