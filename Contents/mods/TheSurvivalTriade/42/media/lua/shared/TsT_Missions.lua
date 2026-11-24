@@ -388,7 +388,7 @@ function TsT.getAvailableMissions(data, pathId)
     if data.stage == "survivor" then
         local unlocked = TsT.getUnlockedSurvivorOrder(data)
         for _, mission in ipairs(TsT.Missions) do
-            if mission.pathId == "survivor" and mission.order <= unlocked and data.activeMission ~= mission.id and not TsT.isMissionCompleted(data, mission.id) then
+            if mission.pathId == "survivor" and mission.order <= unlocked and not TsT.isMissionActive(data, mission.id) and not TsT.isMissionCompleted(data, mission.id) then
                 table.insert(result, mission)
             end
         end
@@ -410,7 +410,7 @@ function TsT.getAvailableMissions(data, pathId)
 
     for _, mission in ipairs(TsT.Missions) do
         local tier = tierByPath[mission.pathId]
-        if tier and (mission.tier or 1) <= tier and data.activeMission ~= mission.id and not TsT.isMissionCompleted(data, mission.id) then
+        if tier and (mission.tier or 1) <= tier and not TsT.isMissionActive(data, mission.id) and not TsT.isMissionCompleted(data, mission.id) then
             table.insert(result, mission)
         end
     end

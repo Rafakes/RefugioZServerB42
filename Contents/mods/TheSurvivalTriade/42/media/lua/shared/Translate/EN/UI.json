@@ -114,7 +114,7 @@
   "UI_TsT_Label_RequiresTier": "Requires Tier",
   "UI_TsT_Label_RequiresPrevious": "Finish the previous mission",
   "UI_TsT_Label_RequiresPreviousLong": "Finish the previous mission to unlock this one.",
-  "UI_TsT_Label_FinishActiveFirst": "Complete or abandon the active mission to accept another.",
+  "UI_TsT_Label_FinishActiveFirst": "Complete or abandon this specialization's active mission to accept another.",
   "UI_TsT_Label_FameWord": "fame",
   "UI_TsT_Label_Missing": "missing",
   "UI_TsT_Label_For": "for",

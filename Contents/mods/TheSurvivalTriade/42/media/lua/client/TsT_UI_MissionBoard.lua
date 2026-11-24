@@ -25,8 +25,10 @@ local abaAtiva = "missions"
 -- makeEntry), remembered per specialization so each one keeps its own pick.
 local selectedEntryKey = {}
 -- Set by irParaAtivas() (a mission was just accepted): the next Missoes render
--- selects that mission. lastSeenDailyId tells a freshly accepted daily apart
--- from one that was already being held.
+-- selects that mission. It holds the accepted regular mission's id when known
+-- (several can be held, one per specialization), or true otherwise.
+-- lastSeenDailyId tells a freshly accepted daily apart from one that was
+-- already being held.
 local pendingSelectActive = false
 local lastSeenDailyId = nil
 -- Whether the "Concluidas" group of the mission list is opened.
@@ -771,9 +773,9 @@ end
 
 -- Called when a mission (regular or daily) was just accepted. The old "Ativas"
 -- tab is gone, so this lands on Missoes with that mission selected.
-function TsT_MissionBoard.irParaAtivas()
+function TsT_MissionBoard.irParaAtivas(missionId)
     abaAtiva = "missions"
-    pendingSelectActive = true
+    pendingSelectActive = missionId or true
     requestMissionSync(getPlayer())
     if TsT_MissionBoard.instance then TsT_MissionBoard.instance:refreshContent() end
 end
@@ -1301,15 +1303,15 @@ local function buildMissionRows(pos, selectedPath)
         return entry
     end
 
-    -- Held missions are listed whatever specialization is being browsed: the
-    -- regular one and the daily may each belong to a different one.
-    local mainMission = pos.activeMission and TsT.getMissionById(pos.activeMission) or nil
+    -- Held missions are listed whatever specialization is being browsed: one
+    -- per specialization, plus the daily, each possibly from a different one.
+    local heldMissions = TsT.getActiveMissionList(pos)
     local dailyPathId, dailyPathData, dailyMission = TsT.getActiveDailyContext(pos)
-    local mainEntry, dailyEntry = nil, nil
-    if mainMission or dailyMission then
-        addHeader(txt("UI_TsT_Group_InProgress", "Em andamento"), tostring((mainMission and 1 or 0) + (dailyMission and 1 or 0)))
-        if mainMission then
-            mainEntry = addEntry(makeEntry("main", "active", mainMission, pos.activeMissionData))
+    local dailyEntry = nil
+    if #heldMissions > 0 or dailyMission then
+        addHeader(txt("UI_TsT_Group_InProgress", "Em andamento"), tostring(#heldMissions + (dailyMission and 1 or 0)))
+        for _, held in ipairs(heldMissions) do
+            addEntry(makeEntry("main", "active", held.mission, held.missionData))
         end
         if dailyMission then
             dailyEntry = addEntry(makeEntry("daily", "active", dailyMission, dailyPathData.activeDailyMissionData))
@@ -1377,7 +1379,7 @@ local function buildMissionRows(pos, selectedPath)
         end
     end
 
-    return { rows = rows, selectable = selectable, mainEntry = mainEntry, dailyEntry = dailyEntry }
+    return { rows = rows, selectable = selectable, dailyEntry = dailyEntry }
 end
 
 -- Tier track of the specialization being browsed: one node per tier, the bar
@@ -1633,8 +1635,8 @@ local function addDetailPane(cp, owner, player, pos, entry, x, y, w, h, browsedP
                 .. " - " .. txt("UI_TsT_Label_Missing", "faltam") .. " " .. missing .. " "
                 .. txt("UI_TsT_Label_FameHere", "de fama nesta especializacao.")
         end
-    elseif state == "available" and entry.kind == "mission" and pos.activeMission then
-        noteText = txt("UI_TsT_Label_FinishActiveFirst", "Conclua ou abandone a missao ativa para aceitar outra.")
+    elseif state == "available" and entry.kind == "mission" and TsT.getActiveMissionEntry(pos, mission.pathId) then
+        noteText = txt("UI_TsT_Label_FinishActiveFirst", "Conclua ou abandone a missao ativa desta especializacao para aceitar outra.")
     end
 
     -- Vertical layout. The description takes whatever height is left over.
@@ -2260,15 +2262,19 @@ function TsT_MissionBoard:renderMissions(cp, pos)
     -- A mission was just accepted: show it, and bring the list back to the top
     -- where the held missions are.
     if pendingSelectActive then
+        local wantedKey = type(pendingSelectActive) == "string" and ("main:" .. pendingSelectActive) or nil
         pendingSelectActive = false
-        local picked = nil
-        if built.dailyEntry and built.dailyEntry.mission.id ~= lastSeenDailyId then
-            picked = built.dailyEntry
-        elseif built.mainEntry then
-            picked = built.mainEntry
-        elseif built.dailyEntry then
+        local picked, firstHeld = nil, nil
+        for _, entry in ipairs(built.selectable) do
+            if entry.kind == "main" then
+                firstHeld = firstHeld or entry
+                if wantedKey and entry.key == wantedKey then picked = entry end
+            end
+        end
+        if not picked and built.dailyEntry and built.dailyEntry.mission.id ~= lastSeenDailyId then
             picked = built.dailyEntry
         end
+        picked = picked or firstHeld or built.dailyEntry
         if picked then
             selectedEntryKey[pathKey] = picked.key
             missionListScrollY = 0

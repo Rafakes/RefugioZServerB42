@@ -140,7 +140,7 @@ end
 
 -- Full in-place edit (title/description/type/objectives/tier/rewards - any
 -- field), keeping the same id so player progress tracked against that id
--- (completedMissions, activeMission) stays valid. If id belongs to an
+-- (completedMissions, activeMissions) stays valid. If id belongs to an
 -- admin-added entry, replaces it there. If it's a base (hardcoded) entry,
 -- hides the base one (same mechanism as removeEntry) and re-adds the edited
 -- definition as a custom entry with the same id - copy-on-write, so the

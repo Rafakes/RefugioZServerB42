@@ -145,24 +145,26 @@ end
 -- choice survives the panel being rebuilt / re-shown.
 local selectedEntry = 1
 
--- Every mission being tracked right now: the normal active mission and the
--- held daily can both be running, so this returns a list instead of just the
--- first one it finds (which is why the daily used to be invisible here).
+-- Every mission being tracked right now: one held mission per specialization
+-- plus the held daily, so this returns a list instead of just the first one.
 local function getActiveMissionEntries(player)
     local entries = {}
     if not player or not TsT.getModData then return entries end
     local pos = TsT.getModData(player)
     if not pos then return entries end
 
-    if pos.activeMission and TsT.getMissionById then
-        local mission = TsT.getMissionById(pos.activeMission)
-        if mission then
-            table.insert(entries, {
-                mission = mission,
-                missionData = pos.activeMissionData or {},
-                tabLabel = txt("UI_TsT_MissionMonitor_TabMission", "Missao"),
-            })
-        end
+    -- One held mission per specialization: the tab is named after it, so
+    -- several running at once can be told apart.
+    local held = TsT.getActiveMissionList and TsT.getActiveMissionList(pos) or {}
+    for _, h in ipairs(held) do
+        local label = txt("UI_TsT_MissionMonitor_TabMission", "Missao")
+        local path = h.pathId ~= "survivor" and TsT.getPathById and TsT.getPathById(h.pathId) or nil
+        if path and path.nome then label = path.nome end
+        table.insert(entries, {
+            mission = h.mission,
+            missionData = h.missionData or {},
+            tabLabel = label,
+        })
     end
 
     -- The daily can be held on any specialization now, so scan for it instead

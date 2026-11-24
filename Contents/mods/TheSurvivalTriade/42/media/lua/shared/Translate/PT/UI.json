@@ -114,7 +114,7 @@
   "UI_TsT_Label_RequiresTier": "Requer Tier",
   "UI_TsT_Label_RequiresPrevious": "Conclui a missão anterior",
   "UI_TsT_Label_RequiresPreviousLong": "Conclui a missão anterior para desbloquear esta.",
-  "UI_TsT_Label_FinishActiveFirst": "Conclui ou abandona a missão ativa para aceitar outra.",
+  "UI_TsT_Label_FinishActiveFirst": "Conclui ou abandona a missão ativa desta especialização para aceitar outra.",
   "UI_TsT_Label_FameWord": "fama",
   "UI_TsT_Label_Missing": "faltam",
   "UI_TsT_Label_For": "para",

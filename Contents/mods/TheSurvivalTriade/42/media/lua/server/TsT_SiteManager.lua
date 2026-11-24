@@ -202,7 +202,8 @@ end
 -- ------------------------------------------------------------
 
 -- Site missions this player holds, each as { mission, missionData, site,
--- zone, remaining }: the regular mission and the daily one.
+-- zone, remaining }: every held mission (one per specialization) and the
+-- daily one.
 local function heldSites(data)
     local result = {}
     local function consider(mission, missionData)
@@ -219,9 +220,8 @@ local function heldSites(data)
         }
     end
 
-    if data.activeMission then
-        data.activeMissionData = data.activeMissionData or {}
-        consider(TsT.getMissionById(data.activeMission), data.activeMissionData)
+    for _, held in ipairs(TsT.getActiveMissionList(data)) do
+        consider(held.mission, held.missionData)
     end
     local _, pathData, daily = TsT.getActiveDailyContext(data)
     if pathData and daily then

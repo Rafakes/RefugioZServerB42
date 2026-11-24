@@ -770,7 +770,7 @@ local function broadcastCatalogToAll()
 end
 
 -- Removing a mission/daily mission that a player currently has active would
--- otherwise soft-lock them (server keeps activeMission set to an id that no
+-- otherwise soft-lock them (server keeps a held mission set to an id that no
 -- longer resolves, blocking a new accept) until their next relog. Run the
 -- same validity check ensureReformData already does on load, right now, for
 -- everyone online, so nobody has to relog just because an admin cleaned up

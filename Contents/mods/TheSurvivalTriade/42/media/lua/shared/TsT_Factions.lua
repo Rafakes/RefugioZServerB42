@@ -210,8 +210,9 @@ function TsT.createDefaultData()
         },
         advancedProgress = advancedProgress,
         money = 0,
-        activeMission = nil,
-        activeMissionData = {},
+        -- One held mission per specialization (survivor counts as one):
+        -- activeMissions[pathId] = { id = missionId, data = progress }.
+        activeMissions = {},
         eventContrib = {},
         pendingEventRewards = {},
         lastDailyCompletionTime = nil,
@@ -297,8 +298,10 @@ local function migrateMissionIdAliases(data)
     -- The active mission is no longer tied to a single chosen path, so remap it
     -- purely by id.
     local function remapActive(pathId, fromId, toId)
-        if data.activeMission == fromId then
-            data.activeMission = toId
+        for _, entry in pairs(data.activeMissions or {}) do
+            if type(entry) == "table" and entry.id == fromId then
+                entry.id = toId
+            end
         end
     end
 
@@ -320,26 +323,126 @@ local function migrateMissionIdAliases(data)
     end
 end
 
+-- ------------------------------------------------------------
+-- Held missions: one per specialization
+-- ------------------------------------------------------------
+-- data.activeMissions[pathId] = { id = missionId, data = progress table }.
+-- The survivor route uses the "survivor" key; it only ever unlocks one
+-- mission at a time, so it holds at most one anyway. The daily is separate
+-- (pathData.activeDailyMission) and stays limited to ONE across every
+-- specialization, see TsT.getActiveDailyContext.
+
+local function activeSlots(data)
+    if type(data.activeMissions) ~= "table" then data.activeMissions = {} end
+    return data.activeMissions
+end
+
+-- Order the held missions are listed in: survivor first, then the
+-- specializations in their usual order.
+local function heldOrder()
+    local order = { "survivor" }
+    for _, pathId in ipairs(TsT.AdvancedPathIds) do order[#order + 1] = pathId end
+    return order
+end
+
+function TsT.getActiveMissionEntry(data, pathId)
+    if type(data) ~= "table" or not pathId then return nil end
+    local entry = activeSlots(data)[pathId]
+    if type(entry) == "table" and entry.id then
+        entry.data = type(entry.data) == "table" and entry.data or {}
+        return entry
+    end
+    return nil
+end
+
+-- pathId and entry holding missionId, or nil.
+function TsT.findActiveMission(data, missionId)
+    if type(data) ~= "table" or not missionId then return nil end
+    for pathId, entry in pairs(activeSlots(data)) do
+        if type(entry) == "table" and entry.id == missionId then
+            entry.data = type(entry.data) == "table" and entry.data or {}
+            return pathId, entry
+        end
+    end
+    return nil
+end
+
+function TsT.isMissionActive(data, missionId)
+    return TsT.findActiveMission(data, missionId) ~= nil
+end
+
+-- Every held (non-daily) mission, as { pathId, id, mission, missionData },
+-- in heldOrder. Entries whose mission no longer resolves are skipped.
+function TsT.getActiveMissionList(data)
+    local result = {}
+    if type(data) ~= "table" then return result end
+    for _, pathId in ipairs(heldOrder()) do
+        local entry = TsT.getActiveMissionEntry(data, pathId)
+        local mission = entry and TsT.getMissionById and TsT.getMissionById(entry.id) or nil
+        if mission then
+            result[#result + 1] = { pathId = pathId, id = entry.id, mission = mission, missionData = entry.data }
+        end
+    end
+    return result
+end
+
+function TsT.hasActiveMission(data)
+    if type(data) ~= "table" then return false end
+    for _, entry in pairs(activeSlots(data)) do
+        if type(entry) == "table" and entry.id then return true end
+    end
+    return false
+end
+
+function TsT.setActiveMission(data, pathId, missionId, missionData)
+    activeSlots(data)[pathId] = { id = missionId, data = missionData or {} }
+end
+
+function TsT.clearActiveMission(data, pathId)
+    if pathId then activeSlots(data)[pathId] = nil end
+end
+
+-- Saves from before this change held a single mission in data.activeMission /
+-- data.activeMissionData. Moves it into its specialization's slot, once.
+local function migrateSingleActiveMission(data)
+    local slots = activeSlots(data)
+    if data.activeMission then
+        local mission = TsT.getMissionById and TsT.getMissionById(data.activeMission) or nil
+        if mission and mission.pathId and not slots[mission.pathId] then
+            slots[mission.pathId] = {
+                id = data.activeMission,
+                data = type(data.activeMissionData) == "table" and data.activeMissionData or {},
+            }
+        end
+    end
+    data.activeMission = nil
+    data.activeMissionData = nil
+end
+
 -- Exported (not just local) so admin actions that remove a mission/daily
 -- mission (see TsT_AdminManager.lua) can immediately un-stick any online
 -- player currently holding it, instead of waiting for their next relog.
 function TsT.clearInvalidActiveMission(data)
-    if not data.activeMission then return end
-    local mission = TsT.getMissionById(data.activeMission)
-    local valid = mission ~= nil
-    if valid and mission.pathId == "survivor" then
-        valid = data.stage == "survivor"
-    elseif valid then
-        -- Any advanced specialization is valid once the survivor route is done;
-        -- the mission is no longer required to match a single chosen path.
-        valid = data.stage == "advanced"
-    end
-    if valid and TsT.isMissionCompleted and TsT.isMissionCompleted(data, data.activeMission) then
-        valid = false
-    end
-    if not valid then
-        data.activeMission = nil
-        data.activeMissionData = {}
+    local slots = activeSlots(data)
+    for pathId, entry in pairs(slots) do
+        local valid = type(entry) == "table" and entry.id ~= nil
+        local mission = valid and TsT.getMissionById(entry.id) or nil
+        -- The slot must match the mission's own specialization: that is what
+        -- keeps it at one held mission per specialization.
+        valid = mission ~= nil and mission.pathId == pathId
+        if valid and mission.pathId == "survivor" then
+            valid = data.stage == "survivor"
+        elseif valid then
+            valid = data.stage == "advanced"
+        end
+        if valid and TsT.isMissionCompleted and TsT.isMissionCompleted(data, entry.id) then
+            valid = false
+        end
+        if not valid then
+            slots[pathId] = nil
+        elseif type(entry.data) ~= "table" then
+            entry.data = {}
+        end
     end
 end
 
@@ -391,10 +494,10 @@ function TsT.ensureReformData(data)
     end
     migrateGlobalMoney(data)
     migrateGlobalDailyCooldown(data)
+    migrateSingleActiveMission(data)
     migrateMissionIdAliases(data)
     TsT.clearInvalidActiveMission(data)
     TsT.clearInvalidActiveDailyMission(data)
-    data.activeMissionData = data.activeMissionData or {}
     data.eventContrib = data.eventContrib or {}
     data.pendingEventRewards = data.pendingEventRewards or {}
     data.lastDailyCompletionTime = data.lastDailyCompletionTime

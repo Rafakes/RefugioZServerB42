@@ -58,17 +58,18 @@ local function killsDone(mission, missionData)
     return goal > 0 and kills >= goal
 end
 
--- Missions with a kill zone the player is holding: the regular one and the
--- daily one, each as { mission = , missionData = }.
+-- Missions with a kill zone the player is holding: every held one (one per
+-- specialization) and the daily one, each as { mission = , missionData = }.
 function ZM.getHeldZoneMissions(player)
     local result = {}
     if not player or not TsT.getModData or not TsT.getMissionZone then return result end
     local pos = TsT.getModData(player)
     if not pos then return result end
 
-    local main = pos.activeMission and TsT.getMissionById(pos.activeMission) or nil
-    if main and TsT.getMissionZone(main) then
-        table.insert(result, { mission = main, missionData = pos.activeMissionData or {} })
+    for _, held in ipairs(TsT.getActiveMissionList(pos)) do
+        if TsT.getMissionZone(held.mission) then
+            table.insert(result, { mission = held.mission, missionData = held.missionData })
+        end
     end
     local _, pathData, daily = TsT.getActiveDailyContext(pos)
     if daily and TsT.getMissionZone(daily) then
