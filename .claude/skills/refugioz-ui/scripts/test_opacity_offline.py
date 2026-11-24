@@ -4,9 +4,9 @@ test_skins_offline.py, sem abrir o jogo.
 
 Confere:
   1. aba Mods: secao "Refugio Z - Transparencia" logo apos a do kit, com a descricao e 1 slider por
-     regiao (0..MAX, passo STEP, padrao 0) na ordem de RZUI.Opacity.REGIONS; valor fora da faixa ou
+     regiao (0..MAX, passo STEP, padrao DEFAULT = 5) na ordem de RZUI.Opacity.REGIONS; valor fora da faixa ou
      invalido no ModOptions.ini e limitado / volta ao padrao;
-  2. transparencia 0 (padrao) = exatamente o desenho de multiplicador 1 (nenhuma operacao a mais);
+  2. transparencia 0 = exatamente o desenho de multiplicador 1 (nenhuma operacao a mais);
   3. 50% em todas as regioes: SO o alfa muda, e so o das superficies (metade exata); texto, contornos,
      vermelho, linha selecionada / sob o mouse e cor de estado identicos; a coluna dos icones, a faixa
      e os botoes do cabecalho do inventario (preto opaco do vanilla) tambem caem pela metade;
@@ -32,6 +32,7 @@ lua, ops, check, failures = K.lua, K.ops, K.check, K.failures
 
 REGIONS = [lua.eval(f"RZUI.Opacity.REGIONS[{i}]") for i in range(1, lua.eval("#RZUI.Opacity.REGIONS") + 1)]
 MAX, STEP = lua.eval("RZUI.Opacity.MAX"), lua.eval("RZUI.Opacity.STEP")
+DEFAULT = lua.eval("RZUI.Opacity.DEFAULT")
 
 # objetos da cena (__objs de test_skins_offline) que cada regiao pinta
 REGION_OBJS = {
@@ -121,7 +122,7 @@ def check_options():
           f"sliders fora da ordem de RZUI.Opacity.REGIONS: {sliders}")
     for s in sliders:
         sid, mn, mx, st, val, name = s.split(":")
-        check((mn, mx, st, val) == ("0", str(MAX), str(STEP), "0"), f"{sid}: faixa/padrao errados ({mn}..{mx}, passo {st}, padrao {val})")
+        check((mn, mx, st, val) == ("0", str(MAX), str(STEP), str(DEFAULT)), f"{sid}: faixa/padrao errados ({mn}..{mx}, passo {st}, padrao {val})")
         check(name == f"UI_RZUI_Opt_{sid}", f"{sid}: chave de traducao errada ({name})")
     # o tickbox do kit continua na secao do kit (nao foi parar na de transparencia)
     check(lua.eval('PZAPI.ModOptions:getOptions("RZ_UIKit"):getOption("skin_inventory") ~= nil'),
@@ -130,7 +131,7 @@ def check_options():
           "tickbox caiu na secao de transparencia")
 
     # valores salvos fora da faixa / invalidos (ModOptions.ini editado a mao)
-    cases = [(f"{MAX + 60}", MAX), ("-10", 0), ('"abc"', 0), ("nil", 0), ("35", 35)]
+    cases = [(f"{MAX + 60}", MAX), ("-10", 0), ('"abc"', DEFAULT), ("nil", DEFAULT), ("35", 35)]
     for raw, expect in cases:
         set_opacity("inventory", raw)
         got = lua.eval('RZUI.Opacity.percent("inventory")')
@@ -142,7 +143,7 @@ def check_options():
     check(lua.eval('RZUI.Opacity.mul("regiao_inexistente")') == 1, "regiao desconhecida deveria dar multiplicador 1")
     set_all(0)
     print(f"1) aba Mods: secao de transparencia logo apos a do kit, descricao + {len(sliders)} sliders "
-          f"(0..{MAX}, passo {STEP}, padrao 0); valores invalidos limitados")
+          f"(0..{MAX}, passo {STEP}, padrao {DEFAULT}); valores invalidos limitados")
 
 
 # 2) 0% = multiplicador 1 ------------------------------------------------------------------------------
@@ -158,7 +159,7 @@ def check_zero_is_identity():
     finally:
         lua.execute("RZUI.Opacity.mul = __realMul")
     check(s0 == s1, "transparencia 0 deveria desenhar exatamente como multiplicador 1")
-    print(f"2) 0% (padrao): {len(s0)} operacoes, identicas ao multiplicador 1")
+    print(f"2) 0%: {len(s0)} operacoes, identicas ao multiplicador 1")
     return s0
 
 

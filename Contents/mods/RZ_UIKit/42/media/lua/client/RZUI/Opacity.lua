@@ -1,7 +1,7 @@
 --[[ RZUI/Opacity.lua -------------------------------------------------------------------------
 
     TRANSPARENCIA do fundo por regiao da interface, escolhida pelo jogador na aba Mods (secao
-    "Refugio Z - Transparencia"): um controle deslizante por regiao, de 0 (visual padrao do servidor)
+    "Refugio Z - Transparencia"): um controle deslizante por regiao, de 0 (fundo sem transparencia; padrao P.DEFAULT)
     ate P.MAX (%), em passos de P.STEP.
 
         local f = RZUI.Opacity.mul("inventory")       -- 1 = padrao ... 0.1 = 90% transparente
@@ -25,6 +25,7 @@ local P = RZUI.Opacity
 
 P.MAX = 90      -- teto: o fundo nunca some de todo (texto direto sobre o mundo fica ilegivel)
 P.STEP = 5
+P.DEFAULT = 5   -- padrao de todas as regioes (%): um leve toque de transparencia ja de saida
 
 -- inventory: inventario, loot, painel de equipamento e guarda-roupa
 -- windows:   moldura e abas das janelas do jogo (ISCollapsableWindow / ISTabPanel)
@@ -35,7 +36,7 @@ P.REGIONS = { "inventory", "windows", "panels", "menu", "tooltip", "dialogs", "k
 local function key(region) return "opacity_" .. region end
 
 for _, region in ipairs(P.REGIONS) do
-    RZUI.Options.registerSlider(key(region), 0, 0, P.MAX, P.STEP, "UI_RZUI_Opt_opacity_" .. region)
+    RZUI.Options.registerSlider(key(region), P.DEFAULT, 0, P.MAX, P.STEP, "UI_RZUI_Opt_opacity_" .. region)
 end
 
 --- Transparencia escolhida para a regiao, em % (0..P.MAX).

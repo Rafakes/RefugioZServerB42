@@ -39,7 +39,7 @@ Mod `Contents/mods/RZ_UIKit` (id `RZ_UIKit`, sem dependências):
 | `List.lua` | `RZUI.List` virtual (500+ linhas, seleção, roda, barra arrastável) |
 | `Toast.lua` | `RZUI.Toast.show(texto, kind)` |
 | `Options.lua` | `RZUI.Options` (Mod Options: register / enabled / onToggled; `registerSlider` / `value` numa 2ª seção da aba Mods) |
-| `Opacity.lua` | **Transparência por região** (seção "Refúgio Z - Transparência": 7 sliders 0–90%, padrão 0): `RZUI.Opacity.mul(regiao)` multiplica o alfa **só das superfícies** (texto, ícones, contornos, vermelho, seleção e estado não mudam). Regiões: inventory (inventário/loot/equipamento), windows, panels, menu, tooltip, dialogs, kit (`RZUI.Window`; troque com `self.opacityRegion`). Skin nova: passe `P.mul("<regiao>")` no alfa das superfícies. Teste: `test_opacity_offline.py` |
+| `Opacity.lua` | **Transparência por região** (seção "Refúgio Z - Transparência": 7 sliders 0–90%, padrão 5): `RZUI.Opacity.mul(regiao)` multiplica o alfa **só das superfícies** (texto, ícones, contornos, vermelho, seleção e estado não mudam). Regiões: inventory (inventário/loot/equipamento), windows, panels, menu, tooltip, dialogs, kit (`RZUI.Window`; troque com `self.opacityRegion`). Skin nova: passe `P.mul("<regiao>")` no alfa das superfícies. Teste: `test_opacity_offline.py` |
 | `Skin.lua` | infra de skins vanilla: `define`, `wrap`, `with`, `active`, guard (3 falhas desativam) |
 | `Search.lua` · `Skin/InventorySearch.lua` | busca pura (sem acento, vários termos) e a **barra de busca** do inventário/loot (opção `skin_search`) |
 | `SkinButton.lua` | `RZUI.reskinButton(btn, skin, kind, icon)`: veste um ISButton existente (cai no vanilla se a skin for desligada/der erro) |
