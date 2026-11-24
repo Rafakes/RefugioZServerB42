@@ -198,6 +198,10 @@ local function onServerCommand(module, command, args)
     if module ~= FactionsZ.MODULE then return end
     args = args or {}
 
+    if (command == "Ranking" or command == "Faction") and FactionsZ.Nameplate and FactionsZ.Nameplate.learn then
+        pcall(FactionsZ.Nameplate.learn, args)
+    end
+
     if command == "Ranking" then
         FactionsZ.Client.slotFull = args.mine ~= nil and args.mine.full == true
         setUnread(args.unread)

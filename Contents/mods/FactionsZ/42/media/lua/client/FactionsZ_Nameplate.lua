@@ -39,19 +39,49 @@ local function nowMs()
     return getTimestampMs and getTimestampMs() or (os.time() * 1000)
 end
 
+local gotCrests = false          -- the server answered "Crests" at least once
+
 local function askCrests()
     local now = nowMs()
-    if now - lastAsk < ASK_EVERY_MS then return end
+    -- An old server never answers "Crests" (it logs "Comando desconhecido"): ask far less often.
+    if now - lastAsk < (gotCrests and ASK_EVERY_MS or ASK_EVERY_MS * 10) then return end
     lastAsk = now
     local player = getPlayer()
-    if player then sendClientCommand(player, FactionsZ.MODULE, "RequestCrests", {}) end
+    if not player then return end
+    sendClientCommand(player, FactionsZ.MODULE, "RequestCrests", {})
+    -- A server still on an older FactionsZ never answers "Crests": the ranking cards
+    -- carry the same style (top factions + the player's own), so ask for those too.
+    if not gotCrests then
+        sendClientCommand(player, FactionsZ.MODULE, "RequestRanking", {})
+    end
+end
+
+local function redrawAll()
+    for _, info in pairs(cache) do info.next = 0 end
 end
 
 function N.onCrests(args)
     if type(args) ~= "table" or type(args.map) ~= "table" then return end
+    gotCrests = true
     crests = args.map
-    -- Re-read every player now (colour/crest may have changed).
-    for _, info in pairs(cache) do info.next = 0 end
+    redrawAll()
+end
+
+-- Any card/detail the window receives (name + style) also feeds the map.
+local function learnOne(card)
+    if type(card) ~= "table" or type(card.style) ~= "table" or card.name == nil then return false end
+    crests = crests or {}
+    crests[string.lower(tostring(card.name))] = { e = card.style.e, c = card.style.c, h = card.style.h }
+    return true
+end
+
+function N.learn(args)
+    if type(args) ~= "table" then return end
+    local any = learnOne(args) or learnOne(args.mine)
+    if type(args.cards) == "table" then
+        for _, card in ipairs(args.cards) do any = learnOne(card) or any end
+    end
+    if any then redrawAll() end
 end
 
 local function crestTexture(e, px)
@@ -141,8 +171,18 @@ local function refresh(info, p, viewer)
     if hasCap(role, "ToggleWriteRoleNameAbove") and p:isShowAdminTag() then
         markup = "[col=255,255,255]" .. tostring(role:getName()) .. "[/] " .. markup
     end
-    local okPvp, pvp = pcall(function() return p:checkPVP() end)
-    if okPvp and pvp then markup = markup .. " [img=media/ui/Skull1.png]" end
+    -- Skull: IsoGameCharacter.checkPVP is private, so its rule is copied here with public calls.
+    local pvp = false
+    local safety = p:getSafety()
+    if safety and not safety:isEnabled() and serverBool("ShowSafety") ~= false
+       and not NonPvpZone.getNonPvpZone(math.floor(p:getX()), math.floor(p:getY())) then
+        if not self and Faction.getPlayerFaction(viewer) == faction then
+            pvp = p:isFactionPvp()
+        else
+            pvp = true
+        end
+    end
+    if pvp then markup = markup .. " [img=media/ui/Skull1.png]" end
     if self then
         local veh = p:getNearVehicle()
         if veh and veh:getPartById("Engine") then
@@ -205,7 +245,6 @@ function Layer:render()
     local viewer = getSpecificPlayer(0)
     if not viewer then return end
     local players = getOnlinePlayers()
-    if not players then return end
 
     frame = frame + 1
     local size = getTextManager():getFontHeight(UIFont.Small)
@@ -240,7 +279,9 @@ function Layer:render()
     end
 
     one(viewer)                     -- not always in the online list on the client
-    for i = 0, players:size() - 1 do one(players:get(i)) end
+    if players then
+        for i = 0, players:size() - 1 do one(players:get(i)) end
+    end
 
     -- Forget players who left (every ~10 s).
     if frame % 600 == 0 then
@@ -261,3 +302,5 @@ local function onGameStart()
 end
 
 Events.OnGameStart.Add(onGameStart)
+
+print("[FactionsZ] FactionsZ_Nameplate.lua carregado.")
