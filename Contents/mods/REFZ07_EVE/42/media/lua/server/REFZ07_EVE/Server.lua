@@ -214,6 +214,19 @@ local function nowSeconds()
     return os.time()
 end
 
+-- Events other mods publish at runtime (e.g. TheSurvivalTriade's global
+-- challenges, see M.setExternalEvent below). Kept apart from M.Events so a
+-- config reload (which replaces M.Events from the .ini) never drops them.
+M.ExternalEvents = M.ExternalEvents or {}
+
+-- The calendar's full list: .ini events plus the externally published ones.
+local function allEvents()
+    local list = {}
+    for _, event in ipairs(M.Events or {}) do list[#list + 1] = event end
+    for _, event in pairs(M.ExternalEvents) do list[#list + 1] = event end
+    return list
+end
+
 local function playerKey(player)
     -- Username is unique per account on the server and never gets recycled.
     -- getOnlineID() is a connection-slot index that the server reassigns to a
@@ -323,13 +336,56 @@ local function snapshot(player)
         campaignLength = M.getCampaignLength(),
         adminBypass = isAdmin(player),
         dailyRewards = M.DailyRewards,
-        events = M.Events,
+        events = allEvents(),
         updates = M.Updates,
         preferences = state.preferences,
         mutedEvents = state.mutedEvents,
         serverTime = now,
         eventNoticeSeconds = M.EVENT_NOTICE_SECONDS,
     }
+end
+
+-- Public API for other mods: put an event on the calendar (and in the
+-- pre-event chat notice) without touching REFZ07_EVE.ini. `event` has the same
+-- fields as an ini entry (id, kind, title, description, startsAt, endsAt,
+-- location); startsAt/endsAt are "YYYY-MM-DDTHH:MM:SS" in the server clock.
+-- Publishing the same id again replaces it. Online players are refreshed.
+local function pushStateToEveryone()
+    for _, target in ipairs(eachOnlinePlayer()) do
+        send(target, M.Commands.State, snapshot(target))
+    end
+end
+
+function M.setExternalEvent(event)
+    if type(event) ~= "table" or not event.id or not M.parseIso8601(event.startsAt) then return false end
+    M.ExternalEvents[tostring(event.id)] = event
+    pushStateToEveryone()
+    return true
+end
+
+-- Replaces every event a mod published under `owner` with `events`, with a
+-- single refresh to the players (a recurring event publishes several at once).
+function M.replaceExternalEvents(owner, events)
+    owner = tostring(owner or "")
+    if owner == "" then return false end
+    for id, event in pairs(M.ExternalEvents) do
+        if event.owner == owner then M.ExternalEvents[id] = nil end
+    end
+    for _, event in ipairs(events or {}) do
+        if type(event) == "table" and event.id and M.parseIso8601(event.startsAt) then
+            event.owner = owner
+            M.ExternalEvents[tostring(event.id)] = event
+        end
+    end
+    pushStateToEveryone()
+    return true
+end
+
+function M.clearExternalEvent(id)
+    if id == nil or M.ExternalEvents[tostring(id)] == nil then return false end
+    M.ExternalEvents[tostring(id)] = nil
+    pushStateToEveryone()
+    return true
 end
 
 -- On a dedicated server an item created here only exists in the server's copy
@@ -579,8 +635,7 @@ local function setPreference(player, args)
 end
 
 local function isKnownEventId(id)
-    if not M.Events then return false end
-    for _, event in ipairs(M.Events) do
+    for _, event in ipairs(allEvents()) do
         if event.id == id then return true end
     end
     return false
@@ -759,11 +814,12 @@ local function processEventNotices()
     local now = nowSeconds()
     if now - lastEventCheckAt < 30 then return end
     lastEventCheckAt = now
-    if not M.Events or #M.Events == 0 then return end
+    local events = allEvents()
+    if #events == 0 then return end
     for _, player in ipairs(eachOnlinePlayer()) do
         local state = stateFor(player)
         if state.preferences.eventNotice ~= false then
-            for _, event in ipairs(M.Events) do
+            for _, event in ipairs(events) do
                 if event.id and not state.mutedEvents[event.id] and not state.notifiedEvents[event.id] then
                     local startsAt = M.parseIso8601(event.startsAt)
                     if startsAt then

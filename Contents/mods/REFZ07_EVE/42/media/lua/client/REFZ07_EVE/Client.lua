@@ -198,6 +198,40 @@ local function eventEndEpoch(event)
     return M.parseIso8601(event.endsAt) or M.parseIso8601(event.startsAt)
 end
 
+-- Banner of the agenda card. An explicit `banner` (ini) wins; otherwise the
+-- event's `category` (sent by other mods, e.g. TheSurvivalTriade), then a guess
+-- from the title, then the kind. Art: gen_event_banners.py.
+local BANNER_DIR = "media/ui/REFZ07_EVE/Events/"
+local CATEGORY_ALIASES = { kills = "zumbis", zombies = "zumbis", fishing = "pesca", delivery = "entrega", bandidos = "npc", npchunt = "npc" }
+
+local function eventCategory(event)
+    local cat = event.category and string.lower(tostring(event.category)) or nil
+    if cat then return CATEGORY_ALIASES[cat] or cat end
+    local text = string.upper(tostring(event.title or "") .. " " .. tostring(event.id or ""))
+    if text:find("KILL") or text:find("ZUMBI") or text:find("ABATE") or text:find("HORDA") then return "zumbis" end
+    if text:find("BANDID") or text:find("CACADA") or text:find("NPC") then return "npc" end
+    if text:find("PESCA") then return "pesca" end
+    if text:find("ENTREGA") or text:find("SUPRIMENTO") then return "entrega" end
+    if text:find("XP") then return "xp" end
+    return (event.kind == "aviso") and "aviso" or "evento"
+end
+
+local bannerCache = {}
+
+local function loadTexture(path)
+    if bannerCache[path] == nil then bannerCache[path] = getTexture(path) or false end
+    return bannerCache[path] or nil
+end
+
+local function eventBanner(event)
+    if event.banner and event.banner ~= "" then
+        local tex = loadTexture(tostring(event.banner))
+        if tex then return tex end
+    end
+    return loadTexture(BANNER_DIR .. "banner_" .. eventCategory(event) .. ".png")
+        or loadTexture(BANNER_DIR .. "banner_evento.png")
+end
+
 local function eventsForMonth(events, year, month)
     local map = {}
     for _, event in ipairs(events or {}) do
@@ -969,7 +1003,10 @@ function UI:renderCalendar(m)
         local isToday = key == todayKey
         local isSelected = key == self.selectedDate
         local hovered = mx >= x and mx < x + cellW and my >= y and my < y + cellH
-        D.fill(self, x, y, cellW, cellH, "card", (isSelected or hovered) and "hover" or "content", (hovered and not isSelected) and 0.8 or 1)
+        -- A day with events gets the lighter "card" surface, so it already stands out before
+        -- reading the chips below.
+        local baseFill = dayEvents and "card" or "content"
+        D.fill(self, x, y, cellW, cellH, "card", (isSelected or hovered) and "hover" or baseFill, (hovered and not isSelected) and 0.8 or 1)
         if isSelected then
             D.outline(self, x, y, cellW, cellH, "card", "accent")
         elseif isToday then
@@ -979,14 +1016,30 @@ function UI:renderCalendar(m)
         end
         D.text(self, tostring(day), x + T.space.sm, y + T.space.xs, (isToday or dayEvents) and "text" or "label", "body")
         if dayEvents then
-            local dotX = x + T.space.sm
-            local maxDots = max(1, floor((cellW - 2 * T.space.sm) / (dot + 3)))
-            for index, event in ipairs(dayEvents) do
-                if index > maxDots then break end
+            -- One chip per event: a 3 px stripe in the kind's colour (red = evento, amber =
+            -- aviso; the legend above names them) plus the event title, so the day says WHAT
+            -- happens, not just that something does. Ended events fade. When the cell is too
+            -- short for all of them, the last line becomes "+N".
+            local chipH = T.snap(T.fontH.meta + 4)
+            local chipGap = 3
+            local chipX, chipW = x + T.space.xs, cellW - 2 * T.space.xs
+            local listTop = y + T.space.xs + T.fontH.body + T.space.xs
+            local fit = max(1, floor((y + cellH - T.space.xs - listTop + chipGap) / (chipH + chipGap)))
+            local shown = (#dayEvents > fit) and (fit - 1) or #dayEvents
+            for index = 1, shown do
+                local event = dayEvents[index]
+                local cy = listTop + (index - 1) * (chipH + chipGap)
                 local endEpoch = eventEndEpoch(event)
                 local ended = endEpoch and endEpoch < now
-                D.fill(self, dotX, y + cellH - dot - T.space.sm, dot, dot, "chip", event.kind == "aviso" and "warn" or "accent", ended and 0.35 or 1)
-                dotX = dotX + dot + 3
+                local alpha = ended and 0.45 or 1
+                D.fill(self, chipX, cy, chipW, chipH, "chip", "hover", 0.85 * alpha)
+                D.rect(self, chipX, cy, 3, chipH, event.kind == "aviso" and "warn" or "accent", alpha)
+                local title = D.truncate(tostring(event.title or ""), chipW - 3 - 2 * T.space.xs, "meta")
+                D.text(self, title, chipX + 3 + T.space.xs, cy + floor((chipH - T.fontH.meta) / 2), ended and "dim" or "text", "meta")
+            end
+            if shown < #dayEvents then
+                local cy = listTop + shown * (chipH + chipGap)
+                D.text(self, "+" .. tostring(#dayEvents - shown), chipX + T.space.xs, cy + floor((chipH - T.fontH.meta) / 2), "label", "meta")
             end
         end
         self.calendarHitRegions[#self.calendarHitRegions + 1] = { x = x, y = y, w = cellW, h = cellH, key = key }
@@ -1037,6 +1090,18 @@ function UI:renderAgenda(m)
         local ended = endEpoch and endEpoch < now
         local running = epoch and endEpoch and epoch <= now and now <= endEpoch
         local isNotice = (event.kind or "aviso") == "aviso"
+
+        -- banner (true aspect of the art), only when there is still room for the text below
+        local banner = eventBanner(event)
+        if banner then
+            local tw, th = banner:getWidth(), banner:getHeight()
+            local bh = (tw and tw > 0) and floor(innerW * th / tw) or floor(innerW * 0.47)
+            if y + bh + T.space.sm + CHIP_H + lh * 3 <= bottom then
+                self:drawTextureScaled(banner, innerX, y, innerW, bh, ended and 0.45 or 1, 1, 1, 1)
+                D.outline(self, innerX, y, innerW, bh, "chip", "border")
+                y = y + bh + T.space.sm
+            end
+        end
 
         -- kind marker + start time
         local dot = 8

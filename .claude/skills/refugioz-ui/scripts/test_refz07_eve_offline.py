@@ -447,7 +447,11 @@ def server_flow():
         check(n["ok"] is True, f"dia {day} dos 30: {n['message']}")
     check(st["allCompleted"] is True and st["track"] is None and st["remaining"] == 0,
           "depois dos 30 dias nada mais a resgatar (sem contagem)")
-    check(sv.eval("__granted[#__granted].md.zPoints") == 1000, "dia 30 entrega o voucher de 1000")
+    check(sv.eval("__granted[#__granted].md.zPoints") == 500, "dia 30 entrega o voucher de 500")
+    vouchers = {sv.eval(f"REFZ07_EVE.MonthlyRewards[{i}].day"): sv.eval(f"REFZ07_EVE.MonthlyRewards[{i}].zPoints")
+                for i in range(1, 31) if sv.eval(f"REFZ07_EVE.MonthlyRewards[{i}].kind") == "voucher"}
+    check(sorted(vouchers) == [10, 20, 30] and sum(vouchers.values()) <= 1000,
+          f"zPoints so nos dias 10/20/30 e no maximo 1000 no mes: {vouchers}")
     n, _ = claim()
     check(n["ok"] is False, "com tudo resgatado um novo pedido e recusado")
     sv.execute("__admin = true")
@@ -464,6 +468,55 @@ def server_flow():
 
 
 server_flow()
+
+
+# ---------- 10c) todo item das recompensas existe no jogo / mods instalados ---------------------
+def item_ids_exist():
+    """Confere cada `Modulo.Item` de DailyRewards + MonthlyRewards nos scripts do jogo instalado
+    (Base) e nos mods da Workshop que o servidor usa (MarzGuns = Guns of Marz, BusStop = Bus Stop,
+    SurvivalJournalZ). Item de modulo sem fonte instalada so e listado, nao falha."""
+    import re
+    steam = pathlib.Path(r"C:\Program Files (x86)\Steam\steamapps")
+    sources = {
+        # Base.PilotKnife (kit do dia 1) vem do mod ColdArmsOfChina - TAC, que declara itens no modulo Base
+        "Base": [steam / "common" / "ProjectZomboid" / "media" / "scripts",
+                 REPO / "Contents" / "mods" / "ColdArmsOfChina - TAC"],
+        "MarzGuns": [steam / "workshop" / "content" / "108600" / "3722134990"],
+        "BusStop": [steam / "workshop" / "content" / "108600" / "3711522956"],
+        "SurvivalJournalZ": [REPO / "Contents" / "mods" / "SurvivalJournalZ"],
+        "SPF": [steam / "workshop" / "content" / "108600" / "3522453285"],
+        "RefugeZCapes": [steam / "workshop" / "content" / "108600" / "3808003870",
+                         REPO.parent / "RefugeZ Capes"],
+    }
+    ids = set()
+    for table in ("DailyRewards", "MonthlyRewards"):
+        for i in range(1, lua.eval(f"#REFZ07_EVE.{table}") + 1):
+            r = f"REFZ07_EVE.{table}[{i}]"
+            if lua.eval(f"{r}.item"):
+                ids.add(lua.eval(f"{r}.item"))
+            for j in range(1, (lua.eval(f"{r}.items and #{r}.items") or 0) + 1):
+                ids.add(lua.eval(f"{r}.items[{j}].item"))
+    ids.discard("Base.zPointsVoucher")  # item do Server Shop, criado por grantVoucher
+    defined = {}
+    skipped = []
+    for full in sorted(ids):
+        module, name = full.split(".", 1)
+        roots = [p for p in sources.get(module, []) if p.exists()]
+        if not roots:
+            skipped.append(full)
+            continue
+        if module not in defined:
+            found = set()
+            for root in roots:
+                for f in root.rglob("*.txt"):
+                    found.update(re.findall(r"^\s*item\s+([\w.-]+)", f.read_text(encoding="utf-8", errors="ignore"), re.M))
+            defined[module] = found
+        check(name in defined[module], f"item da recompensa nao existe: {full}")
+    extra = f" (sem fonte local, nao conferidos: {skipped})" if skipped else ""
+    print(f"10c) {len(ids) - len(skipped)} itens das recompensas existem no jogo/mods instalados{extra}")
+
+
+item_ids_exist()
 
 
 # ---------- 11) previas ------------------------------------------------------------------------

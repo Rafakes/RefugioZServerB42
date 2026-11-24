@@ -26,8 +26,9 @@ Artes: `kit_piloto` `dinheiro` `voucher_100` `voucher_200` `pe_de_cabra` `feijao
 
 - **Resgates diarios**: sequencia de 7 dias, com 24h reais entre resgates. Abaixo dela fica o
   **resgate de 30 dias** (grade de 30 cartoes), que so libera depois do 7o dia: a mesma contagem de 24h vale
-  para as duas trilhas (um resgate por dia), e o servidor e quem decide de qual trilha sai o proximo. Cartoes
-  com `highlight = true` (dias 5, 10, 15, 20, 25 e 30) ganham uma estrela dourada; o dia 30 usa a arte `bau`.
+  para as duas trilhas (um resgate por dia), e o servidor e quem decide de qual trilha sai o proximo. zPoints
+  so nos dias 10, 20 e 30 (200 + 300 + 500 = 1000 por mes); esses cartoes tem `highlight = true` e ganham
+  uma estrela dourada; o dia 30 usa a arte `bau`.
 - **Calendario**: grade do mes com eventos/avisos marcados por dia; selecionar um dia mostra local, descricao,
   contagem regressiva e um toggle "notificar-me" por evento.
 - **Atualizacoes**: changelog do servidor (lista com roda do mouse e barra de rolagem).
@@ -49,6 +50,10 @@ internos usados quando o `.ini` nao pode ser lido.
   (37 recompensas) e "Resetar" volta as duas para o dia 1.
 - Cada evento pode ter `kind = "evento"` (padrao) ou `kind = "aviso"` (ex.: manutencao programada) — so
   muda o marcador visual no calendario; ambos disparam o aviso previo no chat.
+- Cada evento mostra um **banner** no topo do card da lateral do calendario. Ordem: o campo `banner` do evento
+  (caminho de imagem, como os do `.ini`); senao `category` (`zumbis`, `pesca`, `entrega`, `npc`, `xp`, `aviso`, `evento`,
+  enviada por outros mods como o TheSurvivalTriade); senao um palpite pelo titulo (KILL/ZUMBI, PESCA, ENTREGA, XP);
+  senao o `kind`. Artes em `42/media/ui/REFZ07_EVE/Events/banner_<tipo>.png`, geradas por `gen_event_banners.py`.
 - `eventNoticeSeconds` (padrao 1800) controla quantos segundos antes do `startsAt` os jogadores recebem um
   aviso no chat. Cada jogador pode silenciar um evento especifico pelo toggle na aba Calendario, ou desligar
   todos os avisos de evento em Configuracoes.
@@ -58,13 +63,38 @@ internos usados quando o `.ini` nao pode ser lido.
 - Administradores (`isAccessLevel("Admin")`) tem bypass automatico do cooldown de resgate e podem recarregar
   o `.ini` pelo botao em Configuracoes, que reenvia o estado atualizado para todos os jogadores conectados.
 
+### Eventos publicados por outros mods
+
+Alem dos `Events` do `.ini`, outro mod pode por um evento no calendario em tempo de execucao (aviso previo no
+chat incluso), sem mexer no `.ini` e sem ser perdido ao recarregar a configuracao:
+
+```lua
+if REFZ07_EVE and REFZ07_EVE.setExternalEvent then
+    REFZ07_EVE.setExternalEvent({ id = "meu_evento", kind = "evento", title = "...", description = "...",
+        startsAt = "2026-12-05T18:00:00", endsAt = "2026-12-07T18:00:00", location = "TODO O MAPA" })
+end
+REFZ07_EVE.clearExternalEvent("meu_evento")
+```
+
+Usado hoje pelo TheSurvivalTriade: Desafio Global, Pesca Global e Entrega Global aparecem sozinhos aqui quando
+programados, em andamento ou recem-encerrados.
+
 Vehicle rewards are server-side and use `addVehicleDebug`. Keep vehicle scripts in the allow-listed `DailyRewards` configuration and test each one on the dedicated server before publishing.
 
 ### Items from other mods
 
 `items` / `item` accept any `Module.Type` id, not just `Base.*`. The day-1 "Kit de Piloto" bundle grants
 `SurvivalJournalZ.BasicJournal` and 2x `BusStop.BusTicket`, so the **Survival Journal Z** mod (id `SurvivalJournalZ`)
-and the **Bus Stop** mod (module `BusStop`) have to be enabled on the server alongside this one. `grantItems` rolls the whole bundle back if any entry fails to spawn, so an
+and the **Bus Stop** mod (module `BusStop`) have to be enabled on the server alongside this one. The 30-day track also
+grants items from these mods, which must be enabled too (a missing one makes that day fail with a notice):
+- **Bus Stop** tickets (`BusStop.BusTicket`): days 6, 18, 26;
+- **Guns of Marz** (`MarzGuns.*`, mod id `GunsOfMarz`): M1911 day 8, M1911 laser + sight day 11, .45 ammo day 13,
+  Remington 870 day 16, M1911 suppressor day 17, 9mm/12ga ammo day 22, EXPS3 sight day 23, MP5 day 29;
+- **Spiffomon** (`SPF.SpiffoBox`, mod id `Spiffomon3DB42`): days 7, 14, 24;
+- **Survival Journal Z**: Basic Journal day 12, Advanced Journal day 21;
+- **RefugeZ Capes** (`RefugeZCapes.*`, mod id `RefugeZCapes`): Eclipse cape day 19, Demon Wings (red/black) day 28.
+- **Cold Arms Of China & TAC** (mod id `ColdArmsOfChina - TAC`, items in module `Base`): Combat Knife day 5,
+  Tactical Machete day 9, Tactical Axe + whetstone day 15, Combat Sword (one-handed) day 25. `grantItems` rolls the whole bundle back if any entry fails to spawn, so an
 unknown item type makes that day unclaimable (with a chat notice) rather than handing out a partial kit.
 
 ### Voucher rewards (kind = "voucher")
