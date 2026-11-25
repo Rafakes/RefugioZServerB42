@@ -30,6 +30,7 @@ Mod `Contents/mods/RZ_UIKit` (id `RZ_UIKit`, sem dependências):
 | `Textures.lua` | cantos sob demanda; textura ausente = nil, nunca erro |
 | `Draw.lua` | `fill`, `outline`, `panel`, `rect`, `accentLine`, `text`, `textW`, `truncate` |
 | `Icons.lua` | `RZUI.Icons.draw(ui, nome, x, y, tam, cor)` · 62 ícones (16 e 24 px) |
+| `Art.lua` | **Ilustrações coloridas** (arte grande, já com cor): `RZUI.Art.draw(ui, "rewards/dinheiro", x, y, 56)` · `get`, `forItem(fullType)`, `forVoucher(pts)` · 26 peças: 15 recompensas, 4 benefícios, 5 de veículos, 1 brasão, 1 banner 4:1 (lista e regras em `references/icons.md`) |
 | `Skin/Mechanics.lua` | **Janela de mecânica**: ícones, barras de condição, cartão do carro e faixa de ações (opção `skin_mechanics`) |
 | `Skin/AdminPanel.lua` | **Painel administrativo** em seções (Jogadores / Mundo e zonas / Servidor / Refúgio Z / Outros mods), botões vestidos com ícone (opção `skin_admin`). Mod novo declara o botão com `RZUI.AdminPanel.register(internal, "refugio", icone)`; sem declarar, cai em "Outros mods". **Favoritos**: estrela em cada botão leva-o à seção Favoritos no topo; dentro dela, arrastar reordena; ordem salva em `Zomboid/Lua/RZUI_AdminFavorites.txt`. Teste: `test_admin_offline.py` |
 | `Equip/*.lua` | **Painel de equipamento + guarda-roupa** (opção `skin_equip`; ver abaixo) |
@@ -60,7 +61,7 @@ Botão com o boneco na barra do **inventário do jogador** abre `RZUI.EquipPanel
 
 **Teste:** `python .claude/skills/refugioz-ui/scripts/test_equip_offline.py` (+ constantes do jogo em `check_vanilla_skins.py`). **Limites conhecidos:** sem joypad; a prévia 3D de um conjunto *salvo* não existe (só o personagem como está agora; conjunto salvo mostra as peças em ícones); nada disto foi visto dentro do jogo. Esta é uma implementação **própria** das funções do mod NeatUI Equipment (que tem licença "all rights reserved"): código e arte são nossos, nada copiado.
 
-Texturas: `media/ui/RZUI/corners/` (`gen_ui_textures.py`) e `media/ui/RZUI/icons/` (`gen_ui_icons.py`). Traduções do kit: `media/lua/shared/Translate/{PTBR,EN}/UI.json`.
+Texturas: `media/ui/RZUI/corners/` (`gen_ui_textures.py`), `media/ui/RZUI/icons/` (`gen_ui_icons.py`) e `media/ui/RZUI/art/` (`gen_ui_art.py`). Traduções do kit: `media/lua/shared/Translate/{PTBR,EN}/UI.json`.
 Referências: `references/migration.md` (**migrar mod existente**), `references/design-tokens.md`, `references/widgets-api.md`, `references/icons.md`, `references/skin-recipes.md` (**ler antes de mexer em janela vanilla**), `references/b42-pitfalls.md`.
 Modelo de janela nova: `templates/window.lua`.
 
@@ -80,7 +81,9 @@ Modelo de janela nova: `templates/window.lua`.
    - `python .claude/skills/refugioz-ui/scripts/test_tst_offline.py`: o mesmo para o **TheSurvivalTriade** (HUD, quadro de missões com todas as páginas, boas-vindas, foco, monitor, painel de admin; **kit ausente** sem tentar `require`).
    - `python .claude/skills/refugioz-ui/scripts/test_refz07_eve_offline.py`: o mesmo para a janela de **EVENTOS** (REFZ07_EVE: resgates com ilustrações exclusivas, cooldown, calendário, atualizações em `RZUI.List`, configurações, admin, kit ausente; prévias com o texto PT-BR real).
    - `python .claude/skills/refugioz-ui/scripts/check_vanilla_skins.py`: confere no **jogo instalado** que as constantes que as skins reconhecem ainda existem (rode a cada atualização do jogo e ao mexer numa skin; tem de dar tudo `OK`).
-   - Se mexeu nos PNGs: `gen_ui_textures.py` / `gen_ui_icons.py` e rode o teste de novo.
+   - Se mexeu nos PNGs: `gen_ui_textures.py` / `gen_ui_icons.py` / `gen_ui_art.py` e rode o teste de novo.
+   - `python .claude/skills/refugioz-ui/scripts/test_apoiador_offline.py`: janela do **Passe e Apoiador** (RZ_Apoiador: cartões clicáveis por estado, resgate, régua, sem passe, rolagem em tela estreita, ilustrações do kit; prévias com o texto PT-BR real).
+   - `python .claude/skills/refugioz-ui/scripts/test_protectvehicle_art_offline.py`: ilustrações do kit no **ProtectVehicle** (repositório ao lado, `Workshop/ProtectVehicle`; sem ele o teste pula): garagem e chave na janela de slots, estados vazios e selo do título na janela principal, e nada de arte sem o kit.
    - No jogo (debug): abrir a tela, conferir `console.txt` sem erro Lua, testar com fonte pequena e grande.
 5. Arquivos em **LF** e com caminhos de `require` idênticos em maiúsculas/minúsculas (o repo usa `* -text`: nada converte fim de linha; servidor Linux diferencia caixa).
 

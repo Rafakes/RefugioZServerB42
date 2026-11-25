@@ -31,3 +31,31 @@ Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ause
 
 ## Faltam (próximas levas)
 Navegação (inventário, saúde, mapa, missão, loja), status (comida, sono, temperatura, peso, durabilidade, combustível, bateria, chave), copiar, convite, zona, bússola.
+
+# Ilustrações do kit (`RZUI.Art`)
+
+Arte **colorida** e grande (não é tingida como os ícones), em `media/ui/RZUI/art/<pasta>/<nome>.png`. Gerada por `scripts/gen_ui_art.py` (mesmo estilo das recompensas do Eventos: contorno escuro, uma luz e uma sombra, sombra no chão). Folha com tudo: `<temp>/rzui_preview/art_preview.png` ao rodar o script.
+
+Uso: `RZUI.Art.draw(ui, "rewards/dinheiro", x, y, 56)` (quadrada) · `RZUI.Art.draw(ui, "banners/ruinas_entardecer", x, y, w, h)` · `RZUI.Art.get(nome)` devolve a textura ou nil. Nome errado ou PNG ausente = nada é desenhado e `draw` devolve false: tenha sempre um fallback (ícone do item ou glifo do kit).
+
+| Pasta | Nomes | Onde usar |
+|---|---|---|
+| `rewards/` (128) | `dinheiro` `feijao` `pe_de_cabra` `machado` `atadura` `agua` `pregos` `kit_curativos` `kit_piloto` `presente` `veiculo` `bau` `voucher_100` `voucher_200` `voucher_300` | recompensas, loja, cartões de prêmio; `bau`/`voucher_300` = grande prêmio; `presente` = recompensa sem arte própria |
+| `benefits/` (128) | `apoiador` `zpoints` `safehouse` `veiculo` | vantagens do Apoiador, planos, vitrines |
+| `vehicles/` (128) | `protegido` `garagem` `chave` `titulo` `vaga_vazia` | veículo protegido (escudo + cadeado), limite de vagas, vaga/aluguel, documento do veículo, estado vazio "nenhum veículo" (usados no ProtectVehicle) |
+| `emblems/` (128) | `temporada` | brasão ao lado de um título (temporada, evento, facção) |
+| `banners/` (1024×256) | `ruinas_entardecer` | fundo de cabeçalho; some para a esquerda (alfa), desenhe encostado à direita com altura do cabeçalho e largura até 4× a altura |
+
+Ajudantes: `RZUI.Art.forItem("Base.Crowbar")` → `"rewards/pe_de_cabra"` (tabela `RZUI.Art.items`, que outro mod pode ampliar) e `RZUI.Art.forVoucher(pontos, especial)` → prata < 200, dourado ≥ 200, dourado com brilho ≥ 300 ou `especial`.
+
+## Regras de uso
+- Ilustração é destaque: use em cartões de prêmio, vitrines e cabeçalhos, não em listas densas nem em botões (lá vai o ícone).
+- Não tinja de cor: o parâmetro `tint` (0–1) só escurece, para "resgatado"/"bloqueado".
+- Texto sobre o banner: sombra preta de 1–2 px ou fundo `window` atrás (o banner tem áreas claras).
+- Tamanhos que leem bem: 40–64 px nos cartões; 72 px no brasão de cabeçalho.
+
+## Ilustração nova
+1. Função em `gen_ui_art.py` (classe `Art`: `poly`, `rrect`, `ellipse`, `line`, `arc`, `shadow`; `glow()`, `star_pts()`, `z_glyph()`) e entrada em `ART` na pasta certa.
+2. Nome em `RZUI.Art.names` (`Art.lua`); se for de um item do jogo, também em `RZUI.Art.items`.
+3. Rode `gen_ui_art.py`, olhe a folha e rode `test_kit_offline.py` (ele confere nomes × PNGs, tamanhos e `Art.items`).
+

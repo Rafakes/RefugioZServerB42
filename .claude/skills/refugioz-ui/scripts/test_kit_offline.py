@@ -264,7 +264,8 @@ end
 """)
 
 lua.execute('require "RZUI/Demo"')
-print("Lua do kit carregou sem erro (Tokens, Textures, Draw, Icons, Window, Button, TabBar, List, Toast, Options, Demo).")
+lua.execute('require "RZUI/Art"')
+print("Lua do kit carregou sem erro (Tokens, Textures, Draw, Icons, Window, Button, TabBar, List, Toast, Options, Demo, Art).")
 
 
 # ---------- helpers de ops ---------------------------------------------------------------------
@@ -339,6 +340,29 @@ def check_icons():
     check(lua.eval('RZUI.Icons.draw(ISPanel:new(0,0,10,10), "nao_existe", 0, 0, 16, "text")') is False,
           "icone inexistente deveria devolver false")
     print(f"2) icones: {len(names)} nomes com PNG 16 e 24")
+
+
+def check_art():
+    from PIL import Image as _Img
+    names = [lua.eval("RZUI.Art.names")[i] for i in range(1, len(lua.eval("RZUI.Art.names")) + 1)]
+    folder = MOD / "media" / "ui" / "RZUI" / "art"
+    for n in names:
+        p = folder / f"{n}.png"
+        check(p.exists(), f"ilustracao sem PNG: {n}")
+        if p.exists():
+            want = (1024, 256) if n.startswith("banners/") else (128, 128)
+            check(_Img.open(p).size == want, f"{n}: tamanho {_Img.open(p).size}, esperado {want}")
+    on_disk = {p.relative_to(folder).with_suffix("").as_posix() for p in folder.rglob("*.png")}
+    check(on_disk == set(names), f"PNGs sem nome em Art.names: {sorted(on_disk - set(names))}; "
+                                 f"nomes sem PNG: {sorted(set(names) - on_disk)}")
+    for item, art in lua.eval("RZUI.Art.items").items():
+        check(art in names, f"Art.items[{item}] aponta para ilustracao inexistente: {art}")
+    check(lua.eval('RZUI.Art.forVoucher(100)') == "rewards/voucher_100"
+          and lua.eval('RZUI.Art.forVoucher(250)') == "rewards/voucher_200"
+          and lua.eval('RZUI.Art.forVoucher(50, true)') == "rewards/voucher_300", "forVoucher errado")
+    check(lua.eval('RZUI.Art.draw(ISPanel:new(0,0,10,10), "rewards/nao_existe", 0, 0, 16)') is False,
+          "ilustracao inexistente deveria devolver false")
+    print(f"2b) ilustracoes: {len(names)} nomes com PNG no tamanho certo")
 
 
 # ---------- 3) truncamento UTF-8 -----------------------------------------------------------------
@@ -620,6 +644,7 @@ def main():
 
     check_partition()
     check_icons()
+    check_art()
     check_truncate()
     check_demo()
     check_buttons()
