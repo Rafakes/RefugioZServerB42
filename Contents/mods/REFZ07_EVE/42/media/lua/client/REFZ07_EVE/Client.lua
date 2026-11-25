@@ -6,8 +6,9 @@
 -- vermelho so em detalhe (linha do titulo, aba ativa, cartao selecionado,
 -- contorno do botao primario, marcador de evento). Verde/amarelo so como
 -- estado e sempre junto de icone + texto. Nenhuma cor/fonte literal aqui:
--- tudo vem de RZUI.T. Ilustracoes das recompensas sao arte propria
--- (gen_reward_icons.py -> media/ui/REFZ07_EVE/Rewards/).
+-- tudo vem de RZUI.T. Ilustracoes das recompensas vem do kit (RZUI.Art,
+-- media/ui/RZUI/art/rewards/); arte que so este mod tem fica em
+-- media/ui/REFZ07_EVE/Rewards/ e e usada quando o kit nao tem o nome.
 --
 -- Rede, cooldown, calendario e menu ESC sao os mesmos de antes da migracao:
 -- so o desenho e a montagem dos widgets mudaram.
@@ -49,6 +50,7 @@ if isModActive(M.UIKIT_ID) ~= false then
     pcall(require, "RZUI/List")
     pcall(require, "RZUI/Icons")
     pcall(require, "RZUI/Toast")
+    pcall(require, "RZUI/Art")
 end
 
 if not (RZUI and RZUI.Window and RZUI.TabBar and RZUI.Button and RZUI.List and RZUI.Icons) then
@@ -364,16 +366,27 @@ end
 
 -- ===================== reward art =====================
 
+-- Art lives in the kit (RZUI.Art "rewards/<name>"). This folder only keeps
+-- art the kit doesn't have (kit_survival.png) and anything a server owner
+-- drops in for a custom `icon`.
 local REWARD_ART_DIR = "media/ui/REFZ07_EVE/Rewards/"
 
--- Exclusive art per item type, used when the reward has no `icon` of its own
--- (a server-side REFZ07_EVE.ini written before the art existed, say).
+-- Item type -> art name, used when the reward has no `icon` of its own (a
+-- server-side REFZ07_EVE.ini written before the art existed, say). The kit's
+-- RZUI.Art.items table is asked first; this is the fallback without it.
 local REWARD_ART = {
     ["Base.Money"] = "dinheiro.png",
     ["Base.Crowbar"] = "pe_de_cabra.png",
     ["Base.TinnedBeans"] = "feijao.png",
     ["Base.Axe"] = "machado.png",
 }
+
+local function itemArtName(itemType)
+    if not itemType then return nil end
+    local kitName = RZUI.Art and RZUI.Art.forItem and RZUI.Art.forItem(itemType)
+    if kitName then return (kitName:gsub("^rewards/", "")) .. ".png" end
+    return REWARD_ART[itemType]
+end
 
 local KIND_ICON = { bundle = "gift", item = "backpack", voucher = "ticket", vehicle = "car" }
 local KIND_KEY = { bundle = "Kind_bundle", item = "Kind_item", voucher = "Kind_voucher", vehicle = "Kind_vehicle" }
@@ -398,19 +411,29 @@ local function rewardArtName(reward)
         return (tonumber(reward.zPoints) or 0) >= 200 and "voucher_200.png" or "voucher_100.png"
     end
     if reward.kind == "vehicle" then return "veiculo.png" end
-    if reward.item and REWARD_ART[reward.item] then return REWARD_ART[reward.item] end
+    local byItem = itemArtName(reward.item)
+    if byItem then return byItem end
     if reward.kind == "bundle" then
         for _, entry in ipairs(reward.items or {}) do
-            if REWARD_ART[entry.item] then return REWARD_ART[entry.item] end
+            byItem = itemArtName(entry.item)
+            if byItem then return byItem end
         end
     end
     return nil
 end
 
+-- "dinheiro.png" -> kit (rewards/dinheiro) first, then this mod's folder.
+local function artTexture(name)
+    local base = tostring(name):gsub("%.png$", "")
+    local tex = RZUI.Art and RZUI.Art.get and RZUI.Art.get("rewards/" .. base)
+    if tex then return tex end
+    return cachedTexture(REWARD_ART_DIR .. base .. ".png")
+end
+
 local function rewardIcon(reward)
     local name = rewardArtName(reward)
     if name then
-        local tex = cachedTexture(REWARD_ART_DIR .. name)
+        local tex = artTexture(name)
         if tex then return tex end
     end
     local direct = itemTexture(reward.item)
@@ -419,7 +442,7 @@ local function rewardIcon(reward)
         local tex = itemTexture(entry.item)
         if tex then return tex end
     end
-    return cachedTexture(REWARD_ART_DIR .. "presente.png")
+    return artTexture("presente")
 end
 
 -- Draws a texture fitted (aspect kept) and centred in a square box.

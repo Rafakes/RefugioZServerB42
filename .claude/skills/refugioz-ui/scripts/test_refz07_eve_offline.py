@@ -14,8 +14,8 @@ e confere:
      "Notificar-me" envia ToggleEventMute;
   8. atualizacoes usam RZUI.List (so leitura); configuracoes enviam SetPreference;
      botoes de admin so com bypass;
-  9. ilustracoes: todo PNG de Rewards/ tem 128x128 e o fallback por item type acha arte
-     quando o .ini do servidor nao traz `icon`;
+  9. ilustracoes vem do kit (RZUI.Art, art/rewards/); nome que o kit nao tem cai na pasta do mod
+     (kit_survival.png); o fallback por item type acha arte quando o .ini nao traz `icon`;
  10. sem o kit o arquivo retorna sem erro e nao define a janela;
  11. previas PNG das 4 abas.
 
@@ -168,7 +168,7 @@ print("2) abrir pede o estado; 4 abas com icone")
 # ---------- 3) estado chega ----------------------------------------------------------------------
 state(next_day=1)
 o = frame()
-arts = [t for t in texs(o) if "REFZ07_EVE/Rewards/" in t]
+arts = [t for t in texs(o) if "RZUI/art/rewards/" in t]
 for name in ("kit_piloto", "dinheiro", "voucher_100", "pe_de_cabra", "feijao", "machado", "voucher_200"):
     check(any(name in a for a in arts), f"cartao sem a ilustracao exclusiva {name}")
 check(lua.eval(f"{W}.tabBar.tabs[1].badge") == 1, "aba Resgates deveria ter selo com recompensa disponivel")
@@ -334,10 +334,14 @@ print("8) atualizacoes em RZUI.List; preferencia envia setPreference; admin so c
 
 # ---------- 9) ilustracoes ----------------------------------------------------------------------
 pngs = sorted(REWARDS.glob("*.png"))
-for p in pngs:
-    if p.name == "kit_survival.png":
-        continue
-    check(Image.open(p).size == (128, 128), f"{p.name} deveria ter 128x128")
+kit_rewards = K.MOD / "media" / "ui" / "RZUI" / "art" / "rewards"
+dup = [p.name for p in pngs if (kit_rewards / p.name).exists()]
+check(not dup, f"PNGs repetidos no mod (o kit ja tem): {dup}")
+# icon que o kit nao tem cai na pasta do mod
+lua.execute('REFZ07_EVE.DailyRewards[4].icon = "kit_survival.png"')
+lua.execute(f'{W}.selectedDay = 4; {W}.tabBar:setActive("daily")')
+o = frame()
+check(any("REFZ07_EVE/Rewards/kit_survival" in t for t in texs(o)), "icon fora do kit deveria vir da pasta do mod")
 lua.execute('''
   REFZ07_EVE_UI.instance.selectedDay = 4
   REFZ07_EVE.DailyRewards[4].icon = nil
@@ -346,7 +350,7 @@ lua.execute(f'{W}.tabBar:setActive("daily")')
 o = frame()
 check(any("pe_de_cabra" in t for t in texs(o)), "sem `icon` o fallback por item type deveria achar pe_de_cabra.png")
 lua.execute('REFZ07_EVE.DailyRewards[4].icon = "pe_de_cabra.png"')
-print(f"9) {len(pngs)} PNGs de recompensa; fallback por item type funciona sem `icon`")
+print(f"9) arte do kit; {len(pngs)} PNG(s) so do mod; fallback por item type funciona sem `icon`")
 
 # ---------- 10) sem o kit ----------------------------------------------------------------------
 lua.execute('''

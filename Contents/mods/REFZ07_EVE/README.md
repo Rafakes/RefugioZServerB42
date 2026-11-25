@@ -8,11 +8,13 @@ A janela usa o kit do servidor (**RZ_UIKit**, dependencia SOFT como no RankingZ:
 `mod.info`; sem o kit a janela nao existe e o log avisa, o servidor e o aviso de login seguem normais).
 Textos em `42/media/lua/shared/Translate/{PTBR,EN}/UI.json`.
 
-Cada recompensa tem uma **ilustracao exclusiva** (arte propria, 128x128) em
-`42/media/ui/REFZ07_EVE/Rewards/`, gerada por `gen_reward_icons.py` (`python gen_reward_icons.py`; grava
-tambem `rewards_preview.png`). O campo `icon` da recompensa escolhe o arquivo; sem ele o cliente usa a arte
-pelo item (`Base.Money`, `Base.Crowbar`, `Base.TinnedBeans`, `Base.Axe`, voucher 100/200, veiculo) e, por
-ultimo, o icone do proprio item ou `presente.png`.
+Cada recompensa tem uma **ilustracao** (arte propria, 128x128) que vem do kit: `RZUI.Art`, em
+`RZ_UIKit/42/media/ui/RZUI/art/rewards/`, gerada por `.claude/skills/refugioz-ui/scripts/gen_ui_art.py`.
+O campo `icon` da recompensa escolhe a arte pelo nome (`"dinheiro.png"` = `rewards/dinheiro` do kit); nome
+que o kit nao tem e procurado em `42/media/ui/REFZ07_EVE/Rewards/` (hoje so `kit_survival.png`; coloque ali
+arte propria do servidor). Sem `icon` o cliente usa a arte pelo item (`RZUI.Art.items`: dinheiro, pe de cabra,
+feijao, machado, atadura, agua...), voucher 100/200, veiculo e, por ultimo, o icone do proprio item ou
+`presente`.
 
 Artes: `kit_piloto` `dinheiro` `voucher_100` `voucher_200` `pe_de_cabra` `feijao` `machado` `presente` `veiculo` `bau`.
 
