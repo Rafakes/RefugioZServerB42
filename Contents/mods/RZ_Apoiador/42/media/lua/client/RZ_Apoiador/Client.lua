@@ -34,6 +34,7 @@ if isModActive("RZ_UIKit") ~= false then
     pcall(require, "RZUI/Icons")
     pcall(require, "RZUI/List")
     pcall(require, "RZUI/Toast")
+    pcall(require, "RZUI/Art")
 end
 
 if not (RZUI and RZUI.T and RZUI.Draw and RZUI.Window and RZUI.Button and RZUI.List) then
@@ -126,40 +127,164 @@ local function rewardItemType(reward)
     return reward.item
 end
 
--- Pilula: contorno na cor do estado + icone + texto (estado nunca so por cor).
-local function drawChip(ui, rightX, y, text, color, icon)
-    local tw = D.textW(text, "meta")
-    local h = T.snap(T.fontH.meta + 6)
-    local w = tw + T.space.sm * 2 + (icon and 16 or 0)
-    local x = rightX - w
-    D.fill(ui, x, y, w, h, "chip", "content")
-    D.outline(ui, x, y, w, h, "chip", color)
-    local tx = x + T.space.sm
-    if icon and RZUI.Icons then
-        RZUI.Icons.draw(ui, icon, tx - 2, y + math.floor((h - 12) / 2), 12, color)
-        tx = tx + 14
-    end
-    D.text(ui, text, tx, y + math.floor((h - T.fontH.meta) / 2), color, "meta")
-    return x, w, h
-end
-
 local function fitButtonW(text)
     return D.textW(text, "body") + 16 + T.space.lg * 2 + T.space.sm
 end
 
+-- ------------------------------------------------------------ ilustracoes
+-- Arte do kit (RZUI.Art, media/ui/RZUI/art/). Ausente = nil: a janela cai no
+-- icone do item / glifo do kit, nunca da erro.
+
+local function art(name)
+    return (RZUI.Art and name) and RZUI.Art.get(name) or nil
+end
+
+-- Ilustracao da recompensa (Config pode forcar com reward.art = "<pasta/nome>" ou so "<nome>").
+local function rewardArt(reward, grand)
+    if reward.art then
+        return art(reward.art:find("/") and reward.art or ("rewards/" .. reward.art))
+    end
+    if not RZUI.Art then return nil end
+    if reward.kind == "voucher" then return art(RZUI.Art.forVoucher(reward.zPoints, grand)) end
+    if grand then return art("rewards/bau") end
+    if reward.kind == "bundle" then
+        for _, it in ipairs(reward.items or {}) do
+            if it.item == "Base.Bandage" or it.item == "Base.Disinfectant" then return art("rewards/kit_curativos") end
+        end
+        return art("rewards/presente")
+    end
+    return art(RZUI.Art.forItem(reward.item))
+end
+
+-- Beneficio -> ilustracao (b.art no Config, ou pelo icone).
+local BENEFIT_ART = { star = "benefits/apoiador", coin = "benefits/zpoints", home = "benefits/safehouse", car = "benefits/veiculo" }
+local function benefitArt(b)
+    if b.art then return art(b.art:find("/") and b.art or ("benefits/" .. b.art)) end
+    return art(BENEFIT_ART[b.icon or ""])
+end
+
 -- ------------------------------------------------------------ janela principal
+-- Layout "passe de batalha": cabecalho com contagem regressiva, regua de dias
+-- com a linha de progresso e as duas trilhas alinhadas por dia (coluna = dia).
+-- Se os dias nao couberem na tela, a regua e as trilhas rolam na horizontal
+-- (roda do mouse ou setas).
 
 RZApoWindow = RZUI.Window:derive("RZApoWindow")
 
-local WIN_W = 780
-local COLS = 4
-local CARD_H = T.snap(T.space.sm * 2 + T.fontH.meta * 2 + T.fontH.body + 4)
-local ICON_BOX = 40
-local GAP = T.space.sm
+local floor, max, min = math.floor, math.max, math.min
 
-function RZApoWindow:new(x, y)
-    local o = RZUI.Window.new(self, x, y, WIN_W, 600, tr("Title", "Passe e Apoiador"))
+local GAP = T.space.sm
+local COL_IDEAL = 116      -- largura de coluna usada para escolher a largura da janela
+local COL_MIN = 104        -- abaixo disto a linha do tempo passa a rolar
+local ICON_BOX = 60
+local MIN_WIN_W = 780
+local FONT_HERO = UIFont.Large or T.font.title -- rzui-lint: ok (nome da temporada em destaque)
+local DARK = { r = 0.09, g = 0.08, b = 0.07, a = 1 }  -- rzui-lint: ok (texto escuro sobre o dourado solido)
+
+local function heroH() return getTextManager():getFontHeight(FONT_HERO) end
+
+-- Dias que aparecem na regua: uniao dos dias das duas trilhas.
+local function seasonDays()
+    local seen, days = {}, {}
+    for _, track in ipairs({ M.FreeTrack or {}, M.PassTrack or {} }) do
+        for _, r in ipairs(track) do
+            local d = tonumber(r.day)
+            if d and not seen[d] then seen[d] = true; days[#days + 1] = d end
+        end
+    end
+    table.sort(days)
+    return days
+end
+
+local function byDay(track)
+    local t = {}
+    for _, r in ipairs(track or {}) do t[tonumber(r.day)] = r end
+    return t
+end
+
+-- Ultimo premio da trilha do passe = grande premio (ou reward.grand = true).
+local function isGrand(reward, track)
+    if reward.grand ~= nil then return reward.grand == true end
+    if track ~= "pass" then return false end
+    local last = M.PassTrack and M.PassTrack[#M.PassTrack]
+    return last == reward
+end
+
+local function desiredWidth()
+    local n = max(4, #seasonDays())
+    local w = n * COL_IDEAL + (n - 1) * GAP + T.padWindow * 2
+    return max(MIN_WIN_W, min(w, getCore():getScreenWidth() - 40))
+end
+
+-- Quebra em ate maxLines linhas (a ultima ganha "..." se sobrar texto). Cacheado.
+local wrapCache = {}
+local function wrapLines(text, maxW, font, maxLines)
+    text = tostring(text or "")
+    local key = text .. "\0" .. maxW .. "\0" .. font .. "\0" .. maxLines
+    local cached = wrapCache[key]
+    if cached then return cached end
+    local lines, cur = {}, ""
+    for word in text:gmatch("%S+") do
+        local cand = (cur == "") and word or (cur .. " " .. word)
+        if cur == "" or D.textW(cand, font) <= maxW then
+            cur = cand
+        else
+            lines[#lines + 1] = cur
+            cur = word
+        end
+    end
+    if cur ~= "" then lines[#lines + 1] = cur end
+    if #lines > maxLines then
+        local rest = table.concat(lines, " ", maxLines)
+        for i = #lines, maxLines + 1, -1 do lines[i] = nil end
+        lines[maxLines] = rest
+    end
+    for i, line in ipairs(lines) do
+        if D.textW(line, font) > maxW then lines[i] = D.truncate(line, maxW, font) end
+    end
+    wrapCache[key] = lines
+    return lines
+end
+
+local nameCache = {}
+local function itemName(fullType)
+    local cached = nameCache[fullType]
+    if cached then return cached end
+    local name = fullType
+    pcall(function()
+        local si = getScriptManager():FindItem(fullType)
+        if si and si.getDisplayName then name = si:getDisplayName() or fullType end
+    end)
+    nameCache[fullType] = name
+    return name
+end
+
+-- Pilula ancorada a esquerda: fundo na cor (alfa baixo ou solido), icone + texto.
+local function pill(ui, x, y, text, color, icon, solid)
+    local h = T.snap(T.fontH.meta + 8)
+    local iconW = icon and 14 or 0
+    local w = D.textW(text, "meta") + T.space.sm * 2 + iconW
+    local fg = solid and DARK or color
+    D.fill(ui, x, y, w, h, "chip", color, solid and 1 or 0.14)
+    if not solid then D.outline(ui, x, y, w, h, "chip", color, 0.8) end
+    local tx = x + T.space.sm
+    if icon and RZUI.Icons then
+        RZUI.Icons.draw(ui, icon, tx - 2, y + floor((h - 12) / 2), 12, fg)
+        tx = tx + iconW
+    end
+    D.text(ui, text, tx, y + floor((h - T.fontH.meta) / 2), fg, "meta")
+    return w, h
+end
+
+local function pulse()
+    return 0.5 + 0.5 * math.sin(getTimestampMs() / 1000 * 4)
+end
+
+function RZApoWindow:new(x, y, w)
+    local o = RZUI.Window.new(self, x, y, w or MIN_WIN_W, 600, tr("Title", "Passe e Apoiador"))
     o.cards = {}
+    o.arrows = {}
+    o.scrollX = 0
     return o
 end
 
@@ -178,47 +303,29 @@ end
 
 function RZApoWindow:isMouseIn(x, y, w, h)
     local mx, my = self:getMouseX(), self:getMouseY()
-    return mx >= x and mx <= x + w and my >= y and my <= y + h
+    return mx >= x and mx < x + w and my >= y and my < y + h
 end
 
--- Cabecalho: temporada, situacao do passe e barra de progresso da temporada.
-function RZApoWindow:drawHeader(season, x, y, w)
-    local barH = 6
-    local h = T.snap(T.space.md * 2 + T.fontH.meta + T.fontH.title + T.fontH.body + T.space.sm + barH + 6)
-    D.fill(self, x, y, w, h, "card", "card")
-    D.outline(self, x, y, w, h, "card", "border")
-    D.accentLine(self, x + T.pad, y, 48)
-
-    local tx, ty = x + T.pad, y + T.space.md
-    D.text(self, tr("Season_Label", "PASSE DA TEMPORADA"), tx, ty, "dim", "meta")
-    ty = ty + T.fontH.meta
-    local name = season.valid and tostring(season.name) or tr("Season_None", "Sem temporada")
-    D.text(self, name, tx, ty, "text", "title")
-    ty = ty + T.fontH.title
-
+-- Situacao da temporada usada em varios pontos.
+local function seasonStatus(season)
     local now = serverNow()
-    local sub, frac
-    if not season.valid then
-        sub, frac = tr("Season_Invalid", "Temporada nao configurada."), 0
-    elseif now > (season.endEpoch or 0) then
-        sub, frac = tr("Season_Ended", "Temporada encerrada."), 1
-    elseif now < (season.startEpoch or 0) then
-        sub, frac = tr("Season_StartsIn", "Comeca em %1", formatSpan((season.startEpoch or 0) - now)), 0
-    else
-        sub = tr("Season_Day", "Dia %1 de %2", season.day or 0, season.length or 0) .. "   -   " ..
-            tr("Season_EndsIn", "termina em %1", formatSpan((season.endEpoch or 0) - now))
-        local total = math.max(1, (season.endEpoch or 0) - (season.startEpoch or 0))
-        frac = math.max(0, math.min(1, (now - (season.startEpoch or 0)) / total))
-    end
-    D.text(self, sub, tx, ty, "label", "body")
-    ty = ty + T.fontH.body + T.space.sm
+    if not season.valid then return "invalid", now end
+    if now > (season.endEpoch or 0) then return "ended", now end
+    if now < (season.startEpoch or 0) then return "soon", now end
+    return "active", now
+end
 
-    local barW = w - T.pad * 2
-    D.rect(self, tx, ty, barW, barH, "content")
-    if frac > 0 then D.rect(self, tx, ty, math.max(2, math.floor(barW * frac)), barH, "info") end
+-- Cabecalho: banner ilustrado a direita, brasao + nome da temporada em destaque,
+-- datas/dia, barra de progresso, contagem regressiva grande e situacao do passe.
+-- As duas colunas sao empilhadas e a altura sai da mais alta (nada se sobrepoe
+-- com fonte grande).
+local EMBLEM = 72
 
-    -- direita: situacao do passe (+ validade da liberacao manual) e botao admin
-    local rightX = x + w - T.pad
+function RZApoWindow:drawHeader(season, x, y, w)
+    local status, now = seasonStatus(season)
+    local barH = 8
+    local pillH = T.snap(T.fontH.meta + 8)
+
     local chipText, chipColor, chipIcon
     if state.hasPass then
         chipText = state.passSource == "role" and tr("Pass_Role", "PASSE ATIVO (cargo)") or tr("Pass_Manual", "PASSE ATIVO")
@@ -226,148 +333,482 @@ function RZApoWindow:drawHeader(season, x, y, w)
     else
         chipText, chipColor, chipIcon = tr("Pass_None", "SEM PASSE"), "warn", "lock"
     end
-    local chipX, _, chipH = drawChip(self, rightX, y + T.space.md, chipText, chipColor, chipIcon)
+    local until_ = nil
     if state.hasPass and state.passSource == "manual" and state.passExpiresAt then
-        local exp = tr("Pass_Until", "ate %1", formatDate(state.passExpiresAt))
-        D.text(self, exp, rightX - D.textW(exp, "meta"), y + T.space.md + chipH + 4, "label", "meta")
+        until_ = tr("Pass_Until", "ate %1", formatDate(state.passExpiresAt))
     end
+    local caption, value
+    if status == "soon" then
+        caption, value = tr("Count_Starts", "COMECA EM"), formatSpan((season.startEpoch or 0) - now)
+    elseif status == "active" then
+        caption, value = tr("Count_Ends", "TERMINA EM"), formatSpan((season.endEpoch or 0) - now)
+    elseif status == "ended" then
+        caption, value = tr("Count_Over", "TEMPORADA"), tr("Count_Closed", "ENCERRADA")
+    end
+
+    local leftH = max(EMBLEM, T.fontH.meta + heroH() + T.space.xs + T.fontH.body + T.space.md + barH)
+    local rightH = pillH + (until_ and (T.fontH.meta + 2) or 0) + (caption and (T.space.sm + T.fontH.meta + heroH()) or 0)
+    local h = T.snap(max(leftH, rightH) + T.space.lg * 2)
+
+    -- fundo: cartao + banner + brilho dourado
+    D.fill(self, x, y, w, h, "card", "card")
+    local banner = art("banners/ruinas_entardecer")
+    if banner then
+        local bh = h - 2
+        local bw = min(bh * 4, w - 2)
+        self:drawTextureScaled(banner, x + w - 1 - bw, y + 1, bw, bh, 0.95, 1, 1, 1)
+    end
+    local glowH = floor(h * 0.6)
+    for i = 0, glowH - 1, 2 do
+        D.rect(self, x + 2, y + 2 + i, w - 4, 2, "gold", 0.07 * (1 - i / glowH))
+    end
+    D.outline(self, x, y, w, h, "card", "gold", 0.35)
+    D.accentLine(self, x + T.pad, y, 64)
+
+    -- direita (de cima para baixo): selo do passe, validade, contagem
+    local rightX = x + w - T.pad
+    local chipW = D.textW(chipText, "meta") + T.space.sm * 2 + 14
+    local ry = y + T.space.lg
+    D.fill(self, rightX - chipW, ry, chipW, pillH, "chip", "window", 0.85)
+    pill(self, rightX - chipW, ry, chipText, chipColor, chipIcon)
     if self.adminBtn then
         local show = state.isAdmin == true
         self.adminBtn:setVisible(show)
         if show then
-            self.adminBtn:setX(chipX - T.btnH - T.space.sm)
-            self.adminBtn:setY(y + T.space.md + math.floor((chipH - T.btnH) / 2))
+            self.adminBtn:setX(rightX - chipW - T.space.sm - T.btnH)
+            self.adminBtn:setY(ry + floor((pillH - T.btnH) / 2))
         end
     end
+    ry = ry + pillH
+    local sa, sr, sg, sb = 0.85, 0, 0, 0   -- sombra do texto sobre o banner
+    if until_ then
+        self:drawTextRight(until_, rightX + 1, ry + 3, sr, sg, sb, sa, T.font.meta)
+        D.text(self, until_, rightX, ry + 2, "label", "meta", "right")
+        ry = ry + T.fontH.meta + 2
+    end
+    local countW = 0
+    if caption then
+        ry = ry + T.space.sm
+        self:drawTextRight(caption, rightX + 1, ry + 1, sr, sg, sb, sa, T.font.meta)
+        D.text(self, caption, rightX, ry, "label", "meta", "right")
+        ry = ry + T.fontH.meta
+        local ga, gr, gg, gb = D.comps("gold")
+        self:drawTextRight(value, rightX + 2, ry + 2, sr, sg, sb, sa, FONT_HERO)
+        self:drawTextRight(value, rightX, ry, gr, gg, gb, ga, FONT_HERO)
+        countW = max(getTextManager():MeasureStringX(FONT_HERO, value), D.textW(caption, "meta"))
+    end
+    countW = max(countW, chipW + (state.isAdmin and (T.btnH + T.space.sm) or 0))
+
+    -- esquerda: brasao + rotulo, nome, linha de datas e barra
+    local emblem = art("emblems/temporada")
+    local tx = x + T.pad + 4
+    if emblem then
+        self:drawTextureScaled(emblem, tx, y + floor((h - EMBLEM) / 2), EMBLEM, EMBLEM, 1, 1, 1, 1)
+        tx = tx + EMBLEM + T.space.md
+    end
+    local ty = y + floor((h - leftH) / 2)
+    if not emblem and RZUI.Icons then RZUI.Icons.draw(self, "trophy", tx, ty + floor((T.fontH.meta - 12) / 2), 12, "gold") end
+    D.text(self, tr("Season_Label", "PASSE DA TEMPORADA"), tx + (emblem and 0 or 16), ty, "gold", "meta")
+    ty = ty + T.fontH.meta
+    local name = season.valid and tostring(season.name) or tr("Season_None", "Sem temporada")
+    local na, nr, ng, nb = D.comps("text")
+    self:drawText(name, tx, ty, nr, ng, nb, na, FONT_HERO)
+    ty = ty + heroH() + T.space.xs
+
+    local sub, frac
+    if status == "invalid" then
+        sub, frac = tr("Season_Invalid", "Temporada nao configurada."), 0
+    else
+        local dates = tr("Season_Dates", "%1 a %2", os.date("%d/%m", season.startEpoch or 0), os.date("%d/%m", season.endEpoch or 0))
+        if status == "active" then
+            sub = tr("Season_Day", "Dia %1 de %2", season.day or 0, season.length or 0) .. "   |   " .. dates
+            local total = max(1, (season.endEpoch or 0) - (season.startEpoch or 0))
+            frac = max(0, min(1, (now - (season.startEpoch or 0)) / total))
+        elseif status == "ended" then
+            sub, frac = tr("Season_Ended", "Temporada encerrada.") .. "   |   " .. dates, 1
+        else
+            sub, frac = dates .. "   |   " .. tr("Season_Length", "%1 dias", season.length or 0), 0
+        end
+    end
+    D.text(self, sub, tx, ty, "label", "body")
+    ty = ty + T.fontH.body + T.space.md
+
+    local barW = max(80, min(floor(w * 0.45), (rightX - countW - T.space.lg * 2) - tx))
+    D.fill(self, tx, ty, barW, barH, "chip", "window", 0.9)
+    D.bar(self, tx, ty, barW, barH, frac * 100, "gold")
     return y + h
 end
 
--- Um cartao de recompensa. Devolve true se for clicavel.
-function RZApoWindow:drawCard(reward, cx, cy, cardW, claimed, canClaimTrack, season)
+-- Regua: um no "DIA N" por coluna, ligados por uma linha que fica dourada ate hoje.
+function RZApoWindow:drawRuler(season, days, colX, colW, y)
+    local status = seasonStatus(season)
+    local today = (status == "active" and (season.day or 0)) or (status == "ended" and math.huge) or 0
+    local nodeH = T.snap(T.fontH.meta + 8)
+    local midY = y + floor(nodeH / 2)
+    local first, last = colX(1) + floor(colW / 2), colX(#days) + floor(colW / 2)
+    D.rect(self, first, midY - 1, last - first, 2, "border")
+
+    -- ate onde a linha dourada vai (interpola entre os dias da regua)
+    local progX
+    if today >= days[#days] then
+        progX = last
+    elseif today >= days[1] then
+        for i = 1, #days - 1 do
+            if today >= days[i] and today < days[i + 1] then
+                local a, b = colX(i) + floor(colW / 2), colX(i + 1) + floor(colW / 2)
+                progX = a + floor((b - a) * (today - days[i]) / (days[i + 1] - days[i]))
+                break
+            end
+        end
+    end
+    if progX and progX > first then D.rect(self, first, midY - 1, progX - first, 2, "gold", 0.9) end
+
+    for i, day in ipairs(days) do
+        local text = tr("Card_Day", "DIA %1", day)
+        local nw = D.textW(text, "meta") + T.space.sm * 2
+        local nx = colX(i) + floor((colW - nw) / 2)
+        local isToday = status == "active" and day == today
+        if isToday then
+            D.fill(self, nx - 2, y - 2, nw + 4, nodeH + 4, "chip", "gold", 0.25 + 0.2 * pulse())
+            D.fill(self, nx, y, nw, nodeH, "chip", "gold")
+            D.text(self, text, nx + T.space.sm, y + floor((nodeH - T.fontH.meta) / 2), DARK, "meta")
+        elseif day <= today then
+            D.fill(self, nx, y, nw, nodeH, "chip", "window")
+            D.fill(self, nx, y, nw, nodeH, "chip", "gold", 0.16)
+            D.outline(self, nx, y, nw, nodeH, "chip", "gold", 0.8)
+            D.text(self, text, nx + T.space.sm, y + floor((nodeH - T.fontH.meta) / 2), "gold", "meta")
+        else
+            D.fill(self, nx, y, nw, nodeH, "chip", "window")
+            D.outline(self, nx, y, nw, nodeH, "chip", "border")
+            D.text(self, text, nx + T.space.sm, y + floor((nodeH - T.fontH.meta) / 2), "dim", "meta")
+        end
+    end
+    return y + nodeH
+end
+
+local function tileHeight()
+    return T.snap(T.space.sm + ICON_BOX + T.space.sm + T.fontH.body * 2 + T.space.xs
+        + T.snap(T.fontH.meta + 8) + T.space.sm)
+end
+
+-- Um cartao de recompensa (coluna da trilha). Devolve true se for clicavel.
+function RZApoWindow:drawTile(reward, cx, cy, cw, ch, claimed, canClaimTrack, season, track, clip)
     local now = serverNow()
     local unlockAt = (season.startEpoch or 0) + (reward.day - 1) * 86400
     local unlocked = season.active and reward.day <= (season.day or 0)
     local available = (not claimed) and unlocked and canClaimTrack
     local passBlocked = (not claimed) and (not canClaimTrack)
-    local hovered = available and self:isMouseIn(cx, cy, cardW, CARD_H)
+    local grand = isGrand(reward, track)
+    local inClip = self:isMouseIn(clip.x, clip.y, clip.w, clip.h)
+    local hovered = inClip and self:isMouseIn(cx, cy, cw, ch)
+    if hovered then self.hoverReward = { reward = reward, x = cx, y = cy, w = cw } end
 
-    local fade = (claimed or (not available)) and 0.55 or 1
-    D.fill(self, cx, cy, cardW, CARD_H, "card", hovered and "hover" or "card")
-    local border = "border"
-    if available then border = hovered and "accentHot" or "accent" elseif claimed then border = "good" end
-    D.outline(self, cx, cy, cardW, CARD_H, "card", border)
-
-    -- caixa do icone
-    local ix, iy = cx + T.space.sm, cy + math.floor((CARD_H - ICON_BOX) / 2)
-    D.fill(self, ix, iy, ICON_BOX, ICON_BOX, "chip", "content")
-    local tex = itemTexture(rewardItemType(reward))
-    if tex then
-        self:drawTextureScaledAspect(tex, ix + 4, iy + 4, ICON_BOX - 8, ICON_BOX - 8, fade, 1, 1, 1)
-    elseif RZUI.Icons then
-        RZUI.Icons.draw(self, reward.kind == "voucher" and "coin" or "gift", ix + 8, iy + 8, 24, "label", fade)
+    -- fundo e contorno por estado
+    D.fill(self, cx, cy, cw, ch, "card", hovered and "hover" or "card")
+    if available then
+        local p = pulse()
+        D.fill(self, cx, cy, cw, ch, "card", "gold", 0.06 + 0.04 * p)
+        D.outline(self, cx - 2, cy - 2, cw + 4, ch + 4, "card", "gold", 0.15 + 0.25 * p)
+        D.outline(self, cx, cy, cw, ch, "card", "gold", 0.7 + 0.3 * p)
+    elseif claimed then
+        D.outline(self, cx, cy, cw, ch, "card", "good", 0.6)
+    elseif grand then
+        D.fill(self, cx, cy, cw, ch, "card", "gold", 0.05)
+        D.outline(self, cx, cy, cw, ch, "card", "gold", 0.55)
+    else
+        D.outline(self, cx, cy, cw, ch, "card", track == "pass" and "gold" or "border", track == "pass" and 0.22 or 1)
     end
 
-    -- texto
-    local tx = ix + ICON_BOX + T.space.sm
-    local textW = cx + cardW - T.space.sm - tx
-    local statusText, statusColor, statusIcon
-    if claimed then statusText, statusColor, statusIcon = tr("Card_Claimed", "RESGATADO"), "good", "check"
-    elseif available then statusText, statusColor, statusIcon = tr("Card_Claim", "RESGATAR"), "text", "gift"
-    elseif passBlocked then statusText, statusColor, statusIcon = tr("Card_NeedPass", "SO PASSE"), "warn", "lock"
-    elseif season.active or now < unlockAt then
-        statusText, statusColor, statusIcon = tr("Card_In", "em %1", formatSpan(unlockAt - now)), "dim", "clock"
-    else statusText, statusColor, statusIcon = tr("Card_Missed", "ENCERRADO"), "dim", "clock" end
+    -- icone grande no centro
+    local fade = available and 1 or (claimed and 0.45 or 0.75)
+    local ix, iy = cx + floor((cw - ICON_BOX) / 2), cy + T.space.sm
+    local illus = rewardArt(reward, grand)
+    local tex = (not illus) and itemTexture(rewardItemType(reward)) or nil
+    if illus then
+        -- ilustracao propria, sem caixa; um pouco "viva" quando da para resgatar
+        local grow = (available and hovered) and 4 or 0
+        local tint = claimed and 0.55 or ((available or grand) and 1 or 0.85)
+        self:drawTextureScaled(illus, ix - grow / 2, iy - grow / 2, ICON_BOX + grow, ICON_BOX + grow, fade, tint, tint, tint)
+    else
+        D.fill(self, ix, iy, ICON_BOX, ICON_BOX, "card", "content")
+        if track == "pass" or grand then D.fill(self, ix, iy, ICON_BOX, ICON_BOX, "card", "gold", grand and 0.14 or 0.07) end
+    end
+    if illus then
+        -- (desenhada acima)
+    elseif tex then
+        self:drawTextureScaledAspect(tex, ix + 6, iy + 6, ICON_BOX - 12, ICON_BOX - 12, fade, 1, 1, 1)
+    elseif RZUI.Icons then
+        RZUI.Icons.draw(self, reward.kind == "voucher" and "coin" or "gift", ix + 12, iy + 12, 24,
+            reward.kind == "voucher" and "gold" or "label", fade)
+    end
+    -- quantidade no canto do icone
+    local qty = (reward.kind == "item" and (tonumber(reward.amount) or 1) > 1) and ("x" .. reward.amount)
+        or (reward.kind == "voucher" and reward.zPoints and ("+" .. reward.zPoints)) or nil
+    if qty then
+        local qw = D.textW(qty, "meta") + 8
+        local qh = T.fontH.meta + 2
+        local qx, qy = ix + ICON_BOX - qw + 4, iy + ICON_BOX - qh + 2
+        D.fill(self, qx, qy, qw, qh, "chip", "window")
+        D.outline(self, qx, qy, qw, qh, "chip", reward.kind == "voucher" and "gold" or "border", 0.9)
+        D.text(self, qty, qx + 4, qy + 1, reward.kind == "voucher" and "gold" or "text", "meta")
+    end
+    -- selo no canto do cartao
+    if claimed and RZUI.Icons then
+        D.fill(self, cx + cw - 22, cy + 6, 16, 16, "chip", "good")
+        RZUI.Icons.draw(self, "check", cx + cw - 20, cy + 8, 12, DARK)
+    elseif passBlocked and RZUI.Icons then
+        RZUI.Icons.draw(self, "lock", cx + cw - 20, cy + 8, 12, "warn", 0.9)
+    elseif grand and RZUI.Icons then
+        RZUI.Icons.draw(self, "star", cx + cw - 22, cy + 6, 16, "gold")
+    end
 
-    -- 3 linhas: DIA N / nome do premio / estado (icone + texto)
-    local ly = cy + math.floor((CARD_H - T.fontH.meta * 2 - T.fontH.body - 4) / 2)
-    D.text(self, tr("Card_Day", "DIA %1", reward.day), tx, ly, "dim", "meta")
-    ly = ly + T.fontH.meta + 2
-    D.text(self, D.truncate(tostring(reward.label or "?"), textW, "body"), tx, ly,
-        (claimed or not available) and "label" or "text", "body")
-    ly = ly + T.fontH.body + 2
-    if RZUI.Icons then RZUI.Icons.draw(self, statusIcon, tx, ly + math.floor((T.fontH.meta - 12) / 2), 12, statusColor) end
-    D.text(self, D.truncate(statusText, textW - 16, "meta"), tx + 16, ly, statusColor, "meta")
+    -- nome em ate 2 linhas, centralizado
+    local ny = iy + ICON_BOX + T.space.sm
+    local lines = wrapLines(reward.label or "?", cw - T.space.sm * 2, "body", 2)
+    local nameColor = available and "text" or (claimed and "dim" or "label")
+    if #lines == 1 then ny = ny + floor(T.fontH.body / 2) end
+    for i, line in ipairs(lines) do
+        D.text(self, line, cx + floor(cw / 2), ny + (i - 1) * T.fontH.body, nameColor, "body", "center")
+    end
+
+    -- rodape de estado (botao dourado quando da para resgatar)
+    local fh = T.snap(T.fontH.meta + 8)
+    local fx, fy, fw = cx + T.space.xs, cy + ch - fh - T.space.xs, cw - T.space.xs * 2
+    local text, color, icon, solid
+    if claimed then text, color, icon = tr("Card_Claimed", "RESGATADO"), "good", "check"
+    elseif available then text, color, icon, solid = tr("Card_Claim", "RESGATAR"), "gold", "gift", true
+    elseif passBlocked then text, color, icon = tr("Card_NeedPass", "SO PASSE"), "warn", "lock"
+    elseif season.active or now < unlockAt then
+        text, color, icon = tr("Card_In", "em %1", formatSpan(unlockAt - now)), "dim", "clock"
+    else text, color, icon = tr("Card_Missed", "ENCERRADO"), "dim", "clock" end
+
+    if solid then
+        D.fill(self, fx, fy, fw, fh, "chip", "gold", hovered and 1 or 0.88)
+    elseif color == "dim" then
+        D.fill(self, fx, fy, fw, fh, "chip", "content")
+    else
+        D.fill(self, fx, fy, fw, fh, "chip", color, 0.13)
+    end
+    local fg = solid and DARK or color
+    text = D.truncate(text, fw - 22, "meta")
+    local tw = D.textW(text, "meta") + 16
+    local sx = fx + floor((fw - tw) / 2)
+    if RZUI.Icons then RZUI.Icons.draw(self, icon, sx, fy + floor((fh - 12) / 2), 12, fg) end
+    D.text(self, text, sx + 16, fy + floor((fh - T.fontH.meta) / 2), fg, "meta")
     return available
 end
 
--- Trilha: cabecalho (titulo, contagem, selo) + grade de cartoes. Devolve o y abaixo.
-function RZApoWindow:drawTrack(title, rewards, claimedSet, x, y, w, track, canClaimTrack, season, premium)
-    local count = 0
-    for _, r in ipairs(rewards) do if claimedSet[r.day] then count = count + 1 end end
-
-    D.text(self, title, x, y, "text", "section")
-    local afterTitle = x + D.textW(title, "section") + T.space.md
-    if premium then
-        local chipText = tr("Track_Premium", "PREMIUM")
-        local cw = D.textW(chipText, "meta") + T.space.sm * 2 + 16
-        drawChip(self, afterTitle + cw, y + math.floor((T.fontH.section - T.snap(T.fontH.meta + 6)) / 2), chipText, "rarityLegendary", "star")
-    end
-    local countText = tr("Track_Count", "%1/%2 resgatadas", count, #rewards)
-    D.text(self, countText, x + w - D.textW(countText, "meta"), y + math.floor((T.fontH.section - T.fontH.meta) / 2), "label", "meta")
-    y = y + T.fontH.section + T.space.xs
-
-    if premium and not canClaimTrack then
-        D.text(self, tr("Track_PassHint", "Trilha exclusiva de quem tem o Passe da Temporada. Fale com a administracao."), x, y, "warn", "meta")
-        y = y + T.fontH.meta + T.space.xs
-    end
-
-    local cardW = math.floor((w - GAP * (COLS - 1)) / COLS)
-    for i, reward in ipairs(rewards) do
-        local col = (i - 1) % COLS
-        local row = math.floor((i - 1) / COLS)
-        local cx = x + col * (cardW + GAP)
-        local cy = y + row * (CARD_H + GAP)
-        if self:drawCard(reward, cx, cy, cardW, claimedSet[reward.day] == true, canClaimTrack, season) then
-            self.cards[#self.cards + 1] = { x = cx, y = cy, w = cardW, h = CARD_H, track = track, day = reward.day }
-        end
-    end
-    local rows = math.max(1, math.ceil(#rewards / COLS))
-    return y + rows * (CARD_H + GAP)
+-- Celula vazia (a trilha nao tem premio naquele dia).
+function RZApoWindow:drawEmpty(cx, cy, cw, ch)
+    D.fill(self, cx, cy, cw, ch, "card", "content", 0.5)
+    D.outline(self, cx, cy, cw, ch, "card", "border", 0.35)
+    D.text(self, "-", cx + floor(cw / 2), cy + floor((ch - T.fontH.body) / 2), "dim", "body", "center")
 end
 
--- Vitrine do Apoiador: cartao com detalhe vermelho, grade 2x2 e chamada.
+-- Cabecalho de uma trilha: icone, titulo, selo, contagem e dica.
+function RZApoWindow:drawTrackHeader(title, rewards, claimedSet, x, y, w, premium, canClaimTrack)
+    local count = 0
+    for _, r in ipairs(rewards) do if claimedSet[r.day] then count = count + 1 end end
+    local icon = premium and "star" or "gift"
+    if RZUI.Icons then RZUI.Icons.draw(self, icon, x, y + floor((T.fontH.section - 16) / 2), 16, premium and "gold" or "label") end
+    D.text(self, title, x + 22, y, "text", "section")
+    local after = x + 22 + D.textW(title, "section") + T.space.md
+    local pillH = T.snap(T.fontH.meta + 8)
+    if premium then
+        local pw = pill(self, after, y + floor((T.fontH.section - pillH) / 2), tr("Track_Premium", "PREMIUM"), "gold", "star", true)
+        after = after + pw + T.space.sm
+    end
+    local countText = tr("Track_Count", "%1/%2 resgatadas", count, #rewards)
+    local cw = D.textW(countText, "meta")
+    D.text(self, countText, x + w - cw, y + floor((T.fontH.section - T.fontH.meta) / 2), "label", "meta")
+    if premium and not canClaimTrack then
+        local hint = D.truncate(tr("Track_PassHint", "Trilha exclusiva de quem tem o Passe da Temporada."),
+            x + w - cw - T.space.lg - after, "meta")
+        D.text(self, hint, after, y + floor((T.fontH.section - T.fontH.meta) / 2), "warn", "meta")
+    end
+    return y + T.fontH.section + T.space.sm
+end
+
+-- Regua + as duas trilhas, com rolagem horizontal quando nao cabem.
+function RZApoWindow:drawTimeline(season, x, y, w)
+    local days = seasonDays()
+    if #days == 0 then return y end
+    local n = #days
+    local colW = max(COL_MIN, floor((w - GAP * (n - 1)) / n))
+    local totalW = n * colW + GAP * (n - 1)
+    self.maxScroll = max(0, totalW - w)
+    self.scrollX = max(0, min(self.scrollX or 0, self.maxScroll))
+    self.colStep = colW + GAP
+    local function colX(i) return x + (i - 1) * (colW + GAP) - self.scrollX end
+
+    local freeSet, passSet = toSet(state.claimedFree), toSet(state.claimedPass)
+    local freeBy, passBy = byDay(M.FreeTrack), byDay(M.PassTrack)
+    local hasPass = state.hasPass == true
+
+    -- titulo da secao + "N para resgatar" + setas de rolagem
+    local ready = 0
+    if season.active then
+        for _, r in ipairs(M.FreeTrack or {}) do if r.day <= (season.day or 0) and not freeSet[r.day] then ready = ready + 1 end end
+        if hasPass then
+            for _, r in ipairs(M.PassTrack or {}) do if r.day <= (season.day or 0) and not passSet[r.day] then ready = ready + 1 end end
+        end
+    end
+    D.text(self, tr("Timeline_Title", "RECOMPENSAS DIARIAS"), x, y, "text", "section")
+    local after = x + D.textW(tr("Timeline_Title", "RECOMPENSAS DIARIAS"), "section") + T.space.lg
+    local pillH = T.snap(T.fontH.meta + 8)
+    if ready > 0 then
+        pill(self, after, y + floor((T.fontH.section - pillH) / 2), tr("Timeline_Ready", "%1 para resgatar", ready), "gold", "gift", true)
+    end
+    self.arrows = {}
+    if self.maxScroll > 0 then
+        local size = pillH
+        local ay = y + floor((T.fontH.section - size) / 2)
+        local rx = x + w - size
+        for _, a in ipairs({ { dir = 1, icon = "chevron_right", x = rx }, { dir = -1, icon = "chevron_left", x = rx - size - T.space.xs } }) do
+            local enabled = (a.dir < 0 and self.scrollX > 0) or (a.dir > 0 and self.scrollX < self.maxScroll)
+            local hov = enabled and self:isMouseIn(a.x, ay, size, size)
+            D.fill(self, a.x, ay, size, size, "chip", hov and "btnHover" or "btn")
+            D.outline(self, a.x, ay, size, size, "chip", "border")
+            if RZUI.Icons then RZUI.Icons.draw(self, a.icon, a.x + floor((size - 12) / 2), ay + floor((size - 12) / 2), 12, enabled and "text" or "dim") end
+            if enabled then self.arrows[#self.arrows + 1] = { x = a.x, y = ay, w = size, h = size, dir = a.dir } end
+        end
+    end
+    y = y + T.fontH.section + T.space.md
+
+    local th = tileHeight()
+    local top = y
+    local trackHeadH = T.fontH.section + T.space.sm
+    local bottom = top + pillH + T.space.md + (trackHeadH + th) * 2 + T.space.md
+    local clip = { x = x - 4, y = top - 4, w = w + 8, h = bottom - top + 8 }
+    local scrolling = self.maxScroll > 0
+    if scrolling then self:setStencilRect(clip.x, clip.y, clip.w, clip.h) end
+
+    y = self:drawRuler(season, days, colX, colW, y) + T.space.md
+
+    -- os titulos das trilhas nao rolam (ficam fora do recorte, redesenhados por cima)
+    local freeHeadY = y
+    y = y + trackHeadH
+    for i, day in ipairs(days) do
+        local r = freeBy[day]
+        if r then
+            if self:drawTile(r, colX(i), y, colW, th, freeSet[day] == true, true, season, "free", clip) then
+                self.cards[#self.cards + 1] = { x = colX(i), y = y, w = colW, h = th, track = "free", day = day }
+            end
+        else
+            self:drawEmpty(colX(i), y, colW, th)
+        end
+    end
+    y = y + th + T.space.md
+
+    local passHeadY = y
+    y = y + trackHeadH
+    for i, day in ipairs(days) do
+        local r = passBy[day]
+        if r then
+            if self:drawTile(r, colX(i), y, colW, th, passSet[day] == true, hasPass, season, "pass", clip) then
+                self.cards[#self.cards + 1] = { x = colX(i), y = y, w = colW, h = th, track = "pass", day = day }
+            end
+        else
+            self:drawEmpty(colX(i), y, colW, th)
+        end
+    end
+    y = y + th
+
+    if scrolling then
+        self:clearStencilRect()
+        if self.clearStentil then self:setStencilRect(0, 0, self:getWidth(), self:getHeight()) end
+        -- so vale clique em cartao visivel por inteiro
+        local kept = {}
+        for _, c in ipairs(self.cards) do
+            if c.x >= clip.x and c.x + c.w <= clip.x + clip.w then kept[#kept + 1] = c end
+        end
+        self.cards = kept
+    end
+    self.timelineRect = clip
+
+    self:drawTrackHeader(tr("Track_Free", "TRILHA GRATIS"), M.FreeTrack or {}, freeSet, x, freeHeadY, w, false, true)
+    self:drawTrackHeader(tr("Track_Pass", "TRILHA DO PASSE"), M.PassTrack or {}, passSet, x, passHeadY, w, true, hasPass)
+    return y
+end
+
+-- Vitrine do Apoiador: cartoes lado a lado e faixa de chamada no fim.
 function RZApoWindow:drawBenefits(x, y, w)
     local benefits = M.Benefits or {}
-    local cols = 2
+    local n = #benefits
+    local cols = (w >= 900 and n >= 3) and min(4, n) or min(2, max(1, n))
     local cellGap = T.space.sm
-    local cellH = T.snap(T.fontH.body + T.fontH.meta + T.space.sm * 2 + 2)
-    local rows = math.ceil(#benefits / cols)
-    local headH = T.fontH.section + T.space.sm
-    local footH = (M.BenefitsFooter and M.BenefitsFooter ~= "") and (T.fontH.body + T.space.md) or 0
-    local h = T.pad * 2 + headH + rows * cellH + math.max(0, rows - 1) * cellGap + footH
+    local innerW = w - T.pad * 2
+    local cellW = floor((innerW - cellGap * (cols - 1)) / cols)
+    local iconBox = 52
+    local textW = cellW - T.space.md * 2 - iconBox - T.space.sm
+
+    -- altura das celulas: a maior entre todas (titulo ate 2 linhas, descricao ate 3)
+    local maxLines = 1
+    for _, b in ipairs(benefits) do
+        local tl = #wrapLines(b.title or "", textW, "body", 2)
+        local dl = #wrapLines(b.desc or "", textW, "meta", 3)
+        b.__lines = { tl, dl }
+        maxLines = max(maxLines, tl * T.fontH.body + dl * T.fontH.meta)
+    end
+    local cellH = T.snap(max(iconBox, maxLines + 2) + T.space.md * 2)
+    local rows = math.ceil(n / cols)
+    local headH = T.fontH.section + T.space.md
+    local hasFooter = M.BenefitsFooter and M.BenefitsFooter ~= ""
+    local footH = hasFooter and T.snap(T.fontH.body + T.space.md * 2) or 0
+    local h = T.pad * 2 + headH + rows * cellH + max(0, rows - 1) * cellGap + (hasFooter and (T.space.md + footH) or 0)
 
     D.fill(self, x, y, w, h, "card", "card")
     D.outline(self, x, y, w, h, "card", "border")
-    D.accentLine(self, x + T.pad, y, 48)
+    D.accentLine(self, x + T.pad, y, 64)
 
     local ix, iy = x + T.pad, y + T.pad
-    if RZUI.Icons then RZUI.Icons.draw(self, "star", ix, iy + math.floor((T.fontH.section - 16) / 2), 16, "gold") end
+    if RZUI.Icons then RZUI.Icons.draw(self, "star", ix, iy + floor((T.fontH.section - 16) / 2), 16, "gold") end
     D.text(self, tr("Benefits_Title", "SEJA APOIADOR"), ix + 22, iy, "text", "section")
     local subtitle = tr("Benefits_Sub", "Ajude o servidor e ganhe vantagens")
-    D.text(self, subtitle, x + w - T.pad - D.textW(subtitle, "meta"), iy + math.floor((T.fontH.section - T.fontH.meta) / 2), "label", "meta")
+    D.text(self, subtitle, x + w - T.pad, iy + floor((T.fontH.section - T.fontH.meta) / 2), "label", "meta", "right")
     iy = iy + headH
 
-    local innerW = w - T.pad * 2
-    local cellW = math.floor((innerW - cellGap * (cols - 1)) / cols)
     for i, b in ipairs(benefits) do
         local col = (i - 1) % cols
-        local row = math.floor((i - 1) / cols)
+        local row = floor((i - 1) / cols)
         local cx = ix + col * (cellW + cellGap)
         local cy = iy + row * (cellH + cellGap)
-        D.fill(self, cx, cy, cellW, cellH, "chip", "content")
-        local iconY = cy + math.floor((cellH - 24) / 2)
-        if RZUI.Icons then RZUI.Icons.draw(self, b.icon or "star", cx + T.space.sm, iconY, 24, "gold") end
-        local tx = cx + T.space.sm + 24 + T.space.sm
-        local maxW = cx + cellW - T.space.sm - tx
-        local ty = cy + math.floor((cellH - T.fontH.body - T.fontH.meta - 2) / 2)
-        D.text(self, D.truncate(tostring(b.title or ""), maxW, "body"), tx, ty, "text", "body")
-        D.text(self, D.truncate(tostring(b.desc or ""), maxW, "meta"), tx, ty + T.fontH.body + 2, "label", "meta")
+        local hov = self:isMouseIn(cx, cy, cellW, cellH)
+        D.fill(self, cx, cy, cellW, cellH, "card", hov and "hover" or "content")
+        D.outline(self, cx, cy, cellW, cellH, "card", "gold", hov and 0.5 or 0.18)
+        D.rect(self, cx + T.space.md, cy, cellW - T.space.md * 2, 2, "gold", 0.6)
+
+        local bx, by = cx + T.space.md, cy + floor((cellH - iconBox) / 2)
+        local bart = benefitArt(b)
+        if bart then
+            local grow = hov and 4 or 0
+            self:drawTextureScaled(bart, bx - grow / 2, by - grow / 2, iconBox + grow, iconBox + grow, 1, 1, 1, 1)
+        else
+            D.fill(self, bx, by, iconBox, iconBox, "card", "gold", 0.14)
+            D.outline(self, bx, by, iconBox, iconBox, "card", "gold", 0.4)
+            if RZUI.Icons then RZUI.Icons.draw(self, b.icon or "star", bx + 14, by + 14, 24, "gold") end
+        end
+
+        local tx = bx + iconBox + T.space.sm
+        local ty = cy + T.space.md
+        for _, line in ipairs(wrapLines(b.title or "", textW, "body", 2)) do
+            D.text(self, line, tx, ty, "text", "body")
+            ty = ty + T.fontH.body
+        end
+        ty = ty + 2
+        for _, line in ipairs(wrapLines(b.desc or "", textW, "meta", 3)) do
+            D.text(self, line, tx, ty, "label", "meta")
+            ty = ty + T.fontH.meta
+        end
     end
 
-    if footH > 0 then
-        local fy = iy + rows * cellH + math.max(0, rows - 1) * cellGap + T.space.md
-        if RZUI.Icons then RZUI.Icons.draw(self, "megaphone", ix, fy + math.floor((T.fontH.body - 16) / 2), 16, "label") end
-        D.text(self, D.truncate(M.BenefitsFooter, innerW - 22, "body"), ix + 22, fy, "label", "body")
+    if hasFooter then
+        local fy = iy + rows * cellH + max(0, rows - 1) * cellGap + T.space.md
+        D.fill(self, ix, fy, innerW, footH, "card", "gold", 0.10)
+        D.outline(self, ix, fy, innerW, footH, "card", "gold", 0.45)
+        local ty = fy + floor((footH - T.fontH.body) / 2)
+        if RZUI.Icons then RZUI.Icons.draw(self, "megaphone", ix + T.space.md, fy + floor((footH - 16) / 2), 16, "gold") end
+        D.text(self, D.truncate(M.BenefitsFooter, innerW - T.space.md * 2 - 24, "body"), ix + T.space.md + 24, ty, "text", "body")
     end
     return y + h
 end
@@ -376,6 +817,7 @@ function RZApoWindow:prerender()
     RZUI.Window.prerender(self)
     if self.isCollapsed then return end
     self.cards = {}
+    self.hoverReward = nil
 
     local cx, cy, cw, ch = self:contentRect()
     if not state then
@@ -386,20 +828,71 @@ function RZApoWindow:prerender()
     local season = state.season or {}
     local x, y, w = cx, cy, cw
 
-    y = self:drawHeader(season, x, y, w) + T.space.md
-    y = self:drawTrack(tr("Track_Free", "TRILHA GRATIS"), M.FreeTrack, toSet(state.claimedFree), x, y, w, "free", true, season, false)
-    y = y + T.space.sm
-    y = self:drawTrack(tr("Track_Pass", "TRILHA DO PASSE"), M.PassTrack, toSet(state.claimedPass), x, y, w, "pass", state.hasPass == true, season, true)
-    y = y + T.space.sm
+    y = self:drawHeader(season, x, y, w) + T.space.lg
+    y = self:drawTimeline(season, x, y, w) + T.space.lg
     y = self:drawBenefits(x, y, w)
 
     local wantH = (y - cy) + (self:getHeight() - ch)
-    wantH = math.min(wantH, getCore():getScreenHeight() - 40)
+    wantH = min(wantH, getCore():getScreenHeight() - 40)
     if math.abs(self:getHeight() - wantH) > 1 then self:setHeight(wantH) end
+end
+
+-- Dica ao passar o mouse num cartao: nome completo e, no kit, o que vem dentro.
+function RZApoWindow:render()
+    RZUI.Window.render(self)
+    local hv = self.hoverReward
+    if not hv or self.isCollapsed then return end
+    local r = hv.reward
+    local lines = { { tostring(r.label or "?"), "text", "body" } }
+    lines[#lines + 1] = { tr("Card_Day", "DIA %1", r.day), "dim", "meta" }
+    if r.kind == "bundle" and r.items then
+        for _, it in ipairs(r.items) do
+            lines[#lines + 1] = { (tonumber(it.amount) or 1) .. "x " .. itemName(it.item), "label", "meta" }
+        end
+    elseif r.kind == "item" and r.item then
+        lines[#lines + 1] = { (tonumber(r.amount) or 1) .. "x " .. itemName(r.item), "label", "meta" }
+    elseif r.kind == "voucher" then
+        lines[#lines + 1] = { tr("Tip_Voucher", "%1 zPoints na Loja do Servidor", r.zPoints or 0), "gold", "meta" }
+    end
+    local tw, th = 0, T.space.sm * 2
+    for _, l in ipairs(lines) do
+        tw = max(tw, D.textW(l[1], l[3]))
+        th = th + T.fontH[l[3]]
+    end
+    tw = tw + T.space.md * 2
+    local tx = hv.x + floor((hv.w - tw) / 2)
+    tx = max(4, min(tx, self:getWidth() - tw - 4))
+    local ty = hv.y - th - T.space.xs
+    D.fill(self, tx, ty, tw, th, "card", "window")
+    D.fill(self, tx, ty, tw, th, "card", "title")
+    D.outline(self, tx, ty, tw, th, "card", "gold", 0.6)
+    local ly = ty + T.space.sm
+    for _, l in ipairs(lines) do
+        D.text(self, l[1], tx + T.space.md, ly, l[2], l[3])
+        ly = ly + T.fontH[l[3]]
+    end
+end
+
+function RZApoWindow:onMouseWheel(del)
+    if (self.maxScroll or 0) > 0 and self.timelineRect then
+        local t = self.timelineRect
+        if self:isMouseIn(t.x, t.y, t.w, t.h) then
+            self.scrollX = max(0, min(self.maxScroll, (self.scrollX or 0) + del * (self.colStep or 120)))
+            return true
+        end
+    end
+    return false
 end
 
 function RZApoWindow:onMouseUp(x, y)
     ISCollapsableWindow.onMouseUp(self, x, y)
+    for _, a in ipairs(self.arrows or {}) do
+        if x >= a.x and x <= a.x + a.w and y >= a.y and y <= a.y + a.h then
+            self.scrollX = max(0, min(self.maxScroll or 0, (self.scrollX or 0) + a.dir * (self.colStep or 120) * 2))
+            getSoundManager():playUISound("UIActivateButton")
+            return true
+        end
+    end
     for _, card in ipairs(self.cards or {}) do
         if x >= card.x and x <= card.x + card.w and y >= card.y and y <= card.y + card.h then
             local player = getPlayer()
@@ -412,17 +905,46 @@ function RZApoWindow:onMouseUp(x, y)
     end
 end
 
+-- Aberto pelo menu ESC, a janela precisa ser filha do MainScreen (igual ao
+-- Eventos/Server Shop); solta no UIManager, um clique no menu ESC traz o
+-- MainScreen para frente e a janela some atras dele.
+local function escMenuScreen()
+    local screen = MainScreen and MainScreen.instance
+    if screen and screen.inGame and screen:getIsVisible() then return screen end
+    return nil
+end
+
+local function detachWindow(inst)
+    if inst.rzapoParent then
+        inst.rzapoParent:removeChild(inst)
+    else
+        inst:removeFromUIManager()
+    end
+end
+
 function RZApoWindow.toggle()
     local inst = RZApoWindow.instance
+    local screen = escMenuScreen()
     if inst and inst.javaObject then
-        inst:setVisible(not inst:getIsVisible())
-        if inst:getIsVisible() then inst:bringToTop(); requestState() end
-        return inst
+        if inst.rzapoParent == screen then
+            inst:setVisible(not inst:getIsVisible())
+            if inst:getIsVisible() then inst:bringToTop(); requestState() end
+            return inst
+        end
+        -- Contexto mudou (ESC <-> jogo): recria no pai certo.
+        detachWindow(inst)
+        RZApoWindow.instance = nil
     end
     local core = getCore()
-    inst = RZApoWindow:new(math.floor((core:getScreenWidth() - WIN_W) / 2), 40)
+    local winW = desiredWidth()
+    inst = RZApoWindow:new(math.floor((core:getScreenWidth() - winW) / 2), 40, winW)
     inst:initialise()
-    inst:addToUIManager()
+    inst.rzapoParent = screen
+    if screen then
+        screen:addChild(inst)
+    else
+        inst:addToUIManager()
+    end
     inst:setVisible(true)
     inst:bringToTop()
     RZApoWindow.instance = inst
@@ -615,7 +1137,12 @@ function RZApoAdminWindow.toggle()
     local core = getCore()
     inst = RZApoAdminWindow:new(math.floor((core:getScreenWidth() - ADMIN_W) / 2) + 60, 80)
     inst:initialise()
-    inst:addToUIManager()
+    inst.rzapoParent = escMenuScreen()
+    if inst.rzapoParent then
+        inst.rzapoParent:addChild(inst)
+    else
+        inst:addToUIManager()
+    end
     inst:setVisible(true)
     inst:bringToTop()
     RZApoAdminWindow.instance = inst
@@ -623,7 +1150,7 @@ end
 
 function RZApoAdminWindow:close()
     ISCollapsableWindow.close(self)
-    self:removeFromUIManager()
+    detachWindow(self)
     RZApoAdminWindow.instance = nil
 end
 

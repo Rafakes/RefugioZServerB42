@@ -46,5 +46,14 @@
   "UI_RZAPO_Admin_DaysLabel": "DIAS DE PASSE",
   "UI_RZAPO_Admin_DaysHint": "vazio = até o fim da temporada",
   "UI_RZAPO_Admin_RoleNote": "quem tem o cargo não aparece aqui",
-  "UI_RZAPO_Admin_PickGrant": "Escolha uma liberação na lista."
+  "UI_RZAPO_Admin_PickGrant": "Escolha uma liberação na lista.",
+  "UI_RZAPO_Count_Starts": "COMEÇA EM",
+  "UI_RZAPO_Count_Ends": "TERMINA EM",
+  "UI_RZAPO_Count_Over": "TEMPORADA",
+  "UI_RZAPO_Count_Closed": "ENCERRADA",
+  "UI_RZAPO_Season_Dates": "%1 a %2",
+  "UI_RZAPO_Season_Length": "%1 dias",
+  "UI_RZAPO_Timeline_Title": "RECOMPENSAS DIÁRIAS",
+  "UI_RZAPO_Timeline_Ready": "%1 para resgatar",
+  "UI_RZAPO_Tip_Voucher": "%1 zPoints na Loja do Servidor"
 }
