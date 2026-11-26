@@ -1,0 +1,9 @@
+{
+  "Sandbox_REFZ_SilenciadorFix": "REFZ - Suppressors",
+  "Sandbox_REFZ_SilenciadorFix_Mode": "Suppressor wear",
+  "Sandbox_REFZ_SilenciadorFix_Mode_tooltip": "Reduced: much slower wear. Unbreakable: no wear, and worn or broken suppressors go back to 100%.",
+  "Sandbox_REFZ_SilenciadorFix_Mode_option1": "Reduced wear",
+  "Sandbox_REFZ_SilenciadorFix_Mode_option2": "Unbreakable",
+  "Sandbox_REFZ_SilenciadorFix_Divisor": "Wear divider",
+  "Sandbox_REFZ_SilenciadorFix_Divisor_tooltip": "Reduced wear only. 10 = a suppressor lasts 10 times longer than in original Guns of Marz."
+}

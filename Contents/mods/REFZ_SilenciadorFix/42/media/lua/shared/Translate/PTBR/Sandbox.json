@@ -1,0 +1,9 @@
+{
+  "Sandbox_REFZ_SilenciadorFix": "REFZ - Silenciadores",
+  "Sandbox_REFZ_SilenciadorFix_Mode": "Desgaste dos silenciadores",
+  "Sandbox_REFZ_SilenciadorFix_Mode_tooltip": "Reduzido: gastam muito menos. Inconsumível: nunca gastam, e os já gastos ou quebrados voltam a 100%.",
+  "Sandbox_REFZ_SilenciadorFix_Mode_option1": "Consumo reduzido",
+  "Sandbox_REFZ_SilenciadorFix_Mode_option2": "Inconsumível",
+  "Sandbox_REFZ_SilenciadorFix_Divisor": "Redutor do consumo",
+  "Sandbox_REFZ_SilenciadorFix_Divisor_tooltip": "Só vale no consumo reduzido. 10 = o silenciador dura 10 vezes mais que no Guns of Marz original."
+}
