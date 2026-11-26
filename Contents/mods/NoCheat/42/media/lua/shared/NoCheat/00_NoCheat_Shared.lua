@@ -202,6 +202,11 @@ NoCheat.Const = {
     RuntimeCarryZeroMinKg = 2,
     RuntimeCarryZeroMaxKg = 0.05,
     RuntimeCarryZeroSamples = 2,
+    -- Modded recipes that take food in portions can leave it slightly below
+    -- zero (Base.Lime seen down to -0.18 kg).  Food no lighter than this is not
+    -- reported; cancelling a carried load takes far more.  The injector's helper
+    -- types (cherry, candy package) get no tolerance.
+    RuntimeNegativeFoodToleranceKg = 0.5,
     -- Position: its tile walker only ever stands on tile centres (x.5, y.5),
     -- one tile at a time.  Standing at a centre is common (spawns, admin
     -- teleports, click-to-move stops); hopping from one centre to another,
