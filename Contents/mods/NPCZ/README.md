@@ -134,6 +134,12 @@ E dois do próprio engine:
 | `server/NPCZ_30_Events` | eventos: iniciar, hostilidade, mochila do líder, fim, avisos |
 | `client/NPCZ_30_EventsClient` | eventos: menu do admin, alerta na tela, círculo no mapa e minimapa |
 | `client/NPCZ_31_EventsAdmin` | eventos: janela do admin (locais, agendador, eventos ativos) |
+| `shared/NPCZ_40_Chars` | personagens: o modelo (aparencia, falas, dialogo, loja), limites, limpeza de texto, paleta de cabelo |
+| `server/NPCZ_40_CharServer` | personagens: biblioteca, copias no mundo, conversa, loja (item, dinheiro, tampinhas, zPoints), falas soltas |
+| `client/NPCZ_40_CharClient` | personagens: comandos, menu do chao do staff ("NPCZ: Personagens") |
+| `client/NPCZ_41_CharTalkUI` | personagens: janela do jogador (conversa com escolhas e loja) |
+| `client/NPCZ_42_CharEditorUI` | personagens: editor do staff (5 abas) |
+| `client/NPCZ_43_CharMap` | personagens: icone no mapa e no minimapa, nome e cartao ao passar o mouse |
 
 ## Estados
 
@@ -391,6 +397,74 @@ passa por `NPCZ.Appearance.cleanName`: acentos viram letras simples (as fontes d
 ASCII), o resto que não é ASCII visível sai, até 30 caracteres, pelo menos 2 letras.
 
 Contratação nova já vem com `fire = defend` e `zombies = true`. Um mod dono passa `order = { ... }` em `NPCZ.API.hire` para outras. NPCs contratados antes continuam com as ordens que tinham.
+
+## Personagens (editor do staff)
+
+NPCs de historia que a administracao monta **dentro do jogo**, para eventos, venda de itens e lore. Um
+personagem e um **modelo** guardado pelo servidor (ModData `NPCZ_Chars`); o staff coloca o mesmo modelo no
+mundo quantas vezes quiser, e salvar o modelo atualiza todas as copias.
+
+Abre pelo botao **Personagens** do painel de NPCs, pelo menu do chao (**NPCZ (admin) > Personagens**, que
+tambem tem "Colocar aqui") ou, no proprio NPC, por **Editar personagem**. **Novo** oferece modelos prontos:
+em branco, **Guia de iniciantes** (fala da area de iniciantes, abre os presentes da janela de Eventos, se
+despede com "Bom jogo e bem-vindo ao Refugio Z!"; imortal, intocavel, parado, icone de informacao no mapa) e
+Comerciante. Cinco abas:
+
+| Aba | O que se configura |
+|---|---|
+| Aparencia | nome, titulo, sexo, tom de pele (1-5), cabelo, cor do cabelo (paleta), barba, roupa (qualquer conjunto do jogo, com filtro), arma (vazio = desarmado; "Da mao" pega a que esta na mao), movimento (parado ou raio), se revida ataques, se ataca zumbis, imortal |
+| Falas | saudacao (quem chega perto), falas soltas (enquanto ha alguem por perto, a cada N s), agradecimento (depois de negociar), despedida; uma fala por linha, o NPC sorteia; tom do balao |
+| Dialogo | trechos: o que o NPC diz e ate 6 respostas. Cada resposta leva a outro trecho, abre a loja, encerra ou **abre a janela de outro mod** (Eventos/presentes, Passe do Apoiador, Ranking, Faccoes, Missoes do TsT); pode **requerer** uma marca (`!marca` = nao pode ter) e **dar** uma marca. Renomear um trecho leva as respostas junto |
+| Loja | ofertas: o que o jogador recebe e o que paga (ate 3 partes cada: item, dinheiro, tampinhas, zPoints; pagar vazio = gratis), limite por jogador, estoque total, marca exigida |
+| No mundo | **icone no mapa** (tipo: historia, comercio, missao, evento, medico, guarda, informacao, pessoa; nome no mapa; todos ou so a staff); onde estao as copias; colocar onde estou, remover uma ou todas, **zerar a historia** (marcas e limites da loja de todos) |
+
+O jogador ve **"Falar com <nome>"** no clique direito: a janela de conversa (texto do NPC e as respostas como
+botoes) e, quando ha ofertas, a aba da loja com o motivo de cada oferta indisponivel e o saldo dele.
+
+Regras do servidor:
+
+- Tudo que vem do cliente e limpo pelo mesmo `NPCZ.Chars.sanitize` (acentos viram letras simples: as fontes
+  do jogo desenham ASCII). Arma ou item que o jogo nao conhece: o salvar e recusado com o motivo.
+- A conversa e decidida no servidor: o cliente manda so o trecho e o numero da resposta; texto, marcas e
+  precos vem do modelo salvo. Precisa estar a `InteractRange` do NPC.
+- Pagamento: itens e dinheiro (`Base.Money` $1, `Base.MoneyBundle` $100, com troco) saem da mochila e das
+  bolsas, **nunca** de item vestido, na mao, no cinto ou marcado como favorito. Tampinhas vem da carteira do
+  **The Survival Triade**; zPoints do saldo do **Server Shop** (o mesmo contrato do WeaponSkinShop). Moeda sem o
+  mod dela: a oferta aparece como indisponivel. Se uma parte do pagamento falhar no meio, o que ja foi cobrado
+  volta.
+- Uma copia colocada e um registro comum do NPCZ (dono `npcz:char:<id>`, `meta.char`) com tres marcas novas
+  no registro: `quiet` (nao usa os cumprimentos do nucleo), `noNeeds` (sem fome, sede nem salario) e
+  `immortal` (nao perde vida, nem por mordida). Aparencia nova no registro: `beard`, `hairColor`, pele 1-5.
+  Trocar sexo ou roupa recria o corpo (a roupa e posta quando o corpo nasce); o resto e repintado.
+- Falas de texto livre: `NPCZ.Server.sayText(record, texto, tom)` (o texto viaja no comando `say`).
+- **Intocavel**: um personagem imortal nao perde vida e nem reage -- golpe, tiro, arma apontada ou mordida de
+  zumbi nao viram rancor, fala nem evento `attacked` (`NPCZ.Combat.untouchable`). Zumbis ja nao o atacam.
+- **Janela de outro mod** (`@open:<id>` na resposta): a conversa fecha e o cliente abre a janela
+  (`NPCZ.CharClient.OPENERS`: `REFZ07_EVE.openUI`, `RZApoWindow.toggle`, `RankingZ_Window.open`,
+  `FactionsZ_Window.open`, `TsT_MissionBoard:openPanel`). Mod desligado: um aviso, sem erro.
+- **Menu de clique direito**: o jogador ve uma linha so ("Falar com <nome>"); a staff ve uma linha com o nome
+  do NPC (Falar, Editar personagem, Gerenciar NPC). Tudo de admin do NPCZ no chao fica dentro de **NPCZ
+  (admin)** (colocar NPC, eventos de NPC, personagens): `NPCZ.Menu.adminMenu(context, worldobjects)`.
+- **Icone no mapa**, como o dos postos: uma placa redonda com o simbolo do tipo em cada copia colocada, no
+  mapa e no minimapa; com o mapa perto aparece o nome (e o titulo), e o mouse em cima abre um cartao. O
+  servidor manda a lista (`charMap { pins }`) a todos depois de qualquer mudanca e a quem pede (`charMapAsk`,
+  ao entrar e a cada 2 min). "So a staff": vai so para a staff, com o contorno apagado.
+
+API (servidor) para outros mods:
+
+```lua
+NPCZ.API.characters()                           -- { [id] = modelo } (copias)
+NPCZ.API.placeCharacter("c3", x, y, z, "S")     -- um evento colocando um personagem (record ou nil, err)
+NPCZ.API.removeCharacter("c3")                  -- quantas copias sairam
+NPCZ.API.characterFlag("usuario", "c3", "ajudou_vila")
+NPCZ.API.setCharacterFlag("usuario", "c3", "ajudou_vila")   -- uma missao de outro mod avancando a historia
+-- eventos em NPCZ.API.listen: charFlag { user, char, flag }, charTrade { user, char, offer }
+```
+
+Testes: `python test_chars.py` (servidor: limpeza, saneamento, permissao, colocar/editar, conversa, marcas,
+loja com as 4 moedas, limite, estoque, devolucao, tick) e
+`python .claude/skills/refugioz-ui/scripts/test_npcz_chars_offline.py` (editor e janela do jogador ligados ao
+servidor real, previas PNG). **Ainda nao testado dentro do jogo.**
 
 ## Aviso para quem varre zumbis
 

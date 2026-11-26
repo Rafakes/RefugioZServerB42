@@ -94,6 +94,21 @@ function Server.say(record, key, force, vars)
     return true
 end
 
+-- Words of their own (a story character's lines, NPCZ_40_Chars): the text
+-- travels as it is, cleaned by the caller. Same pacing rule as Server.say.
+function Server.sayText(record, text, tone, force)
+    text = tostring(text or "")
+    if record == nil or text == "" then return false end
+    if Bodies.of(record.id) == nil then return false end
+    local now = NPCZ.msNow()
+    if not force and (now - (lastSaid[record.id] or 0)) < NPCZ.SAY_GAP_MS then return false end
+    lastSaid[record.id] = now
+    Server.toNear(record.x, record.y, NPCZ.SAY_RANGE, "say", {
+        id = record.id, t = string.sub(text, 1, 200), tone = NPCZ.Lines.TONE[tone or ""] and tone or "calm",
+    })
+    return true
+end
+
 -- Usernames this NPC shoots on sight right now.
 function Server.hostileList(record)
     local out = {}
@@ -129,6 +144,11 @@ local function summary(record)
         female = record.female == true,
         skin = record.skin,
         hair = record.hair,
+        beard = record.beard,
+        hairColor = record.hairColor,
+        -- needs nothing (a story character): the panels hide food and water
+        noNeeds = record.noNeeds,
+        immortal = record.immortal,
         outfit = record.outfit,
         dir = record.dir,
         weapon = record.weapon,

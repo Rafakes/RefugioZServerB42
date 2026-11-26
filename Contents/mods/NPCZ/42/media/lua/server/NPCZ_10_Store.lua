@@ -115,8 +115,16 @@ local function sanitize(record)
         id = id,
         name = NPCZ.trim(record.name, 40),
         female = record.female == true,
-        skin = math.floor(NPCZ.clamp(record.skin, 1, 3, 1)),
+        skin = math.floor(NPCZ.clamp(record.skin, 1, 5, 1)),
         hair = NPCZ.trim(record.hair, 40),
+        -- a custom look (NPCZ_40_Chars): beard model, hair colour index
+        beard = record.beard and NPCZ.trim(record.beard, 40) or nil,
+        hairColor = tonumber(record.hairColor) and math.floor(NPCZ.clamp(record.hairColor, 1, 32, 1)) or nil,
+        -- a story character (NPCZ_40_Chars): no greetings of the core (they
+        -- speak their own lines), no hunger or wage, no harm taken
+        quiet = record.quiet == true or nil,
+        noNeeds = record.noNeeds == true or nil,
+        immortal = record.immortal == true or nil,
         outfit = NPCZ.trim(record.outfit, 40),
         -- the clothes the first body rolled inside that outfit (NPCZ_13_Bodies)
         outfitPid = outfitPidOf(record.outfitPid),

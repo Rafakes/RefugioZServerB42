@@ -156,7 +156,9 @@ function C.receive(command, args)
 
     if command == "say" then
         local entry = C.bodyById(args.id)
-        if entry then
+        if entry and args.t then
+            NPCZ.Lines.showText(entry.zed, tostring(args.t), args.tone)
+        elseif entry then
             local summary = C.get(args.id)
             local vars = NPCZ.Lines.cleanVars(args.v) or {}
             vars.weapon = summary and summary.weapon

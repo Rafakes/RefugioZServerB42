@@ -127,9 +127,18 @@ end
 
 -- A player hurt this NPC. Returns true when it counted (not a duplicate of a
 -- hit already learned another way).
+-- A story character that is immortal (NPCZ_40_Chars: a beginners' guide, a
+-- quest giver) is untouchable: a hit, a gun pointed at them or a bite is
+-- not news at all -- no grudge, no words, no "attacked" for an owner mod.
+local function untouchable(record)
+    return record ~= nil and record.immortal == true and record.quiet == true
+end
+C.untouchable = untouchable
+
 function C.noteHit(record, player, source)
     if record == nil or not isPlayer(player) then return false end
     if record.state == NPCZ.STATE.DEAD or record.state == NPCZ.STATE.GONE then return false end
+    if untouchable(record) then return false end
     local user = NPCZ.usernameOf(player)
     if user == nil then return false end
 
@@ -175,6 +184,8 @@ end
 function C.hurtNPC(record, amount, killer)
     if record == nil or (tonumber(amount) or 0) <= 0 then return end
     if record.state == NPCZ.STATE.DEAD or record.state == NPCZ.STATE.GONE then return end
+    -- A story character (NPCZ_40_Chars) takes no harm, bites included.
+    if record.immortal then return end
     record.hp = math.max(0, (tonumber(record.hp) or 0) - amount)
     if record.hp <= 0 then
         local zed = Bodies.of(record.id)
@@ -200,7 +211,7 @@ function C.bodyHit(record, zed, lost)
     if isPlayer(attacker) then
         C.noteHit(record, attacker, "vida")
     end
-    if NPCZ.sandboxBool("Invulnerable", false) then return end
+    if NPCZ.sandboxBool("Invulnerable", false) or record.immortal then return end
     -- How far a hit still hurts: the record's hurtReach when set (bandits:
     -- as far as their boss shoots, NPCZ_30_Events), else their own reach.
     if isPlayer(attacker) then
@@ -714,7 +725,7 @@ end
 
 local function handleAimedAt(player, args)
     local record = R.get(args.id)
-    if record == nil or Bodies.of(record.id) == nil then return end
+    if record == nil or Bodies.of(record.id) == nil or untouchable(record) then return end
     if Server.distanceTo(player, record) > 20 then return end
     local user = NPCZ.usernameOf(player)
     if user == nil or C.isHostileTo(record, user) then return end
@@ -1014,6 +1025,7 @@ function C.handleBite(player, args)
 
     -- Off the NPC's own health; the clients hear of it through the sync, and
     -- of the death at once.
+    if untouchable(record) then return end
     C.hurtNPC(record, NPCZ.BITE_DAMAGE, walker)
     Server.say(record, "hurt")
 end

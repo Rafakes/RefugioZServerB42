@@ -98,6 +98,14 @@ function L.show(zed, key, index, vars)
     return NPCZ.call(zed, "addLineChatElement", text, tone[1], tone[2], tone[3])
 end
 
+-- Words that came as they are (NPCZ.Server.sayText): a story character's
+-- own lines, typed by the staff.
+function L.showText(zed, text, tone)
+    if zed == nil or text == nil or text == "" then return false end
+    local color = L.TONE[tostring(tone or "")] or L.TONE.calm
+    return NPCZ.call(zed, "addLineChatElement", tostring(text), color[1], color[2], color[3])
+end
+
 -- ------------------------------------------------------------ the basics
 
 L.define("greet", {

@@ -540,6 +540,11 @@ function NPCZ_RosterWindow:layout()
         self.eventsBtn:setX(right - eventsW); self.eventsBtn:setY(rowY); self.eventsBtn:setWidth(eventsW)
         right = right - eventsW - 4
     end
+    if self.charsBtn and self.charsBtn:getIsVisible() and not isLog then
+        local charsW = buttonW("Personagens") + 20
+        self.charsBtn:setX(right - charsW); self.charsBtn:setY(rowY); self.charsBtn:setWidth(charsW)
+        right = right - charsW - 4
+    end
     -- The search takes whatever is left.
     self.search:setX(x); self.search:setY(rowY)
     self.search:setWidth(math.max(96, right - GAP - x))
@@ -581,6 +586,9 @@ function NPCZ_RosterWindow:createChildren()
     self.eventsBtn = RZUI.Button:new(0, 0, 100, BTN_H, "Eventos", self, NPCZ_RosterWindow.onEvents, { icon = "gear" })
     self.eventsBtn.tooltip = "Eventos de NPC: locais, eventos automaticos e eventos ativos (admin)"
     self.eventsBtn:setVisible(false)
+    self.charsBtn = RZUI.Button:new(0, 0, 100, BTN_H, "Personagens", self, NPCZ_RosterWindow.onChars, { icon = "user" })
+    self.charsBtn.tooltip = "Personagens: NPCs da historia com aparencia, falas, conversa e loja editaveis (admin)"
+    self.charsBtn:setVisible(false)
     self.clearBtn = RZUI.Button:new(0, 0, 100, BTN_H, "Limpar log", self, NPCZ_RosterWindow.onClearLog,
         { kind = "danger", icon = "trash" })
     self.clearBtn.tooltip = "Apaga todos os registros do log de mortes (admin)"
@@ -592,7 +600,7 @@ function NPCZ_RosterWindow:createChildren()
     self.search:setPlaceholderText("Buscar por nome ou posto...")
     self.search:setClearButton(true)
     UI.styleEntry(self.search)
-    for _, el in ipairs({ self.allBtn, self.attnBtn, self.search, self.refreshBtn, self.eventsBtn, self.clearBtn }) do
+    for _, el in ipairs({ self.allBtn, self.attnBtn, self.search, self.refreshBtn, self.eventsBtn, self.charsBtn, self.clearBtn }) do
         self:addChild(el)
     end
 
@@ -680,6 +688,10 @@ end
 
 function NPCZ_RosterWindow:onEvents()
     if NPCZ.EventsAdmin and NPCZ.EventsAdmin.open then NPCZ.EventsAdmin.open() end
+end
+
+function NPCZ_RosterWindow:onChars()
+    if NPCZ.CharEditor and NPCZ.CharEditor.open then NPCZ.CharEditor.open() end
 end
 
 function NPCZ_RosterWindow:onPick(row)
@@ -828,6 +840,12 @@ function NPCZ_RosterWindow:update()
     if self.eventsBtn then
         local show = Roster.isStaff() and NPCZ.EventsAdmin ~= nil and NPCZ.EventsAdmin.open ~= nil
             and self.tab ~= "log"
+        local showChars = Roster.isStaff() and NPCZ.CharEditor ~= nil and NPCZ.CharEditor.open ~= nil
+            and self.tab ~= "log"
+        if self.charsBtn and self.charsBtn:getIsVisible() ~= showChars then
+            self.charsBtn:setVisible(showChars)
+            self:layout()
+        end
         if self.eventsBtn:getIsVisible() ~= show then
             self.eventsBtn:setVisible(show)
             self:layout()

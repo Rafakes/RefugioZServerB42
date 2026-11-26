@@ -1,7 +1,7 @@
 -- NPCZ Events, client: the admin window -- event spots and the scheduler.
 --
 -- Staff only (the server checks every command again). Opened from the NPCs
--- panel ("Eventos") or the ground menu (NPCZ: Evento de NPCs > Gerenciar).
+-- panel ("Eventos") or the ground menu (NPCZ (admin) > Evento de NPCs > Gerenciar).
 -- Three sections, top to bottom:
 --   * the scheduler: system and automatic events on or off, events running
 --     out of the maximum, when the next automatic one starts (or why it

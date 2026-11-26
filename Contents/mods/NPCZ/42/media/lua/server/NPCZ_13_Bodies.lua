@@ -246,7 +246,7 @@ end
 function Bodies.refreshDeathLoot(record, zed, force, dying)
     zed = zed or Bodies.of(record and record.id)
     if zed == nil or record == nil then return false end
-    local held = invulnerable() and not dying
+    local held = (invulnerable() or record.immortal == true) and not dying
     local signature = held and "invulneravel" or lootSignatureOf(record)
     if not force and lootSignature[record.id] == signature then return true end
     lootSignature[record.id] = signature
@@ -412,7 +412,7 @@ local function auditLive()
             Body.forget(zed)
             -- With Invulnerable, only NPCZ kills (record.hp at 0, from a
             -- bite): a body the engine killed with health left is not a death.
-            local spared = dead and invulnerable() and (tonumber(record.hp) or 0) > 0
+            local spared = dead and (invulnerable() or record.immortal == true) and (tonumber(record.hp) or 0) > 0
             if dead and not spared then
                 noteCorpse(id, zed, pid)
                 R.markDead(record, "morto no mundo")

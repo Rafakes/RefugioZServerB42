@@ -188,6 +188,16 @@ function N.tick(record)
     if record == nil then return false end
     if record.state == NPCZ.STATE.DEAD or record.state == NPCZ.STATE.GONE then return false end
 
+    -- A story character (NPCZ_40_Chars) never gets hungry, thirsty or unpaid.
+    if record.noNeeds then
+        record.food, record.water = NPCZ.NEED_MAX, NPCZ.NEED_MAX
+        record.lastNeedsHour = NPCZ.clockHours()
+        record.starvingSinceHour, record.unpaidSinceHour = nil, nil
+        local before = record.state
+        R.setState(record, NPCZ.STATE.ACTIVE, "personagem")
+        return record.state ~= before
+    end
+
     local hours = NPCZ.clockHours()
     local last = tonumber(record.lastNeedsHour) or hours
     local elapsed = hours - last

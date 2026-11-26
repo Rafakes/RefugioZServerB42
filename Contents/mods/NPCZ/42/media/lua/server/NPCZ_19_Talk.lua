@@ -95,7 +95,7 @@ function T.tick(now)
         end
     end
     for id, record in pairs(R.all()) do
-        if Bodies.of(id) and record.state ~= NPCZ.STATE.DEAD and record.state ~= NPCZ.STATE.GONE then
+        if Bodies.of(id) and not record.quiet and record.state ~= NPCZ.STATE.DEAD and record.state ~= NPCZ.STATE.GONE then
             local x, y, z = Server.npcPos(record)
             for _, player in ipairs(Server.playersNear(x, y, NPCZ.GREET_RANGE)) do
                 local user = NPCZ.usernameOf(player)

@@ -56,6 +56,7 @@ local function signatureOf(stamp)
     return table.concat({
         tostring(stamp.id), tostring(stamp.name), tostring(stamp.female),
         tostring(stamp.skin), tostring(stamp.hair), tostring(stamp.outfit),
+        tostring(stamp.beard), tostring(stamp.hairColor),
         tostring(stamp.weapon), tostring(stamp.held), tostring(stamp.state),
     }, "|")
 end
@@ -89,6 +90,8 @@ function B.stamp(zed, rec)
     data[MD.female] = rec.female == true
     data[MD.skin] = rec.skin
     data[MD.hair] = rec.hair
+    data[MD.beard] = rec.beard
+    data[MD.hcolor] = rec.hairColor
     data[MD.outfit] = rec.outfit
     data[MD.weapon] = rec.weapon
     -- The server knows what is in the hand (NPCZ_19_Inventory); a record
@@ -167,12 +170,14 @@ local function dressSkin(zed, stamp)
         end
     end
 
-    local skin = math.floor(NPCZ.clamp(stamp and stamp.skin, 1, 3, 1))
+    -- Five tones in the game (media/textures/Body: MaleBody01a..05a, FemaleBody01..05).
+    local skin = math.floor(NPCZ.clamp(stamp and stamp.skin, 1, 5, 1))
     if stamp and stamp.female then
         NPCZ.call(visual, "setSkinTextureName", "FemaleBody0" .. tostring(skin))
     else
         NPCZ.call(visual, "setSkinTextureName", "MaleBody0" .. tostring(skin) .. "a")
-        NPCZ.call(visual, "setBeardModel", "")
+        -- Clean-shaven unless a custom look asks for a beard (NPCZ_40_Chars).
+        NPCZ.call(visual, "setBeardModel", tostring(stamp and stamp.beard or ""))
     end
 
     local hair = stamp and stamp.hair
@@ -180,6 +185,17 @@ local function dressSkin(zed, stamp)
         hair = NPCZ.Appearance.randomHair(stamp and stamp.female)
     end
     NPCZ.call(visual, "setHairModel", tostring(hair))
+
+    -- A hair colour from the palette (NPCZ.Appearance.HAIR_COLORS); nil keeps
+    -- the one the engine rolled. The beard follows the hair.
+    local color = NPCZ.Appearance.hairColor and NPCZ.Appearance.hairColor(stamp and stamp.hairColor)
+    if color and ImmutableColor and ImmutableColor.new then
+        local ok, immutable = pcall(ImmutableColor.new, color[1], color[2], color[3], 1)
+        if ok and immutable then
+            NPCZ.call(visual, "setHairColor", immutable)
+            NPCZ.call(visual, "setBeardColor", immutable)
+        end
+    end
 end
 
 -- The engine decorates every piece of a zombie's clothing with blood, dirt

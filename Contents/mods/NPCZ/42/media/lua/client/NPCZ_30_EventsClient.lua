@@ -1,6 +1,6 @@
 -- NPCZ Events, client: the admin's menu, the alert and the map marker.
 --
---   * staff get "NPCZ: Evento de NPCs" on the ground menu: start an event
+--   * staff get "NPCZ (admin) > Evento de NPCs" on the ground menu: start an event
 --     here (by tier, or random) or end one that is going on;
 --   * every player gets an alert when an event starts (a banner at the top
 --     of the screen, with how far and which way), and a note when it ends;
@@ -504,9 +504,10 @@ local function onFillMenu(playerIndex, context, worldobjects, test)
     local square = squareFrom(worldobjects)
     if square == nil then return end
 
-    local root = context:addOption("NPCZ: Evento de NPCs")
-    local sub = ISContextMenu:getNew(context)
-    context:addSubMenu(root, sub)
+    local parent = NPCZ.Menu.adminMenu(context, worldobjects)
+    local root = parent:addOption("Evento de NPCs")
+    local sub = ISContextMenu:getNew(parent)
+    parent:addSubMenu(root, sub)
     -- Starting needs the system on; clearing works either way (leftovers
     -- are most likely right after it was switched off).
     if E.enabled() then
