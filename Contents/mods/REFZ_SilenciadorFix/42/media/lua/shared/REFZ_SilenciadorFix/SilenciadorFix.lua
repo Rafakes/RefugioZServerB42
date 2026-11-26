@@ -122,6 +122,8 @@ local function restoreAll()
     end
 end
 
-Events.EveryOneMinute.Add(restoreAll)
+-- A cada 10 minutos do jogo: no modo inconsumivel nada se gasta, entao a varredura so
+-- precisa achar os que ja vinham gastos. A cada minuto pesaria sem necessidade.
+Events.EveryTenMinutes.Add(restoreAll)
 
 return Fix
