@@ -5,5 +5,5 @@ modversion=1.0.0
 versionMin=42.16
 require=SWMG,GunsOfMarz
 loadModAfter=SWMG,GunsOfMarz,GoMExtensionGunsOfTien,GoMExtensionGunsOfTienPost93
-description=Ajusta o desgaste dos silenciadores do Guns of Marz e do Guns of Tien. Nas opcoes de sandbox escolha entre consumo reduzido (padrao, 10x menos) ou silenciadores inconsumiveis, que tambem restaura os ja gastos ou quebrados.
+description=Ajusta o desgaste dos silenciadores do Guns of Marz e do Guns of Tien. Nas opcoes de sandbox escolha entre consumo reduzido (padrao, 10x menos) ou silenciadores inconsumiveis. Os ja gastos ou quebrados nao mudam sozinhos: use o reparo.
 poster=

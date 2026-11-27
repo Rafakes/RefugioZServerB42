@@ -5,8 +5,9 @@
 -- AttachmentsDurability.RollConditionLowering sorteia 1 em ConditionLowerChance para cada
 -- peca registrada. Este patch envolve essa funcao, sem copiar nem alterar os outros mods:
 --   Modo 1 (reduzido):    so 1 em cada N tiros chega ao sorteio dos silenciadores.
---   Modo 2 (inconsumivel): os silenciadores nunca chegam ao sorteio, e os que ja estavam
---                          gastos ou quebrados voltam a 100%.
+--   Modo 2 (inconsumivel): os silenciadores nunca chegam ao sorteio. Os que ja estavam
+--                          gastos ou quebrados ficam como estao; o conserto e o reparo
+--                          normal (o menu para peca quebrada vem do Guns of Tien).
 -- Outras pecas registradas no mesmo sistema continuam se desgastando como antes.
 
 local AttachmentsDurability = require("WeaponSystems/Utils/AttachmentsDurability")
@@ -61,69 +62,5 @@ AttachmentsDurability.RollConditionLowering = function(player, weapon)
     AttachmentsDurability.IsAttachmentRegistered = isRegistered
     if not ok then error(err) end
 end
-
---------------------------------------------------
--- Modo inconsumivel: devolve 100% aos silenciadores que ja tinham sido gastos
---------------------------------------------------
-
-local function restorePart(part)
-    if not part then return false end
-    local fullType = part:getFullType()
-    if not Fix.isSuppressor(fullType) then return false end
-    if not AttachmentsDurability.IsAttachmentRegistered(fullType) then return false end
-    if part:getCondition() >= part:getConditionMax() and not part:isBroken() then return false end
-    part:setCondition(part:getConditionMax())
-    return true
-end
-
-local function isWeaponOrPart(item)
-    return instanceof(item, "HandWeapon") or instanceof(item, "WeaponPart")
-end
-
-function Fix.restorePlayer(player)
-    if not player or player:isDead() then return end
-    local inventory = player:getInventory()
-    if not inventory then return end
-
-    local items = inventory:getAllEvalRecurse(isWeaponOrPart)
-    for i = 0, items:size() - 1 do
-        local item = items:get(i)
-        if instanceof(item, "HandWeapon") then
-            local parts = item:getAllWeaponParts()
-            local changed = false
-            for j = 0, parts:size() - 1 do
-                if restorePart(parts:get(j)) then changed = true end
-            end
-            if changed and isServer() then
-                syncItemFields(player, item)
-                if item == player:getPrimaryHandItem() then
-                    syncHandWeaponFields(player, item)
-                end
-            end
-        elseif restorePart(item) and isServer() then
-            syncItemFields(player, item)
-        end
-    end
-end
-
-local function restoreAll()
-    if Fix.getMode() ~= Fix.MODE_UNBREAKABLE then return end
-    if isServer() then
-        local players = getOnlinePlayers()
-        if not players then return end
-        for i = 0, players:size() - 1 do
-            Fix.restorePlayer(players:get(i))
-        end
-        return
-    end
-    -- SP e cliente MP. No cliente so atualiza a copia local (o que a tela mostra).
-    for i = 0, getNumActivePlayers() - 1 do
-        Fix.restorePlayer(getSpecificPlayer(i))
-    end
-end
-
--- A cada 10 minutos do jogo: no modo inconsumivel nada se gasta, entao a varredura so
--- precisa achar os que ja vinham gastos. A cada minuto pesaria sem necessidade.
-Events.EveryTenMinutes.Add(restoreAll)
 
 return Fix

@@ -1,7 +1,7 @@
 {
   "Sandbox_REFZ_SilenciadorFix": "REFZ - Silenciadores",
   "Sandbox_REFZ_SilenciadorFix_Mode": "Desgaste dos silenciadores",
-  "Sandbox_REFZ_SilenciadorFix_Mode_tooltip": "Reduzido: gastam muito menos. Inconsumível: nunca gastam, e os já gastos ou quebrados voltam a 100%.",
+  "Sandbox_REFZ_SilenciadorFix_Mode_tooltip": "Reduzido: gastam muito menos. Inconsumível: não gastam mais. Os já gastos ou quebrados precisam de reparo para voltar a 100%.",
   "Sandbox_REFZ_SilenciadorFix_Mode_option1": "Consumo reduzido",
   "Sandbox_REFZ_SilenciadorFix_Mode_option2": "Inconsumível",
   "Sandbox_REFZ_SilenciadorFix_Divisor": "Redutor do consumo",
