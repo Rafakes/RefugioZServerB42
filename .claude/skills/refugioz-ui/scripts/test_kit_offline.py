@@ -350,7 +350,7 @@ def check_art():
         p = folder / f"{n}.png"
         check(p.exists(), f"ilustracao sem PNG: {n}")
         if p.exists():
-            want = (1024, 256) if n.startswith("banners/") else (128, 128)
+            want = (1024, 256) if n.startswith("banners/") else (128, 256) if n.startswith("backgrounds/") else (128, 128)
             check(_Img.open(p).size == want, f"{n}: tamanho {_Img.open(p).size}, esperado {want}")
     on_disk = {p.relative_to(folder).with_suffix("").as_posix() for p in folder.rglob("*.png")}
     check(on_disk == set(names), f"PNGs sem nome em Art.names: {sorted(on_disk - set(names))}; "

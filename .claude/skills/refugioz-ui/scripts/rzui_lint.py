@@ -12,6 +12,8 @@ Regras (E = erro, W = aviso):
   E002  CRLF em arquivo Lua (o repo usa `* -text`; servidor Linux exige LF)
   E004  BOM UTF-8 no inicio do arquivo Lua
   E003  require com caminho que nao existe no disco com a mesma caixa (case-sensitive no Linux)
+  E005  funcao que o Kahlua do jogo NAO tem (next(), utf8.*, goto): da "tried to call nil" so no jogo
+        (os testes offline rodam em Lua padrao e nao pegam)
   W010  cor literal {r=..,g=..,b=..} fora dos tokens (use RZUI.T.color)
   W011  fonte fora de T.font: UIFont.* literal em arquivo de UI (use RZUI.T.font)
   W012  vermelho de marca como PREENCHIMENTO (drawRect/fill com accent) em area grande
@@ -47,6 +49,7 @@ RE_DRAWTEXT_LITERAL = re.compile(r"""draw(?:Text|TextCentre|TextRight)\s*\(\s*["
 RE_TITLE_LITERAL = re.compile(r"""\.title\s*=\s*["'][^"']{3,}["']""")
 RE_RED_FILL = re.compile(r"""(drawRect|Draw\.fill)\s*\([^)]*["']accent(Hot)?["']""")
 RE_FONT_FIXED = re.compile(r"""getFontHeight\s*\(\s*[0-9]""")
+RE_NO_KAHLUA = re.compile(r"""(?<![\w.:])(next\s*\(|utf8\.|goto\s+\w)""")
 
 
 def lua_files(root: pathlib.Path):
@@ -97,6 +100,12 @@ def lint_file(path: pathlib.Path, kit_mode: bool):
                         if wrong_case:
                             add(i, "E003", f"require \"{req}\" difere em maiusculas/minusculas de {wrong_case[0].name}")
                     break
+
+    for i, line in enumerate(lines, 1):
+        code = re.sub(r"--.*$", "", line)
+        code = re.sub(r"(\"[^\"]*\"|'[^']*')", '""', code)          # ignora texto entre aspas
+        if RE_NO_KAHLUA.search(code) and "rzui-lint: ok" not in line:
+            add(i, "E005", "funcao ausente no Kahlua do jogo (next/utf8/goto): erro so aparece no jogo; use flag/contador")
 
     if not is_client_ui(path, text) and not kit_mode:
         return findings

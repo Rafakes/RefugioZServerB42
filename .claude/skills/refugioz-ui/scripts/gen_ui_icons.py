@@ -285,6 +285,100 @@ def ticket(c):
     c.line([(6.6, 9.6), (11.4, 9.6), (6.6, 14.4), (11.4, 14.4)], 1.7, erase=True)
 
 
+# ---- personagem (janela do personagem: abas, informacoes, habilidades, protecao, temperatura) ---
+
+def shield(c):
+    c.line([(12, 3.5), (19.5, 6.5), (19, 13), (16, 17.5), (12, 20.5), (8, 17.5), (5, 13), (4.5, 6.5), (12, 3.5)])
+    c.line([(8.5, 12), (11, 14.5), (15.5, 9.5)], 1.8)
+def thermometer(c):
+    c.line([(10, 14.5), (10, 5), (14, 5), (14, 14.5)])
+    c.arc((12, 5), 2, 180, 360)
+    c.ring((12, 17), 3.6)
+    c.dot((12, 17), 1.8); c.line([(12, 9), (12, 16)], 1.6)
+    c.line([(16.5, 7), (18.5, 7)], 1.4); c.line([(16.5, 10), (18.5, 10)], 1.4)
+def skull(c):
+    c.poly([(12, 3.5), (17.5, 5.5), (19.5, 10), (18.5, 14), (16, 15.5), (16, 19.5), (8, 19.5), (8, 15.5), (5.5, 14), (4.5, 10), (6.5, 5.5)])
+    c.dot((9, 11), 2.1, erase=True); c.dot((15, 11), 2.1, erase=True)
+    c.poly([(12, 13), (13.2, 15.2), (10.8, 15.2)], erase=True)
+    c.line([(10.5, 17), (10.5, 19.5)], 1.1, erase=True); c.line([(13.5, 17), (13.5, 19.5)], 1.1, erase=True)
+def hourglass(c):
+    c.line([(6, 4), (18, 4)]); c.line([(6, 20), (18, 20)])
+    c.line([(7.5, 4), (7.5, 7), (12, 12), (7.5, 17), (7.5, 20)])
+    c.line([(16.5, 4), (16.5, 7), (12, 12), (16.5, 17), (16.5, 20)])
+    c.poly([(9, 19), (15, 19), (12, 15.5)])
+def scale(c):
+    c.rrect(4, 7, 20, 20, 3, w=2)
+    c.arc((12, 7), 3, 180, 360)
+    c.line([(12, 15.5), (14.8, 11.5)], 1.8); c.dot((12, 15.5), 1.4)
+def dna(c):
+    k = 3 * math.pi / 16
+    s1 = [(12 + 5 * math.sin(i * k / 2), 3.5 + i * 1.06) for i in range(17)]
+    s2 = [(12 - 5 * math.sin(i * k / 2), 3.5 + i * 1.06) for i in range(17)]
+    c.line(s1, 1.8); c.line(s2, 1.8)
+    for i in (2, 6, 10, 14):
+        dx = abs(5 * math.sin(i * k / 2)) - 0.8
+        if dx > 1.2:
+            y = 3.5 + i * 1.06
+            c.line([(12 - dx, y), (12 + dx, y)], 1.3)
+
+def scissors(c):
+    c.ring((7, 17), 2.8); c.ring((17, 17), 2.8)
+    c.line([(9, 15), (17, 4)]); c.line([(15, 15), (7, 4)])
+def razor(c):
+    c.rrect(3.5, 5, 20.5, 11, 1.5, w=2)
+    c.line([(6, 8), (18, 8)], 1.2)
+    c.line([(12, 11), (12, 20.5)], 2.6)
+def book(c):
+    c.line([(12, 6.5), (12, 20)])
+    c.line([(12, 6.5), (8, 5), (3.5, 5.5), (3.5, 18.5), (8, 18), (12, 20)])
+    c.line([(12, 6.5), (16, 5), (20.5, 5.5), (20.5, 18.5), (16, 18), (12, 20)])
+def axe(c):
+    c.line([(6, 20.5), (16, 6)], 2.4)
+    c.poly([(12, 5.5), (17, 2.8), (21, 7.5), (19.5, 12.5), (15.5, 10.5)])
+def run(c):
+    c.dot((15, 4.5), 2.1)
+    c.line([(13.5, 8), (10.5, 13.5), (14, 16), (13, 20.5)])
+    c.line([(10.5, 13.5), (6.5, 16.5), (4, 15.5)])
+    c.line([(13.5, 8), (8.5, 9), (6.5, 12)]); c.line([(13.5, 8), (16, 11.5), (19.5, 12)])
+def sword(c):
+    c.line([(5, 19), (17.5, 6.5)], 2.2); c.line([(17.5, 6.5), (20, 4)], 1.4)
+    c.line([(5.5, 12.5), (11.5, 18.5)], 2.0)
+    c.line([(3.5, 20.5), (6, 18)], 2.8)
+def hammer(c):
+    c.line([(4.5, 20.5), (13, 12)], 2.4)
+    cx, cy, ux, uy = 15, 9, 0.7071, 0.7071          # cabeca perpendicular ao cabo
+    L, T = 7.5, 2.6
+    c.poly([(cx - ux * L - uy * T, cy - uy * L + ux * T), (cx + ux * L - uy * T, cy + uy * L + ux * T),
+            (cx + ux * L + uy * T, cy + uy * L - ux * T), (cx - ux * L + uy * T, cy - uy * L - ux * T)])
+
+def crosshair(c):
+    c.ring((12, 12), 6.5)
+    c.line([(12, 2.5), (12, 7.5)]); c.line([(12, 16.5), (12, 21.5)])
+    c.line([(2.5, 12), (7.5, 12)]); c.line([(16.5, 12), (21.5, 12)])
+    c.dot((12, 12), 1.5)
+def leaf(c):
+    c.poly([(4.5, 19.5), (5, 11), (9.5, 5.5), (19.5, 4.5), (18.5, 13), (13, 18.5)])
+    c.line([(5, 19), (15.5, 8.5)], 1.6, erase=True)
+def dumbbell(c):
+    c.line([(7, 12), (17, 12)], 2.2)
+    c.rrect(3.5, 6.5, 7.5, 17.5, 1.2); c.rrect(16.5, 6.5, 20.5, 17.5, 1.2)
+    c.line([(2, 10), (2, 14)], 1.6); c.line([(22, 10), (22, 14)], 1.6)
+def tooth(c):
+    c.line([(12, 6), (9, 4.5), (5.5, 5.5), (4.5, 9.5), (6, 13), (7, 19.5), (9, 20.5), (10.5, 15.5), (12, 14.5),
+            (13.5, 15.5), (15, 20.5), (17, 19.5), (18, 13), (19.5, 9.5), (18.5, 5.5), (15, 4.5), (12, 6)])
+def claw(c):
+    for dx in (-5.5, 0, 5.5):
+        pts = [(12 + dx + 3.5 * (1 - t / 8) ** 2 - 1.5, 3.5 + t * 2.1) for t in range(9)]
+        c.line(pts, 2.0)
+
+def flame(c):
+    c.poly([(12, 2.5), (16, 8), (18.5, 13.5), (17, 18.5), (12, 21.5), (7, 18.5), (5.5, 13.5), (8, 9), (10, 12), (11, 7)])
+    c.poly([(12, 13), (14.2, 16.5), (13.5, 19), (12, 20), (10.5, 19), (10, 16.5)], erase=True)
+def chart(c):
+    c.line([(4, 20), (20, 20)])
+    c.line([(7, 20), (7, 13)], 2.6); c.line([(12, 20), (12, 8)], 2.6); c.line([(17, 20), (17, 4.5)], 2.6)
+
+
 ICONS = {
     "close": close, "minus": minus, "plus": plus, "check": check, "info": info, "warning": warning,
     "search": search, "filter": filt, "sort": sort, "refresh": refresh, "edit": edit, "trash": trash,
@@ -298,6 +392,10 @@ ICONS = {
     "engine": engine, "battery": battery, "tire": tire, "fuel": fuel, "door": door, "window": window,
     "bulb": bulb, "seat": seat, "trunk": trunk, "brake": brake, "suspension": suspension, "exhaust": exhaust,
     "gift": gift, "calendar": calendar, "megaphone": megaphone, "ticket": ticket,
+    "shield": shield, "thermometer": thermometer, "skull": skull, "hourglass": hourglass, "scale": scale,
+    "dna": dna, "scissors": scissors, "razor": razor, "book": book, "axe": axe, "run": run, "sword": sword,
+    "hammer": hammer, "crosshair": crosshair, "leaf": leaf, "dumbbell": dumbbell, "tooth": tooth, "claw": claw,
+    "flame": flame, "chart": chart,
 }
 SIZES = (16, 24)
 

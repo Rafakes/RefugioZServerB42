@@ -85,6 +85,7 @@ list:setOnSelect(self, function(self, item, index) ... end)
 list:setOnDoubleClick(self, fn)
 list:setRowRenderer(function(list, item, index, x, y, w, h, selected, hover) ... end)  -- opcional
 list:setEmptyText(getText("UI_X_Vazio"))
+list:setEmptyArt("emblems/carta")   -- opcional: ilustracao de RZUI.Art acima do texto (some se a lista for baixa)
 self:addChild(list)
 ```
 Só as linhas visíveis são desenhadas (`list.visibleCount`). Seleção = barra vermelha de 3 px + elevação neutra; hover; barra de rolagem fina (arrastar, clicar na trilha); roda do mouse; clique duplo. `setSelectable(false)` = lista só de leitura (ranking): clique não seleciona e não há hover; a barra de rolagem continua. `getSelected()`, `setSelected(i, silent)`, `scrollToIndex(i)`, `setScroll(px)`, `setItems(items, keepScroll)`, `setBackground("card")`. Sem navegação por teclado/joypad nesta versão. Para tabelas com colunas use `setRowRenderer`.

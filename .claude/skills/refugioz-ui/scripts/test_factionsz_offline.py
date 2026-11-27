@@ -15,7 +15,10 @@ sobre o motor de UI simulado do kit (test_kit_offline) e confere:
  10. sem o kit a UI se desliga sem erro;
  11. identidade visual (brasao/cor), oficiais (Promover/Rebaixar), conquistas com legenda,
      quadro "Procuro faccao" (anunciar/retirar/convidar), layout com fontes grandes e plural;
- 12. previas PNG das abas.
+ 12. busca e filtros do Ranking (sem acento, varios termos, toggles, pausa antes do servidor, podio real);
+ 13. aba Temporada (premios com arte dos itens, classificacao, regras, campeoes, rolagem, servidor antigo, desligada);
+ 14. ilustracoes no podio e nos estados vazios;
+ 15. previas PNG das abas.
 
 Requisitos: pip install lupa pillow. Uso: python test_factionsz_offline.py [--out DIR]
 """
@@ -241,7 +244,8 @@ check(any("Lobos de Knox" in t for t in tx), "podio/cards nao mostraram a facao 
 check(any("Top 3" in t for t in tx), "titulo do podio ausente")
 check(lua.eval("FactionsZ_Window.instance.rankList.count") == 6, "lista deveria ter 6 cards")
 tabs = lua.eval("#FactionsZ_Window.instance.tabBar.tabs")
-check(tabs == 4, f"jogador comum deve ter 4 abas (ranking, faccao, quadro, caixa), tem {tabs}")
+check(tabs == 5, f"jogador comum deve ter 5 abas (ranking, temporada, faccao, quadro, caixa), tem {tabs}")
+check(lua.eval("FactionsZ_Window.instance.tabBar.tabs[2].id") == "season", "a aba Temporada deveria vir logo depois do Ranking")
 check(any("1000" in t for t in tx), "pontuacao 1000 nao aparece")
 print("3) podio, 6 cards na lista virtual, sem aba Gerenciar para jogador comum")
 
@@ -300,7 +304,7 @@ print("5) Pedir entrada: so em faccao recrutando, sem faccao propria e sem coold
 
 # ---------- 6) gerenciar (dono) ----------------------------------------------------------------------
 lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
-check(lua.eval("#FactionsZ_Window.instance.tabBar.tabs") == 6, "dono deveria ter 6 abas (com Cofre e Gerenciar)")
+check(lua.eval("#FactionsZ_Window.instance.tabBar.tabs") == 7, "dono deveria ter 7 abas (com Temporada, Cofre e Gerenciar)")
 advance(1000)
 clear_sent()
 lua.execute("FactionsZ_Window.instance:setTab('manage')")
@@ -386,7 +390,7 @@ click_footer("save")
 check(lua.eval("__sent[1].args.hue") is None, "com paleta escolhida nao deve ir matiz")
 
 lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=False, officer=True)})")
-check(lua.eval(f"#{W}.tabBar.tabs") == 6, "oficial tambem deveria ter a aba Gerenciar")
+check(lua.eval(f"#{W}.tabBar.tabs") == 7, "oficial tambem deveria ter a aba Gerenciar")
 lua.execute(f"{W}:setTab('manage')")
 check(lua.eval(f"{W}.swatches[1]:getIsVisible()") is False, "oficial nao deveria ver o seletor de identidade")
 advance(1000)
@@ -526,7 +530,7 @@ print_hits = [t for t in tx if "Meta" in t or "Temporada" in t]
 lua.execute(f"serverSays('Faction', {detail_own})")
 tx = texts(frame_window())
 check(any("Sem meta semanal" in t for t in tx), "dono sem meta deveria ver a dica para definir em Gerenciar")
-check(not any("Temporada" in t for t in tx), "sem temporada (desligada) nao deveria desenhar a linha")
+check(not any("Temporada" in t and "termina" in t for t in tx), "sem temporada (desligada) nao deveria desenhar a linha")
 
 lua.execute(f"serverSays('Faction', {detail_goal})")
 lua.execute(f"{W}:setTab('manage')")
@@ -568,7 +572,7 @@ print("6e) Contribuicao, meta semanal (linha, barra, botoes), temporada (linha, 
 # ---------- 6f) cofre da faccao e vagas ------------------------------------------------------------------
 lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True)})")
 lua.execute(f"{W}:setTab('ranking')")
-check(lua.eval(f"{W}.tabBar.tabs[3].id") == "vault", "a aba Cofre deveria ficar depois de Faccao")
+check(lua.eval(f"{W}.tabBar.tabs[4].id") == "vault", "a aba Cofre deveria ficar depois de Faccao")
 lua.execute(f"serverSays('Ranking', {ranking_payload()})")
 tab_ids = lua.eval(f"(function() local t = {{}} for _, tb in ipairs({W}.tabBar.tabs) do t[#t + 1] = tb.id end return table.concat(t, ',') end)()")
 check("vault" not in tab_ids, "quem nao tem faccao nao deveria ter a aba Cofre")
@@ -608,6 +612,48 @@ advance(1000)
 clear_sent()
 click_footer("deposit")
 check(sent("Deposit") == [], "campo vazio nao deveria enviar deposito")
+
+# Tudo e a dica seguem o inventario DE AGORA, nao a foto que o servidor mandou ao abrir a aba
+# (bug: depois de depositar tudo a foto ficava em 0 e o Tudo preenchia 0 com dinheiro na mochila).
+lua.execute(f"serverSays('Vault', {vault_payload.replace('cash=640', 'cash=0')})")
+lua.execute('''
+__invCounts = { ["Base.Money"] = 100, ["Base.MoneyBundle"] = 1 }
+__plainGetPlayer = getPlayer
+function getPlayer()
+  local p = __plainGetPlayer()
+  p.getInventory = function() return { getAllTypeRecurse = function(_, t)
+      local n = __invCounts[t] or 0
+      return { size = function() return n end } end } end
+  return p
+end
+''')
+lua.execute(f"{W}:onDepositAll()")
+check(lua.eval(f"{W}.vaultEntry:getText()") == "200",
+      "Tudo deveria contar o inventario de agora (100 notas + 1 maco = 200), nao a foto velha do servidor")
+advance(1000)
+check(any("No inventario: 200" in t for t in texts(frame_window())), "a dica deveria mostrar o dinheiro de agora")
+lua.execute('__invCounts["Base.Money"] = 150')
+advance(1000)
+check(any("No inventario: 250" in t for t in texts(frame_window())),
+      "a dica deveria acompanhar dinheiro novo sem reabrir a aba")
+lua.execute('__invCounts["Base.MoneyBundle"] = 20000')
+lua.execute(f"{W}:onDepositAll()")
+check(lua.eval(f"{W}.vaultEntry:getText()") == "1000000", "Tudo nao deveria passar do limite de um deposito")
+lua.execute('__invCounts["Base.MoneyBundle"] = 1')
+lua.execute("getPlayer = __plainGetPlayer")
+lua.execute(f"{W}:onDepositAll()")
+check(lua.eval(f"{W}.vaultEntry:getText()") == "0", "sem ler o inventario o Tudo usa a foto do servidor")
+lua.execute(f"{W}.vaultEntry:setText('')")
+
+advance(1000)
+clear_sent()
+click_footer("refresh")
+check("RequestVault" in sent(), "Atualizar na aba Cofre deveria pedir o cofre de novo")
+advance(1000)
+clear_sent()
+lua.execute(f"{W}:close(); FactionsZ_Window.open()")
+check("RequestVault" in sent(), "reabrir a janela na aba Cofre deveria pedir o cofre de novo")
+lua.execute(f"serverSays('Vault', {vault_payload})")
 
 rich = vault_payload.replace("balance=1250", "balance=2500")
 lua.execute(f"serverSays('Vault', {rich})")
@@ -766,7 +812,7 @@ lua.execute(f"{W}:close(); FactionsZ_Window.instance = nil")
 lua.execute("FactionsZ_Window.open()")
 advance(3000)
 lua.execute(f"serverSays('Ranking', {admin_rk})")
-check(lua.eval(f"#{W}.tabBar.tabs") == 7, "o admin dono deveria ter 7 abas")
+check(lua.eval(f"#{W}.tabBar.tabs") == 8, "o admin dono deveria ter 8 abas")
 check(tabs_fit(), "com a aba Admin as abas foram encolhidas (rotulos truncados)")
 print("6g) Aba Admin: so aparece para admin, preenche, salva, volta ao padrao e encerra com confirmacao")
 
@@ -900,6 +946,232 @@ lua.execute("FactionsZ.Client.unread = 3; __hud:render()")
 check(any(o[0] == "text" and o[1] == "3" for o in ops), "selo de nao lidas nao foi desenhado")
 print("9) HUD: arrastar grava posicao sem abrir; clique abre/fecha; selo de nao lidas")
 
+
+# ---------- 9b) busca e filtros do Ranking ---------------------------------------------------------
+# Funcoes puras do Core (servidor e cliente usam as mesmas).
+check(lua.eval("FactionsZ.foldText('C\\195\\163es do BARRIL')") == "caes do barril", "foldText deveria tirar acento e caixa")
+check(lua.eval("FactionsZ.cleanFilter({})") is None, "filtro vazio deveria virar nil")
+check(lua.eval("FactionsZ.cleanFilter({ q = '   ' })") is None, "busca so com espacos deveria virar nil")
+check(lua.eval("FactionsZ.matchFilter({ name = 'C\\195\\163es do Barril', tag = 'CdB', owner = 'Mikhail' }, FactionsZ.cleanFilter({ q = 'caes' }))") is True,
+      "busca sem acento deveria achar nome com acento")
+check(lua.eval("FactionsZ.matchFilter({ name = 'Nova Fronteira', tag = 'NFA', owner = 'Takahashi' }, FactionsZ.cleanFilter({ q = 'taka nfa' }))") is True,
+      "varios termos deveriam casar com lider + tag em qualquer ordem")
+check(lua.eval("FactionsZ.matchFilter({ name = 'Badva', tag = 'BDV', owner = 'Betran' }, FactionsZ.cleanFilter({ q = 'nova' }))") is False,
+      "termo que nao aparece nao deveria casar")
+check(lua.eval("FactionsZ.matchFilter({ name = 'A', recruiting = false }, FactionsZ.cleanFilter({ recruiting = true }))") is False,
+      "filtro Recrutando deveria barrar quem nao recruta")
+check(lua.eval("FactionsZ.matchFilter({ name = 'A', slots = 3, memberCount = 3 }, FactionsZ.cleanFilter({ open = true }))") is False,
+      "filtro Com vagas deveria barrar faccao cheia")
+check(lua.eval("FactionsZ.matchFilter({ name = 'A', memberCount = 3 }, FactionsZ.cleanFilter({ open = true }))") is True,
+      "sem limite de vagas a faccao sempre tem vaga")
+check(lua.eval("FactionsZ.matchFilter({ name = 'A', onlineCount = 0 }, FactionsZ.cleanFilter({ online = true }))") is False,
+      "filtro Online deveria barrar faccao sem ninguem online")
+check(len(lua.eval("FactionsZ.cleanFilter({ q = string.rep('x', 200) }).q")) == 32, "busca deveria ser cortada no limite")
+
+lua.execute(f"FactionsZ_Window.open(); {W}:setTab('ranking')")
+advance(3000)
+lua.execute(f"serverSays('Ranking', {ranking_payload()})")
+frame_window()
+check(lua.eval(f"{W}.searchEntry:getIsVisible()") is True, "a busca deveria aparecer na aba Ranking")
+check(lua.eval(f"#{W}.filterBtns") == 3, "deveria haver 3 filtros (Recrutando, Com vagas, Online)")
+tx = texts(frame_window())
+check(any("Buscar faccao" in t for t in tx), "campo vazio deveria mostrar a dica de busca")
+check(lua.eval(f"{W}.rankList.count") == 6, "sem filtro a lista mostra todos os cards")
+
+# digitar filtra na hora (no que a janela tem) e manda ao servidor so depois da pausa
+lua.execute(f"{W}.rankList:setSelected(2)")      # Lobos de Knox
+check(lua.eval(f"{W}.selectedKey") == "stable:2", "selecionar deveria guardar a chave")
+clear_sent()
+lua.execute(f"{W}.searchEntry:setText('KNOX')")
+frame_window()
+check(lua.eval(f"{W}.rankList.count") == 1, "buscar KNOX deveria deixar so Lobos de Knox (sem caixa)")
+check(lua.eval(f"{W}.rankList:getSelected().key") == "stable:2", "a selecao deveria seguir a mesma faccao depois de filtrar")
+check(sent("RequestRanking") == [], "nao deveria pedir ao servidor a cada letra")
+tx = texts(frame_window())
+check(any(t == "1 de 6" for t in tx), f"contador deveria mostrar 1 de 6: {[t for t in tx if ' de ' in t]}")
+check(not any("Buscar faccao" in t for t in tx), "com texto a dica some")
+check(lua.eval(f"{W}.searchClear:getIsVisible()") is True, "com texto o botao de limpar aparece")
+advance(400)
+frame_window()
+check(sent("RequestRanking") == ["RequestRanking"], f"depois da pausa a busca vai ao servidor: {sent()}")
+check(lua.eval("__sent[#__sent].args.filter.q") == "KNOX", "o pedido deveria levar o texto da busca")
+advance(400)
+frame_window()
+check(len(sent("RequestRanking")) == 1, "o mesmo filtro nao deveria ser pedido de novo")
+
+lua.execute(f"{W}.searchEntry:setText('ana')")      # lider
+frame_window()
+check(lua.eval(f"{W}.rankList.count") == 1 and lua.eval(f"{W}.rankList.items[1].key") == "stable:1",
+      "buscar pelo lider (Ana) deveria achar Guardioes")
+check(lua.eval(f"{W}.selectedKey") is None, "faccao selecionada que saiu do filtro perde a selecao")
+lua.execute(f"{W}:onFilterClear()")
+check(lua.eval(f"{W}.rankList.count") == 6 and lua.eval(f"{W}.searchEntry:getText()") == "", "Limpar volta a lista inteira")
+
+# filtros de alternar
+def toggle(fid):
+    lua.execute(f"for _, b in ipairs({W}.filterBtns) do if b.filterId == '{fid}' then b.onclick(b.target, b) end end")
+
+
+toggle("recruiting")
+check(lua.eval(f"{W}.rankList.count") == 3, "Recrutando deveria deixar so as 3 que recrutam")
+check(lua.eval(f"{W}.filterBtns[1].kind") == "primary", "filtro ligado fica destacado")
+toggle("online")
+check(lua.eval(f"{W}.rankList.count") == 3, "as 3 que recrutam tem gente online")
+toggle("recruiting")
+check(lua.eval(f"{W}.rankList.count") == 4, "so Online: 4 faccoes com alguem online")
+check(lua.eval(f"{W}.filterBtns[1].kind") == "neutral", "filtro desligado volta ao normal")
+advance(400)
+clear_sent()
+frame_window()
+check(lua.eval("__sent[#__sent].args.filter.online") is True and lua.eval("__sent[#__sent].args.filter.recruiting") is None,
+      "o pedido deveria levar os filtros ligados")
+toggle("online")
+lua.execute(f"{W}.searchEntry:setText('zzz')")
+frame_window()
+tx = texts(frame_window())
+check(any("Nenhuma faccao encontrada" in t for t in tx), "filtro sem resultado deveria explicar")
+check(any(t == "0 de 6" for t in tx), "contador com 0 resultados")
+
+# resposta do servidor ja filtrada (lista inteira de 180): contador do servidor e podio de verdade
+advance(400)
+frame_window()
+srv = (f"{{cards={{{CARDS[3]}}},total=180,matched=12,filtered=true,podium={{{CARDS[0]},{CARDS[1]},{CARDS[2]}}},"
+       f"mine=nil,isOwner=false,isOfficer=false,canManage=false,cooldownS=0,unread=0,weights={WEIGHTS}}}")
+lua.execute(f"{W}.searchEntry:setText('unidos'); {W}.filter.q = 'unidos'; {W}.filterSentKey = {W}:filterKey(); {W}.filterDirtyAt = nil")
+lua.execute(f"serverSays('Ranking', {srv})")
+tx = texts(frame_window())
+check(any(t == "12 de 180" for t in tx), f"contador deveria usar o total do servidor: {[t for t in tx if ' de ' in t]}")
+check(any("Guardioes do Refugio" in t for t in tx) and any(t.startswith("Ordem do Am") for t in tx),
+      "o podio deveria continuar com o top 3 real mesmo com a lista filtrada")
+check(lua.eval(f"{W}.rankList.count") == 1, "a lista mostra o que o servidor filtrou")
+lua.execute(f"{W}:onFilterClear()")
+advance(400)
+frame_window()
+check(lua.eval("__sent[#__sent].args.filter") is None, "busca limpa pede o ranking sem filtro")
+lua.execute(f"serverSays('Ranking', {ranking_payload()})")
+lua.execute(f"{W}:setTab('faction')")
+check(lua.eval(f"{W}.searchEntry:getIsVisible()") is False and lua.eval(f"{W}.filterBtns[1]:getIsVisible()") is False,
+      "busca e filtros so aparecem no Ranking")
+lua.execute(f"{W}:setTab('ranking')")
+print("9b) Busca e filtros: sem acento, varios termos, lider/tag, Recrutando/Com vagas/Online, pausa antes do servidor, podio real")
+
+# ---------- 9c) aba Temporada ----------------------------------------------------------------------
+NOW_S = int(lua.eval("getTimestamp and getTimestamp() or os.time()"))
+season_full = ("{n=3,leftS=12*86400,days=30,minDays=7,top=3,bank=true,"
+               "prizes={'Base.Money:50,Base.Axe','Base.Money:25',''},"
+               f"log={{{{n=2,ts={NOW_S - 3 * 86400},winners={{{{name='Lobos de Knox',pos=1}},{{name='Cinzas',pos=2}},{{name='Os Ultimos',pos=3}}}}}},"
+               f"{{n=1,ts={NOW_S - 40 * 86400},winners={{{{name='Guardioes do Refugio',pos=1}}}}}}}}}}")
+season_top = ("{{key='stable:2',name='Lobos de Knox',tag='LBK',style={e=3,c=7},pos=1,score=640},"
+              "{key='stable:3',name='Ordem do Amanhecer',style={e=4,c=2},pos=2,score=410},"
+              "{key='stable:5',name='Os Ultimos',style={e=6,c=8},pos=3,score=230},"
+              "{key='stable:4',name='Sobreviventes Unidos',tag='SU',style={e=5,c=5},pos=4,score=120},"
+              "{key='stable:6',name='Cinzas',tag='CZ',style={e=7,c=3},pos=5,score=60}}")
+mine_season = CARDS[0][:-1] + ",seasonPos=9,seasonScore=20}"
+
+
+PRIZE_INFO = "{count=2,money=750,bank=true,items={{item='Base.Axe',amount=1}}}"
+
+
+def season_payload(season=season_full, top=season_top, prizes=2, mine=mine_season, info=PRIZE_INFO):
+    return (f"{{cards={{{','.join(CARDS)}}},total=6,mine={mine},isOwner=true,isOfficer=false,canManage=true,"
+            f"cooldownS=0,unread=0,weights={WEIGHTS},season={season},seasonTop={top},prizes={prizes},prizeInfo={info}}}")
+
+
+lua.execute(f"serverSays('Ranking', {season_payload()})")
+lua.execute(f"{W}:setTab('season')")
+o = frame_window()
+tx = texts(o)
+tex = [str(op[1]) for op in o if op[0] == "tex"]
+for want in ("TEMPORADA DE FACCOES", "Temporada 3", "Dia 18 de 30", "TERMINA EM", "12d", "Premiacao", "1o lugar", "2o lugar",
+             "3o lugar", "50 na conta", "Axe", "25 na conta", "So o trofeu", "Classificacao", "Como funciona",
+             "Campeoes anteriores", "Lobos de Knox", "Voce tem 2 premios esperando"):
+    check(any(want in t for t in tx), f"aba Temporada sem '{want}'")
+check("7 dias ou mais" in " ".join(tx), "regras deveriam explicar os dias minimos na faccao")
+check(any("Premio por jogador" in t for t in tx), "a Premiacao deveria dizer que o premio e por jogador")
+check("POR JOGADOR" in " ".join(tx) and "nao e dividido" in " ".join(tx), "a regra deveria dizer que cada membro recebe o premio inteiro")
+check(any("cada membro recebe" in t for t in tx), "os cartoes deveriam dizer que cada membro recebe os itens")
+check(any("30 dias reais" in t for t in tx), "regras deveriam explicar a duracao")
+check(any("750 direto na sua conta do banco + 1 item(ns) no inventario" in t for t in tx),
+      "o aviso do premio deveria dizer quanto vai para a conta do banco e o que vai para o inventario")
+check("conta do banco e os itens vao para o inventario" in " ".join(tx), "a regra do resgate deveria falar do banco")
+check(lua.eval(f"{W}.claimBtn:getIsVisible()") is True, "o botao Resgatar deveria aparecer no aviso do premio")
+check(lua.eval(f"{W}.claimBtn.title") == "Resgatar" and lua.eval(f"{W}.claimBtn.kind") == "primary", "botao Resgatar com o titulo certo")
+advance(1000)
+clear_sent()
+lua.execute(f"local b = {W}.claimBtn; b.onclick(b.target, b)")
+check(sent("ClaimPrizes") == ["ClaimPrizes"], f"Resgatar deveria pedir o resgate ao servidor: {sent()}")
+advance(1000)
+clear_sent()
+lua.execute("__toastShow = RZUI.Toast.show; __toasts = {}; RZUI.Toast.show = function(t, k) table.insert(__toasts, t) end")
+lua.execute("serverSays('Result', { ok = true, code = 'prizes_claimed_bank', who = 750, count = 2 })")
+lua.execute("RZUI.Toast.show = __toastShow")
+check("RequestRanking" in sent(), "depois do resgate a janela pede o ranking de novo (o aviso some)")
+check("750 depositados na sua conta do banco" in (lua.eval("__toasts[1]") or ""),
+      f"o aviso do resgate deveria dizer quanto foi para o banco: {lua.eval('__toasts[1]')}")
+check(any("sua faccao: #9" in t for t in tx), "a classificacao deveria dizer a posicao da faccao do jogador")
+check(any("Guardioes do Refugio" in t for t in tx), "a faccao do jogador fora do top 5 aparece no fim da classificacao")
+for art_name in ("banners/ruinas_entardecer", "emblems/temporada", "trophies/ouro", "trophies/prata", "trophies/bronze",
+                 "rewards/dinheiro", "rewards/machado"):
+    check(any(art_name in t for t in tex), f"aba Temporada deveria desenhar a ilustracao {art_name}")
+advance(1000)
+frame_window()
+check(footer_state("prizes") == "hidden" and footer_state("refresh") == "on",
+      "rodape da Temporada: so Atualizar (o resgate e o botao do aviso, um botao principal por tela)")
+check(lua.eval(f"{W}.searchEntry:getIsVisible()") is False, "a busca nao aparece na Temporada")
+
+# rolagem: conteudo maior que o cartao rola com a roda do mouse e para nos limites
+content_h = lua.eval(f"{W}.seasonContentH")
+view_h = lua.eval(f"select(2, {W}:seasonView())")
+check(content_h > view_h, f"com premios + classificacao + regras + campeoes o conteudo deveria rolar ({content_h} <= {view_h})")
+lua.execute(f"{W}:onMouseWheel(1)")
+check(lua.eval(f"{W}.seasonScroll") > 0, "roda do mouse deveria rolar a Temporada")
+lua.execute(f"for i = 1, 50 do {W}:onMouseWheel(1) end")
+frame_window()
+check(lua.eval(f"{W}.seasonScroll") == content_h - view_h, "a rolagem deveria parar no fim do conteudo")
+check(lua.eval(f"{W}.claimBtn:getIsVisible()") is False, "rolado para longe, o botao Resgatar some com o aviso")
+tx = texts(frame_window())
+check(any("Guardioes do Refugio" in t for t in tx), "no fim da rolagem os campeoes antigos aparecem")
+lua.execute(f"for i = 1, 50 do {W}:onMouseWheel(-1) end")
+check(lua.eval(f"{W}.seasonScroll") == 0, "a rolagem deveria parar no topo")
+clips = [op for op in frame_window() if op[0] == "clip"]
+check(len(clips) >= 1, "o conteudo da Temporada deveria ser recortado no cartao")
+
+# servidor antigo (sem duracao, premios, campeoes ou classificacao): nada quebra, textos honestos
+old_season = "{n=2,leftS=5*3600,minDays=0,top=1,lastN=1,lastWinner='Cinzas'}"
+lua.execute(f"serverSays('Ranking', {season_payload(season=old_season, top='nil', prizes=0, mine=CARDS[0])})")
+tx = texts(frame_window())
+check(any("Termina em 5h" in t for t in tx), "sem a duracao mostra so quanto falta")
+check(any("Definido pela administracao" in t for t in tx), "sem a lista de premios diz que a administracao define")
+check(any("Nao premiado" in t for t in tx), "lugares alem do top ficam como nao premiados")
+check("cada membro da faccao recebe o premio inteiro" in " ".join(tx), "sem dias minimos, cada membro recebe o premio inteiro")
+check(any("Cinzas" in t for t in tx), "o ultimo campeao (lastWinner) aparece mesmo sem o historico")
+check(any("Ninguem pontuou" in t for t in tx), "sem classificacao, diz que ninguem pontuou")
+check(footer_state("prizes") == "hidden", "sem premio pendente nao ha botao Premios")
+check(lua.eval(f"{W}.claimBtn:getIsVisible()") is False, "sem premio pendente nao ha botao Resgatar")
+
+# temporadas desligadas
+lua.execute(f"serverSays('Ranking', {ranking_payload()})")
+tx = texts(frame_window())
+check(any("Temporadas desligadas" in t for t in tx), "sem temporada a aba explica que esta desligada")
+lua.execute(f"{W}:setTab('ranking')")
+print("9c) Temporada: banner, dia/duracao, premios com arte dos itens, classificacao, regras, campeoes, rolagem, servidor antigo, desligada")
+
+# ---------- 9d) ilustracoes nos estados vazios e no podio ------------------------------------------
+lua.execute(f"serverSays('Ranking', {ranking_payload()})")
+tex = [str(op[1]) for op in frame_window() if op[0] == "tex"]
+check(all(any(n in t for t in tex) for n in ("trophies/ouro", "trophies/prata", "trophies/bronze")),
+      "o podio deveria desenhar as tacas de ouro, prata e bronze")
+lua.execute(f"{W}:setTab('seek')")
+lua.execute("serverSays('Seekers', { items = {} })")
+tex = [str(op[1]) for op in frame_window() if op[0] == "tex"]
+check(any("emblems/megafone" in t for t in tex), "quadro vazio deveria mostrar o megafone")
+lua.execute(f"{W}:setTab('mail')")
+lua.execute("serverSays('Mail', { items = {}, unread = 0 })")
+tex = [str(op[1]) for op in frame_window() if op[0] == "tex"]
+check(any("emblems/carta" in t for t in tex), "caixa vazia deveria mostrar a carta")
+lua.execute(f"{W}:setTab('ranking')")
+print("9d) Ilustracoes: tacas no podio, megafone no quadro vazio, carta na caixa vazia")
+
 # ---------- 10) sem o kit -------------------------------------------------------------------------
 lua.execute('''
   local saved = { RZUI = RZUI, win = FactionsZ_Window, hud = FactionsZ_HUDButton }
@@ -942,6 +1214,16 @@ def previews(outdir):
 
     lua.execute(f"{w}:setTab('ranking')")
     shot("factionsz_ranking.png")
+    lua.execute(f"serverSays('Ranking', {season_payload(mine=CARDS[0][:-1] + ',seasonPos=7,seasonScore=35}')})")
+    lua.execute(f"{w}:setTab('season')")
+    shot("factionsz_temporada.png")
+    lua.execute(f"for i = 1, 50 do {w}:onMouseWheel(1) end")
+    shot("factionsz_temporada_fim.png")
+    lua.execute(f"{w}:setTab('ranking')")
+    lua.execute(f"{w}.filter.recruiting = true; {w}.searchEntry:setText('o'); {w}:onFilterChanged()")
+    shot("factionsz_ranking_filtro.png")
+    lua.execute(f"{w}:onFilterClear(); {w}.filter.recruiting = false; {w}:onFilterChanged()")
+    lua.execute(f"serverSays('Ranking', {ranking_payload(mine=CARDS[0], is_owner=True, unread=2)})")
     lua.execute(f"{w}:openDetails('stable:1')")
     lua.execute(f"serverSays('Faction', {detail_goal})")
     lua.execute(f"{w}.memberList:setSelected(3)")

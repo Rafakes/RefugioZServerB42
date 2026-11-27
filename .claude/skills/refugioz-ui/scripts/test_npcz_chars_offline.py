@@ -170,6 +170,7 @@ NPCZ.Arms = {{ known = function(t) return t == "Base.Pistol" or t == "Base.Shotg
   makeItem = function(t) if __names[t] then return mkItem(t) end return nil end }}
 require "NPCZ_05_Lines"
 require "NPCZ_40_Chars"
+require "NPCZ_40_Jewels"
 NPCZ.players = function() return {{ __me }} end
 NPCZ.Inventory = {{ of = function(r) r.inv = r.inv or {{ list = {{}} }}; return r.inv end, changed = function() end,
   cashItems = function(d) local out = {{}}; for _ = 1, d do out[#out + 1] = mkItem("Base.Money") end; return out end }}
@@ -540,6 +541,66 @@ check(len(top3) == 1 and top3[0].startswith("Falar com"), f"jogador: um item so,
 lua.execute("__me.getAccessLevel = function() return 'admin' end; __me.isAccessLevel = function(_, l) return l == 'admin' end")
 print("6b) guia de iniciantes: modelo pronto, presentes abrem Eventos (sem o mod, aviso); menu: um item por NPC e um 'NPCZ (admin)'")
 
+# ---------- 6c) compra de joias: aba do editor e linha da loja ----------------------------------------
+lua.execute('__names["Base.Diamond"] = "Diamante"; __names["Base.Ruby"] = "Rubi"')
+lua.execute(f"{W}:setVisible(true)")
+list_click(f"{W}.charList", 1)
+if lua.eval(f"{W}.selectedId") != "c1":
+    lua.execute(f"{W}:load(NPCZ.CharClient.def('c1'))")
+lua.execute(f"{W}.tabs:setActive('jewels'); {W}:showTab('jewels')")
+advance(1000)
+o = frame(W)
+check("Desligado: este personagem nao compra joias." in texts(o), "aba Joias desligada por padrao")
+check(lua.eval(f"{W}.jewelDiamond:getText()") == "2" and lua.eval(f"{W}.jewelNormal:getText()") == "1", "precos 2 e 1 ja preenchidos")
+check(not lua.eval(f"{W}:dirty()"), "abrir a aba Joias nao suja o modelo")
+lua.execute(f"{W}.jewelTick:setSelected(1, true)")
+advance(1000)
+o = frame(W)
+check("Com diamante: $2.   Outras: $1." in texts(o) and lua.eval(f"{W}:dirty()") is True, "resumo dos precos e 'nao salvo'")
+lua.execute(f"__pick({W}.jewelPay, 'caps')")
+advance(1000)
+check("O TsT nao esta ativo: a venda fica indisponivel." in texts(frame(W)), "tampinhas sem o TsT: aviso no editor")
+lua.execute(f"__pick({W}.jewelPay, 'money')")
+btn(f"{W}.saveBtn")
+advance(2000)
+frame(W)
+j = lua.eval('NPCZ.CharServer.get("c1").shop.jewels')
+check(j.on is True and j.pay == "money" and j.diamond == 2 and j.normal == 1, "compra de joias salva no servidor")
+check(not lua.eval(f"{W}:dirty()"), "depois de salvar: tudo salvo")
+lua.execute(f"{W}:setVisible(false)")
+lua.execute("__me.x = 100; __me._inv.list = {}")
+lua.execute("for _, t in ipairs({ 'Base.Diamond', 'Base.Diamond', 'Base.Ruby' }) do __me._inv:AddItem(t) end")
+advance(1000)
+lua.execute(f'NPCZ.CharTalk.open(__me, {{ stamp = {{ id = "{RID}", name = "Irma Celeste" }} }})')
+advance(1000)
+lua.execute(f"{TK}:onTab('shop')")
+advance(10)
+o = frame(TK)
+lua.execute(f"{TK}:update()")
+o = frame(TK)
+t = texts(o)
+check("Vender suas joias: $5" in t, f"linha das joias no topo da loja")
+check("com diamante: 2 x $2   -   outras: 1 x $1" in t, "detalhe: quantas e quanto cada")
+check(any(x.startswith("Voce entrega 3 joias e recebe $5.") for x in t), "resumo da venda")
+check(lua.eval(f"{TK}.buyBtn.title") == "Vender tudo" and enabled(f"{TK}.buyBtn"), "botao vira 'Vender tudo'")
+list_click(f"{TK}.list", 2)
+lua.execute(f"{TK}:update()")
+check(lua.eval(f"{TK}.buyBtn.title") == "Negociar", "numa oferta o botao volta a 'Negociar'")
+list_click(f"{TK}.list", 1)
+lua.execute(f"{TK}:update()")
+jewel_shot = frame(TK)
+advance(1000)
+btn(f"{TK}.buyBtn")
+advance(1000)
+lua.execute(f"{TK}:update()")
+t = texts(frame(TK))
+money = lua.eval("(function() local n = 0; for _, it in ipairs(__me._inv.list) do if it._t == 'Base.Money' then n = n + 1 end end; return n end)()")
+check(money == 5, f"vendeu: $5 no inventario ({money})")
+check("Vender suas joias" in t and "sem joias" in t and not enabled(f"{TK}.buyBtn"), "sem mais joias: linha desligada")
+lua.execute(f"{TK}:close()")
+lua.execute("for _, t in ipairs({ 'Base.Diamond', 'Base.Ruby' }) do __me._inv:AddItem(t) end")
+print("6c) joias: aba do editor (precos, moeda, salvar), linha 'Vender suas joias', Vender tudo, pagamento")
+
 # ---------- 7) sem o kit ----------------------------------------------------------------------------
 lua.execute("""
   local saved = { RZUI = RZUI, t = NPCZ.CharTalk, e = NPCZ.CharEditor, tw = NPCZ_CharTalkWindow, ew = NPCZ_CharEditorWindow }
@@ -562,9 +623,9 @@ def previews(outdir):
         o = frame(expr)
         K.rasterize(o, name, outdir, crop=(int(wx) - pad, int(wy) - pad, int(wx + ww) + pad, int(wy + wh) + pad), scale=1)
 
-    lua.execute(f"{W}:setX(20); {W}:setY(20)")
+    lua.execute(f"{W}:setVisible(true); {W}:setX(20); {W}:setY(20)")
     for tab, name in (("look", "chars_aparencia"), ("lines", "chars_falas"), ("talk", "chars_dialogo"),
-                      ("shop", "chars_loja"), ("world", "chars_mundo")):
+                      ("shop", "chars_loja"), ("jewels", "chars_joias"), ("world", "chars_mundo")):
         lua.execute(f"{W}.tabs:setActive('{tab}')")
         if tab == "talk":
             list_click(f"{W}.nodeList", 1)

@@ -5,6 +5,7 @@ Saida em Contents/mods/RZ_UIKit/42/media/ui/RZUI/art/:
   benefits/<nome>.png   128x128  beneficios / vantagens (apoiador, zpoints, safehouse, veiculo)
   vehicles/<nome>.png   128x128  veiculo protegido, garagem, chave, titulo, vaga vazia
   emblems/<nome>.png    128x128  brasoes
+  backgrounds/<nome>.png 128x256 fundos (retrato do personagem)
   banners/<nome>.png   1024x256  paisagens para cabecalho (somem para a esquerda via alfa)
 
 No Lua: RZUI.Art.draw(ui, "rewards/dinheiro", x, y, 56)  (ver RZUI/Art.lua; o nome do arquivo
@@ -592,6 +593,125 @@ def emblema():
     return a.done()
 
 
+# ---- trofeus (podio, premiacao de temporada) ------------------------------------------------------
+
+METALS = {
+    # base, sombra, luz, brilho
+    "ouro": ((222, 172, 56, 255), (166, 118, 28, 255), (252, 214, 110, 255), (255, 244, 206, 255)),
+    "prata": ((176, 184, 196, 255), (122, 130, 144, 255), (220, 226, 234, 255), (250, 252, 255, 255)),
+    "bronze": ((196, 122, 70, 255), (140, 82, 44, 255), (232, 164, 110, 255), (255, 222, 190, 255)),
+}
+
+
+def _trofeu(metal, place):
+    base, dark, light, shine = METALS[metal]
+    a = Art()
+    if metal == "ouro":
+        glow(a, (10, 6, 118, 110), (255, 210, 100, 80), 12)
+    a.shadow(64, 116, 36, 6)
+    # alcas
+    a.arc((14, 26, 50, 66), 90, 270, dark, 6)
+    a.arc((78, 26, 114, 66), 270, 450, dark, 6)
+    # taca
+    cup = [(28, 18), (100, 18), (98, 40), (90, 60), (76, 72), (52, 72), (38, 60), (30, 40)]
+    a.poly(cup, base)
+    a.d.polygon(pts([(84, 22), (96, 22), (94, 40), (86, 58), (78, 66), (84, 40)]), fill=dark)
+    a.d.polygon(pts([(36, 22), (46, 22), (46, 46), (50, 64), (42, 58), (36, 42)]), fill=light)
+    a.rrect(24, 12, 104, 22, 3, light)                                     # borda
+    a.d.rectangle((P(30, 15), P(70, 17)), fill=shine)
+    # haste e no
+    a.poly([(56, 72), (72, 72), (70, 86), (58, 86)], dark)
+    a.ellipse(52, 82, 76, 92, base, ol=2.4)
+    # base em degraus
+    a.rrect(40, 92, 88, 102, 2, base)
+    a.rrect(32, 102, 96, 114, 3, (52, 44, 48, 255))
+    a.d.rectangle((P(36, 105), P(92, 107)), fill=(84, 72, 76, 255))
+    # numero do lugar na placa e estrela na taca
+    a.poly(star_pts(64, 42, 13, 5.5), dark, ol=0)
+    a.poly(star_pts(63, 40, 13, 5.5), shine, ol=2)
+    plate = {"1": light, "2": light, "3": light}[place]
+    a.rrect(56, 104, 72, 113, 1.5, plate, ol=1.4)
+    if metal == "ouro":
+        for (sx, sy, r) in ((110, 14, 6), (18, 20, 4), (106, 70, 3.5)):
+            a.poly(star_pts(sx, sy, r, r * 0.35, 4, -90), shine, ol=0)
+    return a.done()
+
+
+def trofeu_ouro():
+    return _trofeu("ouro", "1")
+
+
+def trofeu_prata():
+    return _trofeu("prata", "2")
+
+
+def trofeu_bronze():
+    return _trofeu("bronze", "3")
+
+
+# ---- emblemas das faccoes --------------------------------------------------------------------------
+
+def emblema_faccoes():
+    """Escudo com duas bandeiras cruzadas atras: faccoes / grupo."""
+    a = Art()
+    a.shadow(64, 116, 40, 6)
+    pole = (110, 84, 60, 255)
+    # bandeiras cruzadas (mastros + pano)
+    a.line([(22, 112), (88, 10)], pole, 4)
+    a.line([(106, 112), (40, 10)], pole, 4)
+    a.poly([(86, 12), (116, 18), (108, 30), (118, 42), (80, 40)], (196, 42, 46, 255), ol=2.4)
+    a.d.polygon(pts([(88, 16), (110, 21), (104, 28), (86, 26)]), fill=(226, 84, 84, 255))
+    a.poly([(42, 12), (12, 18), (20, 30), (10, 42), (48, 40)], (70, 120, 190, 255), ol=2.4)
+    a.d.polygon(pts([(40, 16), (18, 21), (24, 28), (42, 26)]), fill=(120, 164, 222, 255))
+    # escudo
+    sh = [(64, 34), (96, 42), (94, 74), (84, 94), (64, 108), (44, 94), (34, 74), (32, 42)]
+    a.poly(sh, (78, 82, 92, 255))
+    inner = [(64, 41), (89, 47), (87, 73), (79, 89), (64, 100), (49, 89), (41, 73), (39, 47)]
+    a.d.polygon(pts(inner), fill=(52, 54, 62, 255))
+    a.d.polygon(pts([(64, 41), (89, 47), (88, 58), (40, 58), (39, 47)]), fill=(68, 70, 80, 255))
+    # tres figuras (grupo)
+    for cx, s, col in ((52, 0.8, (170, 176, 188, 255)), (76, 0.8, (170, 176, 188, 255)), (64, 1.0, (236, 238, 242, 255))):
+        a.ellipse(cx - 6 * s, 60 - 4 * s, cx + 6 * s, 72 - 4 * s, col, ol=1.6)
+        a.poly([(cx - 10 * s, 92), (cx - 9 * s, 80 - 2 * s), (cx, 74 - 2 * s), (cx + 9 * s, 80 - 2 * s), (cx + 10 * s, 92)], col, ol=1.6)
+    return a.done()
+
+
+def emblema_megafone():
+    """Megafone com ondas: anuncio / recrutamento (quadro Procuro faccao vazio)."""
+    a = Art()
+    a.shadow(60, 112, 40, 6)
+    body, dark, light = (226, 228, 232, 255), (160, 164, 172, 255), (252, 252, 254, 255)
+    # cone
+    a.poly([(30, 50), (84, 22), (92, 26), (92, 94), (84, 98), (30, 72)], body)
+    a.d.polygon(pts([(36, 66), (86, 90), (86, 96), (32, 72)]), fill=dark)
+    a.d.polygon(pts([(36, 52), (82, 28), (84, 34), (38, 56)]), fill=light)
+    a.ellipse(82, 22, 100, 98, (196, 42, 46, 255))                         # boca
+    a.ellipse(87, 30, 97, 90, (130, 26, 30, 255), ol=0)
+    # traseira e cabo
+    a.rrect(16, 46, 34, 76, 4, (70, 74, 84, 255))
+    a.poly([(40, 72), (52, 76), (48, 104), (36, 102)], (70, 74, 84, 255))
+    # ondas
+    for k, r in enumerate((10, 18)):
+        a.arc((100 - r, 60 - r * 1.6, 100 + r * 1.2, 60 + r * 1.6), 300, 420, (252, 214, 110, 255), 3.4, ol=1.6)
+    return a.done()
+
+
+def emblema_carta():
+    """Envelope com selo de cera: caixa de entrada vazia."""
+    a = Art()
+    a.shadow(64, 108, 48, 7)
+    paper, paper_d, paper_l = (236, 228, 208, 255), (200, 188, 160, 255), (250, 246, 234, 255)
+    a.rrect(14, 34, 114, 100, 4, paper)
+    a.d.polygon(pts([(14, 100), (64, 62), (114, 100)]), fill=paper_d)
+    a.d.line(pts([(14, 100), (64, 62), (114, 100)]), fill=INK, width=W(2))
+    a.poly([(14, 36), (114, 36), (64, 74)], paper_l, ol=2.4)                # aba
+    # selo de cera com Z
+    a.ellipse(50, 56, 78, 84, (176, 36, 40, 255))
+    a.ellipse(54, 60, 74, 80, (206, 60, 60, 255), ol=0)
+    a.poly(z_glyph(64, 70, 12), (120, 20, 24, 255), ol=0)
+    return a.done()
+
+
 # ---- banner --------------------------------------------------------------------------------------
 
 BW, BH, BS = 1024, 256, 2
@@ -866,6 +986,44 @@ def veh_vaga_vazia():
     return a.done()
 
 
+# ---- fundos ---------------------------------------------------------------------------------------
+
+def retrato():
+    """Fundo do retrato do personagem (128x256): holofote escuro, chao dourado e vinheta."""
+    w, h, ss = 128, 256, 4
+    W_, H_ = w * ss, h * ss
+    img = Image.new("RGBA", (W_, H_), (0, 0, 0, 255))
+    d = ImageDraw.Draw(img)
+    for y in range(H_):                                   # gradiente vertical
+        t = y / H_
+        c = (round(16 + 18 * (1 - abs(t - 0.45) * 1.6)), round(15 + 14 * (1 - abs(t - 0.45) * 1.6)), round(19 + 14 * (1 - abs(t - 0.45) * 1.6)))
+        d.line([(0, y), (W_, y)], fill=c + (255,))
+    spot = Image.new("RGBA", (W_, H_), (0, 0, 0, 0))     # holofote de cima
+    ImageDraw.Draw(spot).polygon([(W_ * 0.38, 0), (W_ * 0.62, 0), (W_ * 0.95, H_ * 0.9), (W_ * 0.05, H_ * 0.9)],
+                                 fill=(255, 220, 160, 26))
+    spot = spot.filter(ImageFilter.GaussianBlur(14 * ss))
+    img = Image.alpha_composite(img, spot)
+    floor = Image.new("RGBA", (W_, H_), (0, 0, 0, 0))    # chao iluminado
+    fd = ImageDraw.Draw(floor)
+    fd.ellipse((W_ * 0.08, H_ * 0.86, W_ * 0.92, H_ * 0.97), fill=(255, 200, 100, 70))
+    floor = floor.filter(ImageFilter.GaussianBlur(6 * ss))
+    img = Image.alpha_composite(img, floor)
+    ring = Image.new("RGBA", (W_, H_), (0, 0, 0, 0))
+    ImageDraw.Draw(ring).ellipse((W_ * 0.14, H_ * 0.885, W_ * 0.86, H_ * 0.955), outline=(252, 214, 110, 150), width=2 * ss)
+    img = Image.alpha_composite(img, ring.filter(ImageFilter.GaussianBlur(0.6 * ss)))
+    wm = Image.new("RGBA", (W_, H_), (0, 0, 0, 0))       # Z do servidor bem apagado
+    zd = ImageDraw.Draw(wm)
+    zd.polygon([(x * ss, y * ss) for x, y in z_glyph(64, 112, 70)], fill=(255, 255, 255, 10))
+    img = Image.alpha_composite(img, wm)
+    vig = Image.new("L", (W_, H_), 0)                     # vinheta
+    ImageDraw.Draw(vig).rectangle((0, 0, W_, H_), outline=255, width=10 * ss)
+    vig = vig.filter(ImageFilter.GaussianBlur(14 * ss))
+    dark = Image.new("RGBA", (W_, H_), (0, 0, 0, 255))
+    dark.putalpha(vig.point(lambda v: round(v * 0.75)))
+    img = Image.alpha_composite(img, dark)
+    return img.resize((w, h), Image.LANCZOS)
+
+
 ART = {
     "rewards": {
         "dinheiro": dinheiro, "feijao": feijao, "pe_de_cabra": pe_de_cabra, "machado": machado,
@@ -880,7 +1038,10 @@ ART = {
         "protegido": veh_protegido, "garagem": veh_garagem, "chave": veh_chave,
         "titulo": veh_titulo, "vaga_vazia": veh_vaga_vazia,
     },
-    "emblems": {"temporada": emblema},
+    "backgrounds": {"retrato": retrato},
+    "trophies": {"ouro": trofeu_ouro, "prata": trofeu_prata, "bronze": trofeu_bronze},
+    "emblems": {"temporada": emblema, "faccoes": emblema_faccoes, "megafone": emblema_megafone,
+                "carta": emblema_carta},
     "banners": {"ruinas_entardecer": banner},
 }
 
@@ -892,16 +1053,18 @@ def main():
         for name, fn in table.items():
             img = fn()
             img.save(OUT / folder / f"{name}.png", optimize=True)
-            (banners if folder == "banners" else tiles).append(img)
+            (banners if folder in ("banners", "backgrounds") else tiles).append(img)
     print(f"{len(tiles)} ilustracoes + {len(banners)} banner(s) gravados em {OUT}")
 
     cell, cols = 140, 10
     rows = math.ceil(len(tiles) / cols)
-    sheet = Image.new("RGB", (cell * cols, len(banners) * (BH + 8) + 8 + rows * cell), (33, 33, 38))
+    sheet = Image.new("RGB", (cell * cols, BH + 16 + rows * cell), (33, 33, 38))
     y = 8
+    bx = 0
     for b in banners:
-        sheet.paste(b, (0, y), b)
-        y += BH + 8
+        sheet.paste(b, (bx, y), b)
+        bx += b.width + 8
+    y += BH + 8
     for i, img in enumerate(tiles):
         sheet.paste(img, ((i % cols) * cell + 6, y + (i // cols) * cell + 6), img)
     prev = pathlib.Path(tempfile.gettempdir()) / "rzui_preview"

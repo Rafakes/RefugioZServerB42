@@ -1,6 +1,6 @@
 # Ícones do kit
 
-62 ícones planos e brancos (tingidos pela cor do token), em `media/ui/RZUI/icons/<nome>_16.png` e `_24.png`. Arte original gerada por `scripts/gen_ui_icons.py` (grade de 24 unidades, traço de 2, pontas redondas). Para ver todos: `python scripts/gen_ui_icons.py --sheet folha.png`.
+82 ícones planos e brancos (tingidos pela cor do token), em `media/ui/RZUI/icons/<nome>_16.png` e `_24.png`. Arte original gerada por `scripts/gen_ui_icons.py` (grade de 24 unidades, traço de 2, pontas redondas). Para ver todos: `python scripts/gen_ui_icons.py --sheet folha.png`.
 
 Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ausente = nada é desenhado (nunca erro).
 
@@ -17,6 +17,8 @@ Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ause
 | Equipamento | `figure` `shirt` `hanger` `backpack` `hand` `swap` `eye` `eye_off` `link` `unlink` | painel de equipamento (boneco, roupa, guarda-roupa, mochila, mão, trocar mãos, esconder/mostrar, acoplar/soltar) |
 | Veículo / sistema | `car` `wrench` `gear` | mecânica, configuração |
 | Eventos | `gift` `calendar` `megaphone` `ticket` | recompensa/resgate, calendário, anúncios/atualizações, voucher |
+| Personagem | `shield` `thermometer` `chart` `scale` `dna` `scissors` `razor` `book` `axe` `skull` `hourglass` `tooth` `claw` `flame` | abas (proteção, temperatura, habilidades), rótulos de informações (peso, traços, cabelo, barba, receitas), cartões (arma favorita, zumbis mortos, tempo de sobrevivência), mordida/arranhão, calor do corpo |
+| Categorias de habilidade | `run` `sword` `crosshair` `hammer` `leaf` `dumbbell` | agilidade, combate, armas de fogo, fabricação, sobrevivência, físico (também condicionamento) |
 
 ## Regras de uso
 - Cor do ícone = cor do texto ao lado (`text`/`label`/`dim`), ou a cor de estado (`good`/`warn`/`bad`) **junto de texto**.
@@ -43,10 +45,12 @@ Uso: `RZUI.Art.draw(ui, "rewards/dinheiro", x, y, 56)` (quadrada) · `RZUI.Art.d
 | `rewards/` (128) | `dinheiro` `feijao` `pe_de_cabra` `machado` `atadura` `agua` `pregos` `kit_curativos` `kit_piloto` `presente` `veiculo` `bau` `voucher_100` `voucher_200` `voucher_300` | recompensas, loja, cartões de prêmio; `bau`/`voucher_300` = grande prêmio; `presente` = recompensa sem arte própria |
 | `benefits/` (128) | `apoiador` `zpoints` `safehouse` `veiculo` | vantagens do Apoiador, planos, vitrines |
 | `vehicles/` (128) | `protegido` `garagem` `chave` `titulo` `vaga_vazia` | veículo protegido (escudo + cadeado), limite de vagas, vaga/aluguel, documento do veículo, estado vazio "nenhum veículo" (usados no ProtectVehicle) |
-| `emblems/` (128) | `temporada` | brasão ao lado de um título (temporada, evento, facção) |
+| `backgrounds/` (128×256) | `retrato` | fundo do retrato do personagem (holofote, chão dourado, vinheta) |
+| `trophies/` (128) | `ouro` `prata` `bronze` | taça do 1º/2º/3º lugar: pódio, premiação de temporada, campeões (`RZUI.Art.forPlace(pos)`) |
+| `emblems/` (128) | `temporada` `faccoes` `megafone` `carta` | brasão ao lado de um título (temporada, evento); escudo com bandeiras = facções/grupo; megafone = anúncio/recrutamento; carta com selo = caixa de entrada. Os três últimos também servem de estado vazio (`list:setEmptyArt(nome)`) |
 | `banners/` (1024×256) | `ruinas_entardecer` | fundo de cabeçalho; some para a esquerda (alfa), desenhe encostado à direita com altura do cabeçalho e largura até 4× a altura |
 
-Ajudantes: `RZUI.Art.forItem("Base.Crowbar")` → `"rewards/pe_de_cabra"` (tabela `RZUI.Art.items`, que outro mod pode ampliar) e `RZUI.Art.forVoucher(pontos, especial)` → prata < 200, dourado ≥ 200, dourado com brilho ≥ 300 ou `especial`.
+Ajudantes: `RZUI.Art.forPlace(1)` → `"trophies/ouro"` (nil fora do top 3), `RZUI.Art.forItem("Base.Crowbar")` → `"rewards/pe_de_cabra"` (tabela `RZUI.Art.items`, que outro mod pode ampliar) e `RZUI.Art.forVoucher(pontos, especial)` → prata < 200, dourado ≥ 200, dourado com brilho ≥ 300 ou `especial`.
 
 ## Regras de uso
 - Ilustração é destaque: use em cartões de prêmio, vitrines e cabeçalhos, não em listas densas nem em botões (lá vai o ícone).
