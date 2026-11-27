@@ -48,6 +48,8 @@
   "Sandbox_ZRZ_Outposts_Enabled_tooltip": "Chave geral do subsistema de postos avancados.",
   "Sandbox_ZRZ_Outposts_AllowMultipleOutpostsPerFaction": "Permitir varios postos por faccao",
   "Sandbox_ZRZ_Outposts_AllowMultipleOutpostsPerFaction_tooltip": "Quando desativado, cada faccao pode possuir apenas um posto por vez.",
+  "Sandbox_ZRZ_Outposts_MaxOutpostsPerFaction": "Maximo de postos por faccao",
+  "Sandbox_ZRZ_Outposts_MaxOutpostsPerFaction_tooltip": "Numero maximo de postos que uma faccao pode possuir ao mesmo tempo quando varios postos estao liberados. 0 significa sem limite. Ignorado enquanto varios postos estiverem desativados, que sempre limita a um.",
   "Sandbox_ZRZ_Outposts_DefaultInventoryLimit": "Limite padrao do inventario do posto",
   "Sandbox_ZRZ_Outposts_DefaultInventoryLimit_tooltip": "Quantidade maxima padrao de pilhas logicas de itens armazenadas por um posto.",
   "Sandbox_ZRZ_Outposts_InventoryPerLevel": "Armazenamento por nivel do posto",

@@ -193,6 +193,7 @@ end
 function ZRZ.getOutpostSandboxOptions()
     local enabled = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "Enabled")
     local allowMultiple = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "AllowMultipleOutpostsPerFaction")
+    local maxOutposts = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "MaxOutpostsPerFaction")
     local inventoryLimit = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "DefaultInventoryLimit")
     local rubyPerHour = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "RubyPerOnlineMemberPerGameHour")
     local maintenanceCost = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "MaintenanceRubyCost")
@@ -221,6 +222,8 @@ function ZRZ.getOutpostSandboxOptions()
     return {
         enabled = enabled ~= false and enabled ~= 0 and enabled ~= "false",
         allowMultipleOutpostsPerFaction = allowMultiple == true or allowMultiple == 1 or allowMultiple == "true",
+        -- Ceiling used only when several outposts are allowed; 0 means no cap.
+        maxOutpostsPerFaction = math.floor(ZRZ.clamp(maxOutposts, 0, 50, 0)),
         defaultInventoryLimit = math.floor(ZRZ.clamp(inventoryLimit, 1, 1000, 10)),
         rubyPerOnlineMemberPerGameHour = tonumber(ZRZ.clamp(rubyPerHour, 0, 100000, 0)) or 0,
         maintenanceRubyCost = math.floor(ZRZ.clamp(maintenanceCost, 0, 1000000, 100)),
@@ -251,6 +254,23 @@ function ZRZ.getOutpostSandboxOptions()
         maxMemberDiscountPercent = math.floor(ZRZ.clamp(maxMemberDiscount, 0, 90, 50)),
         maxOutsiderSurchargePercent = math.floor(ZRZ.clamp(maxOutsiderSurcharge, 0, 500, 100)),
     }
+end
+
+-- How many outposts one faction may own at the same time: one unless the
+-- sandbox allows several, and then MaxOutpostsPerFaction.  Returns 0 for
+-- "no cap", so callers must test for it before comparing.
+function ZRZ.outpostsAllowedPerFaction(opts)
+    opts = opts or ZRZ.getOutpostSandboxOptions()
+    if not opts.allowMultipleOutpostsPerFaction then return 1 end
+    return math.max(0, math.floor(tonumber(opts.maxOutpostsPerFaction) or 0))
+end
+
+-- Fallback wording of the "faction is at its outpost cap" rejection; clients
+-- prefer the translated UI_ZRZ_Server_outpost_limit_reached, with the cap as %1.
+function ZRZ.outpostLimitText(cap)
+    cap = math.max(1, math.floor(tonumber(cap) or 1))
+    if cap <= 1 then return "A faccao ja possui um posto avancado" end
+    return "A faccao ja atingiu o limite de " .. cap .. " postos avancados"
 end
 
 -- Price policy of an outpost's shop, clamped to the sandbox ceilings.  The

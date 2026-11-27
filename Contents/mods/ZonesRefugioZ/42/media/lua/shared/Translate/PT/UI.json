@@ -343,6 +343,7 @@
   "UI_ZRZ_Server_bank_bridge_missing": "A integracao bancaria Survivor Shop nao esta disponivel.",
   "UI_ZRZ_Server_insufficient_bank_funds": "Você precisa de dinheiro para abastecer, complete algumas missões no botão acima do chat!",
   "UI_ZRZ_Server_player_not_in_outpost": "O jogador precisa permanecer dentro do outpost.",
+  "UI_ZRZ_Server_outpost_limit_reached": "Sua faccao ja possui o maximo de postos permitido (%1).",
   "UI_ZRZ_Server_purchase_complete": "Comprado: %1x %2",
   "UI_ZRZ_Server_fuel_complete": "Combustivel comprado: %1 L por $%2",
   "UI_ZRZ_OPM_Title": "Gerenciador do Posto",

@@ -48,6 +48,8 @@
   "Sandbox_ZRZ_Outposts_Enabled_tooltip": "Master switch for the outpost subsystem.",
   "Sandbox_ZRZ_Outposts_AllowMultipleOutpostsPerFaction": "Allow multiple outposts per faction",
   "Sandbox_ZRZ_Outposts_AllowMultipleOutpostsPerFaction_tooltip": "When disabled, each faction can own only one outpost at a time.",
+  "Sandbox_ZRZ_Outposts_MaxOutpostsPerFaction": "Max outposts per faction",
+  "Sandbox_ZRZ_Outposts_MaxOutpostsPerFaction_tooltip": "Highest number of outposts one faction can own at the same time when multiple outposts are allowed. 0 means no limit. Ignored while multiple outposts are disabled, which always caps at one.",
   "Sandbox_ZRZ_Outposts_DefaultInventoryLimit": "Default outpost inventory limit",
   "Sandbox_ZRZ_Outposts_DefaultInventoryLimit_tooltip": "Default maximum number of logical item stacks stored by an outpost.",
   "Sandbox_ZRZ_Outposts_InventoryPerLevel": "Storage per outpost level",

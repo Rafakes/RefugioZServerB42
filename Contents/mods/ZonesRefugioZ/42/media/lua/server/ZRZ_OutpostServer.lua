@@ -791,10 +791,11 @@ end
 
 local function contestBidAllowedForFaction(factionId, outpostId, opts)
     if not factionId then return false end
-    if opts.allowMultipleOutpostsPerFaction then
+    local cap = ZRZ.outpostsAllowedPerFaction(opts)
+    if cap <= 0 then
         return true
     end
-    return getOwnedOutpostCountForFactionExcept(factionId, outpostId) <= 0
+    return getOwnedOutpostCountForFactionExcept(factionId, outpostId) < cap
 end
 
 local function recomputeContestWinner(runtime, definition, opts)
@@ -1386,10 +1387,11 @@ local function broadcastSnapshot()
     broadcastSubscribedOutpostDetail(nil)
 end
 
-local function reject(player, code, message)
+local function reject(player, code, message, messageArgs)
     H.sendOne(player, "rejected", {
         code = code,
         message = message or code,
+        messageArgs = type(messageArgs) == "table" and messageArgs or nil,
         stateRevision = state and state.stateRevision or 0,
     })
 end
@@ -2699,8 +2701,9 @@ local function claimOutpost(player, args)
     local opts = ZRZ.getOutpostSandboxOptions()
     local generator, gx, gy, gz = nil, nil, nil, nil
     if not adminClaim then
-        if not opts.allowMultipleOutpostsPerFaction and getOwnedOutpostCountForFaction(factionInfo.id) >= 1 then
-            reject(player, "outpost_limit_reached", "A faccao ja possui um posto avancado")
+        local outpostCap = ZRZ.outpostsAllowedPerFaction(opts)
+        if outpostCap > 0 and getOwnedOutpostCountForFaction(factionInfo.id) >= outpostCap then
+            reject(player, "outpost_limit_reached", ZRZ.outpostLimitText(outpostCap), { outpostCap })
             return
         end
 
@@ -3955,7 +3958,8 @@ function placeContestBid(player, args)
         return
     end
     if not contestBidAllowedForFaction(factionInfo.id, outpostId, opts) then
-        reject(player, "outpost_limit_reached", "A faccao ja possui um posto avancado")
+        local outpostCap = ZRZ.outpostsAllowedPerFaction(opts)
+        reject(player, "outpost_limit_reached", ZRZ.outpostLimitText(outpostCap), { outpostCap })
         return
     end
     local okSpend, spendErr = spendFactionRuby(factionInfo.id, bidAmount, "spentOnBids")

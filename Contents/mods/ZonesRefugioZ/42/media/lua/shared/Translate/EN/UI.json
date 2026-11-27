@@ -343,6 +343,7 @@
   "UI_ZRZ_Server_bank_bridge_missing": "The Survivor Shop bank integration is unavailable.",
   "UI_ZRZ_Server_insufficient_bank_funds": "You need money to refuel. Complete some missions using the button above the chat!",
   "UI_ZRZ_Server_player_not_in_outpost": "The player must remain inside the outpost.",
+  "UI_ZRZ_Server_outpost_limit_reached": "Your faction already owns the most outposts allowed (%1).",
   "UI_ZRZ_Server_purchase_complete": "Purchased: %1x %2",
   "UI_ZRZ_Server_fuel_complete": "Fuel purchased: %1 L for $%2",
   "UI_ZRZ_OPM_Title": "Outpost Manager",
