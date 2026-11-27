@@ -59,6 +59,11 @@ function CC.talk(rid) C.send("charTalk", { rid = rid }) end
 function CC.choose(rid, from, index) C.send("charTalk", { rid = rid, from = from, choice = index }) end
 function CC.shop(rid) C.send("charShop", { rid = rid }) end
 function CC.buy(rid, offer) C.send("charBuy", { rid = rid, offer = offer }) end
+-- `row` is the jewel row on screen: its numbers go along, so nothing the
+-- player has not seen is sold.
+function CC.sellJewels(rid, row)
+    C.send("charJewels", { rid = rid, nd = row.nDiamond, nn = row.nNormal, total = row.total })
+end
 
 -- -------------------------------------------------------------- inbound
 

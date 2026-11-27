@@ -49,7 +49,7 @@
   "Sandbox_NPCZ_TrustVeteranAt": "Trust for the Veteran badge",
   "Sandbox_NPCZ_TrustVeteranAt_tooltip": "From this trust on, the NPC shows a Veteran badge to every player.",
   "Sandbox_NPCZ_Invulnerable": "Invulnerable NPCs",
-  "Sandbox_NPCZ_Invulnerable_tooltip": "Players cannot hurt or kill NPCs: melee, gunshots and vehicle hits take no health. The NPC still holds a grudge against whoever attacked it. Zombie bites still count.",
+  "Sandbox_NPCZ_Invulnerable_tooltip": "Players cannot hurt or kill service NPCs (outposts, shopkeeper, admin guards): melee, gunshots and vehicle hits take no health. Event and hunt bandits can always be killed; story characters follow their own Immortal tick. The NPC still holds a grudge against whoever attacked it. Zombie bites still count.",
   "Sandbox_NPCZ_NPCShotsDamageVehicles": "NPC shots damage vehicles",
   "Sandbox_NPCZ_NPCShotsDamageVehicles_tooltip": "A vehicle between the NPC and the player is cover and takes part of the shots. A player inside a vehicle: armour plates and whole glass on the shooter's side stop the bullet (and take the damage); broken or open windows let most through, for less. The vehicle takes the rest: glass, doors, tyres (they go flat), lights, the tank. The event boss shoots the tyres of a moving car. Off: the vehicle takes no damage but still protects. Only shots at players, never at zombies.",
   "Sandbox_NPCZEvents": "NPCZ - Events",

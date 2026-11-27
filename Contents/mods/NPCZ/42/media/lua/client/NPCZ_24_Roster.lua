@@ -368,8 +368,7 @@ function NPCZ_RosterButton:render()
     if not iconTexture then iconTexture = getTexture(ICON_PATH) or false end
     if iconTexture then
         local size = BUTTON_SIZE - 2 * ICON_INSET
-        local a, r, g, b = D.comps(hovered and "accentHot" or "accent")
-        self:drawTextureScaled(iconTexture, ICON_INSET, ICON_INSET, size, size, a, r, g, b)
+        self:drawTextureScaled(iconTexture, ICON_INSET, ICON_INSET, size, size, 1, 1, 1, 1)
     else
         D.text(self, "NPC", BUTTON_SIZE / 2, math.floor((BUTTON_SIZE - T.fontH.body) / 2),
             hovered and "accentHot" or "accent", "body", "center")

@@ -8,7 +8,8 @@
 --   * Loja (the shop's own title when it has one; only when there is a
 --     shop): the offers the player meets the need of, what each gives and
 --     costs, how many are left, why one cannot be taken, and the player's
---     balances. "Negociar" sends charBuy { rid, offer }.
+--     balances. "Negociar" sends charBuy { rid, offer }. When the character
+--     buys jewels, the first row sells them all ("Vender tudo": charJewels).
 -- Everything shown comes from the server; nothing here decides a price.
 --
 -- Look: the Refugio Z kit (RZ_UIKit) through NPCZ.RosterUI, like the other
@@ -88,9 +89,44 @@ local function partsText(parts, empty)
     return Ch.partsText(parts, CC.itemName, empty)
 end
 
+local function pay(row, amount) return Ch.partText({ k = row.pay, n = amount }) end
+
+local function pieces(n) return n .. (n == 1 and " joia" or " joias") end
+
+-- "com diamante: 3 x $2   -   outras: 5 x $1" (a group with price 0 is not bought)
+local function jewelDetail(row)
+    local out = {}
+    if row.diamond > 0 then out[#out + 1] = "com diamante: " .. row.nDiamond .. " x " .. pay(row, row.diamond) end
+    if row.normal > 0 then out[#out + 1] = "outras: " .. row.nNormal .. " x " .. pay(row, row.normal) end
+    return table.concat(out, "   -   ")
+end
+
 -- ----------------------------------------------------------- shop list
 
+local function drawJewelRow(list, entry, x, y, w, h)
+    local row = entry.jewels
+    local iconX = x + 10
+    local textX = iconX + 24 + 10
+    local _, texture = NPCZ.Items.scriptInfo("Base.Diamond")
+    if texture then
+        list:drawTextureScaledAspect(texture, iconX, y + math.floor((h - 24) / 2), 24, 24, 1, 1, 1, 1)
+    else
+        RZUI.Icons.draw(list, "star", iconX + 4, y + math.floor((h - 16) / 2), 16, "gold")
+    end
+    local tag, tagColor = "disponivel", "good"
+    if not entry.ok then
+        local none = row.nDiamond + row.nNormal == 0
+        tag, tagColor = none and "sem joias" or "indisponivel", none and "warn" or "bad"
+    end
+    local tagW = D.textW(tag, "meta") + 12
+    local title = "Vender suas joias" .. (row.total > 0 and (": " .. pay(row, row.total)) or "")
+    D.text(list, D.truncate(title, w - (textX - x) - tagW - 8, "body"), textX, y + 6, "text", "body")
+    D.text(list, tag, x + w - 8, y + 6 + FH_BODY - FH_META, tagColor, "meta", "right")
+    D.text(list, D.truncate(jewelDetail(row), w - (textX - x) - 8, "meta"), textX, y + 6 + FH_BODY + 2, "label", "meta")
+end
+
 local function drawOfferRow(list, offer, index, x, y, w, h, selected, hover)
+    if offer.jewels then return drawJewelRow(list, offer, x, y, w, h) end
     local first = offer.gives and offer.gives[1]
     local iconX = x + 10
     local textX = iconX + 24 + 10
@@ -167,7 +203,7 @@ function NPCZ_CharTalkWindow:createChildren()
     self.whyY = y + CARD_PAD + listH + SMALL_GAP
     self.balY = self.whyY + FH_BODY + SMALL_GAP
     local by = y + CARD_H - CARD_PAD - BTN_H
-    local buyW = buttonW("Negociar", "check")
+    local buyW = math.max(buttonW("Negociar", "check"), buttonW("Vender tudo", "check"))
     self.buyBtn = RZUI.Button:new(x + w - CARD_PAD - buyW, by, buyW, BTN_H, "Negociar", self,
         NPCZ_CharTalkWindow.onBuy, { kind = "primary", icon = "check" })
     self.backBtn = RZUI.Button:new(x + CARD_PAD, by, buttonW("Voltar a conversa", "chat"), BTN_H, "Voltar a conversa",
@@ -266,7 +302,12 @@ function NPCZ_CharTalkWindow:setShop(view)
     self.waiting = false
     local keep = self.list:getSelected()
     local keepId = keep and keep.id
-    local offers = view.offers or {}
+    local offers = {}
+    local jewels = view.jewels
+    if jewels then
+        offers[1] = { id = Ch.JEWEL_ROW, jewels = jewels, ok = jewels.ok, why = jewels.why }
+    end
+    for _, offer in ipairs(view.offers or {}) do offers[#offers + 1] = offer end
     self.list:setItems(offers, true)
     local index = nil
     for i, offer in ipairs(offers) do
@@ -281,7 +322,11 @@ function NPCZ_CharTalkWindow:onBuy()
     local offer = self.list:getSelected()
     if offer == nil or not offer.ok or self.waiting then return end
     self:wait()
-    CC.buy(self.rid, offer.id)
+    if offer.jewels then
+        CC.sellJewels(self.rid, offer.jewels)
+    else
+        CC.buy(self.rid, offer.id)
+    end
 end
 
 function NPCZ_CharTalkWindow:onBack()
@@ -319,6 +364,7 @@ function NPCZ_CharTalkWindow:update()
     end
     local offer = self.list:getSelected()
     self.buyBtn:setEnable(offer ~= nil and offer.ok == true and not self.waiting)
+    self.buyBtn.title = offer and offer.jewels and "Vender tudo" or "Negociar"
 end
 
 function NPCZ_CharTalkWindow:wait()
@@ -380,6 +426,12 @@ function NPCZ_CharTalkWindow:render()
     end
     if offer and not offer.ok and offer.why then
         D.text(self, D.truncate("Nao da para negociar: " .. offer.why .. ".", w - CARD_PAD * 2, "body"), lx, self.whyY, "warn", "body")
+    elseif offer and offer.jewels then
+        local row = offer.jewels
+        local text = "Voce entrega " .. pieces(row.nDiamond + row.nNormal) .. " e recebe " .. pay(row, row.total) .. "."
+        if row.more then text = text .. " Sobram " .. row.more .. " para a proxima venda."
+        else text = text .. " Vestidas e favoritas ficam." end
+        D.text(self, D.truncate(text, w - CARD_PAD * 2, "body"), lx, self.whyY, "label", "body")
     elseif offer then
         D.text(self, D.truncate("Voce recebe " .. partsText(offer.gives) .. " e paga " .. partsText(offer.costs, "nada") .. ".",
             w - CARD_PAD * 2, "body"), lx, self.whyY, "label", "body")

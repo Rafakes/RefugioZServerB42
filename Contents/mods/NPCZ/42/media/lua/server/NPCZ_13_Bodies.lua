@@ -222,12 +222,27 @@ local function lootSignatureOf(record)
         .. "|" .. math.floor((pantry.water or 0) / 2) .. "|" .. inv
 end
 
--- Sandbox Invulnerable: the list stays empty until the NPC really dies
--- (`dying`, from NPCZ.Combat.hurtNPC). A body the engine kills anyway (a
--- stab, a run-over on the ground) is not a death then (auditLive), and must
--- not leave a copy of everything they carry.
-local function invulnerable()
-    return NPCZ.sandboxBool("Invulnerable", false)
+-- Whom the sandbox option Invulnerable covers: the people at work (an
+-- outpost's staff, a shopkeeper, an admin's guard, another mod's hire). Never
+-- an event's bandit -- hunts and events are there to be killed -- and never a
+-- story character, whose own "immortal" tick is what decides.
+local function optionCovers(record)
+    if record.meta and record.meta.bandit == true then return false end
+    local owner = tostring(record.owner or "")
+    local events = NPCZ.Events and NPCZ.Events.OWNER_PREFIX or "npcz:event:"
+    local chars = NPCZ.Chars and NPCZ.Chars.OWNER_PREFIX or "npcz:char:"
+    return string.sub(owner, 1, #events) ~= events and string.sub(owner, 1, #chars) ~= chars
+end
+
+-- Can players (and the engine) not harm this NPC? For one who cannot, the
+-- loot list stays empty until the NPC really dies (`dying`, from
+-- NPCZ.Combat.hurtNPC). A body the engine kills anyway (a stab, a run-over on
+-- the ground) is not a death then (auditLive), and must not leave a copy of
+-- everything they carry.
+local function invulnerable(record)
+    if record == nil then return false end
+    if record.immortal == true then return true end
+    return NPCZ.sandboxBool("Invulnerable", false) and optionCovers(record)
 end
 Bodies.invulnerable = invulnerable
 
@@ -246,7 +261,7 @@ end
 function Bodies.refreshDeathLoot(record, zed, force, dying)
     zed = zed or Bodies.of(record and record.id)
     if zed == nil or record == nil then return false end
-    local held = (invulnerable() or record.immortal == true) and not dying
+    local held = invulnerable(record) and not dying
     local signature = held and "invulneravel" or lootSignatureOf(record)
     if not force and lootSignature[record.id] == signature then return true end
     lootSignature[record.id] = signature
@@ -410,14 +425,14 @@ local function auditLive()
             live[id] = nil
             netIds[id] = nil
             Body.forget(zed)
-            -- With Invulnerable, only NPCZ kills (record.hp at 0, from a
+            -- For the invulnerable, only NPCZ kills (record.hp at 0, from a
             -- bite): a body the engine killed with health left is not a death.
-            local spared = dead and (invulnerable() or record.immortal == true) and (tonumber(record.hp) or 0) > 0
+            local spared = dead and invulnerable(record) and (tonumber(record.hp) or 0) > 0
             if dead and not spared then
                 noteCorpse(id, zed, pid)
                 R.markDead(record, "morto no mundo")
             elseif spared then
-                NPCZ.log(tostring(record.name) .. " (" .. id .. ") morto pelo motor com a opcao Invulnerable: corpo novo")
+                NPCZ.log(tostring(record.name) .. " (" .. id .. ") invulneravel morto pelo motor: corpo novo")
                 retryAfter[id] = NPCZ.msNow() + 1000
             else
                 -- Removed by the engine (chunk unloaded, population sweep).

@@ -202,16 +202,17 @@ end
 -- them: a grudge either way -- but from further off than their own weapon
 -- reaches, the hit does no harm. Anything else (a fire, a fall) counts.
 --
--- Sandbox Invulnerable: no health lost to the engine at all. A vehicle hit
--- often carries no attacker, so "only players" cannot be told apart from a
--- fire or a fall -- all of it is ignored. The grudge still counts, and a
--- walker's bite (handleBite) still hurts: it does not come through here.
+-- The invulnerable (NPCZ.Bodies.invulnerable: immortal, or covered by the
+-- sandbox option) lose no health to the engine at all. A vehicle hit often
+-- carries no attacker, so "only players" cannot be told apart from a fire or a
+-- fall -- all of it is ignored. The grudge still counts, and a walker's bite
+-- (handleBite) still hurts: it does not come through here.
 function C.bodyHit(record, zed, lost)
     local attacker = NPCZ.invoke(zed, "getAttackedBy")
     if isPlayer(attacker) then
         C.noteHit(record, attacker, "vida")
     end
-    if NPCZ.sandboxBool("Invulnerable", false) or record.immortal then return end
+    if Bodies.invulnerable(record) then return end
     -- How far a hit still hurts: the record's hurtReach when set (bandits:
     -- as far as their boss shoots, NPCZ_30_Events), else their own reach.
     if isPlayer(attacker) then

@@ -16,6 +16,8 @@
 --     give one;
 --   * Loja: offers -- what the player gets and what they pay (items, cash,
 --     tampinhas, zPoints), a limit per player, a stock, a flag needed;
+--   * Joias: whether the character buys jewels, what they pay with and the
+--     price with and without a diamond (NPCZ_40_Jewels);
 --   * No mundo: the map icon (kind, label, who sees it); where the copies
 --     stand; put one where I am, take them away, start the story over.
 -- "Salvar" sends the whole template (charSave); the server cleans it
@@ -80,10 +82,12 @@ local TABS = {
     { id = "lines", label = "Falas", icon = "chat" },
     { id = "talk", label = "Dialogo", icon = "book" },
     { id = "shop", label = "Loja", icon = "coin" },
+    { id = "jewels", label = "Joias", icon = "star" },
     { id = "world", label = "No mundo", icon = "map_pin" },
 }
 
 local PART_KINDS = { { "-", "" }, { "Item", "item" }, { "Dinheiro ($)", "money" }, { "Tampinhas", "caps" }, { "zPoints", "zpoints" } }
+local PAY_LABEL = { money = "Dinheiro ($)", caps = "Tampinhas", zpoints = "zPoints" }
 
 -- ------------------------------------------------------------- helpers
 
@@ -370,6 +374,7 @@ function NPCZ_CharEditorWindow:createChildren()
     self:buildLines(cx, cy, cw, ch)
     self:buildTalk(cx, cy, cw, ch)
     self:buildShop(cx, cy, cw, ch)
+    self:buildJewels(cx, cy, cw, ch)
     self:buildWorld(cx, cy, cw, ch)
     self:showTab("look")
     self:setEditing(false)
@@ -516,7 +521,7 @@ function NPCZ_CharEditorWindow:buildShop(x, y, w, h)
     local ly = y + LABEL_H + FIELD_H + GAP
     local buttonsH = BTN_H
     self.offerList = self:makeList("shop", x, ly, listW, y + h - ly - GAP - buttonsH, drawOfferRow,
-        "Sem ofertas: o NPC nao tem loja.", NPCZ_CharEditorWindow.onPickOffer)
+        "Sem ofertas.", NPCZ_CharEditorWindow.onPickOffer)
     local half = math.floor((listW - SMALL_GAP) / 2)
     self.offerAddBtn = self:button("shop", x, y + h - BTN_H, "Oferta", NPCZ_CharEditorWindow.onAddOffer, { icon = "plus" }, half)
     self.offerDelBtn = self:button("shop", x + half + SMALL_GAP, y + h - BTN_H, "Excluir", NPCZ_CharEditorWindow.onDelOffer,
@@ -566,6 +571,41 @@ function NPCZ_CharEditorWindow:buildShop(x, y, w, h)
     self.shopNoteY = ry + LABEL_H + FIELD_H + GAP
     self.shopEditX = ex
     self.shopEditW = ew
+end
+
+function NPCZ_CharEditorWindow:buildJewels(x, y, w, h)
+    self.jewelTick = self:tick("jewels", x, y, w, "Este personagem compra joias")
+    self.jewelTick.tooltip = "Ligado, a loja dele ganha a linha 'Vender suas joias' (mesmo sem nenhuma oferta)."
+    local col = math.floor((w - GAP * 2) / 3)
+    local ry = y + FIELD_H + GAP
+    self:label("jewels", "Paga em", x, ry)
+    self.jewelPay = self:combo("jewels", x, ry + LABEL_H, col)
+    local pays = {}
+    for _, kind in ipairs(Ch.JEWEL_PAY) do pays[#pays + 1] = { PAY_LABEL[kind], kind } end
+    fillCombo(self.jewelPay, pays, "money")
+    local priceTip = "De 0 a " .. Ch.JEWEL_PRICE_MAX .. ". 0 = nao compra esse grupo."
+    self:label("jewels", "Preco: joia com diamante", x + col + GAP, ry)
+    self.jewelDiamond = self:entry("jewels", x + col + GAP, ry + LABEL_H, col, nil, { numbers = true, tooltip = priceTip })
+    self:label("jewels", "Preco: as outras joias", x + (col + GAP) * 2, ry)
+    self.jewelNormal = self:entry("jewels", x + (col + GAP) * 2, ry + LABEL_H, col, nil, { numbers = true, tooltip = priceTip })
+    ry = ry + ROW_STEP + SMALL_GAP
+    self.jewelSummaryY = ry
+    ry = ry + LINE_H * 2 + GAP
+    local lines = {
+        { "O que entra na lista", "text", "body" },
+        { "Com diamante (" .. Ch.JEWEL_COUNT.diamond .. " itens): aneis, brincos, colares, piercings e o diamante solto.", "label" },
+        { "Outras (" .. Ch.JEWEL_COUNT.normal .. " itens): aneis, brincos, colares, piercings, pulseiras e as pedras soltas.", "label" },
+        { "Ficam de fora: relogios, pecas de osso, dente ou caveira, plaquinhas, pulseira da amizade,", "dim" },
+        { "medalhao e gravatas. Joias de outros mods tambem nao entram.", "dim" },
+        { "O jogador vende tudo de uma vez (ate " .. Ch.JEWEL_BATCH .. " por venda). Joia vestida, na mao,", "dim" },
+        { "no cinto ou favorita nunca e levada. Sem limite por jogador nem estoque.", "dim" },
+    }
+    for _, line in ipairs(lines) do
+        local font = line[3] or "meta"
+        self:label("jewels", line[1], x, ry, line[2], font)
+        ry = ry + (font == "body" and LINE_H or (FH_META + SMALL_GAP))
+    end
+    self.jewelX, self.jewelW = x, w
 end
 
 function NPCZ_CharEditorWindow:buildWorld(x, y, w, h)
@@ -682,6 +722,11 @@ function NPCZ_CharEditorWindow:load(def)
     d.shop = d.shop or { title = "", offers = {} }
     d.shop.offers = d.shop.offers or {}
     self.shopTitle:setText(d.shop.title or "")
+    d.shop.jewels = Ch.cleanJewels(d.shop.jewels)
+    self.jewelTick:setSelected(1, d.shop.jewels.on)
+    selectData(self.jewelPay, d.shop.jewels.pay)
+    self.jewelDiamond:setText(tostring(d.shop.jewels.diamond))
+    self.jewelNormal:setText(tostring(d.shop.jewels.normal))
     self.nodeIndex = nil
     self.offerIndex = nil
     self:refreshNodes(#d.nodes > 0 and 1 or nil)
@@ -718,7 +763,18 @@ function NPCZ_CharEditorWindow:collect()
     d.idleEvery = tonumber(entryText(self.idleEvery)) or Ch.IDLE_DEFAULT_S
     d.tone = comboData(self.toneCombo) or "calm"
     d.shop.title = entryText(self.shopTitle)
+    d.shop.jewels = self:readJewels()
     return d
+end
+
+-- The "Joias" tab as the template keeps it.
+function NPCZ_CharEditorWindow:readJewels()
+    return Ch.cleanJewels({
+        on = self.jewelTick:isSelected(1) == true,
+        pay = comboData(self.jewelPay),
+        diamond = tonumber(entryText(self.jewelDiamond)),
+        normal = tonumber(entryText(self.jewelNormal)),
+    })
 end
 
 -- The open node and offer, back into the draft.
@@ -1226,6 +1282,26 @@ function NPCZ_CharEditorWindow:render()
             D.text(self, D.truncate("Tampinhas: carteira do TsT. zPoints: saldo do Server Shop.", self.shopEditW, "meta"),
                 self.shopEditX, self.shopNoteY + FH_META + 2, "dim", "meta")
         end
+    elseif self.tab == "jewels" then
+        local jewels = self:readJewels()
+        local text, col = "Desligado: este personagem nao compra joias.", "dim"
+        local warn = nil
+        if jewels.on then
+            if jewels.diamond <= 0 and jewels.normal <= 0 then
+                text, col = "Com os dois precos em 0 ele nao compra nada.", "warn"
+            else
+                local function price(n) return n > 0 and Ch.partText({ k = jewels.pay, n = n }) or "nao compra" end
+                text = "Com diamante: " .. price(jewels.diamond) .. ".   Outras: " .. price(jewels.normal) .. "."
+                col = "good"
+            end
+            if jewels.pay == "caps" and CC.lib and not CC.lib.caps then
+                warn = "O TsT nao esta ativo: a venda fica indisponivel."
+            elseif jewels.pay == "zpoints" and CC.lib and not CC.lib.zpoints then
+                warn = "Server Shop nao achado: a venda fica indisponivel."
+            end
+        end
+        D.text(self, D.truncate(text, self.jewelW, "body"), self.jewelX, self.jewelSummaryY, col, "body")
+        if warn then D.text(self, D.truncate(warn, self.jewelW, "body"), self.jewelX, self.jewelSummaryY + LINE_H, "warn", "body") end
     elseif self.tab == "world" then
         D.text(self, "Colocar usa o que esta salvo. Editar e salvar atualiza todas as copias (e o icone no mapa).",
             self.rx + CARD_PAD, self.worldNoteY, "dim", "meta")

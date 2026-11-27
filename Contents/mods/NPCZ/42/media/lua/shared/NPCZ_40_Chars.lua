@@ -22,7 +22,8 @@
 --     mapIcon ("" = none, or an id of Ch.MAP_ICONS), mapLabel ("" = the name), mapWho ("all" | "staff"),
 --     tone, greet = { lines }, idle = { lines }, idleEvery (s), thanks = { lines }, bye = { lines },
 --     start = node id, nodes = { { id, text, choices = { { text, go, need, set } } } },
---     shop = { title, offers = { { id, gives = { part }, costs = { part }, limit, stock, need } } },
+--     shop = { title, offers = { { id, gives = { part }, costs = { part }, limit, stock, need } },
+--       jewels = { on, pay, diamond, normal } },          -- see NPCZ_40_Jewels
 --   }
 --   part = { k = "item", t = "Base.Axe", n = 1 } | { k = "money" | "caps" | "zpoints", n = 25 }
 --   choice.go: a node id, "@shop" (opens the shop), "@end" (ends the talk) or
@@ -359,7 +360,7 @@ function Ch.blank(id)
                 { text = "Entendi.", go = "inicio" },
             } },
         },
-        shop = { title = "", offers = {} },
+        shop = { title = "", offers = {}, jewels = Ch.cleanJewels() },
         seq = 0,
     }
 end
@@ -418,7 +419,7 @@ function Ch.preset(id)
                 { text = "Hoje nao, obrigado.", go = Ch.GO_END },
             } },
         }
-        def.shop = { title = "Mercadorias", offers = {
+        def.shop = { title = "Mercadorias", jewels = Ch.cleanJewels(), offers = {
             { id = "o1", gives = { { k = "item", t = "Base.Apple", n = 2 } }, costs = { { k = "money", n = 10 } } },
         } }
     end
@@ -533,6 +534,7 @@ function Ch.sanitize(def, id)
         shop = {
             title = Ch.cleanText(type(def.shop) == "table" and def.shop.title or "", Ch.TITLE_MAX, false),
             offers = cleanOffers(type(def.shop) == "table" and def.shop.offers or nil),
+            jewels = Ch.cleanJewels(type(def.shop) == "table" and def.shop.jewels or nil),
         },
         seq = math.floor(NPCZ.clamp(def.seq, 0, 1e9, 0)),
     }
@@ -564,7 +566,8 @@ function Ch.offer(def, id)
 end
 
 function Ch.hasShop(def)
-    return type(def) == "table" and type(def.shop) == "table" and #(def.shop.offers or {}) > 0
+    if type(def) ~= "table" or type(def.shop) ~= "table" then return false end
+    return #(def.shop.offers or {}) > 0 or Ch.jewelsOf(def) ~= nil
 end
 
 -- Does a player with these flags ({ [flag] = true }) meet `need`?

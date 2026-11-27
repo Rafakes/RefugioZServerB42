@@ -7,7 +7,8 @@
 --   * staff commands (every one checks Server.isStaff again): charLib, charSave,
 --     charDel, charDup, charPlace, charUnplace, charUnplaceAll, charResetFlags;
 --   * player commands (near the NPC): charTalk (the conversation), charShop
---     (what is on offer, with the player's balances) and charBuy;
+--     (what is on offer, with the player's balances), charBuy and charJewels
+--     (sell every loose jewel at once, NPCZ_40_Jewels);
 --   * a tick of its own: the greeting when someone walks up and the idle
 --     lines while someone is around (Server.sayText -- the core greeter is off
 --     for them: record.quiet).
@@ -283,7 +284,7 @@ end
 -- Items of `fullType` the player could hand over: in the main inventory or
 -- any bag they carry, not worn, not in a hand, not on the belt, not marked
 -- as favourite.
-local function looseItems(player, fullType, limit)
+local function looseWhere(player, wanted, limit)
     local out = {}
     local inventory = invoke(player, "getInventory")
     if inventory == nil then return out end
@@ -299,7 +300,7 @@ local function looseItems(player, fullType, limit)
                 pcall(function()
                     if instanceof(item, "InventoryContainer") then sub = item:getInventory() end
                 end)
-                if invoke(item, "getFullType") == fullType
+                if wanted(invoke(item, "getFullType"))
                     and invoke(player, "isEquipped", item) ~= true
                     and invoke(player, "isEquippedClothing", item) ~= true
                     and invoke(player, "isAttachedItem", item) ~= true
@@ -312,6 +313,10 @@ local function looseItems(player, fullType, limit)
     end
     walk(inventory, 0)
     return out
+end
+
+local function looseItems(player, fullType, limit)
+    return looseWhere(player, function(t) return t == fullType end, limit)
 end
 
 local function takeItems(items, n)
@@ -846,6 +851,113 @@ local function offerState(player, user, def, offer, flags)
     return true, nil, left, stock
 end
 
+-- ------------------------------------------------------------- jewels
+--
+-- "Compra joias" (NPCZ_40_Jewels): every loose jewel of a group that has a
+-- price, up to JEWEL_BATCH pieces, the ones with a diamond first.
+
+local JEWEL_GROUPS = { "diamond", "normal" }
+
+local function jewelsHeld(player, jewels)
+    local items = looseWhere(player, function(t)
+        local kind = Ch.jewelKind(t)
+        return kind ~= nil and jewels[kind] > 0
+    end)
+    local split = { diamond = {}, normal = {} }
+    for _, item in ipairs(items) do
+        local list = split[Ch.jewelKind(invoke(item, "getFullType"))]
+        list[#list + 1] = item
+    end
+    local held = { diamond = {}, normal = {} }
+    local room = Ch.JEWEL_BATCH
+    for _, kind in ipairs(JEWEL_GROUPS) do
+        for _, item in ipairs(split[kind]) do
+            if room <= 0 then break end
+            held[kind][#held[kind] + 1] = item
+            room = room - 1
+        end
+    end
+    held.more = #items - #held.diamond - #held.normal
+    return held
+end
+
+-- What the shop shows: the prices, how many the player has, what they would
+-- get. Also returns the pieces counted.
+local function jewelRow(player, jewels)
+    local held = jewelsHeld(player, jewels)
+    local row = {
+        pay = jewels.pay, diamond = jewels.diamond, normal = jewels.normal,
+        nDiamond = #held.diamond, nNormal = #held.normal,
+        total = #held.diamond * jewels.diamond + #held.normal * jewels.normal,
+        more = held.more > 0 and held.more or nil,
+    }
+    local why = nil
+    if not Pay.available(jewels.pay) or Pay.have(player, { k = jewels.pay, n = 0 }) == nil then
+        why = Ch.KIND_LABEL[jewels.pay] .. " indisponivel no servidor"
+    elseif row.total <= 0 then
+        why = "voce nao tem joias para vender"
+    end
+    row.ok = why == nil or nil
+    row.why = why
+    return row, held
+end
+
+-- charJewels { rid, nd, nn, total }: the numbers the player saw. If the bags
+-- or the prices changed since, nothing is sold and the new numbers are shown.
+local function sellJewels(player, args)
+    if busy(player) then return end
+    local record, def = talkTarget(player, args.rid)
+    if record == nil then return end
+    local user = NPCZ.usernameOf(player)
+    if user == nil then return end
+    local jewels = Ch.jewelsOf(def)
+    if jewels == nil then
+        toast(player, tostring(record.name) .. " nao compra mais joias.", "warn")
+        return CS.sendShop(player, record, def)
+    end
+    local row, held = jewelRow(player, jewels)
+    if not row.ok then
+        toast(player, "Nao deu: " .. tostring(row.why) .. ".", "warn")
+        return CS.sendShop(player, record, def)
+    end
+    if tonumber(args.nd) ~= row.nDiamond or tonumber(args.nn) ~= row.nNormal
+        or tonumber(args.total) ~= row.total then
+        toast(player, "Suas joias ou os precos mudaram. Confira e venda de novo.", "warn")
+        return CS.sendShop(player, record, def)
+    end
+
+    -- Taken piece by piece; the pay counts only what really left the bags.
+    local taken, count = {}, { diamond = 0, normal = 0 }
+    for _, kind in ipairs(JEWEL_GROUPS) do
+        for _, item in ipairs(held[kind]) do
+            local container = invoke(item, "getContainer")
+            if takeItems({ item }, 1) == 1 then
+                taken[#taken + 1] = { item = item, container = container }
+                count[kind] = count[kind] + 1
+            end
+        end
+    end
+    local part = { k = jewels.pay, n = count.diamond * jewels.diamond + count.normal * jewels.normal }
+    if part.n <= 0 or not Pay.give(player, part) then
+        for _, back in ipairs(taken) do
+            local added = invoke(back.container, "AddItem", back.item)
+            if added then transmitAdd(back.container, added) end
+        end
+        toast(player, "A venda falhou; suas joias continuam com voce.", "bad")
+        return CS.sendShop(player, record, def)
+    end
+    local sold = count.diamond + count.normal
+    NPCZ.log(user .. " vendeu " .. sold .. " joia(s), " .. count.diamond .. " com diamante, para " .. def.id
+        .. " (" .. record.id .. ") por " .. Ch.partText(part))
+    R.emit("charTrade", record, { user = user, char = def.id, offer = Ch.JEWEL_ROW,
+        diamond = count.diamond, normal = count.normal, pay = part.k, total = part.n })
+    local line = pickLine(def.thanks)
+    if line then Server.sayText(record, line, "happy", true) end
+    toast(player, "Vendeu " .. sold .. (sold == 1 and " joia" or " joias") .. " por " .. Ch.partText(part) .. ".", "good")
+    if part.k == "caps" then capsSync(player) end
+    CS.sendShop(player, record, def)
+end
+
 function CS.sendShop(player, record, def)
     local user = NPCZ.usernameOf(player) or "?"
     local flags = flagsOf(user, def.id)
@@ -865,7 +977,9 @@ function CS.sendShop(player, record, def)
             }
         end
     end
+    local jewels = Ch.jewelsOf(def)
     toPlayer(player, "charShop", {
+        jewels = jewels and (jewelRow(player, jewels)) or nil,
         rid = record.id, cid = def.id, name = record.name, title = record.label,
         shopTitle = def.shop.title ~= "" and def.shop.title or nil,
         offers = offers, bal = balances(player),
@@ -952,6 +1066,7 @@ local PLAYER = {
     charTalk = talk,
     charShop = shop,
     charBuy = buy,
+    charJewels = sellJewels,
     charMapAsk = mapAsk,
 }
 
@@ -1049,7 +1164,8 @@ end
 --   NPCZ.API.removeCharacter(id)          -> how many copies left the world
 --   NPCZ.API.characterFlag(user, id, flag) -> does this player have this story flag?
 --   NPCZ.API.setCharacterFlag(user, id, flag)  (a quest of another mod advancing a story)
--- Events (NPCZ.API.listen): charFlag { user, char, flag }, charTrade { user, char, offer }.
+-- Events (NPCZ.API.listen): charFlag { user, char, flag }, charTrade { user, char, offer }
+-- (a jewel sale: offer "@jewels", plus diamond, normal, pay, total).
 
 function API.characters()
     return NPCZ.deepCopy(load().chars)

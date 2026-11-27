@@ -7,7 +7,7 @@ e de um jogador com inventario de verdade (bolsos, mochila, itens vestidos, favo
 Confere: limpeza de texto (acentos, linhas, ids, marcas), saneamento do modelo, permissao de staff,
 salvar/duplicar/excluir, colocar no mundo (registro quieto, sem fome, imortal, aparencia), editar
 (roupa nova recria o corpo; nome novo so repinta), conversa com escolhas, marcas e condicoes,
-loja com item/dinheiro (com troco)/tampinhas/zPoints, limite por jogador, estoque, moeda ausente,
+loja com item/dinheiro (com troco)/tampinhas/zPoints, compra de joias, limite por jogador, estoque, moeda ausente,
 devolucao quando o pagamento falha no meio, saudacao e falas soltas do tick.
 
 Requer:  pip install lupa
@@ -24,6 +24,7 @@ FILES = [
     "shared/NPCZ_01_Core.lua",
     "shared/NPCZ_05_Lines.lua",
     "shared/NPCZ_40_Chars.lua",
+    "shared/NPCZ_40_Jewels.lua",
 ]
 SERVER = "server/NPCZ_40_CharServer.lua"
 
@@ -465,6 +466,119 @@ check(L('NPCZ.CharServer.get("c1")') is None and L('rec.state') == "gone" and L(
 check(L('#lastTo(admin, "charLib").chars') == 2, "biblioteca atualizada (o guia e a copia ficam)")
 check(all(p.label != "Tobias" for p in L('lastTo(alice, "charMap").pins').values())
       and len(L('lastTo(alice, "charMap").pins')) == 1, "excluido: some do mapa (fica so o guia)")
+
+print("11. compra de joias")
+run('''
+NPCZ.CharServer.load().chars = {}; __records = {}; __bodies = {}; __emitted = {}; __said = {}; TsT = nil
+alice = mkPlayer("alice", nil, 101, 100); admin.x, admin.y = 100, 100; __players = { admin, alice }
+__ms = __ms + 100000
+local d = NPCZ.Chars.blank(); d.name = "Joalheiro"; d.shop.jewels = { on = true }
+send(admin, "charSave", { char = d })
+jid = firstChar().id
+send(admin, "charPlace", { id = jid, x = 100, y = 102, z = 0 })
+jrec = nil; for _, r in pairs(__records) do jrec = r end
+__ms = __ms + 1000; send(alice, "charTalk", { rid = jrec.id })
+''')
+check(L('NPCZ.Chars.JEWEL_COUNT.diamond') == 20 and L('NPCZ.Chars.JEWEL_COUNT.normal') == 76, "lista: 20 com diamante, 76 outras")
+check(L('firstChar().shop.jewels.pay') == "money" and L('firstChar().shop.jewels.diamond') == 2 and L('firstChar().shop.jewels.normal') == 1,
+      "padrao: dinheiro, diamante 2, outras 1")
+check(L('NPCZ.Chars.cleanJewels({ on = "sim", pay = "item", diamond = -5, normal = 99999 }).on') is False
+      and L('NPCZ.Chars.cleanJewels({ pay = "item" }).pay') == "money"
+      and L('NPCZ.Chars.cleanJewels({ diamond = -5 }).diamond') == 0 and L('NPCZ.Chars.cleanJewels({ normal = 99999 }).normal') == 1000,
+      "limpeza: moeda e precos forjados corrigidos")
+check(L('lastTo(alice, "charNode").shop') is True, "so com joias (sem ofertas) o NPC ja tem loja")
+run('__ms = __ms + 1000; send(alice, "charShop", { rid = jrec.id })')
+row = L('lastTo(alice, "charShop").jewels')
+check(row.ok is None and row.total == 0 and "nao tem joias" in row.why, "sem joias: linha indisponivel com o motivo")
+run('''
+local bag = mkBag(); alice._inv:AddItem(bag)
+alice._inv:AddItem("Base.Ring_Left_RingFinger_GoldDiamond")
+bag._inv:AddItem("Base.Diamond"); bag._inv:AddItem("Base.Necklace_SilverDiamond")
+for _ = 1, 4 do bag._inv:AddItem("Base.Earring_Stud_Gold") end
+alice._inv:AddItem("Base.Ruby")
+__worn = alice._inv:AddItem("Base.Necklace_GoldDiamond"); alice._equipped[__worn] = true
+__fav = alice._inv:AddItem("Base.Ring_Right_RingFinger_Gold"); __fav._fav = true
+alice._inv:AddItem("Base.WristWatch_Left_Expensive"); alice._inv:AddItem("Base.Locket")
+__ms = __ms + 1000; send(alice, "charShop", { rid = jrec.id })
+''')
+row = L('lastTo(alice, "charShop").jewels')
+check(row.ok is True and row.nDiamond == 3 and row.nNormal == 5 and row.total == 11, "3 com diamante + 5 outras = $11")
+run('__ms = __ms + 1000; send(alice, "charJewels", { rid = jrec.id, nd = 3, nn = 4, total = 10 })')
+check("mudaram" in L('lastToast(alice)') and L('countType(alice, "Base.Diamond")') == 1 and L('countType(alice, "Base.Money")') == 0,
+      "numeros diferentes dos da mochila: nada vendido")
+run('__ms = __ms + 1000; send(alice, "charJewels", { rid = jrec.id })')
+check(L('countType(alice, "Base.Diamond")') == 1, "comando sem os numeros: nada vendido")
+run('__ms = __ms + 1000; __emitted = {}; send(alice, "charJewels", { rid = jrec.id, nd = 3, nn = 5, total = 11 })')
+check(L('countType(alice, "Base.Money")') == 11, "recebeu $11")
+check(L('countType(alice, "Base.Diamond")') == 0 and L('countType(alice, "Base.Earring_Stud_Gold")') == 0
+      and L('countType(alice, "Base.Ruby")') == 0 and L('countType(alice, "Base.Ring_Left_RingFinger_GoldDiamond")') == 0,
+      "joias soltas do bolso e da mochila foram levadas")
+check(L('countType(alice, "Base.Necklace_GoldDiamond")') == 1 and L('countType(alice, "Base.Ring_Right_RingFinger_Gold")') == 1
+      and L('countType(alice, "Base.WristWatch_Left_Expensive")') == 1 and L('countType(alice, "Base.Locket")') == 1,
+      "vestida, favorita, relogio e medalhao ficam")
+ev = [e for e in L('__emitted').values() if e.event == "charTrade"]
+check(len(ev) == 1 and ev[0].detail.offer == "@jewels" and ev[0].detail.total == 11 and ev[0].detail.diamond == 3, "evento charTrade da venda")
+run('__ms = __ms + 1000; send(alice, "charJewels", { rid = jrec.id, nd = 3, nn = 5, total = 11 })')
+check(L('countType(alice, "Base.Money")') == 11, "repetir o comando nao paga de novo")
+
+# preco 0 num grupo, outra moeda, preco trocado com a loja aberta
+run('''
+__ms = __ms + 1000; alice._inv:AddItem("Base.Diamond"); alice._inv:AddItem("Base.Emerald")
+local d = NPCZ.deepCopy(firstChar()); d.shop.jewels = { on = true, pay = "zpoints", diamond = 7, normal = 0 }
+send(admin, "charSave", { char = d })
+__store.ServerShopBalance = { alice = 1 }
+__ms = __ms + 1000; send(alice, "charShop", { rid = jrec.id })
+''')
+row = L('lastTo(alice, "charShop").jewels')
+check(row.nDiamond == 1 and row.nNormal == 0 and row.total == 7 and row.pay == "zpoints", "preco 0: o grupo nao e comprado")
+run('__ms = __ms + 1000; send(alice, "charJewels", { rid = jrec.id, nd = 1, nn = 0, total = 2 })')
+check(L('countType(alice, "Base.Diamond")') == 1 and L('__store.ServerShopBalance.alice') == 1, "preco diferente do que o jogador viu: nada vendido")
+run('__ms = __ms + 1000; send(alice, "charJewels", { rid = jrec.id, nd = 1, nn = 0, total = 7 })')
+check(L('__store.ServerShopBalance.alice') == 8 and L('countType(alice, "Base.Diamond")') == 0 and L('countType(alice, "Base.Emerald")') == 1,
+      "pago em zPoints; a esmeralda fica")
+
+# moeda sem o mod, e pagamento que falha devolve
+run('''
+__ms = __ms + 1000
+local d = NPCZ.deepCopy(firstChar()); d.shop.jewels = { on = true, pay = "caps", diamond = 2, normal = 1 }
+send(admin, "charSave", { char = d })
+__ms = __ms + 1000; send(alice, "charShop", { rid = jrec.id })
+''')
+row = L('lastTo(alice, "charShop").jewels')
+check(row.ok is None and "indisponivel" in row.why, "tampinhas sem o TsT: indisponivel")
+run('__ms = __ms + 1000; send(alice, "charJewels", { rid = jrec.id, nd = 0, nn = 1, total = 1 })')
+check(L('countType(alice, "Base.Emerald")') == 1, "moeda ausente: nada e levado")
+run('''
+__ms = __ms + 1000
+local d = NPCZ.deepCopy(firstChar()); d.shop.jewels = { on = true }
+send(admin, "charSave", { char = d })
+local realGive = NPCZ.CharServer.Pay.give
+NPCZ.CharServer.Pay.give = function() return false end
+__ms = __ms + 1000; send(alice, "charJewels", { rid = jrec.id, nd = 0, nn = 1, total = 1 })
+NPCZ.CharServer.Pay.give = realGive
+''')
+check(L('countType(alice, "Base.Emerald")') == 1 and "continuam com voce" in L('lastToast(alice)'), "pagamento falhou: a joia volta")
+
+# limite por venda, os com diamante primeiro
+run('''
+__ms = __ms + 1000
+for _ = 1, 250 do alice._inv:AddItem("Base.NoseStud_Gold") end
+alice._inv:AddItem("Base.Diamond")
+send(alice, "charShop", { rid = jrec.id })
+''')
+row = L('lastTo(alice, "charShop").jewels')
+check(row.nDiamond == 1 and row.nNormal == 199 and row.total == 201 and row.more == 52, "ate 200 por venda, diamante primeiro, sobra avisada")
+
+# desligado
+run('''
+__ms = __ms + 1000
+local d = NPCZ.deepCopy(firstChar()); d.shop.jewels.on = false
+send(admin, "charSave", { char = d })
+__ms = __ms + 1000; send(alice, "charJewels", { rid = jrec.id, nd = 1, nn = 199, total = 201 })
+''')
+check("nao compra mais" in L('lastToast(alice)') and L('countType(alice, "Base.Diamond")') == 1, "desligado: nada vendido")
+check(L('lastTo(alice, "charShop").jewels') is None and L('NPCZ.Chars.hasShop(firstChar())') is False, "desligado: sem linha de joias nem loja")
+check(L('NPCZ.Chars.jewelsOf({ shop = { offers = {} } })') is None, "modelo antigo (sem joias salvas): nao compra")
 
 print()
 if failures:
