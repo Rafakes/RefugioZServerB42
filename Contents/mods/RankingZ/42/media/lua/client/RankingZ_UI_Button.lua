@@ -170,8 +170,7 @@ function RankingZ_HUDButton:render()
     if icon then
         local inset = math.floor(BUTTON_SIZE * 0.16)
         local size = BUTTON_SIZE - inset * 2
-        local a, r, g, b = D.comps(hovered and "accentHot" or "accent")
-        self:drawTextureScaled(icon, inset, inset, size, size, a, r, g, b)
+        self:drawTextureScaled(icon, inset, inset, size, size, 1, 1, 1, 1)
     else
         -- Wordmark fallback, only if the texture could not be resolved, so the
         -- button is never a blank square.

@@ -241,6 +241,37 @@ neste exato servidor, copiada porque funciona de verdade em vez de arriscar uma 
 Cada campo de `world` é lido e escrito de forma independente — se uma leitura falhar, só aquele
 campo vira `null`, o resto do documento continua saindo normal.
 
+## Export do mapa (página /mapa do site)
+
+[RankingZ_MapExport.lua](42/media/lua/server/RankingZ_MapExport.lua) grava um **terceiro arquivo**,
+lido pelo site via SFTP e desenhado em `/mapa`:
+
+```
+Zomboid/Lua/RankingZ_Data/rankingz_map.json
+```
+
+```json
+{
+  "schema": "refugioz.map.v1",
+  "generatedAtEpoch": 1755000000,
+  "generatedAt": "2026-08-30T18:42:00Z",
+  "onlineNow": 3,
+  "players": [ { "x": 10625, "y": 9675 } ],
+  "safehouses": [ { "x": 10600, "y": 9600, "w": 20, "h": 15, "title": "Base", "owner": "Fulano", "members": 3 } ]
+}
+```
+
+- **Jogadores sem nome e arredondados** para o centro de uma área de 50×50 quadrados. Mortos,
+  invisíveis e em ghost mode (admins) ficam de fora. O mapa não pode servir para seguir alguém.
+- **Safehouses** saem com título e dono, mas o site só repassa esses dois campos ao navegador se
+  `MAP_SHOW_SAFEHOUSE_OWNERS=true` estiver configurado lá.
+- **Cadência:** ~1 minuto real (`EveryOneMinute` limitado por `os.time()`, já que um minuto do jogo
+  dura poucos segundos) e uma vez no `OnServerStarted`. É mais frequente que os outros dois exports
+  porque posição envelhece rápido; o site, mesmo assim, só relê a cada ~5 minutos.
+- Respeita `RankingZ.EXPORT_ENABLED`. Só usa APIs vanilla (sem TsT, sem NPCZ), então a versão Lite
+  continua valendo: o arquivo não depende do bridge.
+- `GRID = 50` precisa bater com `PLAYER_POSITION_GRID` em `src/lib/server-map-data.ts` do site.
+
 ## Integração com o NPCZ (aba "NPCs")
 
 Isolada em [RankingZ_NPCZ_Bridge.lua](42/media/lua/server/RankingZ_NPCZ_Bridge.lua), no mesmo
