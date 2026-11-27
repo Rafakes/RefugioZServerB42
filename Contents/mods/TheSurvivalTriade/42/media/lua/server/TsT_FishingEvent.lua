@@ -975,4 +975,9 @@ else
     end
 end
 
+-- Agenda tab of the admin panel (TsT_ChallengeCalendar.lua "TsT_Schedule").
+if TsT.ChallengeCalendar and TsT.ChallengeCalendar.register then
+    TsT.ChallengeCalendar.register("fishing", { getState = ensureState, start = startCycle, sync = syncAllPlayers })
+end
+
 print("[TsT] TsT_FishingEvent.lua carregado.")

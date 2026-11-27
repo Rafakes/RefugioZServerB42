@@ -103,6 +103,8 @@ local fishingCache = nil
 local deliveryCache = nil
 -- "Cacada Global" (NPCs): from module "TsT_NpcHunt" (TsT_NpcHuntEvent.lua).
 local npcHuntCache = nil
+-- "Agenda" sub-tab: { serverNow, entries } from module "TsT_Schedule".
+local scheduleCache = nil
 
 -- Mission/daily form: "create" (blank form) or "edit" (prefilled from the
 -- selected row, submit updates it in place instead of adding a new one).
@@ -1352,7 +1354,7 @@ local function renderWeekendTab(cp)
 
     local minKillsEntry = inlineEntry(cp, 0, cursor.y, "Mortes minimas para premiacao (0 = sem minimo):", 64, tostring(w.minKillsForReward or 0))
     cursor.y = cursor.y + ROW_H
-    local scheduleEntry = inlineEntry(cp, 0, cursor.y, "Inicio programado (AAAA-MM-DD HH:MM, vazio = so manual):", 150, w.scheduledStart or "")
+    local scheduleEntry = inlineEntry(cp, 0, cursor.y, "Inicio programado (AAAA-MM-DD HH:MM, horario do servidor):", 150, w.scheduledStart or "")
     cursor.y = cursor.y + ROW_H
     local repeatEntry = inlineEntry(cp, 0, cursor.y, "Repetir a cada (dias, 0 = nao repete; 7 = toda semana):", 64, tostring(w.repeatDays or 0))
     cursor.y = cursor.y + ROW_H
@@ -1499,7 +1501,7 @@ local function renderFishingTab(cp)
 
     local minWeightEntry = inlineEntry(cp, 0, cursor.y, "Peso minimo pessoal para premiacao (kg, 0 = sem minimo):", 64, tostring(f.minWeightForReward or 0))
     cursor.y = cursor.y + ROW_H
-    local scheduleEntry = inlineEntry(cp, 0, cursor.y, "Inicio programado (AAAA-MM-DD HH:MM, vazio = so manual):", 150, f.scheduledStart or "")
+    local scheduleEntry = inlineEntry(cp, 0, cursor.y, "Inicio programado (AAAA-MM-DD HH:MM, horario do servidor):", 150, f.scheduledStart or "")
     cursor.y = cursor.y + ROW_H
     local repeatEntry = inlineEntry(cp, 0, cursor.y, "Repetir a cada (dias, 0 = nao repete; 7 = toda semana):", 64, tostring(f.repeatDays or 0))
     cursor.y = cursor.y + ROW_H
@@ -1616,7 +1618,7 @@ local function renderDeliveryTab(cp)
     cursor.y = cursor.y + ROW_H
     local minEntry = inlineEntry(cp, 0, cursor.y, "Itens minimos entregues para premiacao (0 = sem minimo):", 64, tostring(d.minDeliveredForReward or 0))
     cursor.y = cursor.y + ROW_H
-    local scheduleEntry = inlineEntry(cp, 0, cursor.y, "Inicio programado (AAAA-MM-DD HH:MM, vazio = so manual):", 150, d.scheduledStart or "")
+    local scheduleEntry = inlineEntry(cp, 0, cursor.y, "Inicio programado (AAAA-MM-DD HH:MM, horario do servidor):", 150, d.scheduledStart or "")
     cursor.y = cursor.y + ROW_H
     local repeatEntry = inlineEntry(cp, 0, cursor.y, "Repetir a cada (dias, 0 = nao repete; 7 = toda semana):", 64, tostring(d.repeatDays or 0))
     cursor.y = cursor.y + ROW_H
@@ -1739,7 +1741,7 @@ local function renderNpcHuntTab(cp)
 
     local minKillsEntry = inlineEntry(cp, 0, cursor.y, "Bandidos minimos para premiacao (0 = sem minimo):", 64, tostring(w.minKillsForReward or 0))
     cursor.y = cursor.y + ROW_H
-    local scheduleEntry = inlineEntry(cp, 0, cursor.y, "Inicio programado (AAAA-MM-DD HH:MM, vazio = so manual):", 150, w.scheduledStart or "")
+    local scheduleEntry = inlineEntry(cp, 0, cursor.y, "Inicio programado (AAAA-MM-DD HH:MM, horario do servidor):", 150, w.scheduledStart or "")
     cursor.y = cursor.y + ROW_H
     local repeatEntry = inlineEntry(cp, 0, cursor.y, "Repetir a cada (dias, 0 = nao repete; 7 = toda semana):", 64, tostring(w.repeatDays or 0))
     cursor.y = cursor.y + ROW_H
@@ -1790,23 +1792,155 @@ end
 -- one's status + form is shown below; each keeps its own server module.
 -- ------------------------------------------------------------
 
+-- ------------------------------------------------------------
+-- "Agenda" sub-tab: every challenge's schedule in one place, over the
+-- "TsT_Schedule" module (server/TsT_ChallengeCalendar.lua). Edits only the
+-- schedule (start date + repeat); the rest of each challenge stays in its own
+-- sub-tab, which "Editar desafio" jumps to.
+-- ------------------------------------------------------------
+
+local challengeType = "weekend"
+local MAX_TIMELINE = 8
+-- Defined below CHALLENGE_TYPES; the agenda cards call requestChallengeSync.
+local activeChallengeCache, requestChallengeSync
+
+local function sendScheduleAdmin(command, args)
+    local player = getPlayer()
+    if player and isClient() then
+        sendClientCommand(player, "TsT_Schedule", command, args or {})
+    end
+end
+
+local function requestScheduleSync()
+    sendScheduleAdmin("RequestSchedule", {})
+end
+
+local function scheduleSummary(e)
+    if not e.scheduledStart or e.scheduledStart == "" then return "Sem inicio programado" end
+    local txt = "Proximo inicio: " .. e.scheduledStart
+    if (e.repeatDays or 0) > 0 then
+        txt = txt .. " - repete a cada " .. tostring(e.repeatDays) .. " dia(s)"
+    else
+        txt = txt .. " - uma vez so"
+    end
+    return txt
+end
+
+local function renderScheduleCard(cp, y, e)
+    y = addSection(cp, y, e.label .. " - " .. ellipsizeText(e.title ~= "" and e.title or "(sem nome)", FONT_SECTION, cp:getWidth() - 200))
+
+    local status, color
+    if e.active and e.completed then status, color = "EM ANDAMENTO - meta atingida", S.c.green
+    elseif e.active then status, color = "EM ANDAMENTO", S.c.green
+    else status, color = "PARADO", C_MUTED end
+    addLabel(cp, 0, y, status, color.r, color.g, color.b, FONT_META)
+    y = y + 18
+    if e.lastStart ~= "" then
+        y = addHint(cp, y, "Ultimo inicio: " .. e.lastStart)
+    end
+
+    local nextColor = (e.scheduledStart ~= "") and S.c.orange or C_MUTED
+    addLabel(cp, 0, y, scheduleSummary(e), nextColor.r, nextColor.g, nextColor.b, FONT_BODY)
+    y = y + 20
+    if #(e.upcoming or {}) > 1 then
+        y = addHint(cp, y, "Proximas datas: " .. table.concat(e.upcoming, "  |  "))
+    end
+    y = y + GAP_SM
+
+    local dateEntry, rx = inlineEntry(cp, 0, y, "Inicio (AAAA-MM-DD HH:MM):", 150, e.scheduledStart or "")
+    local repeatEntry, rx2 = inlineEntry(cp, rx, y, "Repetir a cada (dias):", 48, tostring(e.repeatDays or 0))
+    local saveBtn = addFitButton(cp, rx2, y - 2, "Salvar agenda", function()
+        sendScheduleAdmin("AdminSetSchedule", {
+            typeId = e.typeId,
+            scheduledStart = dateEntry:getText(),
+            repeatDays = tonumber(repeatEntry:getText()) or 0,
+        })
+    end)
+    if S.setKind then S.setKind(saveBtn, "primary") end
+    y = y + ROW_H + GAP_SM
+
+    local bx = 0
+    local clearBtn, _
+    -- Skipping only means something for a repeating schedule; a one-off one is
+    -- just cancelled with "Cancelar agenda".
+    if (e.repeatDays or 0) > 0 and e.scheduledStart ~= "" then
+        _, bx = addFitButton(cp, bx, y, "Pular proxima", function()
+            sendScheduleAdmin("AdminSkipNext", { typeId = e.typeId })
+        end)
+    end
+    clearBtn, bx = addFitButton(cp, bx, y, "Cancelar agenda", function()
+        sendScheduleAdmin("AdminClearSchedule", { typeId = e.typeId })
+    end)
+    _, bx = addFitButton(cp, bx, y, e.active and "Reiniciar agora" or "Iniciar agora", function()
+        sendScheduleAdmin("AdminStartNow", { typeId = e.typeId })
+    end)
+    addFitButton(cp, bx, y, "Editar desafio", function()
+        challengeType = e.typeId
+        requestChallengeSync(e.typeId)
+        if TsT_AdminWindow.instance then TsT_AdminWindow.instance:refreshContent() end
+    end)
+    if S.setKind then S.setKind(clearBtn, "danger") end
+    local hasSchedule = e.scheduledStart ~= "" or (e.repeatDays or 0) > 0
+    if not hasSchedule then clearBtn.enable = false end
+    return y + BTN_H + GAP_SEC
+end
+
+local function renderScheduleTab(cp)
+    local data = scheduleCache
+    local y = addSection(cp, 0, "Agenda dos desafios")
+    if not data then
+        return addHint(cp, y, "Carregando agenda do servidor...")
+    end
+    y = addHint(cp, y, "Horario do servidor agora: " .. tostring(data.serverNow or "?") .. " - todas as datas usam o relogio do servidor.")
+    y = addHint(cp, y, "O inicio e conferido a cada minuto de jogo: com o servidor pausado vazio, o desafio comeca quando alguem entrar.")
+    y = addHint(cp, y, "Repetir sem data usa o horario do ultimo ciclo como base. Tudo aqui tambem vai para o calendario do mod Eventos.") + GAP
+
+    -- Merged timeline of what is coming, across every challenge.
+    local timeline = {}
+    for _, e in ipairs(data.entries or {}) do
+        for _, at in ipairs(e.upcoming or {}) do
+            timeline[#timeline + 1] = { at = at, e = e }
+        end
+    end
+    table.sort(timeline, function(a, b) return a.at < b.at end)
+    y = addSection(cp, y, "Proximas ocorrencias")
+    if #timeline == 0 then
+        y = addHint(cp, y, "Nenhum desafio programado.")
+    else
+        for i = 1, math.min(MAX_TIMELINE, #timeline) do
+            local item = timeline[i]
+            addLabel(cp, 0, y, item.at, S.c.orange.r, S.c.orange.g, S.c.orange.b, FONT_BODY)
+            addLabel(cp, 140, y, ellipsizeText(item.e.label .. " - " .. item.e.title, FONT_BODY, cp:getWidth() - 140), C_TEXT.r, C_TEXT.g, C_TEXT.b, FONT_BODY)
+            y = y + 20
+        end
+    end
+    y = y + GAP_SEC
+
+    for _, e in ipairs(data.entries or {}) do
+        y = renderScheduleCard(cp, y, e)
+    end
+    return y
+end
+
 local CHALLENGE_TYPES = {
+    { id = "agenda", title = "Agenda", render = renderScheduleTab },
     { id = "weekend", title = "Zumbis", render = renderWeekendTab },
     { id = "fishing", title = "Pesca", render = renderFishingTab },
     { id = "delivery", title = "Entrega", render = renderDeliveryTab },
     { id = "npchunt", title = "NPCs", render = renderNpcHuntTab },
 }
-local challengeType = "weekend"
 
-local function activeChallengeCache()
+activeChallengeCache = function()
+    if challengeType == "agenda" then return scheduleCache end
     if challengeType == "fishing" then return fishingCache end
     if challengeType == "delivery" then return deliveryCache end
     if challengeType == "npchunt" then return npcHuntCache end
     return weekendCache
 end
 
-local function requestChallengeSync(typeId)
-    if typeId == "fishing" then requestFishingSync()
+requestChallengeSync = function(typeId)
+    if typeId == "agenda" then requestScheduleSync()
+    elseif typeId == "fishing" then requestFishingSync()
     elseif typeId == "delivery" then requestDeliverySync()
     elseif typeId == "npchunt" then requestNpcHuntSync()
     else requestWeekendSync() end
@@ -1832,7 +1966,9 @@ local function renderChallengesTab(cp)
     for _, ct in ipairs(CHALLENGE_TYPES) do
         local btn = S.button(x, top0, selW, selH, ct.title, nil, function()
             challengeType = ct.id
-            if not activeChallengeCache() then requestChallengeSync(ct.id) end
+            -- The agenda changes on its own (a schedule fires, another tab saves),
+            -- so it is always refetched when opened.
+            if ct.id == "agenda" or not activeChallengeCache() then requestChallengeSync(ct.id) end
             if TsT_AdminWindow.instance then TsT_AdminWindow.instance:refreshContent() end
         end)
         S.tabButton(btn, S.c.brand, ct.id == challengeType)
@@ -2201,6 +2337,7 @@ function TsT_AdminWindow:openPanel()
     requestFishingSync()
     requestDeliverySync()
     requestNpcHuntSync()
+    requestScheduleSync()
     return ui
 end
 
@@ -2359,6 +2496,28 @@ local function onNpcHuntServerCommand(module, command, args)
 end
 
 Events.OnServerCommand.Add(onNpcHuntServerCommand)
+
+-- "Agenda" sub-tab (module "TsT_Schedule", see TsT_ChallengeCalendar.lua).
+local function onScheduleServerCommand(module, command, args)
+    if module ~= "TsT_Schedule" then return end
+    args = args or {}
+    local player = getPlayer()
+    if command == "Schedule" then
+        scheduleCache = args
+        if TsT_AdminWindow.instance and abaAtiva == "challenges" and challengeType == "agenda" then TsT_AdminWindow.instance:refreshContent() end
+        return
+    end
+    if command == "AdminActionOk" then
+        halo(player, tostring(args.msg or "OK"), 120, 255, 140)
+        return
+    end
+    if command == "AdminActionError" then
+        halo(player, tostring(args.msg or "Erro"), 255, 90, 90)
+        return
+    end
+end
+
+Events.OnServerCommand.Add(onScheduleServerCommand)
 
 -- XP bonus status (TsT_UI_XpBonus.lua loads after this file, so the table is
 -- created here and that file fills in the functions).

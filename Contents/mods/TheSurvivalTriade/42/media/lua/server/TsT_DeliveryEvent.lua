@@ -793,4 +793,9 @@ if not addEventHandler("EveryOneMinute", onTick) then
     end
 end
 
+-- Agenda tab of the admin panel (TsT_ChallengeCalendar.lua "TsT_Schedule").
+if TsT.ChallengeCalendar and TsT.ChallengeCalendar.register then
+    TsT.ChallengeCalendar.register("delivery", { getState = ensureState, start = startCycle, sync = syncAllPlayers })
+end
+
 print("[TsT] TsT_DeliveryEvent.lua carregado.")

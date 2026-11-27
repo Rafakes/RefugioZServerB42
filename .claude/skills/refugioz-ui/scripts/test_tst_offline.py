@@ -62,7 +62,8 @@ function isClient() return true end
 function isServer() return false end
 UIFont.Large = 4
 Events.OnPlayerUpdate = {{ Add = function() end }}
-Events.OnServerCommand = {{ Add = function() end }}
+__svHandlers = {{}}
+Events.OnServerCommand = {{ Add = function(fn) table.insert(__svHandlers, fn) end }}
 Events.OnCreatePlayer = {{ Add = function() end }}
 Events.OnGameStart = {{ Add = function() end }}
 Events.OnFillWorldObjectContextMenu = {{ Add = function() end }}
@@ -479,6 +480,62 @@ check("FECHAR" in [b["title"] for b in walk_buttons(adm)], "botao FECHAR do admi
 print("6b) painel de admin: abre e cada aba monta e desenha sem erro")
 
 
+# ---------- 6d) sub-aba Agenda dos desafios ----------------------------------------------------------------------------
+def click_title(expr, title):
+    lua.execute(f"""
+      local function walk(el) if el.onclick and el.title == '{title}' and el.enable ~= false then return el end
+        for _, c in ipairs(el.children) do local r = walk(c); if r then return r end end end
+      local b = walk({expr}); __clicked = b ~= nil; if b then b.onclick(b.target, b) end
+    """)
+    return lua.eval("__clicked")
+
+
+check(click_title(adm, "Desafios Globais"), "aba Desafios Globais ausente")
+clear_sent()
+check(click_title(adm, "Agenda"), "sub-aba Agenda ausente")
+check("RequestSchedule" in sent(), f"abrir a Agenda nao pediu a agenda ao servidor: {sent()}")
+check("Carregando agenda do servidor..." in texts(frame(adm)), "Agenda sem dados nao mostrou o carregando")
+lua.execute("""
+  local payload = { serverNow = "2026-11-27 21:45", entries = {
+    { typeId = "weekend", label = "Zumbis", title = "PREMIO: DESAFIO DE ZPOINTS!", active = true, completed = false,
+      lastStart = "2026-11-27 21:39", scheduledStart = "2026-12-04 19:00", repeatDays = 7, timeLimitHours = 52,
+      upcoming = { "2026-12-04 19:00", "2026-12-11 19:00", "2026-12-18 19:00", "2026-12-25 19:00" } },
+    { typeId = "fishing", label = "Pesca", title = "Torneio de Pesca", active = false, completed = false,
+      lastStart = "", scheduledStart = "2026-12-01 20:00", repeatDays = 0, timeLimitHours = 0, upcoming = { "2026-12-01 20:00" } },
+    { typeId = "delivery", label = "Entrega", title = "Entrega Global", active = false, completed = false,
+      lastStart = "", scheduledStart = "", repeatDays = 0, timeLimitHours = 0, upcoming = {} },
+    { typeId = "npchunt", label = "NPCs", title = "Cacada Global", active = false, completed = false,
+      lastStart = "", scheduledStart = "", repeatDays = 0, timeLimitHours = 0, upcoming = {} },
+  } }
+  for _, fn in ipairs(__svHandlers) do fn("TsT_Schedule", "Schedule", payload) end
+""")
+t = texts(frame(adm))
+check(any("Horario do servidor agora: 2026-11-27 21:45" in x for x in t), "Agenda sem o horario do servidor")
+check(t.index("2026-12-01 20:00") < t.index("2026-12-04 19:00"), "linha do tempo fora de ordem")
+check(any("repete a cada 7 dia(s)" in x for x in t), "resumo da repeticao ausente")
+bs = walk_buttons(adm)
+saves = [b for b in bs if b["title"] == "Salvar agenda"]
+check(len(saves) == 4, f"esperava 4 'Salvar agenda', veio {len(saves)}")
+clears = [b for b in bs if b["title"] == "Cancelar agenda"]
+check([b["enable"] for b in clears] == [True, True, False, False], f"'Cancelar agenda' habilitado errado: {[b['enable'] for b in clears]}")
+check(any(b["title"] == "Pular proxima" for b in bs) and any(b["title"] == "Reiniciar agora" for b in bs), "botoes da agenda ausentes")
+clear_sent()
+check(click_title(adm, "Salvar agenda"), "nao clicou Salvar agenda")
+check(sent() == ["AdminSetSchedule"] and lua.eval("__sent[1].module") == "TsT_Schedule"
+      and lua.eval("__sent[1].args.typeId") == "weekend" and lua.eval("__sent[1].args.scheduledStart") == "2026-12-04 19:00"
+      and lua.eval("__sent[1].args.repeatDays") == 7, f"Salvar agenda mandou errado: {sent()}")
+clear_sent()
+click_title(adm, "Pular proxima")
+check(sent() == ["AdminSkipNext"], f"Pular proxima mandou {sent()}")
+cw = lua.eval(f"{adm}.width")
+for b in bs:
+    check(b["x"] + b["w"] <= lua.eval(f"{adm}.x") + cw, f"botao '{b['title']}' sai da janela")
+clear_sent()
+check(click_title(adm, "Editar desafio"), "nao clicou Editar desafio")
+check("Salvar configuracao" in [b["title"] for b in walk_buttons(adm)], "Editar desafio nao abriu o formulario do desafio")
+print("6d) Agenda: carregando, linha do tempo, cartoes, botoes e comandos ao servidor")
+
+
 # ---------- 6c) folga sob o titulo e recompensas sem invadir o botao ---------------------------------------------------
 def first_panel(expr, field):
     lua.execute(f"""
@@ -643,6 +700,11 @@ def previews(outdir):
     lua.execute("TsT.MissionMonitor.setEnabled(true)")
     lua.execute("TsT_MissionMonitor.instance:setX(20); TsT_MissionMonitor.instance:setY(20)")
     shot("TsT_MissionMonitor.instance", "tst_monitor.png", pad=8)
+    lua.execute("if TsT_AdminWindow.instance then TsT_AdminWindow.instance:close() end; TsT_AdminWindow:openPanel()")
+    lua.execute(f"{adm}:setX(10); {adm}:setY(10)")
+    click_title(adm, "Desafios Globais")
+    click_title(adm, "Agenda")
+    shot(adm, "tst_admin_agenda.png")
 
 
 def main():

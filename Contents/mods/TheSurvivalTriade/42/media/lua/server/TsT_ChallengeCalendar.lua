@@ -163,9 +163,23 @@ end
 --- startFn is the challenge's own startCycle.
 function CC.tick(typeId, state, startFn)
     local cfg = state.config
-    local at = cfg and tonumber(cfg.scheduledAt)
     local now = os.time()
-    if at and now >= at then
+    -- "Repetir a cada N dias" with no start date on file (the schedule field
+    -- was left blank, or a one-off schedule already fired before the repeat
+    -- was set): anchor the recurrence on the cycle that ran last, so the next
+    -- occurrence still lands on the calendar instead of silently never coming.
+    if cfg and not tonumber(cfg.scheduledAt) and state.startedWall then
+        local step = repeatSeconds(cfg)
+        if step then
+            local nextAt = tonumber(state.startedWall) + step
+            while nextAt <= now do nextAt = nextAt + step end
+            cfg.scheduledAt = nextAt
+            cfg.scheduledStart = CC.formatSchedule(nextAt)
+            print("[TsT-Calendar] " .. typeId .. ": repeticao sem data programada - proxima ocorrencia ancorada no ultimo ciclo: " .. cfg.scheduledStart .. ".")
+        end
+    end
+    local at = cfg and tonumber(cfg.scheduledAt)
+    if at and now >= at and startFn then
         local step = repeatSeconds(cfg)
         if step then
             local nextAt = at
@@ -194,5 +208,167 @@ function CC.parseRepeatDays(value)
     if days > 60 then days = 60 end
     return days
 end
+
+-- ------------------------------------------------------------
+-- "Agenda" tab of the admin panel (TsT_UI_AdminPanel.lua): one view of every
+-- challenge's schedule, over its own network module "TsT_Schedule". Each
+-- challenge module registers how to reach its state, start it and resync its
+-- own clients, so the schedule can be edited here without the full config
+-- form (AdminSetConfig) of each challenge.
+-- ------------------------------------------------------------
+
+local SCHEDULE_MODULE = "TsT_Schedule"
+local ORDER = { "weekend", "fishing", "delivery", "npchunt" }
+local LABELS = { weekend = "Zumbis", fishing = "Pesca", delivery = "Entrega", npchunt = "NPCs" }
+local UPCOMING_LIST = 4
+
+CC.registry = CC.registry or {}
+
+--- hooks = { getState = fn() -> state, start = fn(), sync = fn() }
+function CC.register(typeId, hooks)
+    CC.registry[typeId] = hooks
+end
+
+local function upcomingOf(cfg, count)
+    local list = {}
+    local at = tonumber(cfg and cfg.scheduledAt)
+    if not at then return list end
+    local step = repeatSeconds(cfg)
+    local nextAt = at
+    for _ = 1, count do
+        list[#list + 1] = CC.formatSchedule(nextAt)
+        if not step then break end
+        nextAt = nextAt + step
+    end
+    return list
+end
+
+local function scheduleEntryFor(typeId, hooks)
+    local state = hooks.getState()
+    local cfg = state.config or {}
+    return {
+        typeId = typeId,
+        label = LABELS[typeId] or typeId,
+        title = tostring(cfg.title or ""),
+        active = state.active == true,
+        completed = state.completed == true,
+        lastStart = state.startedWall and CC.formatSchedule(state.startedWall) or "",
+        scheduledStart = cfg.scheduledStart or "",
+        repeatDays = tonumber(cfg.repeatDays) or 0,
+        timeLimitHours = tonumber(cfg.timeLimitHours) or 0,
+        upcoming = upcomingOf(cfg, UPCOMING_LIST),
+    }
+end
+
+function CC.buildSchedulePayload()
+    local entries = {}
+    for _, typeId in ipairs(ORDER) do
+        local hooks = CC.registry[typeId]
+        if hooks then
+            -- Settles a blank-date repeat now (no start: startFn is nil), so the
+            -- agenda never shows a stale "sem inicio" while the game is paused.
+            pcall(CC.tick, typeId, hooks.getState(), nil)
+            local ok, entry = pcall(scheduleEntryFor, typeId, hooks)
+            if ok and entry then entries[#entries + 1] = entry end
+        end
+    end
+    return { serverNow = CC.formatSchedule(os.time()), entries = entries }
+end
+
+local function isScheduleAdmin(player)
+    if not player then return false end
+    local ok, access = pcall(function() return player:getAccessLevel() end)
+    if not ok then return false end
+    access = string.lower(tostring(access or ""))
+    return access == "admin" or access == "moderator"
+end
+
+-- After a schedule change: refresh the calendar, the challenge's own clients
+-- (its admin tab and HUD read scheduledStart from the module's Sync) and the
+-- admin who asked.
+local function afterChange(typeId, hooks, player, msg)
+    local state = hooks.getState()
+    pcall(publish, typeId, state)
+    if hooks.sync then pcall(hooks.sync) end
+    sendServerCommand(player, SCHEDULE_MODULE, "Schedule", CC.buildSchedulePayload())
+    sendServerCommand(player, SCHEDULE_MODULE, "AdminActionOk", { msg = msg })
+end
+
+local function scheduleError(player, msg)
+    sendServerCommand(player, SCHEDULE_MODULE, "AdminActionError", { msg = msg })
+end
+
+local function onScheduleCommand(module, command, player, args)
+    if module ~= SCHEDULE_MODULE then return end
+    args = args or {}
+    if not isScheduleAdmin(player) then
+        scheduleError(player, "Permissao negada.")
+        return
+    end
+
+    if command == "RequestSchedule" then
+        sendServerCommand(player, SCHEDULE_MODULE, "Schedule", CC.buildSchedulePayload())
+        return
+    end
+
+    local typeId = tostring(args.typeId or "")
+    local hooks = CC.registry[typeId]
+    if not hooks then
+        scheduleError(player, "Desafio desconhecido.")
+        return
+    end
+    local state = hooks.getState()
+    state.config = state.config or {}
+    local cfg = state.config
+    local label = LABELS[typeId] or typeId
+
+    if command == "AdminSetSchedule" then
+        local epoch, err = CC.parseSchedule(args.scheduledStart)
+        if err then scheduleError(player, err) return end
+        local days = CC.parseRepeatDays(args.repeatDays)
+        if not epoch and days > 0 and not state.startedWall then
+            scheduleError(player, "Informe a data do primeiro inicio para repetir.")
+            return
+        end
+        cfg.scheduledAt = epoch
+        cfg.scheduledStart = epoch and CC.formatSchedule(epoch) or nil
+        cfg.repeatDays = days
+        -- Blank date + repeat: anchored on the last cycle, same rule as tick.
+        CC.tick(typeId, state, nil)
+        afterChange(typeId, hooks, player, label .. ": agenda salva" ..
+            (cfg.scheduledStart and (" - proximo inicio " .. cfg.scheduledStart) or " - sem inicio programado") .. ".")
+        return
+    end
+
+    if command == "AdminSkipNext" then
+        local at = tonumber(cfg.scheduledAt)
+        if not at then scheduleError(player, "Nada programado para pular.") return end
+        local step = repeatSeconds(cfg)
+        if step then
+            cfg.scheduledAt = at + step
+            cfg.scheduledStart = CC.formatSchedule(cfg.scheduledAt)
+            afterChange(typeId, hooks, player, label .. ": ocorrencia pulada - proximo inicio " .. cfg.scheduledStart .. ".")
+        else
+            cfg.scheduledAt, cfg.scheduledStart = nil, nil
+            afterChange(typeId, hooks, player, label .. ": inicio programado cancelado.")
+        end
+        return
+    end
+
+    if command == "AdminClearSchedule" then
+        -- repeatDays goes too, or the tick would re-anchor it on the last cycle.
+        cfg.scheduledAt, cfg.scheduledStart, cfg.repeatDays = nil, nil, 0
+        afterChange(typeId, hooks, player, label .. ": agenda cancelada (sem inicio programado nem repeticao).")
+        return
+    end
+
+    if command == "AdminStartNow" then
+        hooks.start()
+        afterChange(typeId, hooks, player, label .. ": desafio iniciado agora.")
+        return
+    end
+end
+
+Events.OnClientCommand.Add(onScheduleCommand)
 
 print("[TsT] TsT_ChallengeCalendar.lua carregado.")
