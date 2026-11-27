@@ -196,8 +196,9 @@ end
 
 function RZPadlock.hideBarricadesFor(door)
     if not door then return end
-    RZPadlock.hideBarricade(door:getBarricadeOnSameSquare())
-    RZPadlock.hideBarricade(door:getBarricadeOnOppositeSquare())
+    local same, opposite = door:getBarricadeOnSameSquare(), door:getBarricadeOnOppositeSquare()
+    if RZPadlock.isOurBarricade(same, door) then RZPadlock.hideBarricade(same) end
+    if RZPadlock.isOurBarricade(opposite, door) then RZPadlock.hideBarricade(opposite) end
 end
 
 local function protect(o, on)
@@ -224,15 +225,30 @@ local function removeBarricade(b)
     pcall(function() sq:RecalcAllWithNeighbours(true) end)
 end
 
---- So remove barricadas NOSSAS (as de sprite invisivel); barricada de tabua/chapa do jogador fica.
+--- Barricada criada pelo cadeado? O sprite invisivel NAO serve sozinho: o jogo nao salva o sprite
+--- da barricada (ao recarregar o chunk ela volta com o sprite de chapa), entao a barricada tambem
+--- leva uma marca no modData. Barricadas de versoes antigas (sem marca, sprite ja perdido) sao
+--- reconhecidas como "chapa de metal sem tabua e sem barra" numa porta com cadeado.
+function RZPadlock.isOurBarricade(b, door)
+    if not b then return false end
+    local spr = b:getSprite()
+    if spr and spr:getName() == RZPadlock.INVISIBLE_SPRITE then return true end
+    local marked = false
+    pcall(function() marked = b:getModData().RZPL_Ours == true end)
+    if marked then return true end
+    if not door or not RZPadlock.hasPadlock(door) then return false end
+    local legacy = false
+    pcall(function()
+        legacy = b:isMetal() and not b:isMetalBar() and b:getNumPlanks() == 0
+    end)
+    return legacy
+end
+
+--- So remove barricadas NOSSAS; barricada de tabua/chapa/barra do jogador fica.
 local function removeOurBarricades(door)
-    local function ours(b)
-        if not b then return end
-        local spr = b:getSprite()
-        if spr and spr:getName() == RZPadlock.INVISIBLE_SPRITE then removeBarricade(b) end
-    end
-    ours(door:getBarricadeOnSameSquare())
-    ours(door:getBarricadeOnOppositeSquare())
+    local same, opposite = door:getBarricadeOnSameSquare(), door:getBarricadeOnOppositeSquare()
+    if RZPadlock.isOurBarricade(same, door) then removeBarricade(same) end
+    if RZPadlock.isOurBarricade(opposite, door) then removeBarricade(opposite) end
 end
 
 --- Tranca (cria a barricada invisivel) ou destranca (remove) a porta. Devolve true se a porta
@@ -248,6 +264,7 @@ function RZPadlock.setBarricade(door, locked, character)
         if not b then b = IsoBarricade.AddBarricadeToObject(door, true) end
         if not b then return false end
         b:addMetal(nil, nil)
+        pcall(function() b:getModData().RZPL_Ours = true end)
         RZPadlock.hideBarricade(b)
         pcall(function() b:transmitCompleteItemToClients() end)
         if RZPadlock.opt("Indestructible") then RZPadlock.setProtected(door, true) end

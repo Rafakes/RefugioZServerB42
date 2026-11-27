@@ -366,12 +366,19 @@ local function enforce()
                             setDoorState(door, nil)
                             drop = drop or {}; drop[#drop + 1] = key
                         end
-                    elseif indestructible then
-                        restoreHealth(door)
-                        restoreHealth(door:getBarricadeOnSameSquare())
-                        restoreHealth(door:getBarricadeOnOppositeSquare())
-                        P.setProtected(door, true)
+                    else
+                        -- o sprite invisivel nao sobrevive ao recarregar o chunk: reaplicar
+                        P.hideBarricadesFor(door)
+                        if indestructible then
+                            restoreHealth(door)
+                            restoreHealth(door:getBarricadeOnSameSquare())
+                            restoreHealth(door:getBarricadeOnOppositeSquare())
+                            P.setProtected(door, true)
+                        end
                     end
+                elseif door:isBarricaded() then
+                    -- cadeado aberto com a barricada dele ainda na porta (bug da 1.0.0): tirar
+                    P.setBarricade(door, false)
                 end
             end
         end
