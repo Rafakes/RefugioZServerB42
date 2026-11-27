@@ -540,12 +540,22 @@ function W:renderFooter(m)
     end
 end
 
--- Cartao com titulo e linhas "icone  rotulo ........ valor".
-local function infoCardHeight(rows)
-    return T.snap(T.fontH.section + T.space.md) + #rows * T.snap(T.fontH.body + T.space.sm + 2) + T.space.sm
+-- Cartao com titulo e linhas "icone  rotulo ........ valor". Linha com
+-- `lost = true` (valor que o diario nao guarda) fica em vermelho de estado,
+-- com icone, e o cartao ganha a legenda `legend` no pe.
+local function legendLines(legend, w)
+    if not legend then return nil end
+    return wrapLines(legend, w - 2 * T.pad - ICON - T.space.sm, "meta")
 end
 
-function W:drawInfoCard(x, y, w, h, icon, title, rows)
+local function infoCardHeight(rows, legend, w)
+    local h = T.snap(T.fontH.section + T.space.md) + #rows * T.snap(T.fontH.body + T.space.sm + 2) + T.space.sm
+    local lines = legendLines(legend, w)
+    if lines then h = h + T.space.sm + #lines * lineH("meta") + T.space.sm end
+    return h
+end
+
+function W:drawInfoCard(x, y, w, h, icon, title, rows, legend)
     D.panel(self, x, y, w, h, "card", "content", "border")
     local headH = T.snap(T.fontH.section + T.space.md)
     I.draw(self, icon, x + T.pad, y + floor((headH - ICON) / 2), ICON, "label")
@@ -560,9 +570,28 @@ function W:drawInfoCard(x, y, w, h, icon, title, rows)
         local labelX = x + T.pad + ICON + T.space.sm
         local labelW = D.textW(row.label, "body")
         D.text(self, row.label, labelX, ty, "label", "body")
-        local valueMax = (x + w - T.pad) - (labelX + labelW + T.space.md)
-        D.text(self, D.truncate(tostring(row.value), max(24, valueMax), "body"), x + w - T.pad, ty, row.color or "text", "body", "right")
+        local valueRight = x + w - T.pad
+        local valueMax = valueRight - (labelX + labelW + T.space.md)
+        local color = row.color or "text"
+        if row.lost then
+            color = "bad"
+            valueMax = valueMax - ICON - T.space.xs
+        end
+        local value = D.truncate(tostring(row.value), max(24, valueMax), "body")
+        D.text(self, value, valueRight, ty, color, "body", "right")
+        if row.lost then
+            I.draw(self, "warning", valueRight - D.textW(value, "body") - T.space.xs - ICON,
+                ry + floor((rowH - ICON) / 2), ICON, "bad")
+        end
         ry = ry + rowH
+    end
+
+    local lines = legendLines(legend, w)
+    if lines then
+        local ly = y + h - T.space.sm - #lines * lineH("meta")
+        D.rect(self, x + T.pad, ly - T.space.sm, w - 2 * T.pad, 1, "border", 0.5)
+        I.draw(self, "warning", x + T.pad, ly + floor((T.fontH.meta - ICON) / 2), ICON, "bad")
+        drawLines(self, lines, x + T.pad + ICON + T.space.sm, ly, "bad", "meta")
     end
 end
 
@@ -623,18 +652,25 @@ function W:renderOverview(m)
         { icon = "refresh", label = tr("Uses"), value = Text.usesText(state) },
         { icon = "calendar", label = tr("LastRecordedDate"), value = Text.lastRecordedText(state) },
     }
+    -- Horas sobrevividas e zumbis mortos so voltam se o servidor ligar a
+    -- opcao (o servidor grava, mas so aplica com ela ligada). Desligada, o
+    -- jogador perde esses numeros ao morrer: avisa em vermelho de estado.
+    local hoursLost = SJZ.getSandbox("RecoverSurvivalTime") ~= true
+    local killsLost = SJZ.getSandbox("RecoverZombieKills") ~= true
     local characterRows = {
         { icon = "user", label = tr("CharacterName"), value = state.characterName or "" },
-        { icon = "hourglass", label = tr("HoursSurvived"), value = Text.formatHoursSurvived(state.survivedHours) },
-        { icon = "skull", label = tr("ZombieKills"), value = tostring(state.zombieKills or 0) },
+        { icon = "hourglass", label = tr("HoursSurvived"), value = Text.formatHoursSurvived(state.survivedHours), lost = hoursLost },
+        { icon = "skull", label = tr("ZombieKills"), value = tostring(state.zombieKills or 0), lost = killsLost },
         { icon = "chart", label = tr("RecordedSkills"), value = tostring(state.recordedSkillCount or 0) },
         { icon = "book", label = tr("RecordedRecipes"), value = tostring(state.recordedRecipeCount or 0) },
     }
+    local legend = (hoursLost or killsLost) and tr("Ov_LostOnDeath") or nil
     local colW = floor((w - gap) / 2)
-    local cardH = infoCardHeight(journalRows)
+    local rightW = w - colW - gap
+    local cardH = max(infoCardHeight(journalRows, nil, colW), infoCardHeight(characterRows, legend, rightW))
     if y + cardH > m.bottom then return end
     self:drawInfoCard(x, y, colW, cardH, "book", tr("SectionJournal"), journalRows)
-    self:drawInfoCard(x + colW + gap, y, w - colW - gap, cardH, "user", tr("SectionCharacter"), characterRows)
+    self:drawInfoCard(x + colW + gap, y, rightW, cardH, "user", tr("SectionCharacter"), characterRows, legend)
     y = y + cardH + gap
 
     self:renderTraits(x, y, w, m.bottom - y)

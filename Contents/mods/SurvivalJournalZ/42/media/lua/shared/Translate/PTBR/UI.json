@@ -147,5 +147,6 @@
   "UI_SurvivalJournalZ_Tip_RecordButton": "Grava %1 habilidades e %2 receitas novas no diário.",
   "UI_SurvivalJournalZ_Tip_RecoverButton": "Recupera %1 de XP em %2 habilidades e %3 receitas.",
   "UI_SurvivalJournalZ_HelpBooks": "Livros de habilidade aceleram o ganho de XP enquanto você pratica, mas não mudam o bônus que o diário usa na recuperação.",
-  "UI_SurvivalJournalZ_Help_ReadTitle": "Ao ler"
+  "UI_SurvivalJournalZ_Help_ReadTitle": "Ao ler",
+  "UI_SurvivalJournalZ_Ov_LostOnDeath": "Perdido ao morrer: o diário não guarda este valor."
 }

@@ -240,6 +240,27 @@ big_red = [x for x in o if x[0] == "rect" and x[4] > 12 and x[3] > 24 and abs(x[
 check(not big_red, f"preenchimento vermelho grande encontrado: {big_red[:2]}")
 print(f"3) estado: visao geral com numeros e icones, Recuperar primario, sem vermelho grande ({len(o)} ops)")
 
+# ---------- 3b) horas e zumbis que o diario nao guarda -----------------------------------------
+bad = lua.eval("RZUI.T.color.bad")
+
+
+def bad_texts(o2):
+    return [str(x[1]) for x in o2 if x[0] == "text" and abs(x[4] - bad.r) < 0.01 and abs(x[5] - bad.g) < 0.01]
+
+
+# padrao do mod: RecoverSurvivalTime e RecoverZombieKills desligados
+red = bad_texts(o)
+check(S("Ov_LostOnDeath") in red, "com as opcoes desligadas deveria aparecer a legenda em vermelho")
+check("1h 30m" in red and "3" in red, f"horas e zumbis deveriam ficar em vermelho: {red}")
+lua.execute("SandboxVars = { SurvivalJournalZ = { RecoverSurvivalTime = true, RecoverZombieKills = false } }")
+red = bad_texts(frame())
+check("1h 30m" not in red and "3" in red and S("Ov_LostOnDeath") in red, "so zumbis deveriam ficar em vermelho")
+lua.execute("SandboxVars = { SurvivalJournalZ = { RecoverSurvivalTime = true, RecoverZombieKills = true } }")
+red = bad_texts(frame())
+check(not red, f"com as duas opcoes ligadas nada deveria ficar vermelho: {red}")
+lua.execute("SandboxVars = nil")
+print("3b) horas/zumbis em vermelho com legenda so quando a opcao do servidor esta desligada")
+
 # ---------- 4) habilidades ---------------------------------------------------------------------
 lua.execute(f'{W}.tabBar:setActive("skills")')
 check(lua.eval(f"{W}.skillsList:getIsVisible()") and lua.eval(f"{W}.skillsList.count") == 6, "lista deveria ter 6 habilidades")
