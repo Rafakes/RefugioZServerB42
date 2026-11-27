@@ -57,7 +57,7 @@ Mods novos, sem esse histórico, podem usar `require=RZ_UIKit` no `mod.info`.
 | RZ_AccountLookup | 2 | W010 9, W011 24 | não | não | candidato 2 (admin) |
 | RZ_SafeLogin | 1 | W011 2 | não | não | candidato 3 (pequeno) |
 | RefugioZChat | 2 | W010 5, W011 7 | não | não | candidato 4 (chat próprio; ver `skin-recipes.md`: chat ainda sem skin) |
-| SurvivalJournalZ | 1 | W010 14, W011 48 | **sim** (server/shared) | não | depois de commitar |
+| **SurvivalJournalZ** | 3 | migrado (`SJZ_UI.lua` + `SJZ_UIText.lua`: 0 aviso) | **sim** (`SJZ_Server.lua`: alteração do dono, não tocada) | não | pronto (testar no jogo). **Sem o kit carrega a janela clássica de reserva** (`SJZ_UI_Classic.lua`, os 65 avisos restantes): o diário nunca pode ficar sem janela. Teste: `test_sjz_offline.py` |
 | ZonesRefugioZ | 12 | W010 86, W011 124 | 1 arquivo | não | maior; depois de commitar |
 | **TheSurvivalTriade** | 8 | migrado (camada `TsT_UI_Style.lua`) | **sim** (as alterações do dono estão na mesma árvore) | não usa | pronto (testar no jogo); `TsT_ZoneMarker` (rótulo no mapa) e `TsT_ShopNpcClient` não foram tocados |
 | WeaponSkinShop | 1 | W010 48 | **sim** (Window.lua) | não | depois de commitar |

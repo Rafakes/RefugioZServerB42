@@ -1,946 +1,981 @@
-require "ISUI/ISPanelJoypad"
-require "ISUI/ISButton"
-require "ISUI/ISScrollingListBox"
+-- Survival Journal Z: janela do diario no padrao do servidor (RZ_UIKit).
+--
+-- Dependencia SOFT do kit, como os outros mods migrados. Sem o kit, este
+-- arquivo carrega a janela classica de reserva (SJZ_UI_Classic.lua): o diario
+-- e parte do jogo e nunca pode ficar sem janela.
+--
+-- So desenho e montagem mudaram. Rede, validacoes e contas sao as mesmas:
+-- quem decide tudo e o servidor (SJZ_Server.lua); a janela so mostra o
+-- estado que ele manda e pede as acoes.
+
+require "SurvivalJournalZ/SJZ_Shared"
+require "SurvivalJournalZ/SJZ_Client"
+require "SurvivalJournalZ/SJZ_UIText"
 require "ISUI/ISTextEntryBox"
 require "ISUI/ISComboBox"
 require "ISUI/ISModalDialog"
-require "ISUI/ISResizeWidget"
-require "SurvivalJournalZ/SJZ_Shared"
-require "SurvivalJournalZ/SJZ_Client"
 
-SurvivalJournalZ.UI = SurvivalJournalZ.UI or {}
-local UI = SurvivalJournalZ.UI
 local SJZ = SurvivalJournalZ
+local Text = SJZ.UIText
 
-local TITLE_H = 42
-local TAB_H = 30
-local BUTTON_H = 28
-local MARGIN = 12
-local MIN_WINDOW_W = 820
-local MIN_WINDOW_H = 500
-local DEFAULT_WINDOW_W = 900
-local DEFAULT_WINDOW_H = 640
-local SKILLS_SUMMARY_H = 48
-local SKILL_ROW_H = 36
-local RED = { r = 0.42, g = 0.05, b = 0.05, a = 0.95 }
-local RED_HOVER = { r = 0.66, g = 0.09, b = 0.09, a = 0.98 }
-local DISABLED = { r = 0.18, g = 0.18, b = 0.18, a = 0.85 }
-local JOURNAL_TITLE_KEYS = {
-    Basic = "UI_SurvivalJournalZ_Journal_Basic",
-    Advanced = "UI_SurvivalJournalZ_Journal_Advanced",
-    Expert = "UI_SurvivalJournalZ_Journal_Expert",
+if not Text.hasKit() then
+    require "SurvivalJournalZ/SJZ_UI_Classic"
+    return SJZ.UI
+end
+
+SJZ.UI = SJZ.UI or {}
+local UI = SJZ.UI
+local T = RZUI.T
+local D = RZUI.Draw
+local I = RZUI.Icons
+local floor, max, min = math.floor, math.max, math.min
+local fmt = Text.formatNumber
+local pct = Text.formatPercent
+
+local MIN_W, MIN_H = 820, 520
+local DEFAULT_W, DEFAULT_H = 960, 660
+-- RZUI.List reserva esta faixa a direita para a barra de rolagem (BAR_HIT em List.lua);
+-- os cabecalhos das colunas usam a mesma largura util das linhas.
+local LIST_BAR = 12
+local ICON = 16
+
+local function tr(key, ...)
+    return getText("UI_SurvivalJournalZ_" .. key, ...)
+end
+
+local TABS = {
+    { id = "overview", key = "Overview", icon = "home" },
+    { id = "skills", key = "Skills", icon = "chart" },
+    { id = "recipes", key = "Recipes", icon = "book" },
+    { id = "help", key = "Help", icon = "info" },
 }
 
-SJZJournalWindow = ISPanelJoypad:derive("SJZJournalWindow")
+local CATEGORIES = { "Combat", "Firearm", "Crafting", "Survivalist", "Agility", "Passive", "Other" }
+local CATEGORY_ICON = {
+    Combat = "sword",
+    Firearm = "crosshair",
+    Crafting = "hammer",
+    Survivalist = "leaf",
+    Agility = "run",
+    Passive = "dumbbell",
+    Other = "chart",
+}
 
-local function shortText(value, length)
-    value = tostring(value or "")
-    local characters = {}
-    for character in string.gmatch(value, "[%z\1-\127\194-\244][\128-\191]*") do
-        characters[#characters + 1] = character
-    end
-    if #characters <= length then return value end
-    local visible = {}
-    for index = 1, math.max(1, length - 3) do visible[#visible + 1] = characters[index] end
-    return table.concat(visible) .. "..."
+local function categoryIcon(category)
+    return CATEGORY_ICON[category] or CATEGORY_ICON.Other
 end
 
-local function formatNumber(value)
-    value = tonumber(value) or 0
-    if value >= 100000 then return string.format("%.0fk", value / 1000) end
-    if value >= 1000 then return string.format("%.1fk", value / 1000) end
-    return string.format("%.1f", value)
+local function lineH(font)
+    return T.fontH[font or "body"] + 2
 end
 
-local function measureText(font, value)
-    return getTextManager():MeasureStringX(font, tostring(value or ""))
+local function buttonWidth(title)
+    return D.textW(title, "body") + ICON + T.space.xs + 2 * T.space.lg
 end
 
-local function fitText(font, value, maxWidth)
-    value = tostring(value or "")
-    if value == "" or maxWidth <= 0 then return "" end
-    if measureText(font, value) <= maxWidth then return value end
-
-    local characters = {}
-    for character in string.gmatch(value, "[%z\1-\127\194-\244][\128-\191]*") do
-        characters[#characters + 1] = character
-    end
-
-    local ellipsis = "..."
-    local ellipsisWidth = measureText(font, ellipsis)
-    if ellipsisWidth >= maxWidth then return ellipsis end
-
-    local visible = {}
-    for index = 1, #characters do
-        visible[#visible + 1] = characters[index]
-        if measureText(font, table.concat(visible)) + ellipsisWidth > maxWidth then
-            visible[#visible] = nil
-            break
-        end
-    end
-
-    if #visible == 0 then return ellipsis end
-    return table.concat(visible) .. ellipsis
+-- Copia de um token com outro alfa (para os campos vanilla de texto e combo).
+local function tokenColor(name, alpha)
+    local c = T.color[name]
+    return { r = c.r, g = c.g, b = c.b, a = alpha or c.a }
 end
 
-local function wrapText(font, value, maxWidth)
-    value = tostring(value or "")
+local function styleField(field)
+    field.backgroundColor = tokenColor("content", 0.9)
+    field.borderColor = tokenColor("border", 1)
+    if field.textColor then field.textColor = tokenColor("text", 1) end
+end
+
+local function wrapLines(text, maxW, font)
     local lines = {}
-    if value == "" then return lines end
-
-    for paragraph in string.gmatch(value, "([^\n]*)\n?") do
-        if paragraph == "" then
-            if #lines == 0 or lines[#lines] ~= "" then lines[#lines + 1] = "" end
-        else
-            local current = ""
-            for word in string.gmatch(paragraph, "%S+") do
-                local candidate = current == "" and word or (current .. " " .. word)
-                if current == "" or measureText(font, candidate) <= maxWidth then
-                    current = candidate
-                else
-                    lines[#lines + 1] = current
-                    current = word
-                end
+    for paragraph in string.gmatch(tostring(text or "") .. "\n", "([^\n]*)\n") do
+        local current = ""
+        for word in string.gmatch(paragraph, "%S+") do
+            local candidate = current == "" and word or (current .. " " .. word)
+            if current == "" or D.textW(candidate, font) <= maxW then
+                current = candidate
+            else
+                lines[#lines + 1] = current
+                current = word
             end
-            if current ~= "" then lines[#lines + 1] = current end
         end
+        lines[#lines + 1] = current
     end
-
     return lines
 end
 
-local function drawWrappedText(window, font, value, x, y, maxWidth, color, lineHeight)
-    local lines = wrapText(font, value, maxWidth)
-    local r, g, b = color[1], color[2], color[3]
-    lineHeight = lineHeight or 16
-    for index, line in ipairs(lines) do
-        window:drawText(line, x, y + (index - 1) * lineHeight, r, g, b, 1, font)
+local function drawLines(ui, lines, x, y, color, font)
+    for i, line in ipairs(lines) do
+        D.text(ui, line, x, y + (i - 1) * lineH(font), color, font)
     end
-    return #lines * lineHeight
+    return #lines * lineH(font)
 end
 
-local function formatHoursSurvived(hours)
-    hours = math.max(0, tonumber(hours) or 0)
-    local wholeHours = math.floor(hours)
-    local minutes = math.floor((hours - wholeHours) * 60 + 0.5)
-    if minutes >= 60 then
-        wholeHours = wholeHours + 1
-        minutes = minutes - 60
-    end
-    return string.format(getText("UI_SurvivalJournalZ_HoursMinutes"), wholeHours, minutes)
+-- Estado (verde/amarelo/vermelho/azul) so com icone e texto juntos.
+local function stateIconColor(kind)
+    if kind == "dim" then return "label" end
+    return kind
 end
 
-local function localizeText(key)
-    if not key or key == "" then return nil end
-    local localized = getText(key)
-    if localized and localized ~= "" and localized ~= key then return localized end
-    return nil
+-- ===================================================================== janela
+
+SJZ_JournalWindow = RZUI.Window:derive("SJZ_JournalWindow")
+local W = SJZ_JournalWindow
+
+function W:new(character, item, x, y, width, height)
+    local o = RZUI.Window.new(self, x, y, width, height, Text.journalTitle(nil))
+    o.character = character
+    o.playerNum = character:getPlayerNum()
+    o.itemId = item:getID()
+    o.resizable = true
+    o.minimumWidth = MIN_W
+    o.minimumHeight = MIN_H
+    o.activeTab = "overview"
+    o.statusText = ""
+    o.statusError = false
+    o.minimized = false
+    o.autoMinimized = false
+    o.busy = false
+    o.lastQuery = ""
+    o.selectedSkillId = nil
+    return o
 end
 
-local function resolveJournalTitle(state)
-    if not state then return getText("UI_SurvivalJournalZ_Title") end
-
-    local tierKey = JOURNAL_TITLE_KEYS[state.tier]
-    local localized = localizeText(tierKey)
-    if localized then return localized end
-
-    local rawName = tostring(state.itemName or "")
-    if rawName ~= "" and not string.find(rawName, "SurvivalJournalZ%.", 1, true) then
-        return rawName
-    end
-
-    return getText("UI_SurvivalJournalZ_Title")
+-- Geometria de todas as abas. Tudo que desenha ou posiciona le estes numeros,
+-- entao nada se desalinha quando o jogador muda o tamanho da fonte.
+function W:metrics()
+    local cx, cy, cw, ch = self:contentRect()
+    local m = { cx = cx, cy = cy, cw = cw, ch = ch }
+    m.footerH = T.btnH
+    m.footerY = cy + ch - m.footerH
+    m.cardY = cy + T.btnH
+    m.cardH = m.footerY - T.space.md - m.cardY
+    m.ix = cx + T.pad
+    m.iy = m.cardY + T.pad
+    m.iw = cw - 2 * T.pad
+    m.ih = m.cardH - 2 * T.pad
+    m.toolH = T.btnH
+    m.bodyY = m.iy + m.toolH + T.space.md
+    m.headH = T.snap(T.fontH.meta + T.space.sm)
+    m.listTop = m.bodyY + m.headH
+    m.bottom = m.iy + m.ih
+    m.detailW = max(280, floor(m.iw * 0.38))
+    m.listW = m.iw - m.detailW - T.space.lg
+    m.detailX = m.ix + m.listW + T.space.lg
+    return m
 end
 
-local function getIntegrityText(state)
-    if not state then return "" end
-    return getText("UI_SurvivalJournalZ_Integrity") .. ": " .. tostring(state.integrity) .. "%"
-end
+function W:createChildren()
+    RZUI.Window.createChildren(self)
+    local m = self:metrics()
 
-local function styleButton(button)
-    button.backgroundColor = { r = RED.r, g = RED.g, b = RED.b, a = RED.a }
-    button.backgroundColorMouseOver = { r = RED_HOVER.r, g = RED_HOVER.g, b = RED_HOVER.b, a = RED_HOVER.a }
-    button.borderColor = { r = 0.62, g = 0.18, b = 0.18, a = 0.8 }
-    button.textColor = { r = 0.95, g = 0.95, b = 0.95, a = 1 }
-end
-
-local function setButtonEnabled(button, enabled)
-    button.enable = enabled == true
-    if button.enable then
-        button.backgroundColor = { r = RED.r, g = RED.g, b = RED.b, a = RED.a }
-    else
-        button.backgroundColor = { r = DISABLED.r, g = DISABLED.g, b = DISABLED.b, a = DISABLED.a }
+    -- Recolher/fixar do jogo viram "minimizar": recolhida, a janela abre
+    -- sozinha quando o mouse passa pela barra de titulo e fecha ao sair.
+    if self.collapseButton then
+        self.collapseButton.onclick = W.onMinimize
+        self.collapseButton.tooltip = tr("MinimizeHint")
     end
-end
-
-local function addIcon(button, texturePath)
-    local texture = getTexture(texturePath)
-    if texture then
-        button:setImage(texture)
-        button:forceImageSize(16, 16)
-    end
-end
-
-local function getSkillReasonKey(row)
-    if not row then return "UI_SurvivalJournalZ_Reason_none" end
-    if row.alreadyKnown or (tonumber(row.recoverableXP) or 0) <= 0.0001 then
-        return "UI_SurvivalJournalZ_Reason_alreadyKnown"
-    end
-    if row.lossReason == "lostBonus" then
-        return "UI_SurvivalJournalZ_Reason_lostBonus"
-    end
-    if row.lossReason == "cappedToOriginal" then
-        return "UI_SurvivalJournalZ_Reason_cappedToOriginal"
-    end
-    if row.lossReason == "tierWear" then
-        return "UI_SurvivalJournalZ_Reason_tierWear"
-    end
-    return "UI_SurvivalJournalZ_Reason_ready"
-end
-
-local function getSkillReasonText(row)
-    return getText(getSkillReasonKey(row))
-end
-
-local function getSkillReasonColor(row)
-    if not row then return { 0.68, 0.68, 0.68 } end
-    if row.alreadyKnown or (tonumber(row.recoverableXP) or 0) <= 0.0001 then
-        return { 0.88, 0.36, 0.36 }
-    end
-    if row.lossReason == "lostBonus" or row.lossReason == "cappedToOriginal" or row.lossReason == "tierWear" then
-        return { 0.92, 0.80, 0.36 }
-    end
-    return { 0.35, 0.90, 0.42 }
-end
-
-local function getSkillStatusKey(window, row)
-    local state = window and window.state or nil
-    if row and (tonumber(row.currentXP) or 0) > ((tonumber(row.recordedActual) or 0) + 0.05) then
-        return "UI_SurvivalJournalZ_StatusUpdate"
-    end
-    if state and state.claimed then return "UI_SurvivalJournalZ_StatusRecovered" end
-    return "UI_SurvivalJournalZ_StatusSaved"
-end
-
-local function getSkillStatusColor(window, row)
-    local key = getSkillStatusKey(window, row)
-    if key == "UI_SurvivalJournalZ_StatusRecovered" then
-        return { 0.90, 0.36, 0.36 }
-    elseif key == "UI_SurvivalJournalZ_StatusUpdate" then
-        return { 0.92, 0.80, 0.36 }
-    end
-    return { 0.35, 0.90, 0.42 }
-end
-
-local function getSkillStatusSummaryText(window, row)
-    local key = getSkillStatusKey(window, row)
-    if key == "UI_SurvivalJournalZ_StatusUpdate" then
-        return getText("UI_SurvivalJournalZ_StatusUpdateDetail")
-    end
-    return getText(key)
-end
-
-local function getSkillColumnWidths(totalWidth)
-    totalWidth = math.max(0, math.floor(tonumber(totalWidth) or 0))
-    local nameW = math.floor(totalWidth * 0.34)
-    local levelW = math.floor(totalWidth * 0.08)
-    local currentW = math.floor(totalWidth * 0.15)
-    local savedW = math.floor(totalWidth * 0.15)
-    local recoverW = math.floor(totalWidth * 0.14)
-    local used = nameW + levelW + currentW + savedW + recoverW
-    local stateW = math.max(0, totalWidth - used)
-    return nameW, levelW, currentW, savedW, recoverW, stateW
-end
-
-function SJZJournalWindow:createChildren()
-    ISPanelJoypad.createChildren(self)
-
-    self.minimizeButton = ISButton:new(0, 8, 26, 26, "", self, SJZJournalWindow.onMinimize)
-    self.minimizeButton:initialise()
-    self.minimizeButton.borderColor.a = 0
-    addIcon(self.minimizeButton, "media/ui/SurvivalJournalZ/minimize.png")
-    self.minimizeButton:setTooltip(getText("UI_SurvivalJournalZ_MinimizeHint"))
-    self:addChild(self.minimizeButton)
-
-    self.closeButton = ISButton:new(0, 8, 26, 26, "", self, SJZJournalWindow.onClose)
-    self.closeButton:initialise()
-    self.closeButton.borderColor.a = 0
-    addIcon(self.closeButton, "media/ui/SurvivalJournalZ/close.png")
-    self:addChild(self.closeButton)
-
-    self.tabs = {}
-    local tabNames = {
-        { id = "overview", text = getText("UI_SurvivalJournalZ_Overview") },
-        { id = "skills", text = getText("UI_SurvivalJournalZ_Skills") },
-        { id = "recipes", text = getText("UI_SurvivalJournalZ_Recipes") },
-        { id = "help", text = getText("UI_SurvivalJournalZ_Help") },
-    }
-    for _, tab in ipairs(tabNames) do
-        local button = ISButton:new(0, TITLE_H + 6, 130, TAB_H, tab.text, self, SJZJournalWindow.onTab)
-        button:initialise()
-        button.internal = tab.id
-        styleButton(button)
-        self:addChild(button)
-        table.insert(self.tabs, button)
+    if self.pinButton then
+        self.pinButton.onclick = W.onMinimize
+        self.pinButton.tooltip = tr("RestoreHint")
     end
 
-    self.searchIcon = ISButton:new(MARGIN, TITLE_H + TAB_H + 14, 28, 26, "", self, SJZJournalWindow.onSearch)
-    self.searchIcon:initialise()
-    styleButton(self.searchIcon)
-    addIcon(self.searchIcon, "media/ui/SurvivalJournalZ/search.png")
-    self:addChild(self.searchIcon)
+    self.tabBar = RZUI.TabBar:new(m.cx, m.cy, m.cw)
+    local tabs = {}
+    for _, tab in ipairs(TABS) do
+        tabs[#tabs + 1] = { id = tab.id, label = tr(tab.key), icon = tab.icon }
+    end
+    self.tabBar:setTabs(tabs)
+    self.tabBar:setOnChange(self, function(target, id) target:setActiveTab(id) end)
+    self.tabBar:setActive(self.activeTab, true)
+    self:addChild(self.tabBar)
 
-    self.searchEntry = ISTextEntryBox:new("", MARGIN + 32, TITLE_H + TAB_H + 14, 230, 26)
+    self.searchEntry = ISTextEntryBox:new("", m.ix, m.iy, 200, m.toolH)
+    self.searchEntry.font = T.font.body
     self.searchEntry:initialise()
     self.searchEntry:instantiate()
-    self.searchEntry.backgroundColor = { r = 0.04, g = 0.04, b = 0.04, a = 0.9 }
-    self.searchEntry.borderColor = { r = 0.3, g = 0.3, b = 0.3, a = 0.8 }
-    self.searchEntry.onTextChange = function() self:populateSkills() end
+    if self.searchEntry.setPlaceholderText then self.searchEntry:setPlaceholderText(tr("SearchHint")) end
+    if self.searchEntry.setClearButton then self.searchEntry:setClearButton(true) end
+    styleField(self.searchEntry)
     self:addChild(self.searchEntry)
 
-    self.categoryFilter = ISComboBox:new(0, TITLE_H + TAB_H + 14, 170, 26, self, SJZJournalWindow.onFilterChanged)
+    self.categoryFilter = ISComboBox:new(m.ix, m.iy, 200, m.toolH, self, W.onFilterChanged)
+    self.categoryFilter.font = T.font.body
     self.categoryFilter:initialise()
-    self.categoryFilter:addOptionWithData(getText("UI_SurvivalJournalZ_FilterAll"), "All")
-    for _, category in ipairs({ "Combat", "Firearm", "Crafting", "Survivalist", "Agility", "Passive", "Other" }) do
-        self.categoryFilter:addOptionWithData(getText("UI_SurvivalJournalZ_Category_" .. category), category)
+    self.categoryFilter:addOptionWithData(tr("FilterAll"), "All")
+    for _, category in ipairs(CATEGORIES) do
+        self.categoryFilter:addOptionWithData(tr("Category_" .. category), category)
     end
+    styleField(self.categoryFilter)
     self:addChild(self.categoryFilter)
 
-    self.skillsList = ISScrollingListBox:new(MARGIN, TITLE_H + TAB_H + 126, self.width - MARGIN * 2, 300)
-    self.skillsList:initialise()
-    self.skillsList:instantiate()
-    self.skillsList.itemheight = SKILL_ROW_H
-    self.skillsList.backgroundColor = { r = 0.03, g = 0.03, b = 0.03, a = 0.74 }
-    self.skillsList.borderColor = { r = 0.26, g = 0.26, b = 0.26, a = 0.7 }
-    self.skillsList.doDrawItem = SJZJournalWindow.drawSkillItem
+    self.skillsList = RZUI.List:new(m.ix, m.listTop, 10, 10)
+    self.skillsList.rowH = T.snap(T.fontH.body + 2 * T.space.sm + 4)
+    self.skillsList.window = self
+    self.skillsList:setBackground("content")
+    self.skillsList:setEmptyText(tr("Sk_Empty"))
+    self.skillsList:setRowRenderer(W.renderSkillRow)
+    self.skillsList:setOnSelect(self, W.onSkillSelected)
     self:addChild(self.skillsList)
 
-    self.recipesList = ISScrollingListBox:new(MARGIN, TITLE_H + TAB_H + 28, self.width - MARGIN * 2, 300)
-    self.recipesList:initialise()
-    self.recipesList:instantiate()
-    self.recipesList.itemheight = 30
-    self.recipesList.backgroundColor = { r = 0.03, g = 0.03, b = 0.03, a = 0.74 }
-    self.recipesList.borderColor = { r = 0.26, g = 0.26, b = 0.26, a = 0.7 }
-    self.recipesList.doDrawItem = SJZJournalWindow.drawRecipeItem
+    self.recipesList = RZUI.List:new(m.ix, m.listTop, 10, 10)
+    self.recipesList.window = self
+    self.recipesList:setSelectable(false)
+    self.recipesList:setBackground("content")
+    self.recipesList:setEmptyText(tr("Rc_Empty"))
+    self.recipesList:setRowRenderer(W.renderRecipeRow)
     self:addChild(self.recipesList)
 
-    self.recordButton = ISButton:new(MARGIN, self.height - BUTTON_H - MARGIN, 130, BUTTON_H, getText("UI_SurvivalJournalZ_RecordAll"), self, SJZJournalWindow.onRecord)
-    self.recordButton:initialise(); styleButton(self.recordButton); self:addChild(self.recordButton)
-
-    self.recoverButton = ISButton:new(0, self.height - BUTTON_H - MARGIN, 130, BUTTON_H, getText("UI_SurvivalJournalZ_RecoverAll"), self, SJZJournalWindow.onRecover)
-    self.recoverButton:initialise(); styleButton(self.recoverButton); self:addChild(self.recoverButton)
-
-    self.refreshButton = ISButton:new(0, self.height - BUTTON_H - MARGIN, 100, BUTTON_H, getText("UI_SurvivalJournalZ_Refresh"), self, SJZJournalWindow.onRefresh)
-    self.refreshButton:initialise(); styleButton(self.refreshButton); self:addChild(self.refreshButton)
-
-    self.footerCloseButton = ISButton:new(0, self.height - BUTTON_H - MARGIN, 90, BUTTON_H, getText("UI_SurvivalJournalZ_Close"), self, SJZJournalWindow.onClose)
-    self.footerCloseButton:initialise(); styleButton(self.footerCloseButton); self:addChild(self.footerCloseButton)
-
-    local resizeSize = 14
-    self.resizeWidget = ISResizeWidget:new(self.width - resizeSize, self.height - resizeSize, resizeSize, resizeSize, self)
-    self.resizeWidget:initialise()
-    self.resizeWidget.resizeFunction = SJZJournalWindow.onResize
-    self:addChild(self.resizeWidget)
-
-    self.joypadButtonsY = {}
-    self:insertNewLineOfButtons(self.tabs[1], self.tabs[2], self.tabs[3], self.tabs[4])
-    self:insertNewLineOfButtons(self.searchEntry, self.categoryFilter)
-    self:insertNewLineOfButtons(self.skillsList, self.recipesList)
-    self:insertNewLineOfButtons(self.recordButton, self.recoverButton, self.refreshButton, self.footerCloseButton)
-    self.joypadIndexY = 1
-    self.joypadIndex = 1
-    self.joypadButtons = self.joypadButtonsY[1]
-
-    self:updateLayout(true)
-    self:setActiveTab("overview")
-end
-
-function SJZJournalWindow.onResize(target, width, height)
-    target:setWidth(math.max(target.minimumWidth or MIN_WINDOW_W, width))
-    target:setHeight(math.max(target.minimumHeight or MIN_WINDOW_H, height))
-    if not target.minimized then
-        target.expandedWidth = target.width
-        target.expandedHeight = target.height
-    end
-    target:updateLayout(true)
-end
-
-function SJZJournalWindow:setResizable(resizable)
-    self.resizable = resizable == true
-    if self.resizeWidget then
-        self.resizeWidget:setVisible(self.resizable)
-    end
-end
-
-function SJZJournalWindow:updateLayout(force)
-    if not force and self.lastLayoutWidth == self.width and self.lastLayoutHeight == self.height then return end
-    self.lastLayoutWidth = self.width
-    self.lastLayoutHeight = self.height
-    local buttonY = math.floor((TITLE_H - self.minimizeButton.height) / 2)
-    self.minimizeButton:setY(buttonY)
-    self.closeButton:setY(buttonY)
-    self.minimizeButton:setX(self.width - 60)
-    self.closeButton:setX(self.width - 30)
-
-    local tabCount = math.max(1, #self.tabs)
-    local tabWidth = math.floor((self.width - MARGIN * 2) / tabCount)
-    for i, button in ipairs(self.tabs) do
-        button:setX(MARGIN + (i - 1) * tabWidth)
-        button:setWidth(i == tabCount and self.width - MARGIN - button.x or tabWidth)
+    self.recordButton = RZUI.Button:new(0, 0, buttonWidth(tr("RecordAll")), T.btnH, tr("RecordAll"), self, W.onRecord,
+        { icon = "edit" })
+    self.recoverButton = RZUI.Button:new(0, 0, buttonWidth(tr("RecoverAll")), T.btnH, tr("RecoverAll"), self, W.onRecover,
+        { icon = "book" })
+    self.refreshButton = RZUI.Button:new(0, 0, buttonWidth(tr("Refresh")), T.btnH, tr("Refresh"), self, W.onRefresh,
+        { icon = "refresh" })
+    self.footerCloseButton = RZUI.Button:new(0, 0, buttonWidth(tr("Close")), T.btnH, tr("Close"), self, W.onClose,
+        { kind = "ghost", icon = "close" })
+    for _, button in ipairs({ self.recordButton, self.recoverButton, self.refreshButton, self.footerCloseButton }) do
+        self:addChild(button)
     end
 
-    self.categoryFilter:setX(self.width - MARGIN - self.categoryFilter.width)
-    self.searchEntry:setWidth(math.max(150, self.categoryFilter.x - self.searchEntry.x - 10))
-
-    self.skillsSummaryY = self.searchEntry.y + self.searchEntry.height + 10
-    self.skillsHeaderY = self.skillsSummaryY + SKILLS_SUMMARY_H + 10
-    self.skillsList:setY(self.skillsHeaderY + 22)
-
-    local footerY = self.height - BUTTON_H - MARGIN
-    self.recordButton:setY(footerY)
-    self.recoverButton:setY(footerY)
-    self.refreshButton:setY(footerY)
-    self.footerCloseButton:setY(footerY)
-    self.recoverButton:setX(self.recordButton:getRight() + 8)
-    self.footerCloseButton:setX(self.width - MARGIN - self.footerCloseButton.width)
-    self.refreshButton:setX(self.footerCloseButton.x - 8 - self.refreshButton.width)
-
-    local listBottom = footerY - 30
-    self.skillsList:setWidth(self.width - MARGIN * 2)
-    self.skillsList:setHeight(math.max(120, listBottom - self.skillsList.y))
-    self.recipesList:setWidth(self.width - MARGIN * 2)
-    self.recipesList:setHeight(math.max(120, listBottom - self.recipesList.y))
+    self:setActiveTab(self.activeTab)
+    self:refreshButtons()
 end
 
-function SJZJournalWindow:setActiveTab(tabId)
-    self.activeTab = tabId
-    for _, button in ipairs(self.tabs) do
-        local active = button.internal == tabId
-        button.backgroundColor = active and { r = 0.68, g = 0.08, b = 0.08, a = 0.98 } or { r = RED.r, g = RED.g, b = RED.b, a = RED.a }
-    end
-    local skills = tabId == "skills"
-    self.searchIcon:setVisible(skills)
-    self.searchEntry:setVisible(skills)
-    self.categoryFilter:setVisible(skills)
-    self.skillsList:setVisible(skills)
-    self.recipesList:setVisible(tabId == "recipes")
+function W:applyLayout()
+    local m = self:metrics()
+    self.lastLayoutW, self.lastLayoutH = self.width, self.height
+
+    self.tabBar:setX(m.cx)
+    self.tabBar:setY(m.cy)
+    self.tabBar:setWidth(m.cw)
+
+    local onSkills = self.activeTab == "skills"
+    local comboW = min(220, max(160, floor(m.listW * 0.4)))
+    self.categoryFilter:setX(m.ix + m.listW - comboW)
+    self.categoryFilter:setY(m.iy)
+    self.categoryFilter:setWidth(comboW)
+    self.categoryFilter:setHeight(m.toolH)
+    local searchW = onSkills and (m.listW - comboW - T.space.sm) or max(200, floor(m.iw * 0.5))
+    self.searchEntry:setX(m.ix)
+    self.searchEntry:setY(m.iy)
+    self.searchEntry:setWidth(max(120, searchW))
+    self.searchEntry:setHeight(m.toolH)
+
+    local listH = max(T.btnH, m.bottom - m.listTop)
+    self.skillsList:setX(m.ix)
+    self.skillsList:setY(m.listTop)
+    self.skillsList:setWidth(m.listW)
+    self.skillsList:setHeight(listH)
+    self.recipesList:setX(m.ix)
+    self.recipesList:setY(m.listTop)
+    self.recipesList:setWidth(m.iw)
+    self.recipesList:setHeight(listH)
+
+    self.recordButton:setX(m.cx)
+    self.recordButton:setY(m.footerY)
+    self.recoverButton:setX(self.recordButton:getX() + self.recordButton.width + T.space.sm)
+    self.recoverButton:setY(m.footerY)
+    self.footerCloseButton:setX(m.cx + m.cw - self.footerCloseButton.width)
+    self.footerCloseButton:setY(m.footerY)
+    self.refreshButton:setX(self.footerCloseButton:getX() - T.space.sm - self.refreshButton.width)
+    self.refreshButton:setY(m.footerY)
 end
 
-function SJZJournalWindow:onTab(button)
-    self:setActiveTab(button.internal)
+function W:setActiveTab(id)
+    self.activeTab = id
+    if self.tabBar and self.tabBar:getActive() ~= id then self.tabBar:setActive(id, true) end
+    local onSkills = id == "skills"
+    local onRecipes = id == "recipes"
+    self.searchEntry:setVisible(onSkills or onRecipes)
+    self.categoryFilter:setVisible(onSkills)
+    self.skillsList:setVisible(onSkills)
+    self.recipesList:setVisible(onRecipes)
+    self:applyLayout()
 end
 
-function SJZJournalWindow:onSearch()
-    self:populateSkills()
+function W:onFilterChanged()
+    self:applyFilter()
 end
 
-function SJZJournalWindow:onFilterChanged()
-    self:populateSkills()
+function W:onSkillSelected(item)
+    self.selectedSkillId = item and item.id or nil
 end
 
-function SJZJournalWindow:getSelectedSkillRow()
-    if not self.skillsList or not self.skillsList.items then return nil end
-    local selected = tonumber(self.skillsList.selected) or 0
-    local entry = selected > 0 and self.skillsList.items[selected] or nil
-    if entry and entry.item then return entry.item end
-    local first = self.skillsList.items[1]
-    return first and first.item or nil
+function W:getSelectedSkill()
+    local item = self.skillsList and self.skillsList:getSelected() or nil
+    return item
 end
 
-function SJZJournalWindow:populateSkills()
-    if not self.skillsList then return end
-    local previousId = nil
-    local selected = tonumber(self.skillsList.selected) or 0
-    local previousEntry = selected > 0 and self.skillsList.items and self.skillsList.items[selected] or nil
-    if previousEntry and previousEntry.item then previousId = previousEntry.item.id end
-    self.skillsList:clear()
+-- Filtra as duas listas pela busca (sem acento, varios termos) e pela
+-- categoria. A selecao segue a habilidade, nao a posicao na lista.
+function W:applyFilter()
     local state = self.state
-    if not state or not state.skills then return end
-    local search = string.lower(self.searchEntry and self.searchEntry:getText() or "")
-    local filter = self.categoryFilter and self.categoryFilter:getOptionData(self.categoryFilter.selected) or "All"
-    local selectedIndex = nil
-    for _, row in ipairs(state.skills) do
-        local localPerk = SJZ.getPerkById(row.id)
-        if localPerk then row.name = tostring(localPerk:getName()) end
-        if (search == "" or string.find(string.lower(row.name), search, 1, true)) and (filter == "All" or row.category == filter) then
-            row.journalStatusKey = getSkillStatusKey(self, row)
-            row.journalStatus = getText(row.journalStatusKey)
-            local tooltipLines = {
-                getText("Tooltip_SurvivalJournalZ_SkillFormula"),
-                getText("UI_SurvivalJournalZ_ColSavedBase") .. ": " .. formatNumber(row.recordedBase),
-                getText("UI_SurvivalJournalZ_RecordedActual") .. ": " .. formatNumber(row.recordedActual),
-                getText("UI_SurvivalJournalZ_RecordedMultiplier") .. ": x" .. tostring(row.recordMultiplier),
-                getText("UI_SurvivalJournalZ_CurrentMultiplier") .. ": x" .. tostring(row.currentMultiplier),
-                getText("UI_SurvivalJournalZ_TargetActual") .. ": " .. formatNumber(row.targetActual),
-                getText("UI_SurvivalJournalZ_RecoverNow") .. ": " .. formatNumber(row.recoverableXP),
-                getText("UI_SurvivalJournalZ_ColState") .. ": " .. row.journalStatus,
-            }
-            tooltipLines[#tooltipLines + 1] = getText("UI_SurvivalJournalZ_LossReason") .. ": " .. getSkillReasonText(row)
-            local tooltip = table.concat(tooltipLines, "\n")
-            self.skillsList:addItem(row.name, row, tooltip)
-            local addedIndex = #self.skillsList.items
-            if row.id == previousId then selectedIndex = addedIndex end
+    if not state then return end
+    local terms = RZUI.Search.parse(self.searchEntry:getText() or "")
+    local filter = self.categoryFilter:getOptionData(self.categoryFilter.selected) or "All"
+
+    local skills, selectedIndex = {}, nil
+    for _, row in ipairs(state.skills or {}) do
+        local category = tr("Category_" .. tostring(row.category or "Other"))
+        if (filter == "All" or row.category == filter) and RZUI.Search.matches(terms, row.name, category) then
+            skills[#skills + 1] = row
+            if row.id == self.selectedSkillId then selectedIndex = #skills end
         end
     end
-    if #self.skillsList.items > 0 then
-        self.skillsList.selected = selectedIndex or 1
-    else
-        self.skillsList.selected = 0
+    self.skillsList:setItems(skills, true)
+    -- Se a habilidade escolhida saiu do filtro, mostra a primeira sem esquecer
+    -- a escolha: ao limpar o filtro ela volta a ficar selecionada.
+    if not selectedIndex and #skills > 0 then selectedIndex = 1 end
+    self.skillsList:setSelected(selectedIndex, true)
+    if not self.selectedSkillId and selectedIndex then self.selectedSkillId = skills[selectedIndex].id end
+
+    local recipes = {}
+    for _, row in ipairs(state.recipes or {}) do
+        if RZUI.Search.matches(terms, row.name) then recipes[#recipes + 1] = row end
     end
+    self.recipesList:setItems(recipes, true)
 end
 
-function SJZJournalWindow:populateRecipes()
-    self.recipesList:clear()
-    if not self.state or not self.state.recipes then return end
-    for _, row in ipairs(self.state.recipes) do
-        if getRecipeDisplayName then
-            local localName = getRecipeDisplayName(row.id)
-            if localName and localName ~= "" then row.name = tostring(localName) end
-        end
-        self.recipesList:addItem(row.name, row, row.id)
-    end
-end
-
-function SJZJournalWindow.drawSkillItem(list, y, item, alt)
-    local row = item.item
-    local width = list:getWidth() - 16
-    local nameW, levelW, currentW, savedW, recoverW, stateW = getSkillColumnWidths(width - 8)
-    local window = list.parent
-    local selected = list.selected == item.itemindex
-    if selected then
-        list:drawRect(0, y, width, item.height, 0.35, 0.55, 0.06, 0.06)
-    elseif alt then
-        list:drawRect(0, y, width, item.height, 0.26, 0.09, 0.09, 0.09)
-    end
-    list:drawRectBorder(0, y, width, item.height, 0.22, 0.32, 0.32, 0.32)
-
-    local x = 7
-    local textY = y + math.max(7, math.floor((item.height - getTextManager():getFontHeight(UIFont.Small)) / 2) - 1)
-    local color = row.eligible == false and 0.45 or 0.88
-    local statusColor = getSkillStatusColor(window, row)
-    list:drawText(fitText(UIFont.Small, row.name, nameW - 10), x, textY, color, color, color, 1, UIFont.Small); x = x + nameW
-    list:drawText(fitText(UIFont.Small, tostring(row.currentLevel), levelW - 8), x, textY, 0.85, 0.85, 0.85, 1, UIFont.Small); x = x + levelW
-    list:drawText(fitText(UIFont.Small, formatNumber(row.currentXP), currentW - 8), x, textY, 0.78, 0.78, 0.78, 1, UIFont.Small); x = x + currentW
-    list:drawText(fitText(UIFont.Small, formatNumber(row.recordedActual), savedW - 8), x, textY, 0.82, 0.82, 0.82, 1, UIFont.Small); x = x + savedW
-    local recoverColor = row.recoverableXP > 0 and { 0.30, 0.85, 0.38 } or { 0.65, 0.25, 0.25 }
-    list:drawText(fitText(UIFont.Small, formatNumber(row.recoverableXP), recoverW - 8), x, textY, recoverColor[1], recoverColor[2], recoverColor[3], 1, UIFont.Small); x = x + recoverW
-    list:drawText(fitText(UIFont.Small, row.journalStatus or getText(getSkillStatusKey(window, row)), stateW - 8), x, textY, statusColor[1], statusColor[2], statusColor[3], 1, UIFont.Small)
-    if row.lossReason and row.lossReason ~= "none" then
-        list:drawRect(1, y + 1, 3, item.height - 2, 0.9, 0.75, 0.05, 0.05)
-    end
-    return y + item.height
-end
-
-function SJZJournalWindow.drawRecipeItem(list, y, item, alt)
-    local row = item.item
-    local width = list:getWidth() - 16
-    if alt then list:drawRect(0, y, width, item.height, 0.24, 0.09, 0.09, 0.09) end
-    list:drawRectBorder(0, y, width, item.height, 0.22, 0.32, 0.32, 0.32)
-    local color = row.known and 0.42 or 0.86
-    list:drawText(shortText(row.name, 52), 8, y + 7, color, color, color, 1, UIFont.Small)
-    local x = width * 0.62
-    list:drawText(row.recorded and getText("UI_SurvivalJournalZ_Yes") or getText("UI_SurvivalJournalZ_No"), x, y + 7, 0.75, 0.75, 0.75, 1, UIFont.Small)
-    x = width * 0.76
-    list:drawText(row.known and getText("UI_SurvivalJournalZ_Yes") or getText("UI_SurvivalJournalZ_No"), x, y + 7, color, color, color, 1, UIFont.Small)
-    x = width * 0.89
-    local r, g, b = 0.65, 0.25, 0.25
-    if row.recoverable then r, g, b = 0.30, 0.85, 0.38 end
-    list:drawText(row.recoverable and getText("UI_SurvivalJournalZ_Yes") or getText("UI_SurvivalJournalZ_No"), x, y + 7, r, g, b, 1, UIFont.Small)
-    return y + item.height
-end
-
-function SJZJournalWindow:applyState(state)
+function W:applyState(state)
     if not state.valid then
-        setButtonEnabled(self.recordButton, false)
-        setButtonEnabled(self.recoverButton, false)
+        self.busy = false
+        self:refreshButtons(true)
         self:setStatus(SJZ.Client.getErrorText(state.reason, state.duplicateOwner), true)
         return
     end
     if state.itemId ~= self.itemId then return end
+    for _, row in ipairs(state.skills or {}) do
+        local perk = SJZ.getPerkById(row.id)
+        if perk then row.name = tostring(perk:getName()) end
+    end
+    if getRecipeDisplayName then
+        for _, row in ipairs(state.recipes or {}) do
+            local name = getRecipeDisplayName(row.id)
+            if name and name ~= "" then row.name = tostring(name) end
+        end
+    end
     self.state = state
-    self:populateSkills()
-    self:populateRecipes()
-    setButtonEnabled(self.recordButton, state.canRecord)
-    setButtonEnabled(self.recoverButton, state.canRecover)
+    self.busy = false
+    self:applyFilter()
+    self:refreshButtons()
     self:setStatus("", false)
 end
 
-function SJZJournalWindow:restoreButtonState()
-    if not self.state then return end
-    setButtonEnabled(self.recordButton, self.state.canRecord)
-    setButtonEnabled(self.recoverButton, self.state.canRecover)
+-- Um so botao primario por tela: o que o jogador provavelmente quer fazer.
+function W:refreshButtons(forceDisabled)
+    local state = self.state
+    local canRecord = not forceDisabled and not self.busy and state ~= nil and state.canRecord == true
+    local canRecover = not forceDisabled and not self.busy and state ~= nil and state.canRecover == true
+    self.recordButton:setEnable(canRecord)
+    self.recoverButton:setEnable(canRecover)
+    self.recoverButton:setKind(canRecover and "primary" or "neutral")
+    self.recordButton:setKind((canRecord and not canRecover) and "primary" or "neutral")
+    if state then
+        self.recordButton.tooltip = tr("Tip_RecordButton", tostring(state.recordableSkillCount or 0),
+            tostring(state.recordableRecipeCount or 0))
+        self.recoverButton.tooltip = tr("Tip_RecoverButton", fmt(state.recoverableXP),
+            tostring(state.recoverableSkillCount or 0), tostring(state.recoverableRecipeCount or 0))
+    end
 end
 
-function SJZJournalWindow:setStatus(text, isError)
+function W:restoreButtonState()
+    self.busy = false
+    self:refreshButtons()
+end
+
+function W:setStatus(text, isError)
     self.statusText = tostring(text or "")
     self.statusError = isError == true
 end
 
-function SJZJournalWindow:onRecord()
-    if self.state and self.state.canRecord then
-        setButtonEnabled(self.recordButton, false)
-        self:setStatus(getText("UI_SurvivalJournalZ_Writing"), false)
-        SJZ.Client.beginRecord(self.itemId)
-    end
+function W:onRecord()
+    if self.busy or not (self.state and self.state.canRecord) then return end
+    self.busy = true
+    self:refreshButtons()
+    self:setStatus(tr("Writing"), false)
+    SJZ.Client.beginRecord(self.itemId)
 end
 
-function SJZJournalWindow:onRecover()
-    if not self.state or not self.state.canRecover then return end
+function W:onRecover()
     local state = self.state
+    if self.busy or not (state and state.canRecover) then return end
     local lines = {
-        getText("UI_SurvivalJournalZ_ConfirmRecovery"),
+        tr("ConfirmRecovery"),
         "",
-        getText("UI_SurvivalJournalZ_EstimatedXP") .. ": " .. formatNumber(state.recoverableXP),
-        getText("UI_SurvivalJournalZ_Skills") .. ": " .. tostring(state.recoverableSkillCount),
-        getText("UI_SurvivalJournalZ_Recipes") .. ": " .. tostring(state.recoverableRecipeCount),
-        getText("UI_SurvivalJournalZ_WearPenalty") .. ": " .. tostring(state.wearPenalty) .. "%",
-        getText("UI_SurvivalJournalZ_UseConsumed") .. ": " .. ((tonumber(state.maxUses) or 0) == 0 and getText("UI_SurvivalJournalZ_Unlimited") or "1"),
-        getText("UI_SurvivalJournalZ_WillDestroy") .. ": " .. (state.willDestroy and getText("UI_SurvivalJournalZ_Yes") or getText("UI_SurvivalJournalZ_No")),
+        Text.labelled("UI_SurvivalJournalZ_EstimatedXP", fmt(state.recoverableXP)),
+        Text.labelled("UI_SurvivalJournalZ_Skills", tostring(state.recoverableSkillCount)),
+        Text.labelled("UI_SurvivalJournalZ_Recipes", tostring(state.recoverableRecipeCount)),
+        Text.labelled("UI_SurvivalJournalZ_WearPenalty", pct(state.wearPenalty)),
+        Text.labelled("UI_SurvivalJournalZ_UseConsumed", (tonumber(state.maxUses) or 0) == 0 and tr("Unlimited") or "1"),
+        Text.labelled("UI_SurvivalJournalZ_WillDestroy", state.willDestroy and tr("Yes") or tr("No")),
     }
-    local modal = ISModalDialog:new(0, 0, 440, 300, table.concat(lines, "\n"), true, self, SJZJournalWindow.onConfirmRecover, self.playerNum)
+    local mw, mh = 440, 300
+    local modal = ISModalDialog:new(floor((getCore():getScreenWidth() - mw) / 2), floor((getCore():getScreenHeight() - mh) / 2),
+        mw, mh, table.concat(lines, "\n"), true, self, W.onConfirmRecover, self.playerNum)
     modal:initialise()
     modal:addToUIManager()
-    if self.joyfocus then
-        modal.prevFocus = self
-        setJoypadFocus(self.playerNum, modal)
-    end
 end
 
-function SJZJournalWindow.onConfirmRecover(target, button)
-    if button.internal == "YES" then
-        setButtonEnabled(target.recoverButton, false)
-        target:setStatus(getText("UI_SurvivalJournalZ_ReadingPrevious"), false)
-        SJZ.Client.beginRecover(target.itemId)
-    end
+function W.onConfirmRecover(target, button)
+    if button.internal ~= "YES" then return end
+    target.busy = true
+    target:refreshButtons()
+    target:setStatus(tr("ReadingPrevious"), false)
+    SJZ.Client.beginRecover(target.itemId)
 end
 
-function SJZJournalWindow:onRefresh()
+function W:onRefresh()
     SJZ.Client.requestState(self.itemId)
 end
 
-function SJZJournalWindow:onClose()
+function W:onClose()
     self:close()
 end
 
-function SJZJournalWindow:onMinimize()
-    -- Clicking the button while the window is only expanded by hover pins it
-    -- open instead of immediately minimizing it again.
-    if self.hoverExpanded and not self.minimized then
-        self.hoverExpanded = false
-        self.autoMinimized = false
-        addIcon(self.minimizeButton, "media/ui/SurvivalJournalZ/minimize.png")
-        self.minimizeButton:setTooltip(getText("UI_SurvivalJournalZ_MinimizeHint"))
-        self:saveGeometry()
-        return
-    end
-    self.hoverExpanded = false
+-- Chamado pelo cliente (SJZ_Client.lua) ao iniciar e ao terminar a acao, e
+-- pelos botoes recolher/fixar da barra de titulo.
+function W:onMinimize()
     if self.minimized then
         self.minimized = false
-        self.minimumWidth = MIN_WINDOW_W
-        self.minimumHeight = MIN_WINDOW_H
-        self:setHeight(math.max(MIN_WINDOW_H, self.expandedHeight or DEFAULT_WINDOW_H))
-        self:setWidth(math.max(MIN_WINDOW_W, self.expandedWidth or DEFAULT_WINDOW_W))
-        self:setResizable(true)
-        addIcon(self.minimizeButton, "media/ui/SurvivalJournalZ/minimize.png")
-        self.minimizeButton:setTooltip(getText("UI_SurvivalJournalZ_MinimizeHint"))
-        for _, control in ipairs(self.fullControls) do control:setVisible(true) end
-        self:setActiveTab(self.activeTab or "overview")
+        self.isCollapsed = false
+        if self.clearMaxDrawHeight then self:clearMaxDrawHeight() end
+        -- self.pin e campo booleano no vanilla (sombreia o metodo): chame pela classe.
+        ISCollapsableWindow.pin(self)
     else
         self.minimized = true
-        self.expandedHeight = self.height
-        self.expandedWidth = self.width
-        self.minimumWidth = 420
-        self.minimumHeight = TITLE_H
-        self:setResizable(false)
-        for _, control in ipairs(self.fullControls) do control:setVisible(false) end
-        local compactWidth = math.min(math.max(self.expandedWidth or DEFAULT_WINDOW_W, 520), math.max(420, getCore():getScreenWidth() - 20))
-        self:setWidth(compactWidth)
-        self:setHeight(TITLE_H)
-        addIcon(self.minimizeButton, "media/ui/SurvivalJournalZ/restore.png")
-        self.minimizeButton:setTooltip(getText("UI_SurvivalJournalZ_RestoreHint"))
+        ISCollapsableWindow.collapse(self)
+        self.isCollapsed = true
+        if self.setMaxDrawHeight then self:setMaxDrawHeight(self:titleBarHeight()) end
     end
     self:saveGeometry()
 end
 
-function SJZJournalWindow:saveGeometry()
+function W:saveGeometry()
     local player = self.character
     if not player then return end
-    local data = player:getModData()
-    data.SurvivalJournalZ_UI = {
-        x = self.x, y = self.y,
-        width = self.minimized and (self.expandedWidth or DEFAULT_WINDOW_W) or self.width,
-        height = self.minimized and (self.expandedHeight or DEFAULT_WINDOW_H) or self.height,
+    player:getModData().SurvivalJournalZ_UI = {
+        x = self.x, y = self.y, width = self.width, height = self.height,
         minimized = self.minimized == true,
     }
 end
 
-function SJZJournalWindow:close()
+function W:close()
     self:saveGeometry()
     self:setVisible(false)
     self:removeFromUIManager()
-    if JoypadState and JoypadState.players[self.playerNum + 1] then
-        setJoypadFocus(self.playerNum, self.prevFocus)
-    end
     if UI.instance == self then UI.instance = nil end
 end
 
-function SJZJournalWindow:onMouseDown(x, y)
-    if y <= TITLE_H then
-        self.moving = true
-        self:bringToTop()
-        return true
-    end
-    return ISPanelJoypad.onMouseDown(self, x, y)
-end
-
-function SJZJournalWindow:onMouseMove(dx, dy)
-    if self.minimized and not self.moving then
-        self:onMinimize()
-        self.hoverExpanded = true
-        addIcon(self.minimizeButton, "media/ui/SurvivalJournalZ/restore.png")
-        self.minimizeButton:setTooltip(getText("UI_SurvivalJournalZ_PinOpenHint"))
-        return true
-    end
-    if self.moving then
-        self:setX(self.x + dx)
-        self:setY(self.y + dy)
-        return true
-    end
-    return ISPanelJoypad.onMouseMove(self, dx, dy)
-end
-
-function SJZJournalWindow:onMouseUp(x, y)
-    self.moving = false
-    self:saveGeometry()
-    return ISPanelJoypad.onMouseUp(self, x, y)
-end
-
-function SJZJournalWindow:onMouseUpOutside(x, y)
-    self.moving = false
+function W:onMouseUp(x, y)
+    if RZUI.Window.onMouseUp then RZUI.Window.onMouseUp(self, x, y) end
     self:saveGeometry()
 end
 
-function SJZJournalWindow:prerender()
-    if self.hoverExpanded and not self.minimized and not self.moving then
-        local mouseX, mouseY = getMouseX(), getMouseY()
-        local left = self.getAbsoluteX and self:getAbsoluteX() or self.x
-        local top = self.getAbsoluteY and self:getAbsoluteY() or self.y
-        if mouseX < left or mouseX >= left + self.width or mouseY < top or mouseY >= top + self.height then
-            self.hoverExpanded = false
-            self:onMinimize()
-        end
-    end
-    self:updateLayout(false)
-    ISPanelJoypad.prerender(self)
-    self:drawRect(0, 0, self.width, self.height, 0.88, 0.02, 0.02, 0.02)
-    self:drawRectBorder(0, 0, self.width, self.height, 0.78, 0.26, 0.26, 0.26)
-    self:drawRect(0, 0, self.width, TITLE_H, 0.96, 0.015, 0.015, 0.015)
-    self:drawRect(0, TITLE_H - 2, self.width, 2, 0.9, 0.48, 0.04, 0.04)
-
-    local state = self.state
-    local title = resolveJournalTitle(state)
-    local actionTitle = self.minimized and self.activeActionKind and self.statusText ~= "" and self.statusText or nil
-    if actionTitle then title = actionTitle end
-    if state then
-        local integrity = getIntegrityText(state)
-        local integrityRight = self.width - 72
-        local integrityWidth = measureText(UIFont.Small, integrity)
-        local titleWidth = math.max(120, integrityRight - integrityWidth - 20)
-        local clippedTitle = fitText(UIFont.Medium, title, titleWidth)
-        self:drawText(clippedTitle, 12, 8, actionTitle and 0.35 or 0.95, actionTitle and 0.90 or 0.95, actionTitle and 0.42 or 0.95, 1, UIFont.Medium)
-        self:drawTextRight(integrity, integrityRight, 14, state.integrity < 50 and 0.9 or 0.75, state.integrity < 50 and 0.18 or 0.75, state.integrity < 50 and 0.18 or 0.75, 1, UIFont.Small)
-    else
-        self:drawText(title, 12, 8, 0.95, 0.95, 0.95, 1, UIFont.Medium)
+function W:update()
+    if RZUI.Window.update then RZUI.Window.update(self) end
+    -- A busca e lida aqui (e nao so no onTextChange) para pegar tambem o
+    -- botao de limpar do campo.
+    local query = self.searchEntry and self.searchEntry:getText() or ""
+    if query ~= self.lastQuery then
+        self.lastQuery = query
+        self:applyFilter()
     end
 end
 
-local function drawPair(window, label, value, labelX, valueRight, y, valueColor)
-    window:drawText(label, labelX, y, 0.62, 0.62, 0.62, 1, UIFont.Small)
-    local color = valueColor or { 0.92, 0.92, 0.92 }
-    window:drawTextRight(tostring(value), valueRight, y, color[1], color[2], color[3], 1, UIFont.Small)
-end
+-- ===================================================================== desenho
 
-function SJZJournalWindow:render()
-    ISPanelJoypad.render(self)
-    if self.minimized then return end
-    local state = self.state
-    if self.activeTab == "overview" then
-        local panelX = MARGIN
-        local panelY = TITLE_H + TAB_H + 18
-        local panelW = self.width - MARGIN * 2
-        local panelH = self.height - TITLE_H - TAB_H - BUTTON_H - 60
-        self:drawRect(panelX, panelY, panelW, panelH, 0.72, 0.055, 0.055, 0.055)
-        self:drawRectBorder(panelX, panelY, panelW, panelH, 0.55, 0.22, 0.22, 0.22)
-        if state then
-            local innerX = panelX + 14
-            local innerY = panelY + 14
-            local innerW = panelW - 28
-            local topH = 208
-            local bottomGap = 12
-            local gutter = 12
-            local columnW = math.floor((innerW - gutter) / 2)
-            local leftX = innerX
-            local rightX = innerX + columnW + gutter
-            local bottomY = innerY + topH + bottomGap
-            local bottomH = panelH - (bottomY - panelY) - 14
+function W:prerender()
+    if self.width ~= self.lastLayoutW or self.height ~= self.lastLayoutH then self:applyLayout() end
+    local statusTitle = self.minimized and self.activeActionKind and self.statusText ~= "" and self.statusText or nil
+    self.title = statusTitle or Text.journalTitle(self.state)
+    RZUI.Window.prerender(self)
+    if not statusTitle then self:renderIntegrity() end
+    if self.isCollapsed then return end
 
-            self:drawRect(leftX, innerY, columnW, topH, 0.56, 0.04, 0.04, 0.04)
-            self:drawRectBorder(leftX, innerY, columnW, topH, 0.45, 0.22, 0.22, 0.22)
-            self:drawRect(rightX, innerY, columnW, topH, 0.56, 0.04, 0.04, 0.04)
-            self:drawRectBorder(rightX, innerY, columnW, topH, 0.45, 0.22, 0.22, 0.22)
-            self:drawRect(innerX, bottomY, innerW, bottomH, 0.56, 0.04, 0.04, 0.04)
-            self:drawRectBorder(innerX, bottomY, innerW, bottomH, 0.45, 0.22, 0.22, 0.22)
-
-            local titleColor = { 0.90, 0.90, 0.90 }
-            self:drawText(getText("UI_SurvivalJournalZ_SectionJournal"), leftX + 10, innerY + 8, titleColor[1], titleColor[2], titleColor[3], 1, UIFont.Medium)
-            self:drawText(getText("UI_SurvivalJournalZ_SectionCharacter"), rightX + 10, innerY + 8, titleColor[1], titleColor[2], titleColor[3], 1, UIFont.Medium)
-            self:drawText(getText("UI_SurvivalJournalZ_SectionTraits"), innerX + 10, bottomY + 8, titleColor[1], titleColor[2], titleColor[3], 1, UIFont.Medium)
-
-            local leftLabelX = leftX + 10
-            local leftValueRight = leftX + columnW - 10
-            local rightLabelX = rightX + 10
-            local rightValueRight = rightX + columnW - 10
-            local rowY = innerY + 34
-            local gap = 26
-
-            drawPair(self, getText("UI_SurvivalJournalZ_Owner"), fitText(UIFont.Small, state.owner ~= "" and state.owner or getText("UI_SurvivalJournalZ_Unassigned"), 150), leftLabelX, leftValueRight, rowY)
-            drawPair(self, getText("UI_SurvivalJournalZ_TierRecovery"), tostring(state.tierPercent) .. "%", leftLabelX, leftValueRight, rowY + gap)
-            drawPair(self, getText("UI_SurvivalJournalZ_WearPenalty"), tostring(state.wearPenalty) .. "%", leftLabelX, leftValueRight, rowY + gap * 2, state.wearPenalty > 0 and { 0.9, 0.25, 0.25 } or nil)
-            drawPair(self, getText("UI_SurvivalJournalZ_NextRecovery"), tostring(state.effectivePercent) .. "%", leftLabelX, leftValueRight, rowY + gap * 3, { 0.35, 0.9, 0.42 })
-            drawPair(self, getText("UI_SurvivalJournalZ_TotalXPLoss"), tostring(state.totalLossPercent) .. "%", leftLabelX, leftValueRight, rowY + gap * 4, state.totalLossPercent > 0 and { 0.9, 0.25, 0.25 } or { 0.35, 0.9, 0.42 })
-            local usesText = (tonumber(state.maxUses) or 0) == 0 and getText("UI_SurvivalJournalZ_Unlimited")
-                or (tostring(state.uses) .. " / " .. tostring(state.maxUses))
-            drawPair(self, getText("UI_SurvivalJournalZ_Uses"), usesText, leftLabelX, leftValueRight, rowY + gap * 5)
-
-            local recordedDate = state.lastRecordedText and state.lastRecordedText ~= "" and state.lastRecordedText
-                or (state.lastRecordedAt > 0 and string.format(getText("UI_SurvivalJournalZ_DayFormat"), state.lastRecordedAt / 24) or getText("UI_SurvivalJournalZ_Never"))
-            drawPair(self, getText("UI_SurvivalJournalZ_CharacterName"), fitText(UIFont.Small, state.characterName or "", 145), rightLabelX, rightValueRight, rowY)
-            drawPair(self, getText("UI_SurvivalJournalZ_HoursSurvived"), formatHoursSurvived(state.survivedHours), rightLabelX, rightValueRight, rowY + gap)
-            drawPair(self, getText("UI_SurvivalJournalZ_ZombieKills"), tostring(state.zombieKills or 0), rightLabelX, rightValueRight, rowY + gap * 2)
-            drawPair(self, getText("UI_SurvivalJournalZ_JournalIntegrity"), tostring(state.integrity) .. "%", rightLabelX, rightValueRight, rowY + gap * 3)
-            drawPair(self, getText("UI_SurvivalJournalZ_RecordedSkills"), state.recordedSkillCount, rightLabelX, rightValueRight, rowY + gap * 4)
-            drawPair(self, getText("UI_SurvivalJournalZ_RecordedRecipes"), state.recordedRecipeCount, rightLabelX, rightValueRight, rowY + gap * 5)
-            drawPair(self, getText("UI_SurvivalJournalZ_LastRecordedDate"), fitText(UIFont.Small, recordedDate, 150), rightLabelX, rightValueRight, rowY + gap * 6)
-
-            local traits = state.traits and #state.traits > 0 and table.concat(state.traits, ", ") or getText("UI_SurvivalJournalZ_NoTraits")
-            drawWrappedText(self, UIFont.Small, traits, innerX + 10, bottomY + 32, innerW - 20, { 0.82, 0.82, 0.82 }, 16)
-        else
-            self:drawTextCentre(getText("UI_SurvivalJournalZ_Loading"), self.width / 2, self.height / 2, 0.75, 0.75, 0.75, 1, UIFont.Medium)
-        end
+    local m = self:metrics()
+    D.fill(self, m.cx, m.cardY, m.cw, m.cardH, "card", "card")
+    if not self.state then
+        D.text(self, tr("Loading"), m.cx + floor(m.cw / 2), m.cardY + floor((m.cardH - T.fontH.body) / 2), "dim", "body", "center")
+    elseif self.activeTab == "overview" then
+        self:renderOverview(m)
     elseif self.activeTab == "skills" then
-        local summaryX = self.skillsList.x
-        local summaryY = self.skillsSummaryY or (self.searchEntry.y + self.searchEntry.height + 8)
-        local summaryW = self.skillsList.width
-        local row = self:getSelectedSkillRow()
-        self:drawRect(summaryX, summaryY, summaryW, SKILLS_SUMMARY_H, 0.74, 0.05, 0.05, 0.05)
-        self:drawRectBorder(summaryX, summaryY, summaryW, SKILLS_SUMMARY_H, 0.48, 0.24, 0.24, 0.24)
-
-        if row then
-            local statusColor = getSkillStatusColor(self, row)
-            local primary = row.name .. ": " .. getSkillStatusSummaryText(self, row)
-            local secondary = getText("UI_SurvivalJournalZ_ColSavedBase") .. ": " .. formatNumber(row.recordedBase)
-                .. "  |  " .. getText("UI_SurvivalJournalZ_RecordedActual") .. ": " .. formatNumber(row.recordedActual)
-                .. "  |  " .. getText("UI_SurvivalJournalZ_CurrentMultiplier") .. ": x" .. tostring(row.currentMultiplier)
-            self:drawText(fitText(UIFont.Small, primary, summaryW - 16), summaryX + 8, summaryY + 5, statusColor[1], statusColor[2], statusColor[3], 1, UIFont.Small)
-            self:drawText(fitText(UIFont.Small, secondary, summaryW - 16), summaryX + 8, summaryY + 22, 0.72, 0.72, 0.72, 1, UIFont.Small)
-        elseif state and state.alreadyKnown then
-            self:drawText(getText("UI_SurvivalJournalZ_StatusRecovered"), summaryX + 8, summaryY + 13, 0.90, 0.36, 0.36, 1, UIFont.Small)
-        else
-            self:drawText(getText("UI_SurvivalJournalZ_SkillsHint"), summaryX + 8, summaryY + 13, 0.72, 0.72, 0.72, 1, UIFont.Small)
-        end
-
-        local y = (self.skillsHeaderY or (self.skillsList.y - 18))
-        local width = self.skillsList.width - 16
-        local nameW, levelW, currentW, savedW, recoverW, stateW = getSkillColumnWidths(width - 8)
-        local x = self.skillsList.x + 7
-        self:drawText(fitText(UIFont.Small, getText("UI_SurvivalJournalZ_ColSkill"), nameW - 10), x, y, 0.7, 0.7, 0.7, 1, UIFont.Small); x = x + nameW
-        self:drawText(fitText(UIFont.Small, getText("UI_SurvivalJournalZ_ColLevel"), levelW - 8), x, y, 0.7, 0.7, 0.7, 1, UIFont.Small); x = x + levelW
-        self:drawText(fitText(UIFont.Small, getText("UI_SurvivalJournalZ_ColCurrentXP"), currentW - 8), x, y, 0.7, 0.7, 0.7, 1, UIFont.Small); x = x + currentW
-        self:drawText(fitText(UIFont.Small, getText("UI_SurvivalJournalZ_ColSavedXP"), savedW - 8), x, y, 0.7, 0.7, 0.7, 1, UIFont.Small); x = x + savedW
-        self:drawText(fitText(UIFont.Small, getText("UI_SurvivalJournalZ_ColRecover"), recoverW - 8), x, y, 0.7, 0.7, 0.7, 1, UIFont.Small); x = x + recoverW
-        self:drawText(fitText(UIFont.Small, getText("UI_SurvivalJournalZ_ColState"), stateW - 8), x, y, 0.7, 0.7, 0.7, 1, UIFont.Small)
+        self:renderSkills(m)
     elseif self.activeTab == "recipes" then
-        local y = self.recipesList.y - 19
-        local width = self.recipesList.width - 16
-        self:drawText(getText("UI_SurvivalJournalZ_ColRecipe"), self.recipesList.x + 8, y, 0.7, 0.7, 0.7, 1, UIFont.Small)
-        self:drawText(getText("UI_SurvivalJournalZ_ColRecorded"), self.recipesList.x + width * 0.62, y, 0.7, 0.7, 0.7, 1, UIFont.Small)
-        self:drawText(getText("UI_SurvivalJournalZ_ColKnown"), self.recipesList.x + width * 0.76, y, 0.7, 0.7, 0.7, 1, UIFont.Small)
-        self:drawText(getText("UI_SurvivalJournalZ_ColRecoverable"), self.recipesList.x + width * 0.89, y, 0.7, 0.7, 0.7, 1, UIFont.Small)
-    elseif self.activeTab == "help" then
-        local panelX = MARGIN
-        local panelY = TITLE_H + TAB_H + 18
-        local panelW = self.width - MARGIN * 2
-        local panelH = self.height - TITLE_H - TAB_H - BUTTON_H - 60
-        local textX = panelX + 16
-        local textY = panelY + 18
-        local textW = panelW - 32
-        self:drawRect(panelX, panelY, panelW, panelH, 0.72, 0.055, 0.055, 0.055)
-        self:drawRectBorder(panelX, panelY, panelW, panelH, 0.55, 0.22, 0.22, 0.22)
-
-        self:drawText(getText("UI_SurvivalJournalZ_HelpTitle"), textX, textY, 0.94, 0.94, 0.94, 1, UIFont.Medium)
-        textY = textY + 28
-        textY = textY + drawWrappedText(self, UIFont.Small, getText("UI_SurvivalJournalZ_HelpLine1"), textX, textY, textW, { 0.82, 0.82, 0.82 }, 18)
-        textY = textY + 8
-        textY = textY + drawWrappedText(self, UIFont.Small, getText("UI_SurvivalJournalZ_HelpLine2"), textX, textY, textW, { 0.82, 0.82, 0.82 }, 18)
-        textY = textY + 14
-        self:drawText(getText("UI_SurvivalJournalZ_HelpImportant"), textX, textY, 0.95, 0.38, 0.38, 1, UIFont.Medium)
-        textY = textY + 24
-        textY = textY + drawWrappedText(self, UIFont.Small, getText("UI_SurvivalJournalZ_HelpImportantLine1"), textX, textY, textW, { 0.95, 0.38, 0.38 }, 18)
-        textY = textY + 8
-        textY = textY + drawWrappedText(self, UIFont.Small, getText("UI_SurvivalJournalZ_HelpImportantLine2"), textX, textY, textW, { 0.95, 0.38, 0.38 }, 18)
-        textY = textY + 14
-        drawWrappedText(self, UIFont.Small, getText("UI_SurvivalJournalZ_HelpLine3"), textX, textY, textW, { 0.82, 0.82, 0.82 }, 18)
+        self:renderRecipes(m)
+    else
+        self:renderHelp(m)
     end
+    self:renderFooter(m)
+end
 
-    if self.statusText and self.statusText ~= "" then
-        local r, g, b = 0.35, 0.85, 0.42
-        if self.statusError then r, g, b = 0.9, 0.22, 0.22 end
-        local statusY = self.height - BUTTON_H - MARGIN - 28
-        self:drawRect(MARGIN, statusY, self.width - MARGIN * 2, 23, 0.92, 0.08, 0.08, 0.08)
-        self:drawRectBorder(MARGIN, statusY, self.width - MARGIN * 2, 23, 0.75, r, g, b)
-        self:drawText(self.statusText, MARGIN + 8, statusY + 4, r, g, b, 1, UIFont.Medium)
+-- Integridade na barra de titulo, a esquerda dos botoes.
+function W:renderIntegrity()
+    local state = self.state
+    if not state then return end
+    local th = self:titleBarHeight()
+    local size = th - T.accentLine - 2 * T.space.xs
+    local right = self.width - 2 * (size + T.space.xs) - T.space.md
+    local value = tonumber(state.integrity) or 100
+    local color = value < 40 and "bad" or (value < 75 and "warn" or "label")
+    local text = Text.labelled("UI_SurvivalJournalZ_Integrity", pct(value))
+    local ty = floor((th - T.accentLine - T.fontH.body) / 2)
+    local textW = D.textW(text, "body")
+    D.text(self, text, right, ty, color, "body", "right")
+    I.draw(self, "shield", right - textW - T.space.xs - ICON, floor((th - T.accentLine - ICON) / 2), ICON, color)
+end
+
+function W:renderFooter(m)
+    local left = self.recoverButton:getX() + self.recoverButton.width + T.space.md
+    local right = self.refreshButton:getX() - T.space.md
+    local width = right - left
+    if width < 40 then return end
+    if self.statusText ~= "" then
+        local kind = self.statusError and "bad" or "good"
+        local ty = m.footerY + floor((m.footerH - T.fontH.body) / 2)
+        I.draw(self, self.statusError and "close" or "check", left, m.footerY + floor((m.footerH - ICON) / 2), ICON, kind)
+        D.text(self, D.truncate(self.statusText, width - ICON - T.space.xs, "body"), left + ICON + T.space.xs, ty, kind, "body")
+    else
+        local ty = m.footerY + floor((m.footerH - T.fontH.meta) / 2)
+        D.text(self, D.truncate(tr("ServerAuthorityNotice"), width, "meta"), left, ty, "dim", "meta")
     end
 end
 
-function SJZJournalWindow:onGainJoypadFocus(joypadData)
-    ISPanelJoypad.onGainJoypadFocus(self, joypadData)
-    local row = self:getMinVisibleRow()
-    if row <= 0 then return end
-    self.joypadIndexY = row
-    self.joypadButtons = self.joypadButtonsY[row]
-    local visible = self:getVisibleChildren(row)
-    self.joypadIndex = math.min(math.max(self.joypadIndex or 1, 1), #visible)
-    local child = visible[self.joypadIndex]
-    if child then child:setJoypadFocused(true, joypadData) end
+-- Cartao com titulo e linhas "icone  rotulo ........ valor".
+local function infoCardHeight(rows)
+    return T.snap(T.fontH.section + T.space.md) + #rows * T.snap(T.fontH.body + T.space.sm + 2) + T.space.sm
 end
 
-function SJZJournalWindow:onJoypadDown(button, joypadData)
-    if button == Joypad.BButton then self:close(); return end
-    if self.minimized then
-        if button == Joypad.AButton then self:onMinimize() end
+function W:drawInfoCard(x, y, w, h, icon, title, rows)
+    D.panel(self, x, y, w, h, "card", "content", "border")
+    local headH = T.snap(T.fontH.section + T.space.md)
+    I.draw(self, icon, x + T.pad, y + floor((headH - ICON) / 2), ICON, "label")
+    D.text(self, D.truncate(title, w - 2 * T.pad - ICON - T.space.sm, "section"), x + T.pad + ICON + T.space.sm,
+        y + floor((headH - T.fontH.section) / 2), "text", "section")
+    local rowH = T.snap(T.fontH.body + T.space.sm + 2)
+    local ry = y + headH
+    for i, row in ipairs(rows) do
+        if i > 1 then D.rect(self, x + T.pad, ry, w - 2 * T.pad, 1, "border", 0.5) end
+        local ty = ry + floor((rowH - T.fontH.body) / 2)
+        I.draw(self, row.icon, x + T.pad, ry + floor((rowH - ICON) / 2), ICON, "dim")
+        local labelX = x + T.pad + ICON + T.space.sm
+        local labelW = D.textW(row.label, "body")
+        D.text(self, row.label, labelX, ty, "label", "body")
+        local valueMax = (x + w - T.pad) - (labelX + labelW + T.space.md)
+        D.text(self, D.truncate(tostring(row.value), max(24, valueMax), "body"), x + w - T.pad, ty, row.color or "text", "body", "right")
+        ry = ry + rowH
+    end
+end
+
+function W:renderOverview(m)
+    local state = self.state
+    local x, y, w = m.ix, m.iy, m.iw
+    local gap = T.space.md
+
+    -- Situacao do diario para este personagem.
+    local status = Text.journalStatus(state)
+    local bannerH = T.snap(T.fontH.body + 2 * T.space.sm + 4)
+    D.panel(self, x, y, w, bannerH, "card", "content", "border")
+    D.rect(self, x, y + T.space.xs, T.accentBar, bannerH - 2 * T.space.xs, stateIconColor(status.kind))
+    I.draw(self, status.icon, x + T.pad, y + floor((bannerH - ICON) / 2), ICON, stateIconColor(status.kind))
+    local note = (state.canRecover and state.willDestroy) and tr("Ov_WillDestroy") or nil
+    local noteW = note and (D.textW(note, "body") + ICON + T.space.xs) or 0
+    local textX = x + T.pad + ICON + T.space.sm
+    D.text(self, D.truncate(getText(status.key), w - (textX - x) - T.pad - noteW - T.space.md, "body"), textX,
+        y + floor((bannerH - T.fontH.body) / 2), "text", "body")
+    if note then
+        local nx = x + w - T.pad
+        D.text(self, note, nx, y + floor((bannerH - T.fontH.body) / 2), "warn", "body", "right")
+        I.draw(self, "warning", nx - noteW, y + floor((bannerH - ICON) / 2), ICON, "warn")
+    end
+    y = y + bannerH + gap
+
+    -- Quatro numeros principais.
+    local tiles = {
+        { icon = "chart", value = fmt(state.recoverableXP), label = tr("Ov_RecoverXP"),
+          color = (tonumber(state.recoverableXP) or 0) > 0 and "good" or "text" },
+        { icon = "star", value = tostring(state.recoverableSkillCount or 0) .. " / " .. tostring(state.recordedSkillCount or 0),
+          label = tr("Ov_RecoverSkills") },
+        { icon = "book", value = tostring(state.recoverableRecipeCount or 0) .. " / " .. tostring(state.recordedRecipeCount or 0),
+          label = tr("Ov_RecoverRecipes") },
+        { icon = "shield", value = pct(state.effectivePercent), label = tr("NextRecovery") },
+    }
+    local tileH = T.snap(2 * T.space.md + T.fontH.section + T.space.xs + T.fontH.meta)
+    local tileW = floor((w - 3 * gap) / 4)
+    for i, tile in ipairs(tiles) do
+        local tx = x + (i - 1) * (tileW + gap)
+        D.panel(self, tx, y, tileW, tileH, "card", "content", "border")
+        I.draw(self, tile.icon, tx + T.pad, y + floor((tileH - 24) / 2), 24, "label")
+        local vx = tx + T.pad + 24 + T.space.md
+        local vw = tileW - (vx - tx) - T.pad
+        D.text(self, D.truncate(tile.value, vw, "section"), vx, y + T.space.md, tile.color or "text", "section")
+        D.text(self, D.truncate(tile.label, vw, "meta"), vx, y + T.space.md + T.fontH.section + T.space.xs, "dim", "meta")
+    end
+    y = y + tileH + gap
+
+    -- Dados do diario e do personagem.
+    local owner = (state.owner and state.owner ~= "") and state.owner or tr("Unassigned")
+    local journalRows = {
+        { icon = "user", label = tr("Owner"), value = owner },
+        { icon = "chart", label = tr("TierRecovery"), value = pct(state.tierPercent) },
+        { icon = "warning", label = tr("WearPenalty"), value = pct(state.wearPenalty),
+          color = (tonumber(state.wearPenalty) or 0) > 0 and "bad" or nil },
+        { icon = "shield", label = tr("JournalIntegrity"), value = pct(state.integrity) },
+        { icon = "refresh", label = tr("Uses"), value = Text.usesText(state) },
+        { icon = "calendar", label = tr("LastRecordedDate"), value = Text.lastRecordedText(state) },
+    }
+    local characterRows = {
+        { icon = "user", label = tr("CharacterName"), value = state.characterName or "" },
+        { icon = "hourglass", label = tr("HoursSurvived"), value = Text.formatHoursSurvived(state.survivedHours) },
+        { icon = "skull", label = tr("ZombieKills"), value = tostring(state.zombieKills or 0) },
+        { icon = "chart", label = tr("RecordedSkills"), value = tostring(state.recordedSkillCount or 0) },
+        { icon = "book", label = tr("RecordedRecipes"), value = tostring(state.recordedRecipeCount or 0) },
+    }
+    local colW = floor((w - gap) / 2)
+    local cardH = infoCardHeight(journalRows)
+    if y + cardH > m.bottom then return end
+    self:drawInfoCard(x, y, colW, cardH, "book", tr("SectionJournal"), journalRows)
+    self:drawInfoCard(x + colW + gap, y, w - colW - gap, cardH, "user", tr("SectionCharacter"), characterRows)
+    y = y + cardH + gap
+
+    self:renderTraits(x, y, w, m.bottom - y)
+end
+
+-- Quantas linhas de chips os traits ocupam na largura w.
+local function traitRows(traits, w)
+    if #traits == 0 then return 1 end
+    local rows, cx, left, right = 1, 0, 0, w
+    for _, trait in ipairs(traits) do
+        local chipW = D.textW(tostring(trait), "meta") + 2 * T.space.sm
+        if cx + chipW > right and cx > left then
+            rows = rows + 1
+            cx = left
+        end
+        cx = cx + chipW + T.space.xs
+    end
+    return rows
+end
+
+-- Traits como chips; o que nao couber vira "+N". O cartao tem a altura do
+-- conteudo (no maximo a que sobra na aba).
+function W:renderTraits(x, y, w, h)
+    local headH = T.snap(T.fontH.section + T.space.md)
+    local chipH = T.snap(T.fontH.meta + T.space.sm)
+    local rows = traitRows(self.state.traits or {}, w - 2 * T.pad)
+    h = min(h, headH + rows * chipH + (rows - 1) * T.space.xs + T.space.md)
+    if h < headH + chipH + T.space.sm then return end
+    D.panel(self, x, y, w, h, "card", "content", "border")
+    I.draw(self, "dna", x + T.pad, y + floor((headH - ICON) / 2), ICON, "label")
+    D.text(self, tr("SectionTraits"), x + T.pad + ICON + T.space.sm, y + floor((headH - T.fontH.section) / 2), "text", "section")
+
+    local traits = self.state.traits or {}
+    local cx, cy = x + T.pad, y + headH
+    if #traits == 0 then
+        D.text(self, tr("NoTraits"), cx, cy, "dim", "body")
         return
     end
-    ISPanelJoypad.onJoypadDown(self, button, joypadData)
+    local right, bottom = x + w - T.pad, y + h - T.space.sm
+    for i, trait in ipairs(traits) do
+        local label = tostring(trait)
+        local chipW = D.textW(label, "meta") + 2 * T.space.sm
+        if cx + chipW > right and cx > x + T.pad then
+            cx = x + T.pad
+            cy = cy + chipH + T.space.xs
+        end
+        local lastRow = cy + 2 * chipH + T.space.xs > bottom
+        if cy + chipH > bottom or (lastRow and i < #traits and cx + chipW + D.textW("+99", "meta") + 3 * T.space.sm > right) then
+            if cy + chipH <= bottom then
+                D.text(self, "+" .. tostring(#traits - i + 1), cx, cy + floor((chipH - T.fontH.meta) / 2), "dim", "meta")
+            end
+            return
+        end
+        D.fill(self, cx, cy, min(chipW, right - cx), chipH, "chip", "hover")
+        D.text(self, D.truncate(label, right - cx - 2 * T.space.sm, "meta"), cx + T.space.sm,
+            cy + floor((chipH - T.fontH.meta) / 2), "label", "meta")
+        cx = cx + chipW + T.space.xs
+    end
 end
 
-function SJZJournalWindow:new(character, item, x, y, width, height)
-    local o = ISPanelJoypad.new(self, x, y, width, height)
-    o.character = character
-    o.playerNum = character:getPlayerNum()
-    o.itemId = item:getID()
-    o.minimumWidth = MIN_WINDOW_W
-    o.minimumHeight = MIN_WINDOW_H
-    o.backgroundColor = { r = 0.02, g = 0.02, b = 0.02, a = 0.88 }
-    o.borderColor = { r = 0.28, g = 0.28, b = 0.28, a = 0.8 }
-    o.moveWithMouse = true
-    o.resizable = true
-    o.statusText = ""
-    o.activeTab = "overview"
-    o.minimized = false
-    o.hoverExpanded = false
-    o.autoMinimized = false
-    return o
+-- ---------------------------------------------------------------- habilidades
+
+-- Colunas da lista de habilidades (x relativo a linha). Mesma conta para o
+-- cabecalho e para as linhas.
+local function skillColumns(w)
+    local numberW = max(D.textW("888.8k", "body"), D.textW(tr("ColSavedXP"), "meta"), D.textW(tr("ColRecover"), "meta")) + T.space.md
+    local levelW = max(2 * D.textW("10", "body") + 12 + 2 * T.space.xs, D.textW(tr("ColLevel"), "meta")) + T.space.md
+    local c = {}
+    c.iconX = T.accentBar + T.space.sm
+    c.nameX = c.iconX + ICON + T.space.sm
+    c.stateX = w - ICON - T.space.sm
+    c.recoverX = c.stateX - T.space.sm - numberW
+    c.savedX = c.recoverX - numberW
+    c.levelX = c.savedX - levelW
+    return c
 end
+
+-- "0 > 6": nivel atual e, se a leitura sobe o nivel, o nivel estimado.
+local function drawLevel(ui, current, estimated, x, y, h)
+    local ty = y + floor((h - T.fontH.body) / 2)
+    D.text(ui, tostring(current), x, ty, "label", "body")
+    if estimated and estimated > current then
+        local ax = x + D.textW(tostring(current), "body") + T.space.xs
+        I.draw(ui, "chevron_right", ax, y + floor((h - 12) / 2), 12, "dim")
+        D.text(ui, tostring(estimated), ax + 12 + T.space.xs, ty, "good", "body")
+    end
+end
+
+local function skillStateIcon(state, row)
+    local info = Text.skillBreakdown(state, row)
+    if info.lost > 0 then return "warning", "warn" end
+    if Text.needsUpdate(row) then return "edit", "info" end
+    if info.recover > 0 then return "check", "good" end
+    return "check", "dim"
+end
+
+function W.renderSkillRow(list, row, index, x, y, w, h, selected, hover)
+    local win = list.window
+    local c = skillColumns(w)
+    local ty = y + floor((h - T.fontH.body) / 2)
+    I.draw(list, categoryIcon(row.category), x + c.iconX, y + floor((h - ICON) / 2), ICON, selected and "text" or "label")
+    D.text(list, D.truncate(tostring(row.name), c.levelX - c.nameX - T.space.sm, "body"), x + c.nameX, ty,
+        row.eligible == false and "dim" or "text", "body")
+    drawLevel(list, tonumber(row.currentLevel) or 0, tonumber(row.estimatedLevel), x + c.levelX, y, h)
+    D.text(list, fmt(row.recordedActual), x + c.savedX, ty, "label", "body")
+    local recover = tonumber(row.recoverableXP) or 0
+    D.text(list, fmt(recover), x + c.recoverX, ty, recover > 0 and "good" or "dim", "body")
+    local icon, color = skillStateIcon(win.state, row)
+    I.draw(list, icon, x + c.stateX, y + floor((h - ICON) / 2), ICON, color)
+end
+
+function W:renderSkills(m)
+    local listW = self.skillsList.width - LIST_BAR
+    local c = skillColumns(listW)
+    local hy = m.bodyY + floor((m.headH - T.fontH.meta) / 2)
+    local lx = self.skillsList:getX()
+    D.text(self, tr("ColSkill"), lx + c.nameX, hy, "dim", "meta")
+    D.text(self, tr("ColLevel"), lx + c.levelX, hy, "dim", "meta")
+    D.text(self, tr("ColSavedXP"), lx + c.savedX, hy, "dim", "meta")
+    D.text(self, tr("ColRecover"), lx + c.recoverX, hy, "dim", "meta")
+    self:renderSkillDetail(m)
+end
+
+-- Bloco de aviso: barra de estado, icone, titulo e texto quebrado.
+local function noticeHeight(text, width)
+    local lines = text and #wrapLines(text, width, "body") or 0
+    return T.space.sm + T.fontH.body + (lines > 0 and (T.space.xs + lines * lineH("body")) or 0) + T.space.sm
+end
+
+function W:drawNotice(x, y, w, kind, icon, title, text)
+    local innerW = w - 2 * T.space.sm - T.accentBar - ICON - T.space.sm
+    local h = noticeHeight(text, innerW)
+    D.fill(self, x, y, w, h, "chip", kind, 0.12)
+    D.rect(self, x, y + T.space.xs, T.accentBar, h - 2 * T.space.xs, kind)
+    local ix = x + T.accentBar + T.space.sm
+    I.draw(self, icon, ix, y + T.space.sm + floor((T.fontH.body - ICON) / 2), ICON, kind)
+    local tx = ix + ICON + T.space.sm
+    D.text(self, D.truncate(title, innerW, "body"), tx, y + T.space.sm, kind, "body")
+    if text then
+        drawLines(self, wrapLines(text, innerW, "body"), tx, y + T.space.sm + T.fontH.body + T.space.xs, "label", "body")
+    end
+    return h
+end
+
+function W:renderSkillDetail(m)
+    local x, y, w = m.detailX, m.bodyY, m.detailW
+    local h = m.bottom - y
+    D.panel(self, x, y, w, h, "card", "content", "border")
+    local px, pw = x + T.pad, w - 2 * T.pad
+    local row = self:getSelectedSkill()
+    if not row then
+        drawLines(self, wrapLines(tr("SkillsHint"), pw, "body"), px, y + T.pad, "dim", "body")
+        return
+    end
+    local state = self.state
+    local info = Text.skillBreakdown(state, row)
+    local bottom = y + h - T.pad
+    local cy = y + T.pad
+
+    -- Cabecalho: icone da categoria, nome e categoria.
+    I.draw(self, categoryIcon(row.category), px, cy, 24, "label")
+    local nx = px + 24 + T.space.sm
+    D.text(self, D.truncate(tostring(row.name), pw - (nx - px), "section"), nx, cy, "text", "section")
+    D.text(self, D.truncate(tr("Category_" .. tostring(row.category or "Other")), pw - (nx - px), "meta"), nx,
+        cy + T.fontH.section + T.space.xs, "dim", "meta")
+    cy = cy + max(24, T.fontH.section + T.space.xs + T.fontH.meta) + T.space.md
+
+    local rowH = T.snap(T.fontH.body + T.space.sm)
+    local function pair(label, value, color, swatch)
+        local ty = cy + floor((rowH - T.fontH.body) / 2)
+        local lx = px
+        if swatch then
+            D.fill(self, px, cy + floor((rowH - 8) / 2), 8, 8, "chip", swatch.color, swatch.alpha)
+            lx = px + 8 + T.space.sm
+        end
+        local valueW = D.textW(value, "body")
+        D.text(self, D.truncate(label, pw - (lx - px) - valueW - T.space.md, "body"), lx, ty, "label", "body")
+        D.text(self, value, px + pw, ty, color or "text", "body", "right")
+        cy = cy + rowH
+    end
+
+    -- Nivel agora e depois da leitura.
+    local current = tonumber(row.currentLevel) or 0
+    local estimated = tonumber(row.estimatedLevel) or current
+    D.text(self, tr("ColLevel"), px, cy + floor((rowH - T.fontH.body) / 2), "label", "body")
+    local levelW = D.textW(tostring(current), "body")
+    if estimated > current then levelW = levelW + 2 * T.space.xs + 12 + D.textW(tostring(estimated), "body") end
+    drawLevel(self, current, estimated, px + pw - levelW, cy, rowH)
+    cy = cy + rowH + T.space.sm
+
+    -- Barra: ja coberto | volta | fica de fora, em proporcao ao XP salvo.
+    local barH = 8
+    D.fill(self, px, cy, pw, barH, "chip", "hover")
+    if info.saved > 0 then
+        local bx = px
+        local function segment(amount, color, alpha)
+            local sw = floor(pw * amount / info.saved + 0.5)
+            sw = min(sw, px + pw - bx)
+            if sw > 0 then D.rect(self, bx, cy, sw, barH, color, alpha) end
+            bx = bx + max(0, sw)
+        end
+        segment(info.covered, "label", 0.6)
+        segment(info.recover, "good", 1)
+        segment(info.lost, "warn", 0.85)
+    end
+    cy = cy + barH + T.space.md
+
+    pair(tr("Tip_Saved"), fmt(info.saved))
+    local recoverText = fmt(info.recover)
+    if info.covered == 0 then recoverText = recoverText .. " (" .. tostring(info.percent) .. "%)" end
+    pair(tr("Tip_YouRecover"), recoverText, info.recover > 0 and "good" or "dim", { color = "good" })
+    if info.covered > 0 then pair(tr("Tip_AlreadyCovered"), fmt(info.covered), "label", { color = "label", alpha = 0.6 }) end
+    if info.lost > 0 then pair(tr("Tip_LeftOut"), fmt(info.lost), "warn", { color = "warn", alpha = 0.85 }) end
+
+    cy = cy + T.space.xs
+    D.rect(self, px, cy, pw, 1, "border", 0.6)
+    cy = cy + T.space.sm
+    local lowerBonus = (tonumber(row.currentMultiplier) or 1) + 0.0001 < (tonumber(row.recordMultiplier) or 1)
+    pair(tr("Tip_WriterBonus"), "x" .. tostring(row.recordMultiplier))
+    pair(tr("Tip_YourBonus"), "x" .. tostring(row.currentMultiplier), lowerBonus and "warn" or "text")
+    cy = cy + T.space.sm
+
+    -- Avisos: so os que cabem (sem cortar texto pela metade).
+    local innerW = pw - 2 * T.space.sm - T.accentBar - ICON - T.space.sm
+    local notices = {}
+    if info.bonusLoss > 0 then
+        notices[#notices + 1] = { "warn", "warning", Text.labelled("UI_SurvivalJournalZ_Tip_LostByBonus", fmt(info.bonusLoss)),
+            tr("Tip_BonusWarning") }
+    end
+    if info.journalLoss > 0 then
+        notices[#notices + 1] = { "warn", "warning", Text.labelled("UI_SurvivalJournalZ_Tip_LostByJournal", fmt(info.journalLoss)),
+            Text.labelled("UI_SurvivalJournalZ_Tip_JournalWarning", pct(info.journalPercent)) }
+    end
+    if info.lost == 0 then
+        notices[#notices + 1] = { "good", "check", tr("Tip_NothingLost"), nil }
+    end
+    if Text.needsUpdate(row) then
+        notices[#notices + 1] = { "info", "edit", tr("StatusUpdateDetail"), tr("Sk_UpdateHint") }
+    end
+    for _, n in ipairs(notices) do
+        local nh = noticeHeight(n[4], innerW)
+        if cy + nh > bottom then break end
+        cy = cy + self:drawNotice(px, cy, pw, n[1], n[2], n[3], n[4]) + T.space.sm
+    end
+end
+
+-- ---------------------------------------------------------------- receitas
+
+local function recipeColumns(w)
+    local colW = max(D.textW(tr("ColRecorded"), "meta"), D.textW(tr("ColKnown"), "meta"), D.textW(tr("ColRecoverable"), "meta"))
+        + T.space.lg
+    local c = {}
+    c.iconX = T.space.sm
+    c.nameX = c.iconX + ICON + T.space.sm
+    c.recoverableX = w - colW
+    c.knownX = c.recoverableX - colW
+    c.recordedX = c.knownX - colW
+    return c
+end
+
+local function yesNoIcon(ui, yes, x, y, h, yesColor)
+    if yes then
+        I.draw(ui, "check", x, y + floor((h - ICON) / 2), ICON, yesColor or "label")
+    else
+        I.draw(ui, "minus", x, y + floor((h - ICON) / 2), ICON, "dim")
+    end
+end
+
+function W.renderRecipeRow(list, row, index, x, y, w, h)
+    local c = recipeColumns(w)
+    if index % 2 == 0 then D.rect(list, x, y, w, h, "hover", 0.25) end
+    I.draw(list, "book", x + c.iconX, y + floor((h - ICON) / 2), ICON, row.known and "dim" or "label")
+    D.text(list, D.truncate(tostring(row.name), c.recordedX - c.nameX - T.space.sm, "body"), x + c.nameX,
+        y + floor((h - T.fontH.body) / 2), row.known and "dim" or "text", "body")
+    yesNoIcon(list, row.recorded, x + c.recordedX, y, h)
+    yesNoIcon(list, row.known, x + c.knownX, y, h)
+    yesNoIcon(list, row.recoverable, x + c.recoverableX, y, h, "good")
+end
+
+function W:renderRecipes(m)
+    local state = self.state
+    -- Resumo a direita da busca.
+    local sy = m.iy + floor((m.toolH - T.fontH.body) / 2)
+    local right = m.ix + m.iw
+    if state.recoverRecipesEnabled == false then
+        local text = tr("Rc_Disabled")
+        local maxW = right - (self.searchEntry:getX() + self.searchEntry.width + T.space.md) - ICON - T.space.xs
+        text = D.truncate(text, max(40, maxW), "body")
+        D.text(self, text, right, sy, "warn", "body", "right")
+        I.draw(self, "warning", right - D.textW(text, "body") - T.space.xs - ICON, m.iy + floor((m.toolH - ICON) / 2), ICON, "warn")
+    else
+        local recoverable = 0
+        for _, row in ipairs(state.recipes or {}) do
+            if row.recoverable then recoverable = recoverable + 1 end
+        end
+        D.text(self, tr("Rc_Summary", tostring(#(state.recipes or {})), tostring(recoverable)), right, sy, "label", "body", "right")
+    end
+
+    local c = recipeColumns(self.recipesList.width - LIST_BAR)
+    local lx = self.recipesList:getX()
+    local hy = m.bodyY + floor((m.headH - T.fontH.meta) / 2)
+    D.text(self, tr("ColRecipe"), lx + c.nameX, hy, "dim", "meta")
+    D.text(self, tr("ColRecorded"), lx + c.recordedX, hy, "dim", "meta")
+    D.text(self, tr("ColKnown"), lx + c.knownX, hy, "dim", "meta")
+    D.text(self, tr("ColRecoverable"), lx + c.recoverableX, hy, "dim", "meta")
+end
+
+-- ---------------------------------------------------------------- ajuda
+
+function W:renderHelp(m)
+    local x, y, w = m.ix, m.iy, m.iw
+    local bottom = m.bottom
+    local textW = w - ICON - T.space.sm
+
+    local function heading(icon, color, title)
+        I.draw(self, icon, x, y + floor((T.fontH.section - ICON) / 2), ICON, color)
+        D.text(self, title, x + ICON + T.space.sm, y, "text", "section")
+        y = y + T.fontH.section + T.space.sm
+    end
+    local function paragraph(key)
+        local lines = wrapLines(tr(key), textW, "body")
+        if y + #lines * lineH("body") > bottom then return end
+        y = y + drawLines(self, lines, x + ICON + T.space.sm, y, "label", "body") + T.space.sm
+    end
+
+    heading("info", "label", tr("HelpTitle"))
+    paragraph("HelpLine1")
+    paragraph("HelpLine2")
+    y = y + T.space.sm
+
+    local noticeText = tr("HelpImportantLine1") .. "\n" .. tr("HelpImportantLine2") .. "\n" .. tr("HelpBooks")
+    local innerW = w - 2 * T.space.sm - T.accentBar - ICON - T.space.sm
+    if y + noticeHeight(noticeText, innerW) <= bottom then
+        y = y + self:drawNotice(x, y, w, "warn", "warning", tr("HelpImportant"), noticeText) + T.space.md
+    end
+
+    heading("check", "label", tr("Help_ReadTitle"))
+    paragraph("HelpLine3")
+end
+
+-- ===================================================================== abrir
 
 function UI.open(character, item)
     if not character or not item then return end
@@ -949,27 +984,20 @@ function UI.open(character, item)
     local screenW = getCore():getScreenWidth()
     local screenH = getCore():getScreenHeight()
     local saved = character:getModData().SurvivalJournalZ_UI or {}
-    local minWidth = math.min(MIN_WINDOW_W, math.max(420, screenW - 20))
-    local minHeight = math.min(MIN_WINDOW_H, math.max(TITLE_H, screenH - 20))
-    local width = math.max(minWidth, math.min(tonumber(saved.width) or DEFAULT_WINDOW_W, screenW - 20))
-    local height = math.max(minHeight, math.min(tonumber(saved.height) or DEFAULT_WINDOW_H, screenH - 20))
-    local x = math.max(0, math.min(tonumber(saved.x) or math.floor((screenW - width) / 2), screenW - width))
-    local y = math.max(0, math.min(tonumber(saved.y) or math.floor((screenH - height) / 2), screenH - height))
-    local window = SJZJournalWindow:new(character, item, x, y, width, height)
+    -- A janela cresce com a fonte; o tamanho salvo pelo jogador vence.
+    local scale = max(1, min(1.6, T.fontH.body / 14))
+    local minW = min(MIN_W, max(420, screenW - 20))
+    local minH = min(MIN_H, max(240, screenH - 20))
+    local width = max(minW, min(tonumber(saved.width) or floor(DEFAULT_W * scale), screenW - 20))
+    local height = max(minH, min(tonumber(saved.height) or floor(DEFAULT_H * scale), screenH - 20))
+    local x = max(0, min(tonumber(saved.x) or floor((screenW - width) / 2), screenW - width))
+    local y = max(0, min(tonumber(saved.y) or floor((screenH - height) / 2), screenH - height))
+
+    local window = W:new(character, item, x, y, width, height)
+    window.minimumWidth, window.minimumHeight = minW, minH
     window:initialise()
-    window:instantiate()
-    window:setResizable(true)
     window:addToUIManager()
-    if JoypadState and JoypadState.players[window.playerNum + 1] then
-        window.prevFocus = JoypadState.players[window.playerNum + 1].focus
-        setJoypadFocus(window.playerNum, window)
-    end
     UI.instance = window
-    window.fullControls = {
-        window.tabs[1], window.tabs[2], window.tabs[3], window.tabs[4], window.searchIcon, window.searchEntry,
-        window.categoryFilter, window.skillsList, window.recipesList, window.recordButton,
-        window.recoverButton, window.refreshButton, window.footerCloseButton,
-    }
     if saved.minimized then window:onMinimize() end
     SJZ.Client.requestState(item:getID())
 end
