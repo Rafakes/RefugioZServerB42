@@ -110,10 +110,10 @@ TsT.Paths = {
         tipoMissao = "LOOT",
     },
     -- Home of the hunt and kill-zone missions (objectives.killTarget and
-    -- objectives.zone, see TsT_Missions.lua). It ships with NO missions in the
-    -- catalog on purpose: they are created and tuned from the admin panel,
-    -- where a zone can be placed at the admin's own position. Nothing ties
-    -- those two mechanics to this specialization - any other may use them.
+    -- objectives.zone, see TsT_Missions.lua). Its catalog missions can be
+    -- edited or removed from the admin panel, which also creates new ones
+    -- with a zone at the admin's own position. Nothing ties those two
+    -- mechanics to this specialization - any other may use them.
     {
         id = "cacador",
         nome = translated("UI_TsT_Path_Hunter_Name", "Cacador"),
