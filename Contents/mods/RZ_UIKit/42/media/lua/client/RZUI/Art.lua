@@ -1,7 +1,7 @@
 --[[ RZUI/Art.lua ---------------------------------------------------------------------------
 
     Ilustracoes coloridas do kit (arte grande, diferente dos glifos de RZUI.Icons): recompensas,
-    beneficios, veiculos, brasoes e banners. Geradas por .claude/skills/refugioz-ui/scripts/gen_ui_art.py
+    beneficios, veiculos, fundos, brasoes e banners. Geradas por .claude/skills/refugioz-ui/scripts/gen_ui_art.py
     em media/ui/RZUI/art/<pasta>/<nome>.png.
 
     Uso:
@@ -10,6 +10,7 @@
         local tex = RZUI.Art.get("emblems/temporada")               -- textura (ou nil)
         local name = RZUI.Art.forItem("Base.Crowbar")               -- "rewards/pe_de_cabra" (ou nil)
         local name = RZUI.Art.forVoucher(250)                       -- "rewards/voucher_200"
+        local name = RZUI.Art.forPlace(1)                           -- "trophies/ouro"
 
     Ilustracao ausente (nome errado ou PNG faltando) = nada e desenhado e draw devolve false.
     Nunca erro: quem usa cai no proprio fallback (icone do item, glifo do kit).
@@ -37,8 +38,12 @@ A.names = {
     "benefits/apoiador", "benefits/zpoints", "benefits/safehouse", "benefits/veiculo",
     -- veiculos (128x128): protegido (escudo+cadeado), garagem com vagas, chave alugada, titulo, vaga vazia
     "vehicles/protegido", "vehicles/garagem", "vehicles/chave", "vehicles/titulo", "vehicles/vaga_vazia",
-    -- brasoes (128x128)
-    "emblems/temporada",
+    -- fundos: retrato do personagem (128x256)
+    "backgrounds/retrato",
+    -- trofeus (128x128): taca de ouro / prata / bronze (podio, premiacao)
+    "trophies/ouro", "trophies/prata", "trophies/bronze",
+    -- brasoes (128x128): temporada, faccoes (escudo + bandeiras), megafone (anuncio), carta (caixa de entrada)
+    "emblems/temporada", "emblems/faccoes", "emblems/megafone", "emblems/carta",
     -- banners (1024x256)
     "banners/ruinas_entardecer",
 }
@@ -83,6 +88,12 @@ A.items = A.items or {
 --- Nome da ilustracao para um item (fullType), ou nil.
 function A.forItem(fullType)
     return fullType and A.items[fullType] or nil
+end
+
+--- Taca do lugar (1 = ouro, 2 = prata, 3 = bronze), ou nil para outros lugares.
+local PLACES = { "trophies/ouro", "trophies/prata", "trophies/bronze" }
+function A.forPlace(pos)
+    return PLACES[tonumber(pos) or 0]
 end
 
 --- Vale de zPoints: prata < 200, dourado >= 200, dourado com brilho >= 300 (ou `special`).

@@ -17,6 +17,9 @@
         end)
     A cor da linha selecionada/hover o kit desenha ANTES de chamar o renderer.
 
+    Lista vazia: list:setEmptyText("Nada aqui") e, opcional, list:setEmptyArt("emblems/carta")
+    (ilustracao de RZUI.Art acima do texto; some sozinha se a lista for baixa demais ou o PNG faltar).
+
     Nao ha navegacao por joypad/teclado nesta versao.
 ]]
 
@@ -49,6 +52,7 @@ function L:new(x, y, width, height)
     o.drag = nil
     o.visibleCount = 0           -- linhas desenhadas no ultimo quadro (diagnostico)
     o.emptyText = nil
+    o.emptyArt = nil
     o.selectable = true          -- false: lista so de leitura (ranking): sem selecao nem hover
     o.bgColor = nil
     o.rowRenderer = L.defaultRow
@@ -82,6 +86,7 @@ function L:setOnSelect(target, fn) self.onSelectTarget, self.onSelectFn = target
 function L:setOnDoubleClick(target, fn) self.onDoubleTarget, self.onDoubleFn = target, fn end
 function L:setRowRenderer(fn) self.rowRenderer = fn or L.defaultRow end
 function L:setEmptyText(text) self.emptyText = text end
+function L:setEmptyArt(name) self.emptyArt = name end
 function L:setBackground(colorName) self.bgColor = colorName end
 --- false = lista so de leitura: clique nao seleciona e nao ha destaque de hover (a barra de rolagem continua).
 function L:setSelectable(on)
@@ -216,8 +221,19 @@ function L:render()
     self:setStencilRect(0, 0, w, h)
 
     if self.count == 0 then
+        local textY = floor((h - T.fontH.body) / 2)
+        if self.emptyArt and RZUI.Art then
+            -- ilustracao + texto centrados juntos; so quando cabem (lista baixa = so o texto)
+            local size = min(72, floor(h * 0.45))
+            if size >= 40 then
+                local top = floor((h - size - T.space.sm - T.fontH.body) / 2)
+                if RZUI.Art.draw(self, self.emptyArt, floor((w - size) / 2), top, size) then
+                    textY = top + size + T.space.sm
+                end
+            end
+        end
         if self.emptyText then
-            D.text(self, self.emptyText, floor(w / 2), floor((h - T.fontH.body) / 2), "dim", "body", "center")
+            D.text(self, self.emptyText, floor(w / 2), textY, "dim", "body", "center")
         end
         self.visibleCount = 0
         self:clearStencilRect()

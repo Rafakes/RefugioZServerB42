@@ -110,5 +110,7 @@
   "UI_RZUI_Opt_skin_mechanics_tip": "Vehicle mechanics window in the Refugio Z theme: part icons, condition bars and an action bar with icons under the lists (install, uninstall, repair, inflate...). The actions come from the game's own right-click menu. Off restores the original game look.",
   "UI_RZUI_Mech_Missing": "Missing",
   "UI_RZUI_Mech_More": "More actions...",
-  "UI_RZUI_Mech_NoPart": "Select a part to see what you can do with it."
+  "UI_RZUI_Mech_NoPart": "Select a part to see what you can do with it.",
+  "UI_RZUI_Opt_skin_character": "Character window look",
+  "UI_RZUI_Opt_skin_character_tip": "Character tabs in the Refugio Z theme: tabs with icons, portrait backdrop, label icons, stat cards, skill category bands, health bar, protection in status colours and temperature in a rounded frame. Off restores the original game look."
 }

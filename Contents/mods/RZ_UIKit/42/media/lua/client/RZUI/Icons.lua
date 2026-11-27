@@ -25,6 +25,8 @@ I.names = {
     "figure", "hanger", "shirt", "eye", "eye_off", "link", "unlink", "hand", "backpack", "swap",
     "engine", "battery", "tire", "fuel", "door", "window", "bulb", "seat", "trunk", "brake", "suspension", "exhaust",
     "gift", "calendar", "megaphone", "ticket",
+    "shield", "thermometer", "skull", "hourglass", "scale", "dna", "scissors", "razor", "book", "axe",
+    "run", "sword", "hammer", "crosshair", "leaf", "dumbbell", "tooth", "claw", "flame", "chart",
 }
 I.sizes = { 16, 24 }
 

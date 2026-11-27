@@ -110,5 +110,7 @@
   "UI_RZUI_Opt_skin_mechanics_tip": "Janela de mecânica no tema do Refúgio Z: ícones nas peças, barras de condição e uma faixa de ações com ícones sob as listas (instalar, desinstalar, reparar, encher pneu...). As ações vêm do próprio menu de clique direito do jogo. Desligado, volta ao visual original do jogo.",
   "UI_RZUI_Mech_Missing": "Faltando",
   "UI_RZUI_Mech_More": "Mais ações...",
-  "UI_RZUI_Mech_NoPart": "Selecione uma peça para ver o que dá para fazer com ela."
+  "UI_RZUI_Mech_NoPart": "Selecione uma peça para ver o que dá para fazer com ela.",
+  "UI_RZUI_Opt_skin_character": "Visual da janela do personagem",
+  "UI_RZUI_Opt_skin_character_tip": "Conteúdo das abas do personagem no tema do Refúgio Z: abas com ícones, retrato com fundo, ícones nos rótulos, cartões de estatística, faixas de categoria nas habilidades, barra de vida, proteção com cores de estado e temperatura em quadro arredondado. Desligado, volta ao visual original do jogo."
 }
