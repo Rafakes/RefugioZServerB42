@@ -25,5 +25,7 @@
   "Sandbox_FactionsZ_WeeklyPrizeMax": "Weekly prize: maximum per place",
   "Sandbox_FactionsZ_WeeklyPrizeMax_tooltip": "The owner or an officer can reward the 1st place (or the top 3) of the members' weekly contribution with money from the vault. This is the most each place may pay. The money stays held in the vault while the prize exists. 0 turns the weekly prize off.",
   "Sandbox_FactionsZ_CurrencyItems": "Items that count as money",
-  "Sandbox_FactionsZ_CurrencyItems_tooltip": "Inventory items accepted by the vault deposit and the value of each. Format: Module.Item=value separated by commas. Empty = Base.Money=1,Base.MoneyBundle=100 (default)."
+  "Sandbox_FactionsZ_CurrencyItems_tooltip": "Inventory items accepted by the vault deposit and the value of each. Format: Module.Item=value separated by commas. Empty = Base.Money=1,Base.MoneyBundle=100 (default).",
+  "Sandbox_FactionsZ_PrizesToBank": "Money prizes go to the bank account",
+  "Sandbox_FactionsZ_PrizesToBank_tooltip": "On (and with the Survivor Shop mod active): when claimed, the money of season prizes and weekly prizes is deposited straight into the player's bank account and shows in the statement. Items that are not money still go to the inventory. Off or without Survivor Shop: the money comes as bills and bundles in the inventory."
 }

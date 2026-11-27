@@ -104,8 +104,8 @@ handlers.RequestCrests = function(player)
     sendServerCommand(player, FactionsZ.MODULE, "Crests", { map = crestMap() })
 end
 
-handlers.RequestRanking = function(player)
-    local payload = FactionsZ.Ranking.bundle(player)
+handlers.RequestRanking = function(player, args)
+    local payload = FactionsZ.Ranking.bundle(player, FactionsZ.cleanFilter(args and args.filter))
     local lower = lowerOf(player)
     local managed = managedFaction(player)
     payload.cooldownS = Mail.cooldownRemaining(lower)
@@ -328,9 +328,13 @@ handlers.EndSeasonNow = function(player)
 end
 
 -- A player collects the season prizes waiting for them.
+-- Money goes to the bank account when the economy mod is there (see Season.claim).
 handlers.ClaimPrizes = function(player)
-    local count = FactionsZ.Season.claim(player)
+    local count, banked = FactionsZ.Season.claim(player)
     if count <= 0 then return reply(player, false, "no_prizes") end
+    if (banked or 0) > 0 then
+        return reply(player, true, "prizes_claimed_bank", { who = banked, count = count })
+    end
     reply(player, true, "prizes_claimed", { who = count })
 end
 

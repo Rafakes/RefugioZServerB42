@@ -965,6 +965,72 @@ def run():
     check("sem temporadas nao ha o que encerrar", code() == "season_off")
     ex("SandboxVars = { FactionsZ = { SlotLimit = false } }")
 
+    print("== premios em dinheiro vao para a conta do banco (Survivor Shop) ==")
+    check("dinheiro do premio nao tem o teto de 100 unidades (500 paga 500)",
+          ev("(FactionsZ.splitPrize('Base.Money:500'))") == 500)
+    check("maco de dinheiro vale o que o sandbox diz (2 macos = 200)",
+          ev("(FactionsZ.splitPrize('Base.MoneyBundle:2'))") == 200)
+    check("itens que nao sao dinheiro continuam com o teto de 100",
+          ev("select(2, FactionsZ.splitPrize('Base.Money:5,Base.Axe:300'))[1].amount") == 100
+          and ev("#select(2, FactionsZ.splitPrize('Base.Money:5,Base.Axe:300'))") == 1)
+    ex("""
+        SandboxVars = { FactionsZ = { SlotLimit = false, SeasonDays = 10 } }
+        __credits = {}; __ledger = {}; __notified = {}; __registered = 0; __creditFails = false
+        SurvivorShop = {
+            getAccountKey = function(p) return 'steam:' .. p.name end,
+            ServerBridge = {
+                creditBalanceForKey = function(key, amount)
+                    if __creditFails then return nil end
+                    table.insert(__credits, { key = key, amount = amount }); return 9999
+                end,
+                addLedgerEntryForKey = function(key, data) table.insert(__ledger, { key = key, data = data }) end,
+                registerPlayerAccount = function(p) __registered = __registered + 1 end,
+                notifyBankAccount = function(key) table.insert(__notified, key) end,
+            },
+        }
+        function queueTest()
+            FactionsZ.Tracker.data().prizes.ivo = {
+                { n = 5, pos = 1, items = 'Base.Money:500,Base.MoneyBundle:2,Base.Axe', ts = __clock },
+                { kind = 'weekly', pos = 2, cash = 300, fname = 'Guardioes', ts = __clock },
+            }
+        end
+        queueTest()
+        clearSent(); cmd(pIvo, 'RequestRanking')
+    """)
+    info = ev("lastSent('Ranking').args.prizeInfo")
+    check("o ranking resume o que esta esperando (2 premios, 1000 em dinheiro, para o banco, 1 machado)",
+          info is not None and info.count == 2 and info.money == 1000 and info.bank is True
+          and info["items"][1].item == "Base.Axe" and info["items"][1].amount == 1)
+    check("a temporada avisa o cliente que o dinheiro vai para o banco", ev("lastSent('Ranking').args.season.bank") is True)
+    ex("clearSent(); __added = {}; cmd(pIvo, 'ClaimPrizes')")
+    check("resgate com banco responde com o valor depositado",
+          code() == "prizes_claimed_bank" and ev("lastSent('Result').args.who") == 1000 and ev("lastSent('Result').args.count") == 2)
+    check("dinheiro creditado na conta do jogador (700 da temporada + 300 da semana)",
+          ev("#__credits") == 2 and ev("__credits[1].amount") == 700 and ev("__credits[2].amount") == 300
+          and ev("__credits[1].key") == "steam:ivo")
+    check("cada premio vira uma linha no extrato do banco",
+          ev("#__ledger") == 2 and ev("__ledger[1].data.kind") == "transfer_in" and ev("__ledger[1].data.amount") == 700
+          and "temporada 5" in ev("__ledger[1].data.note") and "semanal" in ev("__ledger[2].data.note"))
+    check("so os itens que nao sao dinheiro vao para o inventario", ev("#__added") == 1 and ev("__added[1]") == "Base.Axe")
+    check("o banco do jogador e atualizado", ev("#__notified") == 1 and ev("__registered") >= 1)
+    check("depois do resgate nao sobra premio", ev("FactionsZ.Season.pendingCount('ivo')") == 0)
+
+    ex("queueTest(); __creditFails = true; __credits = {}; clearSent(); __added = {}; cmd(pIvo, 'ClaimPrizes')")
+    check("se o banco recusar, o dinheiro vem em notas (nada se perde)",
+          code() == "prizes_claimed" and ev("#__credits") == 0
+          and ev("(function() local n = 0 for _, t in ipairs(__added) do if t == 'Base.MoneyBundle' then n = n + 1 end end return n end)()") == 10)
+    ex("__creditFails = false")
+
+    ex("queueTest(); SandboxVars.FactionsZ.PrizesToBank = false; __credits = {}; clearSent(); __added = {}; cmd(pIvo, 'ClaimPrizes')")
+    check("com PrizesToBank desligado o dinheiro vem em notas", code() == "prizes_claimed" and ev("#__credits") == 0
+          and ev("#__added") == 11)
+    ex("clearSent(); queueTest(); cmd(pIvo, 'RequestRanking')")
+    check("desligado, o resumo diz que o dinheiro nao vai para o banco", ev("lastSent('Ranking').args.prizeInfo.bank") is False)
+
+    ex("SurvivorShop = nil; SandboxVars.FactionsZ.PrizesToBank = true; __credits = {}; clearSent(); __added = {}; cmd(pIvo, 'ClaimPrizes')")
+    check("sem o Survivor Shop o dinheiro vem em notas", code() == "prizes_claimed" and ev("#__added") == 11)
+    ex("SandboxVars = { FactionsZ = { SlotLimit = false } }")
+
     print("== textos ==")
     check("plural: 1 membro", ev("FactionsZ.membersText(1)") == "1 membro")
     check("plural: 5 membros", ev("FactionsZ.membersText(5)") == "5 membros")

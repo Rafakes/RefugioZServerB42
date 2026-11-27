@@ -3,7 +3,10 @@
 -- Mod: Factions Z | Build 42
 --
 -- Tabs:
---   Ranking   top 3 podium + every faction as a card (score and 4 component bars)
+--   Ranking   top 3 podium (trophy art) + search box and filters (recruiting / open slots /
+--             online; the server filters the WHOLE list) + every faction as a card
+--   Season    the running season: time left, prize of each place (item art), season
+--             standings, how the season works and the last champions (scrolls)
 --   Faction   details of the selected faction (yours by default): description,
 --             what each component is worth, members, recent history
 --             + badges row (hover for the caption) and, for the owner, Promote/Demote officers
@@ -34,6 +37,7 @@ if FactionsZ.isModActive(FactionsZ.UIKIT_ID or "RZ_UIKit") ~= false then
     pcall(require, "RZUI/List")
     pcall(require, "RZUI/Icons")
     pcall(require, "RZUI/Toast")
+    pcall(require, "RZUI/Art")          -- illustrations: optional, every use has a fallback
 end
 
 if not (RZUI and RZUI.Window and RZUI.TabBar and RZUI.Button and RZUI.List and RZUI.Icons) then
@@ -52,12 +56,26 @@ local PAD = T.pad
 local CARD_PAD = T.pad
 local BTN_H = T.btnH
 local WIN_W = 680
-local WIN_H = 650
+local WIN_H = 700
 local MIN_CARD_H = 440
 local FOOT_BTN_W = 140      -- minimum; buildFooter widens it to the widest label
 local FOOT_GAP = 6
 local HELP_W = 24
 local GAP = T.space.sm
+local FILTER_DEBOUNCE_MS = 350   -- typing pause before the filter goes to the server
+local SEASON_WHEEL_PX = 48       -- one mouse-wheel notch in the Season tab
+
+-- Kit illustration (RZUI.Art) when the kit has it; false = draw the fallback.
+local function art(ui, name, x, y, w, h, alpha, tint)
+    if not (name and RZUI.Art and RZUI.Art.draw) then return false end
+    return RZUI.Art.draw(ui, name, x, y, w, h, alpha, tint) == true
+end
+
+local function hasArt(name)
+    return name ~= nil and RZUI.Art ~= nil and RZUI.Art.get ~= nil and RZUI.Art.get(name) ~= nil
+end
+
+local PLACE_ART = { "trophies/ouro", "trophies/prata", "trophies/bronze" }
 
 local COMP_LABEL = {
     alive    = { "UI_FactionsZ_Comp_alive", "Vivos" },
@@ -79,6 +97,25 @@ end
 
 local function nowS()
     return getTimestamp and getTimestamp() or os.time()
+end
+
+-- Money the player carries right now, counted on the CLIENT with the same currency
+-- items and the same call the server deposit uses (sandbox CurrencyItems,
+-- getAllTypeRecurse). The vault payload's `cash` is only a snapshot taken when the
+-- tab loaded, so it goes stale as soon as money comes in or goes out (after a deposit
+-- it stayed at 0 forever). nil = the inventory cannot be read here.
+local function carriedCash()
+    local ok, total = pcall(function()
+        local inventory = getPlayer():getInventory()
+        local sum = 0
+        for _, c in ipairs(FactionsZ.sandbox().currency) do
+            local list = inventory:getAllTypeRecurse(c.item)
+            sum = sum + (list and list:size() or 0) * c.value
+        end
+        return sum
+    end)
+    if ok and type(total) == "number" then return total end
+    return nil
 end
 
 local function compLabel(id)
@@ -342,6 +379,7 @@ local lastWindowX, lastWindowY = nil, nil
 -- is made as wide as the REAL labels need (translation, font size, unread-badge room).
 local ALL_TABS = {
     { "UI_FactionsZ_Tab_ranking", "Ranking" },
+    { "UI_FactionsZ_Tab_season", "Temporada" },
     { "UI_FactionsZ_Tab_faction", "Faccao" },
     { "UI_FactionsZ_Tab_vault", "Cofre" },
     { "UI_FactionsZ_Tab_seek", "Quadro" },
@@ -376,8 +414,14 @@ local function windowWidth()
     return width
 end
 
+-- Starting height: 700 px, never taller than the screen (the tabs still grow it to what
+-- their content needs, see createChildren).
+local function windowHeight()
+    return math.min(WIN_H, math.max(560, getCore():getScreenHeight() - 40))
+end
+
 function FactionsZ_Window:new(x, y)
-    local o = RZUI.Window.new(self, x, y, windowWidth(), WIN_H, txt("UI_FactionsZ_Window_Title", "Faccoes"))
+    local o = RZUI.Window.new(self, x, y, windowWidth(), windowHeight(), txt("UI_FactionsZ_Window_Title", "Faccoes"))
     o.tab = "ranking"
     o.waiting = true
     o.ranking = nil
@@ -391,6 +435,11 @@ function FactionsZ_Window:new(x, y)
     o.seek = nil
     o.styleE, o.styleC, o.styleH = 1, 1, nil
     o.lastSent = {}
+    -- Ranking filter: what the box/toggles hold, and the key of the last one the server got.
+    o.filter = { q = "", recruiting = false, open = false, online = false }
+    o.filterSentKey = ""
+    o.filterDirtyAt = nil
+    o.seasonScroll = 0
     return o
 end
 
@@ -408,7 +457,112 @@ end
 
 function FactionsZ_Window:requestRanking()
     if not self.ranking then self.waiting = true end
-    return self:send("RequestRanking", {})
+    local args = {}
+    local f = self:filterArgs()
+    if f then args.filter = f end
+    if self:send("RequestRanking", args) then
+        self.filterSentKey = self:filterKey()
+        self.filterDirtyAt = nil
+        return true
+    end
+    return false
+end
+
+-- ---- ranking filter ---------------------------------------------------------------
+-- The box and the toggles filter the cards the window holds at once; after a pause in
+-- typing the same filter goes to the server, which filters the WHOLE list (the client
+-- only ever gets MAX_ROWS cards, so a faction far down could not be found otherwise).
+
+-- What travels to the server (nil = no filter).
+function FactionsZ_Window:filterArgs()
+    local f = self.filter
+    local q = FactionsZ.clipText(f.q, FactionsZ.FILTER_MAX or 32)
+    if q == "" and not (f.recruiting or f.open or f.online) then return nil end
+    return { q = q, recruiting = f.recruiting or nil, open = f.open or nil, online = f.online or nil }
+end
+
+function FactionsZ_Window:filterKey()
+    local f = self.filter
+    return FactionsZ.foldText(FactionsZ.clipText(f.q, FactionsZ.FILTER_MAX or 32)) .. "|"
+        .. (f.recruiting and "r" or "") .. (f.open and "o" or "") .. (f.online and "n" or "")
+end
+
+function FactionsZ_Window:filterActive()
+    return self:filterArgs() ~= nil
+end
+
+-- Cards of the last ranking that pass the current filter.
+function FactionsZ_Window:filteredCards()
+    local cards = self.ranking and self.ranking.cards or {}
+    local filter = FactionsZ.cleanFilter(self:filterArgs())
+    if not filter then return cards end
+    local out = {}
+    for _, c in ipairs(cards) do
+        if FactionsZ.matchFilter(c, filter) then out[#out + 1] = c end
+    end
+    return out
+end
+
+function FactionsZ_Window:applyFilterLocal(keepScroll)
+    if not self.rankList then return end
+    local items = self:filteredCards()
+    self.rankList:setItems(items, keepScroll)
+    self.filteredCount = #items
+    -- The list selects by row index: point it at the selected faction's new row (or clear).
+    local at = nil
+    if self.selectedKey then
+        for i, c in ipairs(items) do if c.key == self.selectedKey then at = i end end
+        if not at then self.selectedKey = nil end
+    end
+    self.rankList:setSelected(at, true)
+    self.rankList:setEmptyText(self:filterActive()
+        and txt("UI_FactionsZ_FilterEmpty", "Nenhuma faccao encontrada com esses filtros.")
+        or txt("UI_FactionsZ_Empty", "Nenhuma faccao no servidor ainda."))
+    self:updateFooter()
+end
+
+function FactionsZ_Window:onFilterChanged()
+    self:applyFilterLocal(false)
+    self:updateFilterButtons()
+    self.filterDirtyAt = nowMs()
+end
+
+-- Called every frame on the Ranking tab: picks up typing and sends the filter after a pause.
+function FactionsZ_Window:pollFilter()
+    if self.searchEntry then
+        local text = self.searchEntry:getText() or ""
+        if text ~= self.filter.q then
+            self.filter.q = text
+            self:onFilterChanged()
+        end
+    end
+    if self.filterDirtyAt and (nowMs() - self.filterDirtyAt) >= FILTER_DEBOUNCE_MS then
+        if self:filterKey() == self.filterSentKey then
+            self.filterDirtyAt = nil
+        else
+            self:requestRanking()       -- refused by the cooldown: stays dirty, retried next frame
+        end
+    end
+end
+
+function FactionsZ_Window:onFilterToggle(button)
+    local id = button and button.filterId
+    if not id then return end
+    self.filter[id] = not self.filter[id]
+    self:onFilterChanged()
+end
+
+function FactionsZ_Window:onFilterClear()
+    self.filter.q = ""
+    if self.searchEntry then self.searchEntry:setText("") end
+    self:onFilterChanged()
+end
+
+function FactionsZ_Window:updateFilterButtons()
+    for _, b in ipairs(self.filterBtns or {}) do
+        b:setKind(self.filter[b.filterId] and "primary" or "neutral")
+    end
+    if self.searchClear then self.searchClear:setVisible(self.tab == "ranking" and (self.filter.q or "") ~= "") end
 end
 
 function FactionsZ_Window:requestIfStale()
@@ -439,6 +593,7 @@ end
 function FactionsZ_Window:tabSpec()
     local tabs = {
         { id = "ranking", label = txt("UI_FactionsZ_Tab_ranking", "Ranking"), icon = "trophy" },
+        { id = "season", label = txt("UI_FactionsZ_Tab_season", "Temporada"), icon = "calendar" },
         { id = "faction", label = txt("UI_FactionsZ_Tab_faction", "Faccao"), icon = "users" },
     }
     -- The vault belongs to the player's own faction.
@@ -574,7 +729,8 @@ end
 local function vaultMetrics()
     local m = {}
     local y = 0
-    m.header = y;    y = y + T.fontH.section + 6
+    -- Header: chest art + title on the left, money art + balance on the right.
+    m.header = y;    m.headerH = math.max(T.fontH.section, 40); y = y + m.headerH + 6
     m.slots = y;     y = y + T.fontH.body + 4
     m.slotsBar = y;  y = y + 10
     m.cost = y;      y = y + T.fontH.meta + GAP + 4
@@ -644,6 +800,12 @@ function FactionsZ_Window:createChildren()
     self:buildManage()
     self:buildMail()
     self:buildFooter()
+    -- Claim button of the Season tab's prize card (placed every frame by drawPrizeCallout).
+    local claimLabel = txt("UI_FactionsZ_Claim", "Resgatar")
+    self.claimBtn = RZUI.Button:new(0, 0, math.max(110, D.textW(claimLabel, "body") + 52), BTN_H, claimLabel, self,
+        FactionsZ_Window.claimPrizes, { kind = "primary", icon = "gift" })
+    self.claimBtn:setVisible(false)
+    self:addChild(self.claimBtn)
     self:applyTabVisibility()
 end
 
@@ -654,12 +816,15 @@ function FactionsZ_Window:buildRanking()
     self:addChild(self.helpButton)
 
     self.rk.podiumY = headerY + HELP_W + 6
-    self.rk.listY = self.rk.podiumY + PODIUM_H + GAP
+    self.rk.filterY = self.rk.podiumY + PODIUM_H + GAP
+    self.rk.listY = self.rk.filterY + BTN_H + GAP
+    self:buildFilterBar(self.rk.filterY)
     local listH = self.cardBottom - self.rk.listY
     self.rankList = RZUI.List:new(self.cx, self.rk.listY, self.cw, listH)
     self.rankList.rowH = CARD_H
     self.rankList:setBackground("content")
     self.rankList:setEmptyText(txt("UI_FactionsZ_Empty", "Nenhuma faccao no servidor ainda."))
+    if self.rankList.setEmptyArt then self.rankList:setEmptyArt("emblems/faccoes") end
     self.rankList:setRowRenderer(function(list, item, index, x, y, w, h, selected, hover)
         local mine = self.ranking and self.ranking.mine and item and self.ranking.mine.key == item.key
         drawFactionCard(list, item, x, y, w, h, selected, hover, mine)
@@ -672,6 +837,80 @@ function FactionsZ_Window:buildRanking()
         if item then owner:openDetails(item.key) end
     end)
     self:addChild(self.rankList)
+end
+
+-- Search box (name, tag or leader) + the three toggles + room for the "N de M" count.
+local FILTERS = {
+    { id = "recruiting", key = "UI_FactionsZ_FilterRecruiting", text = "Recrutando", icon = "mail" },
+    { id = "open", key = "UI_FactionsZ_FilterOpen", text = "Com vagas", icon = "plus" },
+    { id = "online", key = "UI_FactionsZ_FilterOnline", text = "Online", icon = "user" },
+}
+
+function FactionsZ_Window:buildFilterBar(y)
+    local iconW = T.fontH.body > 16 and 24 or 16
+    local widths, total = {}, 0
+    for i, f in ipairs(FILTERS) do
+        widths[i] = math.ceil(D.textW(txt(f.key, f.text), "body")) + iconW + T.space.xs + T.space.sm * 2 + 6
+        total = total + widths[i] + SWATCH_GAP
+    end
+    -- Count ("180 de 180") on the right, then the toggles; the box takes the rest.
+    self.rk.countW = math.ceil(D.textW(txt("UI_FactionsZ_FilterCount", "%1 de %2", 888, 888), "meta")) + GAP
+    local right = self.cx + self.cw - self.rk.countW
+    local bx = right - total
+    self.filterBtns = {}
+    for i, f in ipairs(FILTERS) do
+        local b = RZUI.Button:new(bx, y, widths[i], BTN_H, txt(f.key, f.text), self,
+            FactionsZ_Window.onFilterToggle, { icon = f.icon })
+        b.filterId = f.id
+        b.tooltip = txt(f.key .. "_Tip", f.text)
+        self:addChild(b)
+        self.filterBtns[i] = b
+        bx = bx + widths[i] + SWATCH_GAP
+    end
+    -- The field: a rounded box drawn by the window (search icon on the left, clear button on
+    -- the right); the vanilla entry inside it has no background of its own.
+    local fieldW = math.max(120, right - total - self.cx - GAP)
+    self.rk.field = { x = self.cx, y = y, w = fieldW, h = BTN_H }
+    local pad = iconW + T.space.sm + 4
+    local clearW = BTN_H - 4
+    local entryH = math.min(BTN_H - 4, T.snap(T.fontH.body + 6))
+    self.searchEntry = newEntry(self, self.cx + pad, y + math.floor((BTN_H - entryH) / 2),
+        fieldW - pad - clearW - 4, entryH, FactionsZ.FILTER_MAX or 32, false)
+    self.searchEntry.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
+    self.searchEntry.borderColor = { r = 0, g = 0, b = 0, a = 0 }
+    self.searchEntry.tooltip = txt("UI_FactionsZ_SearchTip", "Busca pelo nome, pela tag ou pelo lider (sem acentos)")
+    self.searchClear = RZUI.Button:new(self.cx + fieldW - clearW - 2, y + 2, clearW, BTN_H - 4, "", self,
+        FactionsZ_Window.onFilterClear, { icon = "close", kind = "ghost" })
+    self.searchClear.tooltip = txt("UI_FactionsZ_SearchClear", "Limpar busca")
+    self:addChild(self.searchClear)
+    self:updateFilterButtons()
+end
+
+function FactionsZ_Window:drawFilterBar()
+    local fd = self.rk.field
+    if not fd then return end
+    local focused = false
+    pcall(function() focused = self.searchEntry:isFocused() == true end)
+    D.fill(self, fd.x, fd.y, fd.w, fd.h, "card", "content")
+    D.outline(self, fd.x, fd.y, fd.w, fd.h, "card", focused and "accent" or "border")
+    local iconW = T.fontH.body > 16 and 24 or 16
+    RZUI.Icons.draw(self, "search", fd.x + T.space.sm, fd.y + math.floor((fd.h - iconW) / 2), iconW,
+        (self.filter.q ~= "" or focused) and "text" or "dim")
+    if (self.filter.q or "") == "" and not focused then
+        local hint = txt("UI_FactionsZ_SearchHint", "Buscar faccao, tag ou lider")
+        local hx = fd.x + iconW + T.space.sm + 6
+        D.text(self, D.truncate(hint, fd.w - (hx - fd.x) - GAP, "body"), hx,
+            fd.y + math.floor((fd.h - T.fontH.body) / 2), "dim", "body")
+    end
+    -- "12 de 180" while a filter is on (the server's count when it filtered the whole list).
+    if self:filterActive() and self.ranking then
+        local r = self.ranking
+        local current = r.filtered and self.rankingFilterKey == self:filterKey()
+        local shown = (current and r.matched) or self.filteredCount or 0
+        local count = txt("UI_FactionsZ_FilterCount", "%1 de %2", shown, r.total or 0)
+        D.text(self, count, self.cx + self.cw, fd.y + math.floor((fd.h - T.fontH.meta) / 2),
+            shown > 0 and "label" or "warn", "meta", "right")
+    end
 end
 
 function FactionsZ_Window:buildFaction()
@@ -779,6 +1018,7 @@ function FactionsZ_Window:buildSeek()
     self.seekList.rowH = T.snap(GAP + T.fontH.body + 4 + T.fontH.meta + 2 + T.fontH.meta + GAP)
     self.seekList:setBackground("content")
     self.seekList:setEmptyText(txt("UI_FactionsZ_SeekEmpty", "Ninguem anunciando no momento."))
+    if self.seekList.setEmptyArt then self.seekList:setEmptyArt("emblems/megafone") end
     self.seekList:setRowRenderer(function(list, item, index, x, y, w, h)
         if not item then return end
         local px = x + GAP
@@ -1073,9 +1313,23 @@ function FactionsZ_Window:onPrizeApply()
     self:send("SetWeeklyPrize", args)
 end
 
+-- Cash for the deposit field and its hint: the live inventory count (re-read at most
+-- every 500 ms, the hint is drawn every frame), or the server's snapshot when the
+-- inventory cannot be read.
+function FactionsZ_Window:cashNow(fresh)
+    local now = nowMs()
+    if fresh or not self.cashAt or (now - self.cashAt) >= 500 then
+        self.cashSeen = carriedCash()
+        self.cashAt = now
+    end
+    if self.cashSeen ~= nil then return self.cashSeen end
+    return self.vault and self.vault.cash or 0
+end
+
 function FactionsZ_Window:onDepositAll()
-    local v = self.vault
-    if v and self.vaultEntry then self.vaultEntry:setText(tostring(math.floor(v.cash or 0))) end
+    if not self.vaultEntry then return end
+    local cash = math.min(math.floor(self:cashNow(true)), FactionsZ.DEPOSIT_MAX or 1000000)
+    self.vaultEntry:setText(tostring(math.max(0, cash)))
 end
 
 function FactionsZ_Window:buildManage()
@@ -1171,6 +1425,7 @@ function FactionsZ_Window:buildMail()
     self.mailList.rowH = MAIL_ROW_H
     self.mailList:setBackground("content")
     self.mailList:setEmptyText(txt("UI_FactionsZ_MailEmpty", "Caixa de entrada vazia."))
+    if self.mailList.setEmptyArt then self.mailList:setEmptyArt("emblems/carta") end
     self.mailList:setRowRenderer(function(list, item, index, x, y, w, h, selected, hover)
         if not item then return end
         local ICON = { request = { "user", "text" }, invite = { "mail", "text" }, accepted = { "check", "good" },
@@ -1241,6 +1496,9 @@ function FactionsZ_Window:applyTabVisibility()
     local function vis(w, on) if w then w:setVisible(on) end end
     vis(self.helpButton, tab == "ranking")
     vis(self.rankList, tab == "ranking")
+    vis(self.searchEntry, tab == "ranking")
+    for _, w in ipairs(self.filterBtns or {}) do vis(w, tab == "ranking") end
+    self:updateFilterButtons()
     vis(self.memberList, tab == "faction")
     vis(self.seekList, tab == "seek")
     for _, w in ipairs(self.adminNum or {}) do vis(w, tab == "admin") end
@@ -1269,6 +1527,9 @@ function FactionsZ_Window:setTab(id)
         local key = self.focusKey or (self.ranking and self.ranking.mine and self.ranking.mine.key)
         self.focusKey = key
         if key and (not self.detail or self.detail.card.key ~= key) then self:requestFaction(key) end
+    elseif id == "season" then
+        self.seasonScroll = 0
+        self:requestIfStale()
     elseif id == "seek" then
         self:requestSeekers()
     elseif id == "vault" then
@@ -1336,6 +1597,8 @@ function FactionsZ_Window:footerSpec()
         if hasPrizes then return { "prizes", "request", "refresh" } end
         return { "request", "refresh" }
     end
+    -- The Season tab claims from its own prize card (Resgatar): one primary button per screen.
+    if tab == "season" then return { "refresh" } end
     if tab == "vault" then return { "deposit", "buyslot", "refresh" } end
     if tab == "admin" then return { "admin_save", "admin_reset", "admin_end" } end
     if tab == "seek" then
@@ -1438,13 +1701,14 @@ function FactionsZ_Window:onFootClick(button)
     if id == "refresh" then
         if self.tab == "faction" and self.focusKey then self:requestFaction(self.focusKey) end
         if self.tab == "seek" then self:requestSeekers() end
+        if self.tab == "vault" then self:requestVault() end
         self:requestRanking()
     elseif id == "seek" then
         self:askSeekText()
     elseif id == "unseek" then
         self:send("RemoveSeek", {})
     elseif id == "prizes" then
-        self:send("ClaimPrizes", {})
+        self:claimPrizes()
     elseif id == "deposit" then
         local amount = math.floor(tonumber(self.vaultEntry:getText() or "") or 0)
         if amount <= 0 then
@@ -1606,7 +1870,9 @@ function FactionsZ_Window:applyRanking(args)
     self.ranking = args
     self.fetchedAt = nowMs()
     self.rankingRecvMs = self.fetchedAt
-    if self.rankList then self.rankList:setItems(args.cards or {}, true) end
+    -- The filter this reply answers (the last one sent); the box may already hold another.
+    self.rankingFilterKey = self.filterSentKey
+    self:applyFilterLocal(true)
     if not self.focusKey and args.mine then self.focusKey = args.mine.key end
     self:refreshTabs()
     self:updateFooter()
@@ -1719,7 +1985,7 @@ function FactionsZ_Window:onResultReply(args)
         self.fetchedAt = nil
         self:requestVault()
         self:requestRanking()
-    elseif code == "prizes_claimed" or code == "no_prizes" then
+    elseif code == "prizes_claimed" or code == "prizes_claimed_bank" or code == "no_prizes" then
         self.fetchedAt = nil
         self:requestRanking()
     elseif args.ok and (code == "seek_posted" or code == "seek_removed") then
@@ -1747,7 +2013,8 @@ end
 
 function FactionsZ_Window:drawPodium()
     local r = self.ranking
-    local cards = r and r.cards or {}
+    -- The server's real top 3 (the cards may be filtered); an older server only sends cards.
+    local cards = r and (r.podium or r.cards) or {}
     local gap = GAP
     -- Visual order 2 - 1 - 3 (the winner in the middle, wider and taller).
     local avail = self.cw - gap * 2
@@ -1766,28 +2033,42 @@ function FactionsZ_Window:drawPodium()
         local color = MEDAL[pos]
         D.fill(self, x, y, w3, h, "card", "card")
         D.outline(self, x, y, w3, h, "card", c and color or "border")
+        -- Trophy illustration on the left (dimmed on an empty place); the text column moves
+        -- right of it. Without the art (older kit) the small trophy glyph comes back.
+        local artSize = math.max(0, math.min(56, h - GAP * 2, math.floor(w3 * 0.24)))
+        local artName = PLACE_ART[pos]
+        local tx = x + GAP
+        if artSize >= 32 and hasArt(artName) then
+            art(self, artName, x + GAP - 2, y + math.floor((h - artSize) / 2), artSize, artSize, c and 1 or 0.45, c and 1 or 0.5)
+            tx = x + GAP + artSize + 2
+        end
+        local tw = x + w3 - GAP - tx
         local ty = y + GAP
-        RZUI.Icons.draw(self, "trophy", x + GAP, ty, 16, c and color or "dim")
-        D.text(self, "#" .. pos, x + GAP + 22, ty, c and color or "dim", "body")
+        if tx == x + GAP then
+            RZUI.Icons.draw(self, "trophy", tx, ty, 16, c and color or "dim")
+            D.text(self, "#" .. pos, tx + 22, ty, c and color or "dim", "body")
+        else
+            D.text(self, "#" .. pos, tx, ty, c and color or "dim", "body")
+        end
         if c then
             local scoreText = tostring(c.score) .. " " .. txt("UI_FactionsZ_Pts", "pts")
             D.text(self, scoreText, x + w3 - GAP, ty, "text", "body", "right")
             ty = ty + T.fontH.body + 4
-            D.text(self, D.truncate(c.name, w3 - GAP * 2, "section"), x + GAP, ty, "text", "section")
+            D.text(self, D.truncate(c.name, tw, "section"), tx, ty, "text", "section")
             ty = ty + T.fontH.section + 4
             -- Crest + [tag] in the faction colour on the left, league emblem on the right.
             local cs = crestSize()
-            drawCrest(self, c.style, c.key, x + GAP, ty + math.floor((T.fontH.body - cs) / 2), cs)
+            drawCrest(self, c.style, c.key, tx, ty + math.floor((T.fontH.body - cs) / 2), cs)
             local sub = c.tag and c.tag ~= "" and ("[" .. c.tag .. "]") or ""
-            local subX = x + GAP + cs + 4
+            local subX = tx + cs + 4
             local tsz = tierIconSize()
-            drawStyledText(self, D.truncate(sub, w3 - GAP * 2 - tsz - 6 - cs - 4, "body"), subX, ty, c.style, c.key, "body")
+            drawStyledText(self, D.truncate(sub, tw - tsz - 6 - cs - 4, "body"), subX, ty, c.style, c.key, "body")
             drawTier(self, c.tier, x + w3 - GAP - tsz, ty - 1, tsz)
             ty = ty + T.fontH.body + 4
-            D.text(self, D.truncate(FactionsZ.membersText(c.memberCount), w3 - GAP * 3 - tsz, "meta"),
-                x + GAP, ty, "dim", "meta")
+            D.text(self, D.truncate(FactionsZ.membersText(c.memberCount), tw - tsz - GAP, "meta"),
+                tx, ty, "dim", "meta")
         else
-            D.text(self, "-", x + w3 / 2, ty + T.fontH.body + 4, "dim", "section", "center")
+            D.text(self, "-", tx + tw / 2, ty + T.fontH.body + 4, "dim", "section", "center")
         end
     end
 end
@@ -1846,7 +2127,9 @@ function FactionsZ_Window:drawFactionTab()
     if not d then
         local msg = self.focusKey and txt("UI_FactionsZ_Loading", "Carregando...")
             or txt("UI_FactionsZ_PickFaction", "Selecione uma faccao no ranking para ver os detalhes.")
-        D.text(self, msg, self.width / 2, self.cardY + math.floor(self.cardH / 2), "dim", "body", "center")
+        local my = self.cardY + math.floor(self.cardH / 2)
+        if not self.focusKey and art(self, "emblems/faccoes", self.width / 2 - 40, my - 88, 80) then my = my + 4 end
+        D.text(self, msg, self.width / 2, my, "dim", "body", "center")
         return
     end
     local c = d.card
@@ -2058,26 +2341,30 @@ function FactionsZ_Window:drawManageTab()
     local x, w = self.cx, self.cw
     local owner = self.ranking and self.ranking.isOwner == true
     local manages = self.ranking and (self.ranking.canManage or owner)
-    D.text(self, txt("UI_FactionsZ_DescLabel", "Descricao publica da faccao"), x, m.descLabelY, "label", "meta")
-    D.text(self, txt("UI_FactionsZ_MsgLabel", "Mensagem de recrutamento"), x, m.msgLabelY, "label", "meta")
+    -- Field labels with an icon in front (the icon is 16 px; the meta line is a bit shorter).
+    local function label(icon, text, y, color)
+        RZUI.Icons.draw(self, icon, x, y + math.floor((T.fontH.meta - 16) / 2), 16, color or "label")
+        D.text(self, D.truncate(text, w - 22, "meta"), x + 22, y, color or "label", "meta")
+    end
+    label("edit", txt("UI_FactionsZ_DescLabel", "Descricao publica da faccao"), m.descLabelY)
+    label("megaphone", txt("UI_FactionsZ_MsgLabel", "Mensagem de recrutamento"), m.msgLabelY)
     D.rect(self, x, m.sepY, w, 1, "border")
-    D.text(self, txt("UI_FactionsZ_InviteLabel", "Convidar jogador pelo nome"), x, m.inviteLabelY, "label", "meta")
+    label("mail", txt("UI_FactionsZ_InviteLabel", "Convidar jogador pelo nome"), m.inviteLabelY)
     local hint = txt("UI_FactionsZ_InviteHint",
         "O jogador recebe o convite na caixa dele. Se aceitar, o jogo envia o convite oficial da faccao. Quem saiu de uma faccao espera 24 h.")
     for i, line in ipairs(wrap(hint, w, "meta", m.hintLines)) do
         D.text(self, line, x, m.hintY + (i - 1) * T.fontH.meta, "dim", "meta")
     end
     if owner then
-        D.text(self, txt("UI_FactionsZ_StyleLabel", "Identidade visual: brasao e cor"), x, m.styleLabelY, "label", "meta")
+        label("star", txt("UI_FactionsZ_StyleLabel", "Identidade visual: brasao e cor"), m.styleLabelY)
     elseif manages then
         D.text(self, D.truncate(txt("UI_FactionsZ_OfficerManageNote",
             "Oficiais editam so a mensagem de recrutamento e o botao Recrutando."), w, "meta"),
             x, m.styleLabelY, "warn", "meta")
     end
     if manages then
-        D.text(self, D.truncate(txt("UI_FactionsZ_GoalManageLabel",
-            "Meta semanal de zumbis por membro (a semana comeca ao definir a meta)"), w, "meta"),
-            x, m.goalLabelY, "label", "meta")
+        label("clock", txt("UI_FactionsZ_GoalManageLabel",
+            "Meta semanal de zumbis por membro (a semana comeca ao definir a meta)"), m.goalLabelY)
     end
     if not manages then
         D.text(self, txt("UI_FactionsZ_NotOwner", "Somente o lider ou os oficiais de uma faccao usam esta aba."),
@@ -2136,8 +2423,14 @@ function FactionsZ_Window:drawVaultTab()
     end
     local money = FactionsZ.formatMoney
 
-    D.text(self, txt("UI_FactionsZ_VaultTitle", "Cofre da faccao"), x, y0 + vm.header, "text", "section")
-    D.text(self, money(v.balance), x + w, y0 + vm.header, "gold", "section", "right")
+    local hh = vm.headerH or T.fontH.section
+    local hy = y0 + vm.header + math.floor((hh - T.fontH.section) / 2)
+    local titleX = x
+    if art(self, "rewards/bau", x - 2, y0 + vm.header, hh) then titleX = x + hh + 4 end
+    D.text(self, txt("UI_FactionsZ_VaultTitle", "Cofre da faccao"), titleX, hy, "text", "section")
+    local balance = money(v.balance)
+    D.text(self, balance, x + w, hy, "gold", "section", "right")
+    art(self, "rewards/dinheiro", x + w - D.textW(balance, "section") - hh - 4, y0 + vm.header, hh)
 
     if v.limit then
         local line = txt("UI_FactionsZ_SlotsLine", "Vagas: %1 de %2 ocupadas", v.members, v.slots)
@@ -2160,7 +2453,7 @@ function FactionsZ_Window:drawVaultTab()
 
     D.rect(self, x, y0 + vm.sep, w, 1, "border")
     D.text(self, txt("UI_FactionsZ_DepositLabel", "Depositar dinheiro (notas e macos do inventario)"), x, y0 + vm.depLabel, "label", "meta")
-    local hint = txt("UI_FactionsZ_DepositHint", "No inventario: %1 - voce ja depositou: %2", money(v.cash), money(v.mine))
+    local hint = txt("UI_FactionsZ_DepositHint", "No inventario: %1 - voce ja depositou: %2", money(self:cashNow()), money(v.mine))
     D.text(self, D.truncate(hint, w, "meta"), x, y0 + vm.depHint, "dim", "meta")
 
     D.text(self, txt("UI_FactionsZ_DonorsLabel", "Quem mais depositou"), x, y0 + vm.donorLabel, "dim", "meta")
@@ -2266,6 +2559,499 @@ function FactionsZ_Window:drawMailTab()
     end
 end
 
+-- ---- season tab ---------------------------------------------------------------------
+-- Everything is drawn (no child widgets), top to bottom, shifted by self.seasonScroll and
+-- clipped to the card; the height drawn this frame bounds the scroll of the next one.
+
+local DAY_S = 86400
+
+-- Game icon of an item (cached; false = none).
+local ITEM_TEX = {}
+local function itemTexture(fullType)
+    local t = ITEM_TEX[fullType]
+    if t == nil then
+        t = false
+        pcall(function()
+            local script = getScriptManager():FindItem(fullType)
+            local icon = script and script:getIcon()
+            if icon and icon ~= "" then
+                t = getTexture("Item_" .. icon) or getTexture("media/textures/Item_" .. icon .. ".png") or false
+            end
+        end)
+        ITEM_TEX[fullType] = t
+    end
+    return t or nil
+end
+
+local function itemName(fullType)
+    local ok, name = pcall(function() return getItemNameFromFullType(fullType) end)
+    if ok and type(name) == "string" and name ~= "" then return name end
+    return tostring(fullType):match("%.(.+)$") or tostring(fullType)
+end
+
+-- Prize item picture: the kit illustration of that item, the game's icon, or the kit's gift.
+local function drawPrizeItem(ui, fullType, x, y, size)
+    local name = RZUI.Art and RZUI.Art.forItem and RZUI.Art.forItem(fullType)
+    if art(ui, name, x, y, size) then return end
+    local tex = itemTexture(fullType)
+    if tex then
+        ui:drawTextureScaled(tex, x, y, size, size, 1, 1, 1, 1)
+        return
+    end
+    if not art(ui, "rewards/presente", x, y, size) then
+        RZUI.Icons.draw(ui, "gift", x + math.floor((size - 16) / 2), y + math.floor((size - 16) / 2), 16, "gold")
+    end
+end
+
+-- Text with a 1 px black shadow (over the banner, which has light areas).
+local function shadowText(ui, text, x, y, color, font, align)
+    local f = T.font[font or "body"] or T.font.body
+    if align == "right" then
+        ui:drawTextRight(text, x + 1, y + 1, 0, 0, 0, 0.85, f)
+    else
+        ui:drawText(text, x + 1, y + 1, 0, 0, 0, 0.85, f)
+    end
+    D.text(ui, text, x, y, color, font, align)
+end
+
+-- Section title: gold icon + title, optional chip right after it ({ text, icon }) and an
+-- optional dim note on the right. Returns the next y.
+function FactionsZ_Window:seasonHeading(icon, title, x, y, w, note, chip)
+    local isz = T.fontH.section >= 20 and 24 or 16
+    RZUI.Icons.draw(self, icon, x, y + math.floor((T.fontH.section - isz) / 2), isz, "gold")
+    local tx = x + isz + 6
+    D.text(self, title, tx, y, "text", "section")
+    local after = tx + D.textW(title, "section")
+    if chip then
+        local ch = T.snap(T.fontH.body + 4)
+        local cw = D.chip(self, after + GAP * 2, y + math.floor((T.fontH.section - ch) / 2), chip[1], "gold", chip[2])
+        after = after + GAP * 2 + (cw or 0)
+    end
+    if note and note ~= "" then
+        local room = x + w - (after + GAP * 2)
+        if room > 40 then
+            D.text(self, D.truncate(note, room, "meta"), x + w, y + T.fontH.section - T.fontH.meta - 1, "dim", "meta", "right")
+        end
+    end
+    return y + T.fontH.section + GAP
+end
+
+-- Hero: banner, season crest, number, time left and the elapsed bar.
+function FactionsZ_Window:drawSeasonHero(season, x, y, w)
+    local h = T.snap(math.max(96, GAP * 2 + T.fontH.meta + T.fontH.section + T.fontH.body + 8 + 10))
+    D.fill(self, x, y, w, h, "card", "content")
+    local bh = h - 6
+    local bw = math.min(math.floor(w * 0.72), bh * 4)
+    art(self, "banners/ruinas_entardecer", x + w - bw - 3, y + 3, bw, bh, 0.95)
+    D.outline(self, x, y, w, h, "card", "gold", 0.55)
+    D.rect(self, x + GAP * 2, y, 48, 2, "accent")
+    local es = math.min(72, h - GAP * 2)
+    local tx = x + GAP
+    if art(self, "emblems/temporada", x + GAP, y + math.floor((h - es) / 2), es) then tx = x + GAP * 2 + es end
+    -- Time left, big, on the right (over the banner).
+    local left = leftText(season.leftS, self.rankingRecvMs)
+    local leftW = math.max(D.textW(left, "section"), D.textW(txt("UI_FactionsZ_SeasonEndsIn", "TERMINA EM"), "meta"))
+    local rx = x + w - GAP * 2
+    local ry = y + math.floor((h - T.fontH.meta - T.fontH.section) / 2)
+    shadowText(self, txt("UI_FactionsZ_SeasonEndsIn", "TERMINA EM"), rx, ry, "text", "meta", "right")
+    shadowText(self, left, rx, ry + T.fontH.meta, "gold", "section", "right")
+    -- Text column.
+    local tw = rx - leftW - GAP * 2 - tx
+    local ty = y + GAP + 2
+    shadowText(self, D.truncate(txt("UI_FactionsZ_SeasonKicker", "TEMPORADA DE FACCOES"), tw, "meta"), tx, ty, "gold", "meta")
+    ty = ty + T.fontH.meta
+    shadowText(self, D.truncate(txt("UI_FactionsZ_SeasonTitle", "Temporada %1", season.n or 1), tw, "section"), tx, ty, "text", "section")
+    ty = ty + T.fontH.section + 2
+    local days = tonumber(season.days)
+    if days and days > 0 then
+        local total = days * DAY_S
+        local elapsed = math.max(0, total - (tonumber(season.leftS) or 0))
+        local day = math.max(1, math.min(days, math.ceil(elapsed / DAY_S)))
+        shadowText(self, D.truncate(txt("UI_FactionsZ_SeasonDay", "Dia %1 de %2", day, days), tw, "body"), tx, ty, "label", "body")
+        ty = ty + T.fontH.body + 4
+        D.bar(self, tx, ty, math.max(40, math.min(320, tw)), 8, math.floor(elapsed / total * 100), "gold")
+    else
+        shadowText(self, D.truncate(txt("UI_FactionsZ_SeasonLeft", "Termina em %1", left), tw, "body"), tx, ty, "label", "body")
+    end
+    return y + h
+end
+
+-- What the claim does with the money, in one line ("750 direto na sua conta do banco + 1 item
+-- no inventario"). nil when the server did not say (older server).
+local function claimSummary(info)
+    if type(info) ~= "table" then return nil end
+    local parts = {}
+    local money = tonumber(info.money) or 0
+    if money > 0 then
+        parts[#parts + 1] = info.bank
+            and txt("UI_FactionsZ_ClaimToBank", "%1 direto na sua conta do banco", FactionsZ.formatMoney(money))
+            or txt("UI_FactionsZ_ClaimToCash", "%1 em dinheiro no inventario", FactionsZ.formatMoney(money))
+    end
+    local n = 0
+    for _, e in ipairs(info.items or {}) do n = n + (tonumber(e.amount) or 0) end
+    if n > 0 then parts[#parts + 1] = txt("UI_FactionsZ_ClaimItems", "%1 item(ns) no inventario", n) end
+    if #parts == 0 then return nil end
+    return table.concat(parts, " + ")
+end
+
+-- "You have prizes waiting" callout (only when there are), with its own Claim button: a real
+-- kit button that the window moves with the scroll and shows only while it is fully in view.
+function FactionsZ_Window:drawPrizeCallout(count, x, y, w)
+    local info = self.ranking and self.ranking.prizeInfo
+    local h = T.snap(math.max(56, GAP * 2 + T.fontH.body + T.fontH.meta + 6, BTN_H + GAP * 2))
+    D.fill(self, x, y, w, h, "card", "content")
+    D.outline(self, x, y, w, h, "card", "gold", 0.8)
+    local s = h - GAP * 2
+    local tx = x + GAP
+    -- Money going to the bank shows the money; anything else, the chest.
+    local pic = (info and info.bank and (tonumber(info.money) or 0) > 0) and "rewards/dinheiro" or "rewards/bau"
+    if art(self, pic, x + GAP, y + GAP, s) then
+        tx = x + GAP * 2 + s
+    else
+        RZUI.Icons.draw(self, "gift", tx, y + math.floor((h - 24) / 2), 24, "gold")
+        tx = tx + 24 + GAP
+    end
+    -- Claim button on the right.
+    local btn = self.claimBtn
+    local right = x + w - GAP
+    if btn then
+        local bx, by = right - btn.width, y + math.floor((h - btn.height) / 2)
+        btn:setX(bx)
+        btn:setY(by)
+        local top, viewH = self:seasonView()
+        self.claimShown = by >= top and by + btn.height <= top + viewH
+        right = bx - GAP
+    end
+    local ty = y + math.floor((h - T.fontH.body - T.fontH.meta - 2) / 2)
+    local title = count == 1 and txt("UI_FactionsZ_PrizeWaiting1", "Voce tem 1 premio esperando")
+        or txt("UI_FactionsZ_PrizeWaiting", "Voce tem %1 premios esperando", count)
+    D.text(self, D.truncate(title, right - tx, "body"), tx, ty, "gold", "body")
+    local line = claimSummary(info)
+        or txt("UI_FactionsZ_PrizeWaitingHint", "Clique em Resgatar para receber.")
+    D.text(self, D.truncate(line, right - tx, "meta"), tx, ty + T.fontH.body + 2, "label", "meta")
+    return y + h
+end
+
+function FactionsZ_Window:claimPrizes()
+    self:send("ClaimPrizes", {})
+end
+
+-- Rows of one place card: the money first (one row, "na conta" when it goes to the bank),
+-- then the other items.
+local function prizeRows(text, bank)
+    local money, items = FactionsZ.splitPrize(text)
+    local rows = {}
+    if money > 0 then rows[1] = { money = money, bank = bank } end
+    for _, e in ipairs(items) do rows[#rows + 1] = e end
+    return rows
+end
+
+-- Prize of every place: one card per place (3 columns), trophy art and the items with art.
+function FactionsZ_Window:drawSeasonPrizes(season, x, y, w)
+    local top = math.max(1, math.min(3, tonumber(season.top) or 1))
+    local known = type(season.prizes) == "table"
+    local lists, rows = {}, 1
+    for i = 1, 3 do
+        lists[i] = (known and i <= top) and prizeRows(season.prizes[i], season.bank == true) or {}
+        rows = math.max(rows, #lists[i])
+    end
+    local col = math.floor((w - GAP * 2) / 3)
+    local trophy = math.min(48, math.max(32, T.fontH.body + T.fontH.meta + 12))
+    local headH = math.max(trophy, T.fontH.body + T.fontH.meta + 4)
+    local itemS = T.fontH.body > 16 and 28 or 24
+    local rowH = T.snap(math.max(itemS + 4, T.fontH.body + 6))
+    local h = GAP + headH + GAP + rows * rowH + GAP
+    for i = 1, 3 do
+        local cx = x + (i - 1) * (col + GAP)
+        local paid = i <= top
+        local color = MEDAL[i]
+        D.fill(self, cx, y, col, h, "card", "content", paid and 1 or 0.6)
+        D.outline(self, cx, y, col, h, "card", paid and color or "border", paid and 0.9 or 0.6)
+        local tx = cx + GAP
+        if art(self, PLACE_ART[i], cx + GAP - 2, y + GAP, trophy, trophy, paid and 1 or 0.4, paid and 1 or 0.5) then
+            tx = cx + GAP + trophy + 4
+        else
+            RZUI.Icons.draw(self, "trophy", tx, y + GAP, 16, paid and color or "dim")
+            tx = tx + 22
+        end
+        local tw = cx + col - GAP - tx
+        local hy = y + GAP + math.floor((headH - T.fontH.body - T.fontH.meta - 2) / 2)
+        D.text(self, D.truncate(txt("UI_FactionsZ_SeasonPlace", "%1o lugar", i), tw, "body"), tx, hy, paid and color or "dim", "body")
+        local sub
+        if not paid then sub = txt("UI_FactionsZ_SeasonNoPlace", "Nao premiado")
+        elseif not known then sub = txt("UI_FactionsZ_SeasonPrizeAdmin", "Definido pela administracao")
+        elseif #lists[i] == 0 then sub = txt("UI_FactionsZ_SeasonTrophyOnly", "So o trofeu")
+        else sub = txt("UI_FactionsZ_SeasonTrophyEach", "Trofeu + cada membro recebe:") end
+        D.text(self, D.truncate(sub, tw, "meta"), tx, hy + T.fontH.body + 2, paid and "label" or "dim", "meta")
+        local iy = y + GAP + headH + GAP
+        for _, entry in ipairs(lists[i]) do
+            local label, color
+            if entry.money then
+                if not art(self, "rewards/dinheiro", cx + GAP, iy + math.floor((rowH - itemS) / 2), itemS) then
+                    RZUI.Icons.draw(self, "coin", cx + GAP, iy + math.floor((rowH - 16) / 2), 16, "gold")
+                end
+                local money = FactionsZ.formatMoney(entry.money)
+                label = entry.bank and txt("UI_FactionsZ_PrizeMoneyBank", "%1 na conta", money)
+                    or txt("UI_FactionsZ_PrizeMoneyCash", "%1 em dinheiro", money)
+                color = "gold"
+            else
+                drawPrizeItem(self, entry.item, cx + GAP, iy + math.floor((rowH - itemS) / 2), itemS)
+                label = itemName(entry.item)
+                if (entry.amount or 1) > 1 then label = entry.amount .. "x " .. label end
+                color = "text"
+            end
+            local lx = cx + GAP + itemS + 6
+            D.text(self, D.truncate(label, cx + col - GAP - lx, "body"), lx, iy + math.floor((rowH - T.fontH.body) / 2), color, "body")
+            iy = iy + rowH
+        end
+    end
+    return y + h
+end
+
+-- Season standings (first SEASON_TOP) plus the viewer's faction when it is further down.
+function FactionsZ_Window:seasonRows()
+    local r = self.ranking
+    local list = r.seasonTop
+    if not list then
+        -- Older server: rebuild from the cards that carry a season position.
+        list = {}
+        for _, c in ipairs(r.cards or {}) do
+            if c.seasonPos and c.seasonPos <= (FactionsZ.SEASON_TOP or 5) then
+                list[#list + 1] = { key = c.key, name = c.name, tag = c.tag, style = c.style, pos = c.seasonPos, score = c.seasonScore or 0 }
+            end
+        end
+        table.sort(list, function(a, b) return a.pos < b.pos end)
+    end
+    local mine, mineIn = r.mine, false
+    for _, row in ipairs(list) do if mine and row.key == mine.key then mineIn = true end end
+    local extra = nil
+    if mine and not mineIn and mine.seasonPos then
+        extra = { key = mine.key, name = mine.name, tag = mine.tag, style = mine.style, pos = mine.seasonPos, score = mine.seasonScore or 0 }
+    end
+    return list, extra
+end
+
+function FactionsZ_Window:drawSeasonStandings(x, y, w)
+    local list, extra = self:seasonRows()
+    local mineKey = self.ranking.mine and self.ranking.mine.key
+    local rowH = T.snap(math.max(crestSize(), T.fontH.body) + 10)
+    local function row(item, ry, index)
+        if index % 2 == 0 then D.rect(self, x, ry, w, rowH, "hover", 0.25) end
+        if item.key == mineKey then D.rect(self, x, ry + 3, T.accentBar, rowH - 6, "accent") end
+        local px = x + GAP
+        local ty = ry + math.floor((rowH - T.fontH.body) / 2)
+        local asz = rowH - 6
+        if not (item.pos <= 3 and art(self, PLACE_ART[item.pos], px - 2, ry + 3, asz)) then
+            D.text(self, "#" .. item.pos, px, ty, MEDAL[item.pos] or "dim", "body")
+        end
+        local nx = px + math.max(asz, D.textW("#88", "body")) + 4
+        local cs = crestSize()
+        drawCrest(self, item.style, item.key, nx, ry + math.floor((rowH - cs) / 2), cs)
+        nx = nx + cs + 4
+        local score = tostring(item.score or 0) .. " " .. txt("UI_FactionsZ_Pts", "pts")
+        D.text(self, score, x + w - GAP, ty, "text", "body", "right")
+        local nameMax = x + w - GAP - D.textW(score, "body") - GAP - nx
+        local name = D.truncate(tostring(item.name or "?"), nameMax, "body")
+        D.text(self, name, nx, ty, "text", "body")
+        if item.tag and item.tag ~= "" then
+            local tagX = nx + D.textW(name, "body") + 6
+            if tagX + D.textW("[" .. item.tag .. "]", "meta") < x + w - GAP - D.textW(score, "body") - GAP then
+                drawStyledText(self, "[" .. item.tag .. "]", tagX, ty + 1, item.style, item.key, "meta")
+            end
+        end
+    end
+    if #list == 0 then
+        D.text(self, D.truncate(txt("UI_FactionsZ_SeasonNobody", "Ninguem pontuou nesta temporada ainda."), w, "meta"), x, y, "dim", "meta")
+        y = y + T.fontH.meta + GAP
+    end
+    for i, item in ipairs(list) do
+        row(item, y, i)
+        y = y + rowH
+    end
+    if extra then
+        D.text(self, "...", x + GAP, y - 2, "dim", "body")
+        y = y + T.fontH.body
+        row(extra, y, 1)
+        y = y + rowH
+    end
+    return y
+end
+
+-- "How the season works": one icon + wrapped line per rule. Returns the next y.
+function FactionsZ_Window:drawSeasonRules(season, x, y, w)
+    local days = tonumber(season.days)
+    local top = tonumber(season.top) or 1
+    local minDays = tonumber(season.minDays) or 0
+    local rules = {
+        { "calendar", (days and days > 0)
+            and txt("UI_FactionsZ_RuleDays", "Cada temporada dura %1 dias reais; ao fechar, a proxima comeca sozinha.", days)
+            or txt("UI_FactionsZ_RuleDaysAdmin", "A duracao da temporada e definida pela administracao.") },
+        { "star", txt("UI_FactionsZ_RuleScore",
+            "So conta o que a faccao faz DURANTE a temporada: horas vivas, missoes, zumbis e tempo de outpost, com as mesmas regras do ranking.") },
+        { "trophy", top <= 1
+            and txt("UI_FactionsZ_RuleTop1", "A faccao campea ganha um trofeu e o premio do 1o lugar.")
+            or txt("UI_FactionsZ_RuleTop", "As %1 primeiras faccoes ganham trofeu e o premio do seu lugar.", top) },
+        { "users", minDays > 0
+            and txt("UI_FactionsZ_RuleMinEach", "O premio e POR JOGADOR: cada membro com %1 dias ou mais na faccao quando a temporada fecha recebe o premio inteiro (nao e dividido).", minDays)
+            or txt("UI_FactionsZ_RuleMin0Each", "O premio e POR JOGADOR: cada membro da faccao recebe o premio inteiro (nao e dividido) quando a temporada fecha.") },
+        { "gift", season.bank
+            and txt("UI_FactionsZ_RuleClaimBank", "O premio fica guardado ate voce resgatar: o dinheiro cai direto na sua conta do banco e os itens vao para o inventario.")
+            or txt("UI_FactionsZ_RuleClaim", "O premio fica guardado para voce: resgate no botao Premios quando quiser.") },
+        { "refresh", txt("UI_FactionsZ_RuleReset", "No fechamento so os pontos da temporada zeram; ranking geral, ligas e conquistas continuam.") },
+    }
+    local isz = 16
+    for _, rule in ipairs(rules) do
+        local lines = wrap(rule[2], w - isz - 8, "meta", 3)
+        RZUI.Icons.draw(self, rule[1], x, y, isz, "label")
+        for i, line in ipairs(lines) do
+            D.text(self, line, x + isz + 8, y + (i - 1) * T.fontH.meta, "text", "meta")
+        end
+        y = y + math.max(isz, #lines * T.fontH.meta) + 6
+    end
+    return y
+end
+
+-- Champions of the last seasons (newest first).
+function FactionsZ_Window:drawSeasonLog(season, x, y, w)
+    local log = season.log
+    if (not log or #log == 0) and season.lastN and season.lastWinner then
+        log = { { n = season.lastN, winners = { { name = season.lastWinner, pos = 1 } } } }
+    end
+    if not log or #log == 0 then
+        D.text(self, D.truncate(txt("UI_FactionsZ_SeasonNoLog", "Nenhuma temporada encerrada ainda: a primeira premiacao sera a desta."), w, "meta"),
+            x, y, "dim", "meta")
+        return y + T.fontH.meta + GAP
+    end
+    local rowH = T.snap(math.max(24, T.fontH.body + 8))
+    for i, entry in ipairs(log) do
+        if i % 2 == 0 then D.rect(self, x, y, w, rowH, "hover", 0.25) end
+        local ty = y + math.floor((rowH - T.fontH.body) / 2)
+        local label = txt("UI_FactionsZ_SeasonTitle", "Temporada %1", entry.n or "?")
+        D.text(self, label, x + GAP, ty, "label", "body")
+        local right = x + w - GAP
+        if entry.ts then
+            local age = ageText(entry.ts)
+            D.text(self, age, right, ty + 1, "dim", "meta", "right")
+            right = right - D.textW(age, "meta") - GAP * 2
+        end
+        local wx = x + GAP + math.max(D.textW(label, "body"), D.textW(txt("UI_FactionsZ_SeasonTitle", "Temporada %1", 88), "body")) + GAP * 2
+        local asz = rowH - 6
+        for _, wnr in ipairs(entry.winners or {}) do
+            if wx + asz + 40 > right then break end
+            if not art(self, PLACE_ART[wnr.pos or 1], wx, y + 3, asz) then
+                RZUI.Icons.draw(self, "trophy", wx, y + math.floor((rowH - 16) / 2), 16, MEDAL[wnr.pos or 1] or "dim")
+            end
+            wx = wx + asz + 4
+            local name = D.truncate(tostring(wnr.name or "?"), math.max(40, right - wx), "body")
+            D.text(self, name, wx, ty, (wnr.pos or 1) == 1 and "gold" or "text", "body")
+            wx = wx + D.textW(name, "body") + GAP * 2
+        end
+        y = y + rowH
+    end
+    return y
+end
+
+-- Seasons switched off on this server.
+function FactionsZ_Window:drawSeasonOff()
+    local cy = self.cardY + math.floor(self.cardH / 2)
+    local s = 96
+    local top = cy - math.floor((s + GAP + T.fontH.section + T.fontH.meta * 3) / 2)
+    local ty = top
+    if art(self, "emblems/temporada", self.width / 2 - s / 2, top, s, s, 0.8, 0.6) then ty = top + s + GAP end
+    D.text(self, txt("UI_FactionsZ_SeasonOffTitle", "Temporadas desligadas"), self.width / 2, ty, "text", "section", "center")
+    ty = ty + T.fontH.section + 4
+    local body = txt("UI_FactionsZ_SeasonOffBody",
+        "A administracao ainda nao ligou as temporadas de faccoes neste servidor. O ranking geral, as ligas e as conquistas continuam valendo.")
+    for i, line in ipairs(wrap(body, math.min(self.cw - GAP * 4, 460), "meta", 3)) do
+        D.text(self, line, self.width / 2, ty + (i - 1) * T.fontH.meta, "label", "meta", "center")
+    end
+    if self.ranking and self.ranking.isAdmin then
+        D.text(self, txt("UI_FactionsZ_SeasonOffAdmin", "Admin: defina a duracao na aba Admin."), self.width / 2,
+            ty + T.fontH.meta * 3 + GAP, "info", "meta", "center")
+    end
+end
+
+function FactionsZ_Window:seasonView()
+    local top = self.cardY + CARD_PAD
+    return top, self.cardBottom - top
+end
+
+function FactionsZ_Window:drawSeasonTab()
+    local r = self.ranking
+    if not r then
+        D.text(self, txt("UI_FactionsZ_Loading", "Carregando..."), self.width / 2,
+            self.cardY + math.floor(self.cardH / 2), "dim", "body", "center")
+        return
+    end
+    local season = r.season
+    if not season then
+        self.seasonContentH = 0
+        self:drawSeasonOff()
+        return
+    end
+    local top, viewH = self:seasonView()
+    local maxScroll = math.max(0, (self.seasonContentH or 0) - viewH)
+    self.seasonScroll = math.max(0, math.min(maxScroll, self.seasonScroll or 0))
+    local scrolling = maxScroll > 0
+    local x = self.cx
+    local w = self.cw - (scrolling and 10 or 0)
+    local y = top - self.seasonScroll
+
+    self:setStencilRect(self.cx - 2, top - 2, self.cw + 4, viewH + 4)
+
+    y = self:drawSeasonHero(season, x, y, w) + GAP * 2
+    if (r.prizes or 0) > 0 then y = self:drawPrizeCallout(r.prizes, x, y, w) + GAP * 2 end
+
+    local top3 = math.max(1, math.min(3, tonumber(season.top) or 1))
+    y = self:seasonHeading("gift", txt("UI_FactionsZ_SeasonPrizesTitle", "Premiacao"), x, y, w,
+        top3 <= 1 and txt("UI_FactionsZ_SeasonPrizesNote1", "so a campea e premiada")
+        or txt("UI_FactionsZ_SeasonPrizesNote", "%1 primeiras faccoes premiadas", top3),
+        { txt("UI_FactionsZ_SeasonPerPlayer", "Premio por jogador"), "user" })
+    y = self:drawSeasonPrizes(season, x, y, w) + GAP * 2
+
+    -- Standings and rules side by side when there is room, stacked otherwise.
+    local twoCols = w >= 560
+    local colGap = GAP * 3
+    local lw = twoCols and math.floor((w - colGap) / 2) or w
+    local rx = twoCols and (x + lw + colGap) or x
+    local rw = twoCols and (w - lw - colGap) or w
+    local mine = r.mine
+    local note = (mine and mine.seasonPos) and txt("UI_FactionsZ_SeasonMine", "sua faccao: #%1", mine.seasonPos) or nil
+    local ly = self:seasonHeading("trophy", txt("UI_FactionsZ_SeasonStandings", "Classificacao"), x, y, lw, note)
+    ly = self:drawSeasonStandings(x, ly, lw)
+    local ry = twoCols and y or (ly + GAP * 2)
+    ry = self:seasonHeading("info", txt("UI_FactionsZ_SeasonHow", "Como funciona"), rx, ry, rw)
+    ry = self:drawSeasonRules(season, rx, ry, rw)
+    y = math.max(ly, ry) + GAP * 2
+
+    y = self:seasonHeading("star", txt("UI_FactionsZ_SeasonChampions", "Campeoes anteriores"), x, y, w)
+    y = self:drawSeasonLog(season, x, y, w)
+
+    self:clearStencilRect()
+    if self.clearStentil then self:setStencilRect(0, 0, self:getWidth(), self:getHeight()) end
+
+    self.seasonContentH = (y + self.seasonScroll) - top
+    if scrolling then
+        local bx = self.cx + self.cw - 4
+        D.rect(self, bx, top, 4, viewH, "hover", 0.6)
+        local thumb = math.max(24, math.floor(viewH * viewH / self.seasonContentH))
+        local ty = top + math.floor((viewH - thumb) * self.seasonScroll / maxScroll)
+        D.rect(self, bx, ty, 4, thumb, "label", 0.8)
+    end
+end
+
+function FactionsZ_Window:onMouseWheel(del)
+    if self.tab == "season" and not self.isCollapsed and self.cardY then
+        local top, viewH = self:seasonView()
+        local maxScroll = math.max(0, (self.seasonContentH or 0) - viewH)
+        if maxScroll > 0 then
+            self.seasonScroll = math.max(0, math.min(maxScroll, (self.seasonScroll or 0) + del * SEASON_WHEEL_PX))
+            return true
+        end
+    end
+    return false
+end
+
 function FactionsZ_Window:prerender()
     RZUI.Window.prerender(self)
     if self.isCollapsed or not self.cardY then return end
@@ -2274,6 +3060,7 @@ function FactionsZ_Window:prerender()
     D.outline(self, self.cardX, self.cardY, self.cardW, self.cardH, "card", "border")
 
     local tab = self.tab
+    self.claimShown = false
     if tab == "ranking" then
         local total = self.ranking and self.ranking.total or 0
         local title = txt("UI_FactionsZ_Top3", "Top 3 do servidor")
@@ -2291,11 +3078,15 @@ function FactionsZ_Window:prerender()
             end
         end
         self:drawPodium()
+        self:pollFilter()
+        self:drawFilterBar()
         if self.waiting then
             D.text(self, txt("UI_FactionsZ_Loading", "Carregando..."), self.width / 2,
                 self.rk.listY + math.floor(self.rankList.height / 2), "dim", "body", "center")
         end
         if self.helpButton and self.ranking then self.helpButton.tooltip = rulesText(self.ranking.weights) end
+    elseif tab == "season" then
+        self:drawSeasonTab()
     elseif tab == "faction" then
         self:drawFactionTab()
     elseif tab == "seek" then
@@ -2309,6 +3100,8 @@ function FactionsZ_Window:prerender()
     elseif tab == "mail" then
         self:drawMailTab()
     end
+
+    if self.claimBtn then self.claimBtn:setVisible(self.claimShown == true) end
 
     -- Refresh button: the same cooldown the server enforces.
     local ready = (nowMs() - (self.lastSent.RequestRanking or 0)) >= (FactionsZ.COMMAND_COOLDOWN_MS or 500)
@@ -2333,7 +3126,7 @@ function FactionsZ_Window.open()
     local instance = FactionsZ_Window.instance
     if not instance or not instance.javaObject then
         local x = lastWindowX or math.floor((getCore():getScreenWidth() - windowWidth()) / 2)
-        local y = lastWindowY or math.floor((getCore():getScreenHeight() - WIN_H) / 2)
+        local y = lastWindowY or math.floor(math.max(0, (getCore():getScreenHeight() - windowHeight()) / 2))
         instance = FactionsZ_Window:new(x, y)
         instance:initialise()
         instance:addToUIManager()
@@ -2342,6 +3135,8 @@ function FactionsZ_Window.open()
     instance:setVisible(true)
     instance:bringToTop()
     instance:requestIfStale()
+    -- Reopened on the vault tab: setTab does not run again, so reload the vault here.
+    if instance.tab == "vault" then instance:requestVault() end
 end
 
 function FactionsZ_Window.toggle()

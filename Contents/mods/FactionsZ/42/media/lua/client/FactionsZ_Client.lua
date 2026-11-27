@@ -66,6 +66,7 @@ local RESULT_TEXT = {
     faction_full           = { "warn", "A faccao esta cheia (%1 vagas). Compre vagas no cofre." },
     bad_amount             = { "bad", "Valor invalido." },
     no_faction             = { "bad", "Voce nao esta em uma faccao." },
+    prizes_claimed_bank    = { "good", "Premios resgatados: %1 depositados na sua conta do banco." },
     prize_set              = { "good", "Premiacao semanal definida: %1 retidos no cofre." },
     prize_off              = { "info", "Premiacao semanal removida; o dinheiro voltou ao cofre." },
     prize_max              = { "warn", "Cada lugar paga no maximo %1." },
@@ -88,7 +89,7 @@ local function onResult(args)
     local code = tostring(args.code or "")
     local info = RESULT_TEXT[code]
     local arg = args.who or args.fname or args.hours
-    if code == "deposited" then arg = FactionsZ.formatMoney(args.who) end
+    if code == "deposited" or code == "prizes_claimed_bank" then arg = FactionsZ.formatMoney(args.who) end
     local text
     if code == "bad_prize" then
         text = FactionsZ.txt("UI_FactionsZ_R_bad_prize", info and info[2] or code, args.hours, args.who)

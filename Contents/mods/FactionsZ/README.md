@@ -14,7 +14,8 @@ no botão mostra quantas mensagens não lidas o jogador tem.
 
 | Aba | Quem vê | O que faz |
 |---|---|---|
-| **Ranking** | todos | Pódio (top 3) e todas as facções em **cards**: posição, brasão, nome, tag colorida, pontos, membros/online, líder, selo "Recrutando" e 4 barras (Vivos, Outposts, Missões, Zumbis). Duplo clique ou **Detalhes** abre a facção. |
+| **Ranking** | todos | Pódio (top 3) e todas as facções em **cards**: posição, brasão, nome, tag colorida, pontos, membros/online, líder, selo "Recrutando" e 4 barras (Vivos, Outposts, Missões, Zumbis). **Busca** por nome, tag ou líder (sem acento) e filtros **Recrutando / Com vagas / Online**: o servidor filtra a lista inteira (não só os 50 cards enviados) e o pódio continua o top 3 real. Duplo clique ou **Detalhes** abre a facção. |
+| **Temporada** | todos | Temporada atual (número, dia X de Y, quanto falta), **prêmio de cada lugar** com a ilustração dos itens, aviso de prêmio esperando, **classificação da temporada** (top 5 + a sua facção), **como funciona** e **campeões anteriores**. Rola com a roda do mouse. |
 | **Facção** | todos | Detalhes da facção selecionada (a sua por padrão): descrição, **conquistas**, valor de cada componente, membros (online/inativo/oficial, tempo vivo, zumbis, missões) e, na sua, histórico recente. O líder seleciona um membro e usa **Promover/Rebaixar** para os oficiais. |
 | **Cofre** | quem tem facção | Saldo da facção, vagas (ocupadas/total), preço da próxima vaga, depósito de dinheiro, quem mais depositou e a **premiação semanal** (líder/oficial definem). |
 | **Quadro** | todos | **"Procuro facção"**: anúncios de jogadores sem facção. Quem não tem facção usa **Anunciar/Retirar**; o líder e os oficiais selecionam um anúncio e **Convidam**. |
@@ -165,10 +166,13 @@ Opções no **Sandbox** (página *Factions Z*):
 | `SeasonMinMemberDays` | 7 | Dias reais mínimos na facção para receber o prêmio ao fim da temporada. |
 | `SeasonTopFactions` | 3 | Quantas facções do topo são premiadas (1 a 3). |
 | `SeasonPrize1/2/3` | `Base.Money:500` / `300` / `150` | Itens do 1º/2º/3º lugar: `Modulo.Item:quantidade` separados por vírgula (ex.: `Base.Money:500,Base.Bandage:5`). **Ajuste para os itens do seu servidor.** |
+| `PrizesToBank` | ligado | Dinheiro dos prêmios (temporada e semanal) creditado na conta do banco do Survivor Shop ao resgatar. Sem o Survivor Shop, vem em notas. |
 
 - O ranking da temporada conta **só o que foi feito dentro da temporada** (zumbis, missões, horas vivo e horas de outpost), com as mesmas regras e pesos do ranking geral. O ranking geral, as ligas e as conquistas **não mudam**: nada é zerado, só os contadores da temporada recomeçam. Em especial, a **liga (Latão até Diamante) é permanente durante todo o save**: ela vem dos acumulados da facção (zumbis, missões, tempo vivo, outposts), que a temporada nunca toca, então virar a temporada não rebaixa nem promove ninguém. Há teste automático que garante isso.
 - Ao fim da temporada as facções premiadas ganham um **título** (aparece na aba *Facção*) e cada membro que está na facção há `SeasonMinMemberDays` dias ou mais ganha o prêmio do lugar da facção. Só conta facção com pontos na temporada.
-- O prêmio fica guardado até o jogador **recebê-lo** (botão **Prêmios** no Ranking/Facção; aviso ao logar). Os itens vão direto para o inventário; um item inválido no Sandbox é ignorado com um aviso no log do servidor.
+- O prêmio fica guardado até o jogador **resgatá-lo** (botão **Resgatar** no aviso da aba *Temporada*, ou **Prêmios** no Ranking/Facção; aviso ao logar). Um item inválido no Sandbox é ignorado com um aviso no log do servidor.
+- **Dinheiro vai para a conta do banco:** com o mod **Survivor Shop** ativo e `PrizesToBank` ligado (padrão), o dinheiro do prêmio (os itens de `CurrencyItems` do prêmio da temporada e o prêmio semanal do cofre) é **creditado direto na conta do banco** do jogador, com uma linha "Transferência recebida - Facções" no extrato. Os demais itens vão para o inventário. Sem o Survivor Shop, com a opção desligada ou se o banco recusar, o dinheiro vem em notas/maços no inventário (nada se perde).
+- O dinheiro do prêmio é pago **inteiro** (`Base.Money:500` paga 500; `Base.MoneyBundle:2` paga 200). Os demais itens continuam limitados a 100 unidades cada.
 - O Ranking mostra "Temporada N - tempo restante" e a aba *Facção* mostra a posição da facção na temporada.
 - Quem já estava na facção quando o mod foi instalado conta os dias a partir da instalação.
 - O fim da temporada é verificado quando o ranking é recalculado (a cada hora de jogo, ~5 min reais); mudar `SeasonDays` vale na hora para a temporada em andamento.

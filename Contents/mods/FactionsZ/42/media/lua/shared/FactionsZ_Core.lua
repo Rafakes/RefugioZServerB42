@@ -18,6 +18,8 @@ FactionsZ.STORE = "FactionsZ_Data"
 -- Rows sent to a client per request. The requester's own faction is always sent
 -- too when it falls outside the cut.
 FactionsZ.MAX_ROWS = 50
+FactionsZ.FILTER_MAX = 32            -- longest search text of the Ranking filter
+FactionsZ.SEASON_TOP = 5             -- season standings sent with the ranking (Temporada tab)
 
 -- Server cache of the built ranking; thirty players opening the window together
 -- cost ONE rebuild.
@@ -212,9 +214,12 @@ FactionsZ.SANDBOX_DEFAULTS = {
     SeasonPrize1 = "Base.Money:500", SeasonPrize2 = "Base.Money:300", SeasonPrize3 = "Base.Money:150",
     SlotLimit = true, BaseSlots = 3, MaxSlots = 10, SlotUpgradeCost = 1000, SlotDoubleAfter = 5, WeeklyPrizeMax = 5000,
     CurrencyItems = "Base.Money=1,Base.MoneyBundle=100",
+    PrizesToBank = true,
 }
 FactionsZ.DEPOSIT_MAX = 1000000   -- most money moved by one deposit
 FactionsZ.PRIZES_MAX = 10   -- pending prizes kept per player
+FactionsZ.ITEM_PRIZE_MAX = 100        -- units of one (non-money) item in a prize
+FactionsZ.MONEY_PRIZE_MAX = 1000000   -- money of one prize (it is a number, not items, so no small cap)
 
 local function sandboxInt(vars, name, lo, hi)
     local n = tonumber(vars and vars[name])
@@ -230,12 +235,14 @@ local function sandboxText(vars, name)
 end
 
 -- "Base.Money:500, Base.Bandage:5" -> { { item = "Base.Money", amount = 500 }, ... }
-function FactionsZ.parseItems(text)
+-- `maxAmount` caps each amount (default ITEM_PRIZE_MAX).
+function FactionsZ.parseItems(text, maxAmount)
+    maxAmount = tonumber(maxAmount) or FactionsZ.ITEM_PRIZE_MAX or 100
     local list = {}
     for part in tostring(text or ""):gmatch("[^,;]+") do
         local item, amount = part:match("^%s*([%w_%.%-]+)%s*:?%s*(%d*)%s*$")
         if item and item:find(".", 1, true) and #list < 8 then
-            list[#list + 1] = { item = item, amount = math.max(1, math.min(100, tonumber(amount) or 1)) }
+            list[#list + 1] = { item = item, amount = math.max(1, math.min(maxAmount, tonumber(amount) or 1)) }
         end
     end
     return list
@@ -260,6 +267,8 @@ function FactionsZ.sandbox()
     local baseSlots = sandboxInt(vars, "BaseSlots", 1, 100)
     local slotLimit = vars and vars.SlotLimit
     if slotLimit == nil then slotLimit = FactionsZ.SANDBOX_DEFAULTS.SlotLimit end
+    local prizesToBank = vars and vars.PrizesToBank
+    if prizesToBank == nil then prizesToBank = FactionsZ.SANDBOX_DEFAULTS.PrizesToBank end
     local currency = FactionsZ.parseCurrency(sandboxText(vars, "CurrencyItems"))
     if #currency == 0 then currency = FactionsZ.parseCurrency(FactionsZ.SANDBOX_DEFAULTS.CurrencyItems) end
     return {
@@ -270,6 +279,7 @@ function FactionsZ.sandbox()
             sandboxText(vars, "SeasonPrize1"), sandboxText(vars, "SeasonPrize2"), sandboxText(vars, "SeasonPrize3"),
         },
         slotLimit = slotLimit == true,
+        prizesToBank = prizesToBank == true,
         baseSlots = baseSlots,
         maxSlots = math.max(baseSlots, sandboxInt(vars, "MaxSlots", 1, 100)),
         slotCost = sandboxInt(vars, "SlotUpgradeCost", 1, 100000000),
@@ -277,6 +287,24 @@ function FactionsZ.sandbox()
         weeklyPrizeMax = sandboxInt(vars, "WeeklyPrizeMax", 0, 1000000),
         currency = currency,
     }
+end
+
+-- A prize text split in MONEY and ITEMS: the currency items (sandbox CurrencyItems, e.g.
+-- Base.Money=1, Base.MoneyBundle=100) become one amount of money, not capped at 100 units
+-- like the items ("Base.Money:500" pays 500, "Base.MoneyBundle:3" pays 300); everything else
+-- stays an item list. -> money, items
+function FactionsZ.splitPrize(text, currency)
+    local value = {}
+    for _, c in ipairs(currency or FactionsZ.sandbox().currency) do value[c.item] = c.value end
+    local money, items = 0, {}
+    for _, e in ipairs(FactionsZ.parseItems(text, FactionsZ.MONEY_PRIZE_MAX)) do
+        if value[e.item] then
+            money = money + e.amount * value[e.item]
+        else
+            items[#items + 1] = { item = e.item, amount = math.min(FactionsZ.ITEM_PRIZE_MAX or 100, e.amount) }
+        end
+    end
+    return math.min(money, FactionsZ.MONEY_PRIZE_MAX), items
 end
 
 -- Price of the NEXT slot for a faction that holds `capacity` slots now: the base
@@ -450,6 +478,68 @@ function FactionsZ.clipText(value, max)
     max = tonumber(max) or 200
     if #s > max then s = s:sub(1, max) end
     return s
+end
+
+-- ------------------------------------------------------------
+-- Ranking filter (search box + toggles of the Ranking tab)
+-- Pure: the server filters the full list with it (the client only gets MAX_ROWS cards)
+-- and the client runs it again on what it holds, so an older server still filters.
+-- filter = { q = "text", recruiting = true, open = true, online = true } (all optional)
+-- ------------------------------------------------------------
+
+-- UTF-8 accented latin letters (lead byte 195) -> plain letter. Upper case 128-159, lower +32.
+local ACCENT_BASE = {
+    [128] = "a", [129] = "a", [130] = "a", [131] = "a", [132] = "a", [133] = "a",
+    [135] = "c", [136] = "e", [137] = "e", [138] = "e", [139] = "e",
+    [140] = "i", [141] = "i", [142] = "i", [143] = "i", [145] = "n",
+    [146] = "o", [147] = "o", [148] = "o", [149] = "o", [150] = "o",
+    [153] = "u", [154] = "u", [155] = "u", [156] = "u",
+}
+
+-- Lower case, no accents ("Cães" -> "caes").
+function FactionsZ.foldText(value)
+    local s = tostring(value or "")
+    s = s:gsub("\195([\128-\191])", function(c)
+        local b = c:byte()
+        local letter = ACCENT_BASE[b] or (b >= 160 and ACCENT_BASE[b - 32]) or nil
+        return letter or ("\195" .. c)
+    end)
+    return s:lower()
+end
+
+-- Cleans what a client sent (or what the window holds) into a filter, or nil when it filters nothing.
+function FactionsZ.cleanFilter(args)
+    if type(args) ~= "table" then return nil end
+    local q = FactionsZ.clipText(args.q, FactionsZ.FILTER_MAX or 32)
+    local f = {
+        q = q ~= "" and q or nil,
+        recruiting = args.recruiting == true or nil,
+        open = args.open == true or nil,
+        online = args.online == true or nil,
+    }
+    if not (f.q or f.recruiting or f.open or f.online) then return nil end
+    local terms = {}
+    for word in FactionsZ.foldText(f.q or ""):gmatch("%S+") do terms[#terms + 1] = word end
+    f.terms = terms
+    return f
+end
+
+-- Does the card/row pass the filter? Every search word must appear in the name, the tag
+-- or the leader's name (any order, no case, no accents).
+function FactionsZ.matchFilter(card, filter)
+    if not filter then return true end
+    if not card then return false end
+    if filter.recruiting and not card.recruiting then return false end
+    if filter.open and (card.full or (card.slots ~= nil and (card.memberCount or 0) >= card.slots)) then return false end
+    if filter.online and (card.onlineCount or 0) <= 0 then return false end
+    local terms = filter.terms
+    if terms and #terms > 0 then
+        local hay = FactionsZ.foldText((card.name or "") .. " " .. (card.tag or "") .. " " .. (card.owner or ""))
+        for _, t in ipairs(terms) do
+            if not hay:find(t, 1, true) then return false end
+        end
+    end
+    return true
 end
 
 function FactionsZ.formatHours(hours)

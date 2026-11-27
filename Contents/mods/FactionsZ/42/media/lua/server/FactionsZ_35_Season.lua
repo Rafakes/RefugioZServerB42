@@ -68,11 +68,26 @@ function S.info()
     local startTs = season and season.startTs or now
     local endsTs = startTs + opt.seasonDays * DAY_S
     local last = d.seasonLog and d.seasonLog[#d.seasonLog] or nil
+    -- Prize of each paid place (item text, "Modulo.Item:qtd,..."; "" = nothing in that place)
+    -- and the champions of the last seasons, newest first: the "Temporada" tab shows both.
+    local prizes = {}
+    for i = 1, opt.topFactions do prizes[i] = opt.prizes[math.min(i, #opt.prizes)] or "" end
+    local log = {}
+    for i = #(d.seasonLog or {}), 1, -1 do
+        local entry = d.seasonLog[i]
+        local winners = {}
+        for _, w in ipairs(entry.winners or {}) do winners[#winners + 1] = { name = w.name, pos = w.pos } end
+        log[#log + 1] = { n = entry.n, ts = entry.ts, winners = winners }
+    end
     return {
         n = season and season.n or 1,
         leftS = math.max(0, endsTs - now),
+        days = opt.seasonDays,
         minDays = opt.minMemberDays,
         top = opt.topFactions,
+        prizes = prizes,
+        bank = S.bankOn(),          -- money of a prize goes to the bank account when claimed
+        log = log,
         lastN = last and last.n or nil,
         lastWinner = last and last.winners and last.winners[1] and last.winners[1].name or nil,
     }
@@ -130,20 +145,96 @@ local function transmitAdd(inventory, item)
     if sendAddItemToContainer then pcall(sendAddItemToContainer, inventory, item) end
 end
 
--- Hands every pending prize of `player` over. Returns how many prizes were claimed.
+-- ---- bank account (Survivor Shop) ---------------------------------------------------
+-- The economy mod exposes SurvivorShop.ServerBridge (the same bridge ZonesRefugioZ uses
+-- for fuel). With it and PrizesToBank on, the MONEY of a prize is credited to the
+-- player's bank account (with a statement entry) instead of coming as bills.
+
+local function bankBridge()
+    local bridge = SurvivorShop and SurvivorShop.ServerBridge or nil
+    if not (bridge and bridge.creditBalanceForKey and SurvivorShop.getAccountKey) then return nil end
+    return bridge
+end
+
+-- Does a claim right now pay money into the bank? (Also tells the client what to show.)
+function S.bankOn()
+    return FactionsZ.sandbox().prizesToBank == true and bankBridge() ~= nil
+end
+
+-- Money and items of one queued prize: season prizes carry an item text, weekly
+-- contribution prizes carry `cash`. -> money, items
+local function prizeParts(prize)
+    local money, items = FactionsZ.splitPrize(prize.items)
+    return money + math.max(0, math.floor(tonumber(prize.cash) or 0)), items
+end
+
+-- Statement line of a prize in the bank (plain ASCII: the bank shows it as it is).
+local function ledgerNote(prize)
+    if prize.kind == "weekly" then
+        return "Premio semanal da faccao " .. tostring(prize.fname or "") .. " (" .. tostring(prize.pos or 1) .. "o lugar)"
+    end
+    return "Premio da temporada " .. tostring(prize.n or "?") .. " (" .. tostring(prize.pos or 1) .. "o lugar)"
+end
+
+-- What `lower` has waiting, for the window: how many prizes, the money (and whether it goes
+-- to the bank) and the items added up by type.
+function S.pendingSummary(lower)
+    local list = T().data().prizes[lower]
+    if not list or #list == 0 then return nil end
+    local money, byItem, items = 0, {}, {}
+    for _, prize in ipairs(list) do
+        local m, its = prizeParts(prize)
+        money = money + m
+        for _, e in ipairs(its) do
+            local row = byItem[e.item]
+            if not row then row = { item = e.item, amount = 0 }; byItem[e.item] = row; items[#items + 1] = row end
+            row.amount = row.amount + e.amount
+        end
+    end
+    return { count = #list, money = money, bank = S.bankOn(), items = items }
+end
+
+-- Credits `amount` to the player's bank account. true when the bank took it.
+local function creditBank(player, amount, note)
+    local bridge = bankBridge()
+    if not bridge then return false end
+    local ok, key = pcall(SurvivorShop.getAccountKey, player)
+    if not ok or not key or key == "" then return false end
+    if bridge.registerPlayerAccount then pcall(bridge.registerPlayerAccount, player) end
+    local okCredit, result = pcall(bridge.creditBalanceForKey, key, amount)
+    if not okCredit or result == nil then return false end
+    if bridge.addLedgerEntryForKey then
+        pcall(bridge.addLedgerEntryForKey, key, { kind = "transfer_in", amount = amount, otherName = "Faccoes", note = note })
+    end
+    return true, key
+end
+
+-- Hands every pending prize of `player` over: money to the bank (when on) or as bills,
+-- items to the inventory. -> prizes claimed, money banked, money handed as bills
 function S.claim(player)
     local lower = lowerName(player and player:getUsername())
     local d = T().data()
     local list = d.prizes[lower]
-    if not list or #list == 0 then return 0 end
+    if not list or #list == 0 then return 0, 0, 0 end
     local inventory = player:getInventory()
-    if not inventory then return 0 end
+    if not inventory then return 0, 0, 0 end
+    local toBank = S.bankOn()
+    local banked, cash, bankKey = 0, 0, nil
     for _, prize in ipairs(list) do
-        -- Weekly contribution prize: money, handed over as the server's currency items.
-        if (prize.cash or 0) > 0 and FactionsZ.Vault then
-            FactionsZ.Vault.giveCash(player, prize.cash)
+        local money, items = prizeParts(prize)
+        if money > 0 then
+            local done, key = false, nil
+            if toBank then done, key = creditBank(player, money, ledgerNote(prize)) end
+            if done then
+                banked = banked + money
+                bankKey = key
+            elseif FactionsZ.Vault then
+                -- No bank (or it refused): the money comes as the server's bills, as before.
+                FactionsZ.Vault.giveCash(player, money)
+                cash = cash + money
+            end
         end
-        for _, entry in ipairs(FactionsZ.parseItems(prize.items)) do
+        for _, entry in ipairs(items) do
             for _ = 1, entry.amount do
                 local ok, item = pcall(function() return inventory:AddItem(entry.item) end)
                 if ok and item then
@@ -157,7 +248,13 @@ function S.claim(player)
     end
     local count = #list
     d.prizes[lower] = nil
-    return count
+    -- Refresh the bank window/balance of the player if it is open.
+    local bridge = bankKey and bankBridge()
+    if bridge and bridge.notifyBankAccount then pcall(bridge.notifyBankAccount, bankKey) end
+    if banked > 0 then
+        print("[FactionsZ] " .. tostring(lower) .. " resgatou " .. count .. " premio(s): " .. banked .. " na conta do banco.")
+    end
+    return count, banked, cash
 end
 
 -- ------------------------------------------------------------

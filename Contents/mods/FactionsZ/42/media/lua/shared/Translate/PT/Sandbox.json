@@ -25,5 +25,7 @@
   "Sandbox_FactionsZ_WeeklyPrizeMax": "Premiação semanal: máximo por lugar",
   "Sandbox_FactionsZ_WeeklyPrizeMax_tooltip": "O líder ou um oficial pode premiar com dinheiro do cofre o 1º lugar (ou o top 3) da contribuição semanal dos membros. Este é o valor máximo que cada lugar pode pagar. O dinheiro fica retido no cofre enquanto a premiação existir. 0 desliga a premiação semanal.",
   "Sandbox_FactionsZ_CurrencyItems": "Itens que contam como dinheiro",
-  "Sandbox_FactionsZ_CurrencyItems_tooltip": "Itens do inventário aceitos no depósito do cofre e o valor de cada um. Formato: Modulo.Item=valor separados por vírgula. Vazio = Base.Money=1,Base.MoneyBundle=100 (padrão)."
+  "Sandbox_FactionsZ_CurrencyItems_tooltip": "Itens do inventário aceitos no depósito do cofre e o valor de cada um. Formato: Modulo.Item=valor separados por vírgula. Vazio = Base.Money=1,Base.MoneyBundle=100 (padrão).",
+  "Sandbox_FactionsZ_PrizesToBank": "Prêmios em dinheiro vão para a conta do banco",
+  "Sandbox_FactionsZ_PrizesToBank_tooltip": "Ligado (e com o mod Survivor Shop ativo): ao resgatar, o dinheiro dos prêmios de temporada e da premiação semanal é depositado direto na conta do banco do jogador e aparece no extrato. Itens que não são dinheiro continuam indo para o inventário. Desligado ou sem o Survivor Shop: o dinheiro vem em notas e maços no inventário."
 }

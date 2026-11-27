@@ -152,12 +152,16 @@ function K.leaguePoints(row)
         return math.max(0, math.min(1, (tonumber(value) or 0) / goal))
     end
     local outpost = 0
-    -- Level and NPC goals are per outpost slot; a server that lets one faction own
-    -- several outposts doubles them (ZonesRefugioZ sandbox option).
+    -- Level and NPC goals are per outpost slot: a server that lets one faction
+    -- own several outposts scales them by the cap it set (ZonesRefugioZ sandbox
+    -- options), and by 2 when it set no cap at all.
     local slots = 1
     pcall(function()
         local opts = ZonesRefugioZ.getOutpostSandboxOptions()
-        if opts and opts.allowMultipleOutpostsPerFaction then slots = 2 end
+        if opts and opts.allowMultipleOutpostsPerFaction then
+            local cap = math.floor(tonumber(opts.maxOutpostsPerFaction) or 0)
+            slots = cap > 0 and cap or 2
+        end
     end)
     local partGoal = { hours = goals.outpostHours, level = goals.outpostLevels * slots, npcs = goals.outpostNpcs * slots }
     local partValue = { hours = row.outpost.hours, level = row.outpost.levels, npcs = row.outpost.npcs }
@@ -301,6 +305,7 @@ function K.card(row)
             kills = math.floor(row.fracs.kills * 100 + 0.5),
         },
         outposts = row.outpost.count,
+        seasonPos = row.seasonPos, seasonScore = row.seasonScore,
     }
 end
 
@@ -311,16 +316,42 @@ function K.findRow(rows, key)
     return nil
 end
 
+-- Season standings for the "Temporada" tab: the first SEASON_TOP factions by season position
+-- (only the fields that tab draws).
+local function seasonTop(rows)
+    local list = {}
+    for _, row in ipairs(rows) do
+        if row.seasonPos and row.seasonPos <= (FactionsZ.SEASON_TOP or 5) then
+            list[#list + 1] = {
+                key = row.key, name = row.name, tag = row.tag, style = row.style, tier = row.tier,
+                memberCount = row.memberCount, pos = row.seasonPos, score = row.seasonScore or 0,
+            }
+        end
+    end
+    table.sort(list, function(a, b) return a.pos < b.pos end)
+    return list
+end
+
 -- Payload of "RequestRanking": cards (capped), and the requester's own card.
-function K.bundle(player)
+-- `filter` (optional, from the client's search box, see FactionsZ.cleanFilter) narrows the
+-- cards BEFORE the cap, so a faction far down the list can still be found by name; the
+-- podium always holds the real top 3.
+function K.bundle(player, filter)
     local rows, outpostsKnown = K.build(false)
     local roster = FactionsZ.Roster.read()
     local username = tostring(player and player:getUsername() or "")
     local mine = FactionsZ.Roster.userFaction(username)
 
-    local cards = {}
-    local limit = math.min(#rows, FactionsZ.MAX_ROWS or 50)
-    for i = 1, limit do cards[i] = K.card(rows[i]) end
+    local cards, matched = {}, 0
+    local cap = FactionsZ.MAX_ROWS or 50
+    for _, row in ipairs(rows) do
+        if FactionsZ.matchFilter(row, filter) then
+            matched = matched + 1
+            if #cards < cap then cards[#cards + 1] = K.card(row) end
+        end
+    end
+    local podium = {}
+    for i = 1, math.min(3, #rows) do podium[i] = (filter == nil and cards[i]) or K.card(rows[i]) end
 
     local myCard = nil
     if mine then
@@ -337,6 +368,10 @@ function K.bundle(player)
     return {
         cards = cards,
         total = #rows,
+        matched = matched,
+        filtered = filter ~= nil,
+        podium = podium,
+        seasonTop = seasonTop(rows),
         mine = myCard,
         isOwner = isOwner,
         isOfficer = isOfficer,
@@ -346,6 +381,8 @@ function K.bundle(player)
         season = FactionsZ.Season and FactionsZ.Season.info() or nil,
         isAdmin = FactionsZ.Season and FactionsZ.Season.isAdmin(player) or false,
         prizes = FactionsZ.Season and FactionsZ.Season.pendingCount(string.lower(username)) or 0,
+        -- what is waiting (money, bank or not, items) for the claim card of the Season tab
+        prizeInfo = FactionsZ.Season and FactionsZ.Season.pendingSummary and FactionsZ.Season.pendingSummary(string.lower(username)) or nil,
     }
 end
 

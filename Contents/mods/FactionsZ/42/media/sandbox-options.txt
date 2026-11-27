@@ -119,3 +119,11 @@ option FactionsZ.CurrencyItems
     page = FactionsZ,
     translation = FactionsZ_CurrencyItems,
 }
+
+option FactionsZ.PrizesToBank
+{
+    type = boolean,
+    default = true,
+    page = FactionsZ,
+    translation = FactionsZ_PrizesToBank,
+}
