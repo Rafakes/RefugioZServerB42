@@ -32,6 +32,8 @@ if RankingZ.isModActive(RankingZ.UIKIT_ID) ~= false then
     pcall(require, "RZUI/TabBar")
     pcall(require, "RZUI/Button")
     pcall(require, "RZUI/List")
+    pcall(require, "RZUI/Icons")
+    pcall(require, "RZUI/Art")
 end
 
 if not (RZUI and RZUI.Window and RZUI.TabBar and RZUI.Button and RZUI.List) then
@@ -42,6 +44,17 @@ end
 local T = RZUI.T
 local D = RZUI.Draw
 
+-- Icons and illustrations are optional extras of the kit: an older RZ_UIKit without
+-- them still gets a working (icon-less) window.
+local function icon(ui, name, x, y, size, color)
+    if RZUI.Icons and RZUI.Icons.draw then RZUI.Icons.draw(ui, name, x, y, size, color) end
+end
+
+local function art(ui, name, x, y, size, alpha)
+    if RZUI.Art and RZUI.Art.draw then return RZUI.Art.draw(ui, name, x, y, size, size, alpha) end
+    return false
+end
+
 -- ------------------------------------------------------------
 -- Layout constants - change here and only here
 -- ------------------------------------------------------------
@@ -49,11 +62,33 @@ local PAD = T.pad                 -- outer padding inside the window
 local CARD_PAD = T.pad            -- padding inside the content card
 local TAB_H = T.btnH
 local BTN_H = T.btnH
--- 430: room for six tabs (the NPCZ "NPCs" one included) without cutting
--- "Missoes" short.
+-- Tabs are compact (icon only, the active one with its name), so 430 holds
+-- every category, the NPCZ and commerce ones included.
 local WIN_W = 430
-local WIN_H = 480
+local WIN_H = 600
 local POS_COL_W = 30
+local ICON = (T.fontH.body > 16) and 24 or 16
+
+-- One kit icon per ranking (RZUI.Icons). An unknown id gets the trophy.
+local CATEGORY_ICON = {
+    geral    = "trophy",
+    fama     = "star",
+    missoes  = "map_pin",
+    kills    = "skull",
+    npcs     = "users",
+    comercio = "coin",
+    tempo    = "hourglass",
+}
+
+local function categoryIcon(id)
+    return CATEGORY_ICON[id or ""] or "trophy"
+end
+
+-- Podium: the top three with the kit's trophy illustrations, above the list.
+local PODIUM_ART_1 = 44           -- 1st place trophy (the others are smaller)
+local PODIUM_ART_N = 34
+local PODIUM_H = T.snap(PODIUM_ART_1 + 6 + T.fontH.body + 2 + T.fontH.meta + 10)
+local PODIUM_SHOWN = 3
 local HELP_BTN_W = 24
 local BTN_GAP = 6                 -- between the footer buttons
 local REFRESH_W = 112
@@ -91,7 +126,7 @@ local MEDAL = { [1] = "gold", [2] = "silver", [3] = "bronze" }
 
 -- Draws one leaderboard line. Shared by the scrolling rows and by the pinned
 -- "your position" strip, so the two can never drift apart visually.
-local function drawRowContent(ui, data, x, y, w, h, scope)
+local function drawRowContent(ui, data, x, y, w, h, scope, isSelf)
     if not data then return end
 
     local pos = tonumber(data.pos) or 0
@@ -102,13 +137,21 @@ local function drawRowContent(ui, data, x, y, w, h, scope)
     local rightText = RankingZ.formatValue(category and category.kind or "int", data.value)
     local topY = y + math.floor((h - T.fontH.body) / 2)
 
-    -- Podium gets a medal tint, plain dim below it.
-    D.text(ui, tostring(pos), x + POS_COL_W, topY, MEDAL[pos] or "dim", "meta", "right")
+    -- Podium gets a trophy in its medal colour, a plain dim number below it.
+    if MEDAL[pos] then
+        icon(ui, "trophy", x + POS_COL_W - ICON, y + math.floor((h - ICON) / 2), ICON, MEDAL[pos])
+    else
+        D.text(ui, tostring(pos), x + POS_COL_W, topY, "dim", "meta", "right")
+    end
 
     -- The value is measured first so the name can claim exactly the leftover
     -- width instead of overlapping it.
     local rightWidth = D.textW(rightText, "body")
     local nameX = x + POS_COL_W + 8
+    if isSelf then
+        icon(ui, "user", nameX, y + math.floor((h - ICON) / 2), ICON, "label")
+        nameX = nameX + ICON + 6
+    end
     local nameMaxWidth = (x + w) - nameX - rightWidth - 14
     D.text(ui, D.truncate(tostring(data.name or "?"), nameMaxWidth, "body"), nameX, topY, "text", "body")
 
@@ -152,6 +195,8 @@ function RankingZ_Window:new(x, y)
     o.totalPlayers = 0
     o.lastRequestAt = 0
     o.waiting = true
+    o.podium = {}
+    o.titleIcon = "trophy"
     return o
 end
 
@@ -173,6 +218,7 @@ function RankingZ_Window:createChildren()
     local tabsY = self:titleBarHeight() + PAD
 
     self.tabBar = RZUI.TabBar:new(innerX, tabsY, innerW)
+    if self.tabBar.setCompact then self.tabBar:setCompact(true) end
     self.tabBar:setOnChange(self, function(owner, id) owner:selectScope(id) end)
     self:addChild(self.tabBar)
 
@@ -189,7 +235,9 @@ function RankingZ_Window:createChildren()
         { icon = "info" })
     self:addChild(self.helpButton)
 
-    local listY = headerY + self.headerHeight + 8
+    -- Podium strip between the header and the list.
+    self.podiumY = headerY + self.headerHeight + 8
+    local listY = self.podiumY + PODIUM_H + 8
     local selfH = ROW_H
     -- Everything below the list, in font-independent terms: gap + self strip +
     -- card padding + gap + footer buttons + bottom padding.
@@ -275,9 +323,19 @@ function RankingZ_Window:applyScopeData()
     self.totalPlayers = entry and entry.total or 0
     self.selfRow = entry and entry.selfRow or nil
 
+    -- The top three go to the podium; the list carries on from 4th place.
+    self.podium, self.listRows = {}, {}
+    for i, row in ipairs(self.rows) do
+        if i <= PODIUM_SHOWN then
+            table.insert(self.podium, row)
+        else
+            table.insert(self.listRows, row)
+        end
+    end
+
     self:updateHelpTooltip()
     -- New tab = new rows: the list starts from the top.
-    if self.list then self.list:setItems(self.rows) end
+    if self.list then self.list:setItems(self.listRows) end
 end
 
 function RankingZ_Window:updateHelpTooltip()
@@ -339,12 +397,55 @@ function RankingZ_Window:onData(args)
     if self.tabBar then
         local tabs = {}
         for _, id in ipairs(self.categories) do
-            table.insert(tabs, { id = id, label = categoryLabel(RankingZ.getCategoryById(id)) })
+            table.insert(tabs, { id = id, label = categoryLabel(RankingZ.getCategoryById(id)),
+                icon = categoryIcon(id) })
         end
         self.tabBar:setTabs(tabs)
         self.tabBar:setActive(self.scope, true)
     end
     self:applyScopeData()
+end
+
+-- Podium slot order on screen: 2nd, 1st, 3rd (the winner in the middle, raised).
+local PODIUM_ORDER = { 2, 1, 3 }
+
+function RankingZ_Window:drawPodium(x, y, w, h, category)
+    local gap = 6
+    local slotW = math.floor((w - gap * 2) / 3)
+    for slot, place in ipairs(PODIUM_ORDER) do
+        local sx = x + (slot - 1) * (slotW + gap)
+        local row = self.podium[place]
+        local first = (place == 1)
+        D.fill(self, sx, y, slotW, h, "chip", "hover", first and 0.55 or 0.35)
+
+        local artSize = first and PODIUM_ART_1 or PODIUM_ART_N
+        local artY = y + 4 + (PODIUM_ART_1 - artSize)
+        local artX = sx + math.floor((slotW - artSize) / 2)
+        local placeArt = RZUI.Art and RZUI.Art.forPlace and RZUI.Art.forPlace(place) or nil
+        local alpha = row and 1 or 0.3
+        if not (placeArt and art(self, placeArt, artX, artY, artSize, alpha)) then
+            -- No illustration: the tinted trophy icon stands in.
+            local isz = 24
+            icon(self, "trophy", sx + math.floor((slotW - isz) / 2), artY + math.floor((artSize - isz) / 2),
+                isz, MEDAL[place])
+        end
+
+        local nameY = y + 4 + PODIUM_ART_1 + 6
+        local cxs = sx + math.floor(slotW / 2)
+        if row then
+            local name = D.truncate(tostring(row.name or "?"), slotW - 8, "body")
+            D.text(self, name, cxs, nameY, "text", "body", "center")
+            local value = RankingZ.formatValue(category and category.kind or "int", row.value)
+            D.text(self, D.truncate(value, slotW - 8, "meta"), cxs, nameY + T.fontH.body + 2,
+                MEDAL[place], "meta", "center")
+            if row.me then
+                -- The player's own podium slot: the same red edge as "your row".
+                D.rect(self, sx + 6, y + h - T.accentLine, slotW - 12, T.accentLine, "accent")
+            end
+        else
+            D.text(self, "-", cxs, nameY, "dim", "body", "center")
+        end
+    end
 end
 
 function RankingZ_Window:prerender()
@@ -407,16 +508,24 @@ function RankingZ_Window:render()
     local cw = self.cardW - CARD_PAD * 2
     local category = RankingZ.getCategoryById(self.scope)
 
-    -- Header: name of the active ranking, with the info hotspot on the right.
-    D.text(self, D.truncate(categoryTitle(category), cw - HELP_BTN_W - 10, "body"), cx,
+    -- Header: icon + name of the active ranking, with the info hotspot on the right.
+    icon(self, categoryIcon(self.scope), cx, self.headerY + math.floor((self.headerHeight - ICON) / 2), ICON, "label")
+    local titleX = cx + ICON + 8
+    D.text(self, D.truncate(categoryTitle(category), cw - HELP_BTN_W - 10 - ICON - 8, "body"), titleX,
         self.headerY + math.floor((self.headerHeight - T.fontH.body) / 2), "text", "body")
+    D.accentLine(self, titleX, self.headerY + self.headerHeight + 2, 24)
+
+    if self.podiumY and #self.rows > 0 then
+        self:drawPodium(cx, self.podiumY, cw, PODIUM_H, category)
+    end
 
     if #self.rows == 0 then
         local message = self.waiting
             and RankingZ.txt("UI_RankingZ_Loading", "Carregando ranking...")
             or RankingZ.txt("UI_RankingZ_Empty", "Nenhum jogador no ranking ainda.")
-        D.text(self, message, self.width / 2,
-            self.listY + math.floor(self.listH / 2) - 8, "dim", "body", "center")
+        local midY = self.podiumY + math.floor((self.listY + self.listH - self.podiumY) / 2)
+        icon(self, self.waiting and "hourglass" or "trophy", math.floor(self.width / 2 - 12), midY - 32, 24, "dim")
+        D.text(self, message, self.width / 2, midY, "dim", "body", "center")
     end
 
     -- Pinned "your position" strip. Always on screen, whatever the scroll is at,
@@ -429,10 +538,12 @@ function RankingZ_Window:render()
         D.rect(self, sx, sy, T.accentBar, sh, "accent")
 
         if self.selfRow then
-            drawRowContent(self, self.selfRow, sx, sy, sw, sh, self.scope)
+            drawRowContent(self, self.selfRow, sx, sy, sw, sh, self.scope, true)
         else
             local msg = RankingZ.txt("UI_RankingZ_NotRanked", "Voce ainda nao esta neste ranking.")
-            D.text(self, msg, sx + POS_COL_W + 8,
+            icon(self, "user", sx + POS_COL_W + 8, sy + math.floor((sh - ICON) / 2), ICON, "dim")
+            msg = D.truncate(msg, sw - POS_COL_W - 8 - ICON - 6 - 8, "body")
+            D.text(self, msg, sx + POS_COL_W + 8 + ICON + 6,
                 sy + math.floor((sh - T.fontH.body) / 2), "dim", "body")
         end
     end
@@ -451,8 +562,10 @@ function RankingZ_Window:render()
         end
         -- Clipped to the space the footer buttons leave, so a big player count
         -- (or a wide UI scale) runs out of room instead of running under them.
-        footerText = D.truncate(footerText, self.footerTextW or (self.width - PAD * 2), "meta")
-        D.text(self, footerText, PAD,
+        local fIcon = 16
+        icon(self, "users", PAD, self.footerY + math.floor((BTN_H - fIcon) / 2), fIcon, "dim")
+        footerText = D.truncate(footerText, (self.footerTextW or (self.width - PAD * 2)) - fIcon - 6, "meta")
+        D.text(self, footerText, PAD + fIcon + 6,
             self.footerY + math.floor((BTN_H - T.fontH.meta) / 2), "dim", "meta")
     end
 

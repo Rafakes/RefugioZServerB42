@@ -49,6 +49,7 @@ function MinhaJanela:new(x, y) return RZUI.Window.new(self, x, y, 480, 320, "Tí
 - `W:new(x, y, w, h, title)`: `resizable=false`, `drawFrame=false`, `background=false` (a moldura é do kit).
 - `W:titleBarHeight()`: `snap(fontH.title + 12)`.
 - `W:contentRect()` → `x, y, w, h` úteis dentro do corpo (padding `T.padWindow`).
+- `o.titleIcon = "trophy"` (no `new`): ícone do kit antes do título, na cor do texto.
 - `prerender` desenha corpo, barra de título, linha vermelha, título; `render` desenha o contorno. Ao sobrescrever, **chame o do kit primeiro**: `RZUI.Window.prerender(self)`.
 - Botões fechar/recolher ficam à direita, quadrados, na barra.
 - Debug: `RZUI.openDemo()` ou F8 (modo debug).
@@ -74,7 +75,7 @@ tabs:setOnChange(self, function(self, id, tab) ... end)
 tabs:setActive("geral")        -- setActive(id, true) = sem disparar onChange
 self:addChild(tabs)
 ```
-Só o topo é arredondado; aba ativa = cor `card` + indicador vermelho de 2 px; **ponha um cartão `card` logo abaixo da barra**. `badge > 0` desenha selo vermelho (99+ acima de 99). Larguras se ajustam; em barra estreita as abas encolhem e o rótulo é truncado. `tabs:setBadge(id, n)`.
+Só o topo é arredondado; aba ativa = cor `card` + indicador vermelho de 2 px; **ponha um cartão `card` logo abaixo da barra**. `badge > 0` desenha selo vermelho (99+ acima de 99). Larguras se ajustam; em barra estreita as abas encolhem e o rótulo é truncado. `tabs:setBadge(id, n)`. **Modo compacto** (muitas abas): `tabs:setCompact(true)` — aba inativa com ícone mostra só o ícone (rótulo vira dica `ISToolTip` no hover), a ativa mostra ícone + rótulo (usado no RankingZ, 7 abas em 430 px).
 
 ## Lista virtual — `RZUI.List` (deriva de `ISPanel`)
 

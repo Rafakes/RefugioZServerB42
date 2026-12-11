@@ -14,6 +14,10 @@
         self:addChild(tabs)
 
     `badge` > 0 desenha um selo vermelho com o numero (selo e detalhe permitido do vermelho).
+
+    MODO COMPACTO (muitas abas numa janela estreita): `tabs:setCompact(true)`. Aba com icone e
+    inativa mostra SO o icone (o rotulo vira dica no hover); a ativa mostra icone + rotulo. Aba sem
+    icone continua com o rotulo.
 ]]
 
 require "ISUI/ISPanel"
@@ -39,6 +43,7 @@ function TB:new(x, y, width)
     o.hoverIndex = nil
     o.cells = {}                -- { x =, w = } por aba, calculado em relayout()
     o.laidOutWidth = -1
+    o.compact = false
     return o
 end
 
@@ -59,9 +64,20 @@ end
 
 function TB:getActive() return self.active end
 
+function TB:setCompact(on)
+    self.compact = on and true or false
+    self.laidOutWidth = -1
+end
+
+--- Aba que, no modo compacto, mostra so o icone.
+local function iconOnly(self, tab)
+    return self.compact and tab.icon ~= nil and tab.id ~= self.active
+end
+
 function TB:setActive(id, silent)
     if self.active == id then return end
     self.active = id
+    if self.compact then self.laidOutWidth = -1 end   -- a ativa muda de largura
     if not silent and self.onChangeFn then
         for _, tab in ipairs(self.tabs) do
             if tab.id == id then
@@ -86,9 +102,14 @@ function TB:relayout()
     local gap = T.space.xs
     local natural, total = {}, 0
     for i, tab in ipairs(self.tabs) do
-        local w = D.textW(tab.label or "", "body") + 2 * pad
-        if tab.icon then w = w + isz + gap end
-        w = max(MIN_W, w)
+        local w
+        if iconOnly(self, tab) then
+            w = isz + 2 * pad
+        else
+            w = D.textW(tab.label or "", "body") + 2 * pad
+            if tab.icon then w = w + isz + gap end
+            w = max(MIN_W, w)
+        end
         natural[i] = w
         total = total + w
     end
@@ -121,6 +142,35 @@ function TB:onMouseMoveOutside(dx, dy)
     self.hoverIndex = nil
 end
 
+-- Dica com o rotulo das abas que mostram so o icone (modo compacto). ISToolTip do jogo, criado sob
+-- demanda; sem ele (teste offline) nada acontece.
+function TB:updateHint()
+    local tab = self.hoverIndex and self.tabs[self.hoverIndex] or nil
+    local want = (tab and iconOnly(self, tab) and self:isMouseOver()) and (tab.label or "") or nil
+    if want == self.hintText then
+        if self.hint and want then self.hint:setDesc(want) end
+        return
+    end
+    self.hintText = want
+    if not want then
+        if self.hint then self.hint:removeFromUIManager(); self.hint = nil end
+        return
+    end
+    if not ISToolTip then return end
+    if not self.hint then
+        self.hint = ISToolTip:new()
+        self.hint:initialise()
+        self.hint:setOwner(self)
+        self.hint:addToUIManager()
+    end
+    self.hint:setDesc(want)
+end
+
+function TB:removeFromUIManager()
+    if self.hint then self.hint:removeFromUIManager(); self.hint = nil; self.hintText = nil end
+    ISPanel.removeFromUIManager(self)
+end
+
 function TB:onMouseDown(x, y)
     local i = indexAt(self, x, y)
     if i then
@@ -144,11 +194,12 @@ function TB:prerender()
         D.fill(self, c.x, 0, c.w, h, "top8", fill)
 
         local textColor = active and "text" or "label"
-        local label = tab.label or ""
+        local label = iconOnly(self, tab) and "" or (tab.label or "")
         local iconW = tab.icon and (isz + gap) or 0
         local maxText = c.w - 2 * pad - iconW
         label = D.truncate(label, maxText, "body")
-        local tw = D.textW(label, "body")
+        local tw = label ~= "" and D.textW(label, "body") or 0
+        if tw == 0 then iconW = tab.icon and isz or 0 end
         local x = c.x + floor((c.w - (iconW + tw)) / 2)
 
         if tab.icon then
@@ -170,6 +221,7 @@ function TB:prerender()
             D.accentLine(self, c.x, h - T.accentLine, c.w)
         end
     end
+    if self.compact then self:updateHint() end
 end
 
 return TB

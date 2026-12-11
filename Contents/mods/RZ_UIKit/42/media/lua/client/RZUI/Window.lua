@@ -11,6 +11,7 @@
         MinhaJanela = RZUI.Window:derive("MinhaJanela")
         function MinhaJanela:new(x, y) return RZUI.Window.new(self, x, y, 480, 320, "Titulo") end
         -- area util: local cx, cy, cw, ch = self:contentRect()
+        -- icone antes do titulo (opcional): o.titleIcon = "trophy"
 
     TRANSPARENCIA: corpo e barra de titulo seguem o slider da regiao `self.opacityRegion` (padrao
     "kit" = "Janelas do Refugio Z" na aba Mods; o painel de equipamento usa "inventory").
@@ -20,6 +21,7 @@ require "ISUI/ISCollapsableWindow"
 require "RZUI/Tokens"
 require "RZUI/Draw"
 require "RZUI/Opacity"
+require "RZUI/Icons"
 
 RZUI.Window = ISCollapsableWindow:derive("RZUI_Window")
 local W = RZUI.Window
@@ -92,7 +94,14 @@ function W:prerender()
 
     if self.title then
         local ty = floor((th - T.accentLine - T.fontH.title) / 2)
-        D.text(self, self.title, T.pad, ty, "text", "title")
+        local tx = T.pad
+        -- `self.titleIcon` (nome de RZUI.Icons): icone antes do titulo, na cor do texto.
+        if self.titleIcon and RZUI.Icons then
+            local isz = T.fontH.title > 20 and 24 or 16
+            RZUI.Icons.draw(self, self.titleIcon, tx, floor((th - T.accentLine - isz) / 2), isz, "text")
+            tx = tx + isz + T.space.sm
+        end
+        D.text(self, self.title, tx, ty, "text", "title")
     end
 
     if self.clearStentil then

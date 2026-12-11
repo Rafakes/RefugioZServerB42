@@ -185,14 +185,24 @@ win_x = lua.eval("RankingZ_Window.instance.x")
 win_y = lua.eval("RankingZ_Window.instance.y")
 o1 = frame_window()
 check(lua.eval("#RankingZ_Window.instance.tabBar.tabs") == 3, "deveriam existir 3 abas")
-check(lua.eval("RankingZ_Window.instance.list.count") == 50, "lista deveria ter 50 linhas na aba geral")
+check(lua.eval("#RankingZ_Window.instance.rows") == 50, "a aba geral deveria ter 50 linhas")
+check(lua.eval("#RankingZ_Window.instance.podium") == 3, "o podio deveria ter os 3 primeiros")
+check(lua.eval("RankingZ_Window.instance.list.count") == 47, "a lista deveria seguir do 4o lugar (47 linhas)")
 vis = lua.eval("RankingZ_Window.instance.list.visibleCount")
 check(1 <= vis <= 25, f"lista virtual desenhou {vis} linhas (esperado poucas)")
 check(len(o1) < 900, f"quadro gerou {len(o1)} operacoes")
 texts = [o[1] for o in o1 if o[0] == "text"]
 check(any("Mostrando 50/60" in t for t in texts), "rodape 'Mostrando 50/60' nao apareceu")
 check(any(t == "Voce" for t in texts), "faixa 'sua posicao' nao desenhou o nome do jogador")
-print(f"3) dados: 3 abas, 50 itens ({vis} desenhados), faixa de posicao e rodape ok")
+check(any(t.startswith("Jogador 001") for t in texts), "o podio nao desenhou o 1o lugar")
+texs = [o[1] for o in o1 if o[0] == "tex"]
+for medal in ("ouro", "prata", "bronze"):
+    check(any(f"art/trophies/{medal}" in t for t in texs), f"o podio nao desenhou a taca '{medal}'")
+for ic in ("trophy", "star", "hourglass", "user", "users"):
+    check(any(f"/icons/{ic}_" in t for t in texs), f"icone '{ic}' nao foi desenhado (abas/cabecalho/faixa/rodape)")
+tcells = lua.eval("RankingZ_Window.instance.tabBar.cells")
+check(tcells[1]["w"] > tcells[2]["w"], "abas compactas: a ativa deveria ser mais larga que as so-icone")
+print(f"3) dados: 3 abas com icone (compactas), podio com as tacas, 47 itens na lista ({vis} desenhados), faixa e rodape ok")
 
 # ---------- 4) trocar de aba e local -----------------------------------------------------------
 clear_sent()
@@ -207,7 +217,10 @@ lua.execute(f"""
   if h and h.onMouseDown then h:onMouseDown({int(tbx)} - h:absX(), {int(tby)} - h:absY()) end
 """)
 check(lua.eval("RankingZ_Window.instance.scope") == "fama", "clicar na 2a aba nao trocou o escopo")
-check(lua.eval("RankingZ_Window.instance.list.count") == 20, "a lista nao trocou para as 20 linhas de 'fama'")
+check(lua.eval("RankingZ_Window.instance.list.count") == 17, "a lista nao trocou para as 20 linhas de 'fama' (3 no podio)")
+frame_window()  # a barra refaz as larguras no quadro seguinte
+tcells = lua.eval("RankingZ_Window.instance.tabBar.cells")
+check(tcells[2]["w"] > tcells[1]["w"], "abas compactas: a nova ativa deveria abrir o rotulo")
 check(sent() == [], "trocar de aba nao deveria enviar comando")
 print("4) trocar de aba e local (nenhum comando enviado) e troca a lista")
 
@@ -326,7 +339,9 @@ def previews(outdir):
     lua.execute('__access = "admin"')
     advance(3000)
     clear_sent()
-    lua.execute(f"RankingZ_Window.onRankingData({{categories={cats}, rankings={rankings}}})")
+    cats7 = '{"geral","fama","missoes","kills","npcs","comercio","tempo"}'
+    rankings7 = rankings[:-1] + ",missoes={ranking={},total=0},kills={ranking={},total=0},npcs={ranking={},total=0},comercio={ranking={},total=0}}"
+    lua.execute(f"RankingZ_Window.onRankingData({{categories={cats7}, rankings={rankings7}}})")
     lua.execute("RankingZ_Window.instance.tabBar:setActive('geral'); RankingZ_Window.instance:selectScope('geral')")
     lua.execute("RankingZ_Window.instance.list:setScroll(RankingZ_Window.instance.list.rowH * 12)")
     wx, wy = lua.eval("RankingZ_Window.instance.x"), lua.eval("RankingZ_Window.instance.y")
