@@ -27,6 +27,7 @@ I.names = {
     "gift", "calendar", "megaphone", "ticket",
     "shield", "thermometer", "skull", "hourglass", "scale", "dna", "scissors", "razor", "book", "axe",
     "run", "sword", "hammer", "crosshair", "leaf", "dumbbell", "tooth", "claw", "flame", "chart",
+    "paw", "bottle", "egg", "milk", "wool", "male", "female",
 }
 I.sizes = { 16, 24 }
 

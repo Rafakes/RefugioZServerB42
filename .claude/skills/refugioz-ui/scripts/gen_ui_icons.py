@@ -379,6 +379,45 @@ def chart(c):
     c.line([(7, 20), (7, 13)], 2.6); c.line([(12, 20), (12, 8)], 2.6); c.line([(17, 20), (17, 4.5)], 2.6)
 
 
+# Animais (RZ_AnimalInfo)
+def paw(c):
+    c.dot((5.8, 10.2), 2.2); c.dot((9.6, 5.8), 2.3); c.dot((14.4, 5.8), 2.3); c.dot((18.2, 10.2), 2.2)
+    c.poly([(12, 11.2), (15.6, 13), (18, 16.6), (17.2, 19.6), (14.4, 20.4), (12, 19.4), (9.6, 20.4),
+            (6.8, 19.6), (6, 16.6), (8.4, 13)])
+def bottle(c):
+    c.rrect(7.5, 9.5, 16.5, 21, 2.2, w=2)
+    c.line([(6.5, 9.5), (17.5, 9.5)])
+    c.poly([(10, 8.6), (10.6, 4.6), (12, 3), (13.4, 4.6), (14, 8.6)])
+    c.line([(10, 13.5), (12.5, 13.5)], 1.4); c.line([(10, 16.5), (12.5, 16.5)], 1.4)
+def egg(c):
+    pts = []
+    for i in range(0, 360, 6):
+        t = math.radians(i)
+        ry = 8.4
+        rx = 6.4 * (1 + 0.14 * math.sin(t))   # mais estreito em cima (sin<0 = topo na tela)
+        pts.append((12 + rx * math.cos(t), 12.8 + ry * math.sin(t)))
+    c.poly(pts)
+def milk(c):
+    c.line([(7, 9), (7, 20.5), (17, 20.5), (17, 9), (14.5, 5.5), (9.5, 5.5), (7, 9)])
+    c.line([(7, 9), (17, 9)])
+    c.line([(9.5, 3), (14.5, 3)])
+    c.dot((12, 15.4), 2.4); c.poly([(12, 11.2), (9.8, 14.6), (14.2, 14.6)])
+def wool(c):
+    c.ring((11, 11.5), 8)
+    c.arc((11, -2.5), 12.5, 58, 122, 1.5)
+    c.arc((11, 25.5), 12.5, 238, 302, 1.5)
+    c.arc((-2.5, 11.5), 12.5, -40, 40, 1.5)
+    c.line([(16.5, 17.5), (19, 20.5), (22, 21)], 1.6)
+def male(c):
+    c.ring((10, 14), 5.6)
+    c.line([(14, 10), (19.5, 4.5)])
+    c.line([(13.5, 4.5), (19.5, 4.5), (19.5, 10.5)])
+def female(c):
+    c.ring((12, 9.2), 5.6)
+    c.line([(12, 14.8), (12, 21.5)])
+    c.line([(8.5, 18.2), (15.5, 18.2)])
+
+
 ICONS = {
     "close": close, "minus": minus, "plus": plus, "check": check, "info": info, "warning": warning,
     "search": search, "filter": filt, "sort": sort, "refresh": refresh, "edit": edit, "trash": trash,
@@ -396,6 +435,7 @@ ICONS = {
     "dna": dna, "scissors": scissors, "razor": razor, "book": book, "axe": axe, "run": run, "sword": sword,
     "hammer": hammer, "crosshair": crosshair, "leaf": leaf, "dumbbell": dumbbell, "tooth": tooth, "claw": claw,
     "flame": flame, "chart": chart,
+    "paw": paw, "bottle": bottle, "egg": egg, "milk": milk, "wool": wool, "male": male, "female": female,
 }
 SIZES = (16, 24)
 

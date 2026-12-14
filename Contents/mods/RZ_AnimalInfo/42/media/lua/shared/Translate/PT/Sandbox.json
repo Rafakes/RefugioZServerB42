@@ -1,0 +1,9 @@
+{
+  "Sandbox_RZAnimalInfo": "Ficha do Animal",
+  "Sandbox_RZAnimalInfo_RequireSkill": "Pecuária mínima para ver números",
+  "Sandbox_RZAnimalInfo_RequireSkill_tooltip": "Abaixo deste nível de Pecuária a ficha mostra só texto e barras, sem números exatos. 0 = todos veem tudo.",
+  "Sandbox_RZAnimalInfo_ShowExactChance": "Mostrar a chance exata de gestação",
+  "Sandbox_RZAnimalInfo_ShowExactChance_tooltip": "Ligado: mostra a % exata por tentativa. Desligado: mostra só a faixa (baixa, média, alta).",
+  "Sandbox_RZAnimalInfo_ShowGenes": "Mostrar os genes",
+  "Sandbox_RZAnimalInfo_ShowGenes_tooltip": "Mostra os valores dos genes na aba Genética. As doenças genéticas aparecem sempre."
+}

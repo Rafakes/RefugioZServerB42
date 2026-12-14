@@ -19,6 +19,7 @@ Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ause
 | Eventos | `gift` `calendar` `megaphone` `ticket` | recompensa/resgate, calendário, anúncios/atualizações, voucher |
 | Personagem | `shield` `thermometer` `chart` `scale` `dna` `scissors` `razor` `book` `axe` `skull` `hourglass` `tooth` `claw` `flame` | abas (proteção, temperatura, habilidades), rótulos de informações (peso, traços, cabelo, barba, receitas), cartões (arma favorita, zumbis mortos, tempo de sobrevivência), mordida/arranhão, calor do corpo |
 | Categorias de habilidade | `run` `sword` `crosshair` `hammer` `leaf` `dumbbell` | agilidade, combate, armas de fogo, fabricação, sobrevivência, físico (também condicionamento) |
+| Animais | `paw` `bottle` `egg` `milk` `wool` `male` `female` | ficha do animal (RZ_AnimalInfo): entrada/aba, gestação e fertilidade, ovos, leite, lã, sexo |
 
 ## Regras de uso
 - Cor do ícone = cor do texto ao lado (`text`/`label`/`dim`), ou a cor de estado (`good`/`warn`/`bad`) **junto de texto**.
