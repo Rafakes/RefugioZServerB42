@@ -93,7 +93,8 @@ local function partnerOf(s, other)
     }
 end
 
---- Retrato completo. `opts.zone` = false pula a varredura da zona (mais barato).
+--- Retrato completo. `opts.zone` = false pula a varredura da zona (mais barato);
+--- `opts.skill` = nivel de Pecuaria usado nos textos do jogo (saude, estresse, idade).
 function Snap.read(animal, opts)
     opts = opts or {}
     local data = call(animal, "getData")
@@ -119,6 +120,12 @@ function Snap.read(animal, opts)
     local zone = call(animal, "getDZone")
     s.inZone = zone ~= nil
     s.zoneName = zone and call(zone, "getName") or nil
+
+    -- textos do proprio jogo para o nivel do jogador (modo "igual ao vanilla")
+    local lvl = tonumber(opts.skill) or 10
+    s.healthText = call(animal, "getHealthText", false, lvl)
+    s.stressText = call(animal, "getStressTxt", false, lvl)
+    s.ageText = call(animal, "getAgeText", false, lvl)
 
     s.health = tonumber(call(animal, "getHealth")) or 0
     s.hunger = tonumber(call(animal, "getHunger")) or 0

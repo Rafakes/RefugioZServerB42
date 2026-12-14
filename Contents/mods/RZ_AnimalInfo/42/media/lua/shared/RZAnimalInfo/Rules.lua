@@ -314,9 +314,60 @@ function R.lifeStage(s)
     return "Adult"
 end
 
---- Pode ver numeros exatos? (sandbox RequireSkill = nivel minimo de Pecuaria; 0 = todos)
-function R.canSeeExact(skill, required)
-    return (tonumber(skill) or 0) >= (tonumber(required) or 0)
+-- Niveis de Pecuaria (Perks.Husbandry) -------------------------------------------------------
+-- Modo "igual ao vanilla" (sandbox RZAnimalInfo.VanillaSkill). Os niveis abaixo sao os do jogo:
+--   ISAnimalUI.lua: skillLvl > 2 gestacao/ovo fertilizado; > 3 macho pronto para cruzar;
+--                   > 4 peso, estacao de acasalamento, "jovem demais", gestacao detectada mais cedo
+--   IsoAnimal.getAgeText < 4 so "Adulto"; getStressTxt < 4 so Calmo/Estressado;
+--   getHealthText < 5 so Saudavel/Doente.
+-- "extra" = o que o vanilla NUNCA mostra a jogador (numeros exatos, dias/horas, doencas, genes):
+-- nivel proprio do mod (sandbox RZAnimalInfo.ExtraSkill).
+R.GATES = {
+    breedingStatus = 3,     -- gravida? ovo fertilizado?
+    ageStage = 4,           -- fase de vida exata
+    stressDetail = 4,       -- estresse detalhado
+    maleReady = 4,          -- checklist do macho (pronto para cruzar / descansando)
+    healthDetail = 5,       -- saude detalhada
+    weight = 5,             -- peso
+    pregnancyPrecise = 5,   -- gestacao percebida mais cedo e com mais precisao
+    checklist = 5,          -- checklist da femea (estacao, idade, intervalo)
+}
+
+--- Configuracao de nivel: on = modo vanilla ligado; skill = nivel do jogador; extra = nivel "extra".
+--- genes = nivel para ver os genes (sandbox RZAnimalInfo.GenesSkill; vale com ou sem o modo vanilla).
+function R.levelCfg(on, skill, extra, genes)
+    return { on = on == true, skill = tonumber(skill) or 0, extra = tonumber(extra) or 7, genes = tonumber(genes) or 0 }
+end
+
+--- Nivel exigido para `key` (0 = livre). Modo desligado: tudo livre, menos os genes (opcao propria).
+function R.need(cfg, key)
+    if not cfg then return 0 end
+    if key == "genes" then return cfg.genes or 0 end
+    if not cfg.on then return 0 end
+    if key == "extra" then return cfg.extra end
+    return R.GATES[key] or 0
+end
+
+function R.can(cfg, key)
+    return (cfg and cfg.skill or 0) >= R.need(cfg, key)
+end
+
+--- Texto da gestacao como o vanilla (ISAnimalUI:getPregnantText): "No" | "Begin" | "Gestating" |
+--- "Almost" | "Ready". Abaixo do nivel 5 a gestacao so e percebida a partir de 20%.
+function R.pregnancyStageVanilla(fraction, skill)
+    local f = tonumber(fraction) or 0
+    if (tonumber(skill) or 0) > 4 then
+        if f < 0.08 then return "No" end
+        if f < 0.3 then return "Begin" end
+        if f < 0.65 then return "Gestating" end
+        if f < 0.85 then return "Almost" end
+        return "Ready"
+    end
+    if f < 0.2 then return "No" end
+    if f < 0.4 then return "Begin" end
+    if f < 0.8 then return "Gestating" end
+    if f < 0.95 then return "Almost" end
+    return "Ready"
 end
 
 return R

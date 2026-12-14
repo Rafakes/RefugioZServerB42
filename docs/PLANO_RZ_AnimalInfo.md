@@ -95,7 +95,7 @@ Janela `RZUI.Window` ~420×520, redimensionável, uma por animal (reabrir foca a
 
 Ícones do kit já existentes: `heart` `drop` `clock` `hourglass` `dna` `calendar` `scale` `warning` `info` `check` `close` `map_pin` `chart`. **Ícones novos** a criar no `gen_ui_icons.py` (16/24 px, arte própria): `paw` (aba/entrada), `baby` (filhote/gestação), `egg`, `milk`, `wool`, `male`, `female`. Ilustração opcional para o estado vazio: `art/animals/estabulo.png` via `gen_ui_art.py`.
 
-**Visibilidade das informações:** por padrão **todos veem tudo** (é o pedido). Opção sandbox `RequireSkill` (0–10, padrão 0) para esconder número exato abaixo de um nível de *Pecuária* (`Perks.Husbandry`), mostrando só texto qualitativo, como o vanilla faz.
+**Visibilidade das informações:** opção sandbox `VanillaSkill` (padrão **ligada**) aplica os mesmos níveis de *Cuidados com Animais* (`Perks.Husbandry`) do vanilla: gestação/ovo fertilizado no 3, fase de vida, estresse e macho pronto no 4, peso, saúde detalhada, gestação precisa e checklist da fêmea no 5. O que o vanilla nunca mostra (valores exatos, doenças) pede `ExtraSkill` (padrão 7). Os genes têm nível próprio, `GenesSkill` (padrão 6; 0 = qualquer um), com ou sem o modo vanilla. Informação oculta mostra cadeado + "Requer Cuidados com Animais N" e, no mouse, a dica do que o nível libera e o nível atual do jogador.
 
 **Entradas:**
 - Menu de clique direito no animal: "Ficha do animal" com ícone `paw` (hook em `AnimalContextMenu`/`OnFillWorldObjectContextMenu`, sem substituir o menu vanilla).
@@ -118,7 +118,9 @@ Janela `RZUI.Window` ~420×520, redimensionável, uma por animal (reabrir foca a
 | Opção | Padrão | Efeito |
 |---|---|---|
 | `Enabled` | true | liga a ficha |
-| `RequireSkill` | 0 | nível de Pecuária para ver números exatos |
+| `VanillaSkill` | sim | níveis de Cuidados com Animais iguais ao vanilla, com cadeado e dica |
+| `ExtraSkill` | 7 | nível para valores exatos e doenças (só com `VanillaSkill`) |
+| `GenesSkill` | 6 | nível para ver os genes (0 = qualquer um) |
 | `ShowExactChance` | false | mostra a % exata de chance de gestação |
 | `ShowGenes` | true | aba Genética mostra os genes (disorders sempre aparecem) |
 

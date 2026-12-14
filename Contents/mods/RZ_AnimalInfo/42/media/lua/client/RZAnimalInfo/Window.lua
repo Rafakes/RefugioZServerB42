@@ -3,6 +3,11 @@
     Ficha do animal (RZ_UIKit): cabecalho com icone, nome e chips; 4 abas com icone
     (Status, Reproducao, Genetica, Tempo). Uma janela por animal.
 
+    Niveis de Pecuaria: com a sandbox RZAnimalInfo.VanillaSkill ligada, cada informacao so aparece
+    no mesmo nivel do vanilla (Rules.GATES); o que o vanilla nunca mostra (numeros exatos, doencas,
+    genes) pede o nivel RZAnimalInfo.ExtraSkill. Informacao oculta vira cadeado + "Requer
+    Pecuaria N", e passar o mouse mostra a dica do que o nivel desbloqueia.
+
     Desempenho: o retrato (Snapshot.read) e relido 1x por segundo real e as linhas da aba so sao
     remontadas nessa hora (ou ao trocar de aba). prerender so desenha a lista pronta, e so as
     linhas visiveis. A zona (parceiros) e varrida a cada 5 s. Nenhum comando de rede aqui.
@@ -33,6 +38,7 @@ local REFRESH_MS = 1000
 local ZONE_MS = 5000
 local MAX_DIST = 8          -- quadrados; mais longe fecha (o vanilla usa 5)
 local LABEL_W = 150
+local TIP_W = 240
 
 Win.instances = {}          -- [animalID] = janela
 
@@ -88,6 +94,7 @@ function Win:new(x, y, animal, player)
     o.tab = "status"
     o.scroll = 0
     o.rows = {}
+    o.lockHits = {}
     o.nextRead = 0
     o.nextZone = 0
     return o
@@ -124,7 +131,7 @@ function Win:cardRect()
     return cx, y, cw, self.height - y - T.padWindow
 end
 
--- Dados ----------------------------------------------------------------------------------------
+-- Niveis -----------------------------------------------------------------------------------------
 
 function Win:skill()
     local p = self.player
@@ -133,9 +140,22 @@ function Win:skill()
     return ok and tonumber(lvl) or 0
 end
 
-function Win:exact()
-    return R.canSeeExact(self:skill(), sandbox().RequireSkill or 0)
+function Win:cfg()
+    local sb = sandbox()
+    -- padroes iguais ao sandbox-options.txt: modo vanilla ligado, genes no nivel 6
+    return R.levelCfg(sb.VanillaSkill ~= false, self:skill(), sb.ExtraSkill or 7, sb.GenesSkill or 6)
 end
+
+function Win:can(key)
+    return R.can(self.levels, key)
+end
+
+--- Cadeado para `key`: { level = N, what = "<LockWhat_...>", full = bool }.
+function Win:lock(key, what, full)
+    return { level = R.need(self.levels, key), what = what, full = full == true }
+end
+
+-- Dados ----------------------------------------------------------------------------------------
 
 --- Rele o animal (no maximo 1x/s; zona a cada 5 s) e remonta as linhas.
 function Win:refresh(force)
@@ -144,8 +164,10 @@ function Win:refresh(force)
     self.nextRead = now + REFRESH_MS
     local scanZone = force or now >= self.nextZone
     if scanZone then self.nextZone = now + ZONE_MS end
+    self.levels = self:cfg()
     local keep = self.snap and self.snap.partners or nil
-    self.snap = Snap.read(self.animal, { zone = scanZone, keepPartners = keep })
+    self.snap = Snap.read(self.animal, { zone = scanZone, keepPartners = keep,
+                                         skill = self.levels.on and self.levels.skill or 10 })
     if RZAnimalInfo.maybeRequestCooldown then RZAnimalInfo.maybeRequestCooldown(self.animal, self.snap) end
     self:rebuild()
 end
@@ -217,6 +239,15 @@ function Win:addLines(text, color, font, indent)
     end
 end
 
+--- Bloco inteiro escondido pelo nivel: cadeado + "Requer Pecuaria N: <o que>" (dica no hover).
+function Win:addLocked(key, what)
+    local lk = self:lock(key, what, true)
+    local _, _, cw = self:cardRect()
+    local lines = wrap(tr("LockedBlock", lk.level, tr("LockName_" .. what)), cw - 2 * T.pad - 22, "body")
+    local lineH = T.fontH.body + 2
+    self:add({ kind = "locked", lines = lines, lineH = lineH, h = #lines * lineH + T.space.sm, lock = lk })
+end
+
 --- Aviso em vermelho (estado `bad`, com icone): no servidor dedicado o tempo do animal pode falhar e
 --- so contar com jogador por perto. Cartao com fundo `bad` a 12% (como os chips), nunca `accent`.
 function Win:addDedicatedWarning()
@@ -233,6 +264,7 @@ function Win:rebuild()
     self.rows = {}
     local s = self.snap
     if not s then return end
+    self.levels = self.levels or self:cfg()
     if self.tab == "status" then self:buildStatus(s)
     elseif self.tab == "breeding" then self:buildBreeding(s)
     elseif self.tab == "genetics" then self:buildGenetics(s)
@@ -242,37 +274,67 @@ function Win:rebuild()
     self.rowsHeight = h
 end
 
+--- Gestacao como o jogador a percebe (vanilla: abaixo do nivel 5 so a partir de 20%).
+function Win:visiblePregnancy(s)
+    if not s.pregnant then return false, nil end
+    if not self.levels.on then return true, nil end
+    local frac = (tonumber(s.pregnancyTime) or 0) / max(1, tonumber(s.pregnantPeriod) or 1)
+    local stage = R.pregnancyStageVanilla(frac, self.levels.skill)
+    return stage ~= "No", stage
+end
+
 function Win:buildStatus(s)
-    local exact = self:exact()
-    local function bar(icon, label, v01, higherIsBetter, text)
-        self:add({ kind = "bar", icon = icon, label = label, value = v01 * 100,
-                   tone = R.tone(v01, higherIsBetter), right = exact and text or nil })
-    end
+    local exactNum = self:can("extra")
+    local numLock = (not exactNum) and self:lock("extra", "Numbers") or nil
+    local function pct(v) return floor(v + 0.5) .. "%" end
+
     self:add({ kind = "section", text = tr("Sec_Needs"), icon = "heart" })
-    bar("heart", tr("Health"), s.health, true, floor(s.health * 100 + 0.5) .. "%")
-    bar("leaf", tr("Hunger"), s.hunger, false, floor(s.hunger * 100 + 0.5) .. "%")
-    bar("drop", tr("Thirst"), s.thirst, false, floor(s.thirst * 100 + 0.5) .. "%")
-    bar("warning", tr("Stress"), s.stress / 100, false, floor(s.stress + 0.5) .. "%")
+    -- saude e estresse: detalhe no nivel do vanilla; abaixo, o texto do proprio jogo
+    if self:can("healthDetail") then
+        self:add({ kind = "bar", icon = "heart", label = tr("Health"), value = s.health * 100,
+                   tone = R.tone(s.health, true), right = exactNum and pct(s.health * 100) or nil, lock = numLock })
+    else
+        self:add({ kind = "kv", icon = "heart", label = tr("Health"), value = s.healthText or "?",
+                   lock = self:lock("healthDetail", "HealthDetail") })
+    end
+    self:add({ kind = "bar", icon = "leaf", label = tr("Hunger"), value = s.hunger * 100,
+               tone = R.tone(s.hunger, false), right = exactNum and pct(s.hunger * 100) or nil, lock = numLock })
+    self:add({ kind = "bar", icon = "drop", label = tr("Thirst"), value = s.thirst * 100,
+               tone = R.tone(s.thirst, false), right = exactNum and pct(s.thirst * 100) or nil, lock = numLock })
+    if self:can("stressDetail") then
+        self:add({ kind = "bar", icon = "warning", label = tr("Stress"), value = s.stress,
+                   tone = R.tone(s.stress / 100, false), right = exactNum and pct(s.stress) or nil, lock = numLock })
+    else
+        self:add({ kind = "kv", icon = "warning", label = tr("Stress"), value = s.stressText or "?",
+                   lock = self:lock("stressDetail", "StressDetail") })
+    end
     self:add({ kind = "gap" })
 
     self:add({ kind = "section", text = tr("Sec_Body"), icon = "chart" })
     local stage = R.lifeStage(s)
-    self:add({ kind = "kv", icon = "clock", label = tr("Age"),
-               value = exact and tr("AgeDays", s.days, tr("Stage_" .. stage)) or tr("Stage_" .. stage) })
-    if exact then
+    if self:can("ageStage") then
+        self:add({ kind = "kv", icon = "clock", label = tr("Age"),
+                   value = exactNum and tr("AgeDays", s.days, tr("Stage_" .. stage)) or tr("Stage_" .. stage), lock = numLock })
+    else
+        self:add({ kind = "kv", icon = "clock", label = tr("Age"), value = s.ageText or tr("Stage_Adult"),
+                   lock = self:lock("ageStage", "AgeStage") })
+    end
+    if self:can("weight") then
         local wtxt = s.weight >= 1 and tr("WeightKg", fmt1(s.weight)) or tr("WeightG", floor(s.weight * 1000))
         self:add({ kind = "kv", icon = "scale", label = tr("Weight"), value = wtxt })
+    else
+        self:add({ kind = "kv", icon = "scale", label = tr("Weight"), lock = self:lock("weight", "Weight", true) })
     end
     if s.breed then
         self:add({ kind = "kv", icon = "paw", label = tr("Breed"), value = getText("IGUI_Breed_" .. s.breed) })
     end
     if s.hasUdder and s.female then
-        local v = s.canHaveMilk and (exact and tr("MilkL", fmt1(s.milk), fmt1(s.milkMax)) or tr("Yes")) or tr("MilkNone")
-        self:add({ kind = "kv", icon = "milk", label = tr("Milk"), value = v })
+        local v = s.canHaveMilk and (exactNum and tr("MilkL", fmt1(s.milk), fmt1(s.milkMax)) or tr("Yes")) or tr("MilkNone")
+        self:add({ kind = "kv", icon = "milk", label = tr("Milk"), value = v, lock = s.canHaveMilk and numLock or nil })
     end
     if (s.woolMax or 0) > 0 then
         self:add({ kind = "kv", icon = "wool", label = tr("Wool"),
-                   value = exact and tr("WoolKg", fmt1(s.wool), fmt1(s.woolMax)) or tr("Yes") })
+                   value = exactNum and tr("WoolKg", fmt1(s.wool), fmt1(s.woolMax)) or tr("Yes"), lock = numLock })
     end
     if s.eggsPerDay > 0 and s.female then
         self:add({ kind = "kv", icon = "egg", label = tr("Eggs"), value = tr("EggsPerDay", s.eggsPerDay) })
@@ -287,19 +349,25 @@ end
 
 local STATE_ICON = { ok = "check", fail = "close", unknown = "info", warn = "warning" }
 local STATE_TONE = { ok = "good", fail = "bad", unknown = "dim", warn = "warn" }
+-- itens com numero (dias/horas/contagem): sem o nivel "extra" viram o texto sem numero (_V)
+local VAGUE = { TooYoung = true, Cooldown = true, Resting = true, MaleFound = true, FemaleFound = true }
 
 function Win:addChecklist(list)
+    local exactNum = self:can("extra")
     for _, it in ipairs(list.items) do
-        local text
+        local text, lk
         if it.key == "OutOfSeason" then
             text = tr("Chk_OutOfSeason", getText("UI_RZAI_Month_" .. tostring(it.args[1] or 1)), it.args[2] or 0)
+        elseif VAGUE[it.key] and not exactNum then
+            text = tr("Chk_" .. it.key .. "_V")
+            lk = self:lock("extra", "Numbers")
         else
             text = tr("Chk_" .. it.key, it.args[1], it.args[2])
         end
         local _, _, cw = self:cardRect()
-        local lines = wrap(text, cw - 2 * T.pad - 22, "body")
+        local lines = wrap(text, cw - 2 * T.pad - 22 - (lk and 22 or 0), "body")
         for i, l in ipairs(lines) do
-            self:add({ kind = "check", state = i == 1 and it.state or nil, text = l,
+            self:add({ kind = "check", state = i == 1 and it.state or nil, text = l, lock = i == 1 and lk or nil,
                        h = i == #lines and rowH("check") or T.fontH.body + 2 })
         end
     end
@@ -307,16 +375,18 @@ end
 
 function Win:addChance(chance)
     if not chance then return end
-    local exactChance = sandbox().ShowExactChance == true and self:exact()
+    local exactChance = sandbox().ShowExactChance == true and self:can("extra")
     local v = exactChance and (floor(chance + 0.5) .. "%") or tr("Chance_" .. R.chanceBand(chance))
-    self:add({ kind = "kv", icon = "star", label = tr("Chance"), value = v,
+    local lk = (sandbox().ShowExactChance == true and not exactChance) and self:lock("extra", "Numbers") or nil
+    self:add({ kind = "kv", icon = "star", label = tr("Chance"), value = v, lock = lk,
                tone = chance >= 35 and "good" or (chance > 0 and "warn" or "bad") })
 end
 
 function Win:buildBreeding(s)
-    local exact = self:exact()
-    if R.canBreedSpecies(s) and (s.female or s.mate) then self:addDedicatedWarning() end
-    if not R.canBreedSpecies(s) or (not s.female and not s.mate) then
+    local exactNum = self:can("extra")
+    local breeds = R.canBreedSpecies(s) and (s.female or s.mate)
+    if breeds then self:addDedicatedWarning() end
+    if not breeds then
         self:add({ kind = "section", text = tr("Sec_Breeding"), icon = "bottle" })
         self:addLines(tr("NoBreedingSpecies"), "label")
         return
@@ -324,52 +394,85 @@ function Win:buildBreeding(s)
 
     if s.female and R.isEggLayer(s) then
         self:add({ kind = "section", text = tr("Sec_Eggs"), icon = "egg" })
-        if s.fertilized then
+        if not self:can("breedingStatus") then
+            self:addLocked("breedingStatus", "BreedingStatus")
+        elseif s.fertilized then
             local fw = R.fertilizedWindow(s)
-            self:add({ kind = "kv", icon = "egg", label = tr("Fertilized"),
-                       value = exact and tr("FertileHours", fw.hoursLeft) or tr("Yes"), tone = "good" })
+            self:add({ kind = "kv", icon = "egg", label = tr("Fertilized"), tone = "good",
+                       value = exactNum and tr("FertileHours", fw.hoursLeft) or tr("Yes"),
+                       lock = (not exactNum) and self:lock("extra", "Numbers") or nil })
         else
             self:add({ kind = "kv", icon = "egg", label = tr("Fertilized"), value = tr("No") })
         end
         self:addLines(tr("EggsExplain"), "dim", "meta")
         self:add({ kind = "gap" })
-    elseif s.female and s.pregnant then
-        local p = R.pregnancy(s)
-        self:add({ kind = "section", text = tr("Sec_Pregnancy"), icon = "bottle" })
-        if exact then
-            self:add({ kind = "bar", icon = "calendar", label = tr("PregnancyDay", p.day, p.total),
-                       value = p.pct, tone = "good", right = p.pct .. "%" })
-            self:add({ kind = "kv", icon = "clock", label = tr("BirthIn"), value = tr("Days", p.left) })
-            if s.minBaby and s.maxBaby then
-                self:add({ kind = "kv", icon = "paw", label = tr("Litter"), value = tr("LitterRange", s.minBaby, s.maxBaby) })
+    elseif s.female then
+        local seen, stage = self:visiblePregnancy(s)
+        if not self:can("breedingStatus") then
+            self:add({ kind = "section", text = tr("Sec_Pregnancy"), icon = "bottle" })
+            self:addLocked("breedingStatus", "BreedingStatus")
+            self:add({ kind = "gap" })
+        elseif seen then
+            local p = R.pregnancy(s)
+            self:add({ kind = "section", text = tr("Sec_Pregnancy"), icon = "bottle" })
+            if stage then
+                self:add({ kind = "kv", icon = "bottle", label = tr("PregnancyStage"),
+                           value = getText("IGUI_Animal_Pregnancy_" .. stage), tone = "good",
+                           lock = (not self:can("pregnancyPrecise")) and self:lock("pregnancyPrecise", "PregnancyPrecise") or nil })
             end
-        else
-            local stg = p.pct < 25 and "Begin" or (p.pct < 70 and "Gestating" or (p.pct < 95 and "Almost" or "Ready"))
-            self:add({ kind = "kv", icon = "calendar", label = tr("Sec_Pregnancy"), value = getText("IGUI_Animal_Pregnancy_" .. stg) })
+            if exactNum then
+                self:add({ kind = "bar", icon = "calendar", label = tr("PregnancyDay", p.day, p.total),
+                           value = p.pct, tone = "good", right = p.pct .. "%" })
+                self:add({ kind = "kv", icon = "clock", label = tr("BirthIn"), value = tr("Days", p.left) })
+                if s.minBaby and s.maxBaby then
+                    self:add({ kind = "kv", icon = "paw", label = tr("Litter"), value = tr("LitterRange", s.minBaby, s.maxBaby) })
+                end
+            else
+                self:add({ kind = "kv", icon = "calendar", label = tr("BirthIn"), lock = self:lock("extra", "Numbers", true) })
+            end
+            for _, risk in ipairs(p.risks) do
+                local key = risk == "Stress" and "stressDetail" or "healthDetail"
+                if self:can(key) then
+                    self:add({ kind = "check", state = "warn", text = tr("Risk_" .. risk) })
+                end
+            end
+            self:addLines(tr("PregnancyExplain"), "dim", "meta")
+            return   -- gravida: a secao de gestacao basta
         end
-        for _, risk in ipairs(p.risks) do
-            self:add({ kind = "check", state = "warn", text = tr("Risk_" .. risk) })
-        end
-        self:addLines(tr("PregnancyExplain"), "dim", "meta")
-        self:add({ kind = "gap" })
     end
 
-    if s.female and s.pregnant and not R.isEggLayer(s) then
-        return   -- ja gravida: a secao de gestacao acima basta
-    end
     if s.female then
         self:add({ kind = "section", text = tr(R.isEggLayer(s) and "Sec_HowFertilize" or "Sec_HowPregnant"), icon = "check" })
-        local list = R.femaleChecklist(s)
-        self:addChecklist(list)
-        self:addChance(list.chance)
-        if not s.pregnant and not R.isEggLayer(s) and s.pregnantPeriod > 0 then
-            self:add({ kind = "kv", icon = "calendar", label = tr("GestationLength"), value = tr("Days", s.pregnantPeriod) })
+        if not self:can("checklist") then
+            self:addLocked("checklist", "Checklist")
+        else
+            local view = s
+            if s.pregnant and not (self:visiblePregnancy(s)) then
+                -- o jogador ainda nao percebe a gestacao (vanilla): a lista nao entrega o segredo
+                view = {}
+                for k, v in pairs(s) do view[k] = v end
+                view.pregnant = false
+            end
+            local list = R.femaleChecklist(view)
+            self:addChecklist(list)
+            self:addChance(list.chance)
+            if not R.isEggLayer(s) and s.pregnantPeriod > 0 then
+                if exactNum then
+                    self:add({ kind = "kv", icon = "calendar", label = tr("GestationLength"), value = tr("Days", s.pregnantPeriod) })
+                else
+                    self:add({ kind = "kv", icon = "calendar", label = tr("GestationLength"), lock = self:lock("extra", "Numbers", true) })
+                end
+            end
         end
     else
         self:add({ kind = "section", text = tr("Sec_HowBreedMale"), icon = "check" })
-        local list = R.maleChecklist(s)
-        self:addChecklist(list)
-        self:addChance(list.chance)
+        if not self:can("maleReady") then
+            self:addLocked("maleReady", "MaleReady")
+        else
+            local list = R.maleChecklist(s)
+            self:addChecklist(list)
+            self:addChance(list.chance)
+        end
     end
     self:add({ kind = "gap" })
     self:addLines(tr("BreedingExplain"), "dim", "meta")
@@ -377,31 +480,39 @@ end
 
 function Win:buildGenetics(s)
     self:add({ kind = "section", text = tr("Sec_Disorders"), icon = "dna" })
-    local ds = Dis.resolve(s.disorders)
-    if #ds == 0 then
-        self:add({ kind = "check", state = "ok", text = tr("NoDisorders") })
-    end
-    local _, _, cw = self:cardRect()
-    for _, d in ipairs(ds) do
-        local name = d.key and tr("Dis_" .. d.key) or d.raw
-        self:add({ kind = "disorder", icon = d.icon, tone = d.tone, text = name })
-        local desc = d.key and tr("DisTip_" .. d.key) or tr("DisUnknown")
-        for _, l in ipairs(wrap(desc, cw - 2 * T.pad - 22, "meta")) do
-            self:add({ kind = "line", text = l, color = "label", font = "meta", indent = 22 })
+    if not self:can("extra") then
+        self:addLocked("extra", "Disorders")
+    else
+        local ds = Dis.resolve(s.disorders)
+        if #ds == 0 then
+            self:add({ kind = "check", state = "ok", text = tr("NoDisorders") })
         end
-        self:add({ kind = "gap", h = T.space.xs })
+        local _, _, cw = self:cardRect()
+        for _, d in ipairs(ds) do
+            local name = d.key and tr("Dis_" .. d.key) or d.raw
+            self:add({ kind = "disorder", icon = d.icon, tone = d.tone, text = name })
+            local desc = d.key and tr("DisTip_" .. d.key) or tr("DisUnknown")
+            for _, l in ipairs(wrap(desc, cw - 2 * T.pad - 22, "meta")) do
+                self:add({ kind = "line", text = l, color = "label", font = "meta", indent = 22 })
+            end
+            self:add({ kind = "gap", h = T.space.xs })
+        end
     end
     if sandbox().ShowGenes ~= false and #s.genes > 0 then
         self:add({ kind = "gap" })
         self:add({ kind = "section", text = tr("Sec_Genes"), icon = "chart" })
-        local exact = self:exact()
+        -- genes: so o nivel proprio (GenesSkill), com ou sem o modo vanilla
+        if not self:can("genes") then
+            self:addLocked("genes", "Genes")
+            return
+        end
         for _, g in ipairs(s.genes) do
             local v = tonumber(g.value) or 0
-            local key = "UI_RZAI_Gene_" .. string.lower(tostring(g.name))
-            local label = getText(key)
-            if label == key then label = tostring(g.name) end
+            local gk = "UI_RZAI_Gene_" .. string.lower(tostring(g.name))
+            local label = getText(gk)
+            if label == gk then label = tostring(g.name) end
             self:add({ kind = "bar", label = label, value = min(100, max(0, v * 100)), tone = "info",
-                       right = exact and string.format("%.2f", v) or nil, noIcon = true })
+                       right = string.format("%.2f", v), noIcon = true })
         end
         self:addLines(tr("GenesExplain"), "dim", "meta")
     end
@@ -453,18 +564,30 @@ function Win:drawHeader()
         x = x + w + T.space.xs
     end
     local stage = R.lifeStage(s)
-    chip(tr("Stage_" .. stage), stage == "Adult" and "good" or (stage == "Old" and "warn" or "info"), "clock")
-    if s.pregnant then chip(tr("Chip_Pregnant"), "good", "bottle") end
-    if s.fertilized then chip(tr("Chip_Fertilized"), "good", "egg") end
+    if self:can("ageStage") then
+        chip(tr("Stage_" .. stage), stage == "Adult" and "good" or (stage == "Old" and "warn" or "info"), "clock")
+    end
+    if s.pregnant and self:can("breedingStatus") and (self:visiblePregnancy(s)) then chip(tr("Chip_Pregnant"), "good", "bottle") end
+    if s.fertilized and self:can("breedingStatus") then chip(tr("Chip_Fertilized"), "good", "egg") end
     if (s.health or 1) < 0.5 then chip(tr("Chip_Sick"), "bad", "heart") end
-    if (s.stress or 0) > R.STRESS_LOSE_BABY then chip(tr("Chip_Stressed"), "bad", "warning") end
-    if s.disorders and #s.disorders > 0 then chip(tr("Chip_Disorders", #s.disorders), "warn", "dna") end
+    if (s.stress or 0) > R.STRESS_LOSE_BABY and self:can("stressDetail") then chip(tr("Chip_Stressed"), "bad", "warning") end
+    if s.disorders and #s.disorders > 0 and self:can("extra") then chip(tr("Chip_Disorders", #s.disorders), "warn", "dna") end
+end
+
+-- cadeado no fim da linha (informacao parcial escondida)
+function Win:drawLockMark(x, y, w, h)
+    I.draw(self, "lock", x + w - 16, y + floor((h - 16) / 2), 16, "dim")
 end
 
 function Win:drawRow(row, x, y, w)
     local h = row.h
     local midText = y + floor((h - T.fontH.body) / 2)
     local midIcon = y + floor((h - 16) / 2)
+    local lk = row.lock
+    local markW = (lk and not lk.full) and 22 or 0
+    if lk then
+        self.lockHits[#self.lockHits + 1] = { x = x, y = y, w = w, h = h, lock = lk }
+    end
     if row.kind == "section" then
         local tx = x
         if row.icon then
@@ -480,31 +603,41 @@ function Win:drawRow(row, x, y, w)
         end
         local labelW = row.noIcon and (LABEL_W + 22) or LABEL_W
         D.text(self, D.truncate(row.label, labelW - T.space.xs, "body"), lx, midText, "label", "body")
-        local rightW = row.right and 48 or 0
+        local rightW = (row.right and 48 or 0) + markW
         local bx = x + 22 + LABEL_W
         local bw = w - (bx - x) - rightW - (rightW > 0 and T.space.sm or 0)
         D.bar(self, bx, y + floor((h - 8) / 2), bw, 8, row.value, row.tone)
-        if row.right then D.text(self, row.right, x + w, midText, row.tone == "info" and "label" or row.tone, "body", "right") end
+        if row.right then D.text(self, row.right, x + w - markW, midText, row.tone == "info" and "label" or row.tone, "body", "right") end
     elseif row.kind == "kv" then
         I.draw(self, row.icon or "info", x, midIcon, 16, "label")
         D.text(self, D.truncate(row.label, LABEL_W - T.space.xs, "body"), x + 22, midText, "label", "body")
         local vx = x + 22 + LABEL_W
-        D.text(self, D.truncate(tostring(row.value or ""), w - (vx - x), "body"), vx, midText, row.tone or "text", "body")
+        if lk and lk.full then
+            I.draw(self, "lock", vx, midIcon, 16, "warn")
+            D.text(self, D.truncate(tr("Locked", lk.level), w - (vx - x) - 22, "body"), vx + 22, midText, "warn", "body")
+        else
+            D.text(self, D.truncate(tostring(row.value or ""), w - (vx - x) - markW, "body"), vx, midText, row.tone or "text", "body")
+        end
     elseif row.kind == "check" then
         if row.state == "custom" then
             I.draw(self, row.icon, x, y + 1, 16, row.tone)
             D.text(self, D.truncate(row.text, w - 22, "body"), x + 22, y + 1, row.tone, "body")
         else
             if row.state then I.draw(self, STATE_ICON[row.state] or "info", x, y + 1, 16, STATE_TONE[row.state] or "dim") end
-            D.text(self, D.truncate(row.text, w - 22, "body"), x + 22, y + 1, row.state == "fail" and "text" or "label", "body")
+            D.text(self, D.truncate(row.text, w - 22 - markW, "body"), x + 22, y + 1, row.state == "fail" and "text" or "label", "body")
         end
     elseif row.kind == "line" then
-        local ix = x + (row.indent or 0)
-        D.text(self, row.text, ix, y, row.color or "label", row.font or "body")
+        D.text(self, row.text, x + (row.indent or 0), y, row.color or "label", row.font or "body")
+    elseif row.kind == "locked" then
+        I.draw(self, "lock", x, y, 16, "warn")
+        local ly = y
+        for i = 1, #row.lines do
+            D.text(self, row.lines[i], x + 22, ly, "warn", "body")
+            ly = ly + row.lineH
+        end
     elseif row.kind == "alert" then
-        local bh = h
-        D.fill(self, x, y, w, bh, "card", "bad", 0.12)
-        D.outline(self, x, y, w, bh, "card", "bad", 0.9)
+        D.fill(self, x, y, w, h, "card", "bad", 0.12)
+        D.outline(self, x, y, w, h, "card", "bad", 0.9)
         local ix, iy = x + T.space.sm, y + T.space.sm
         I.draw(self, "warning", ix, iy, 16, "bad")
         local tx = ix + 22
@@ -518,6 +651,7 @@ function Win:drawRow(row, x, y, w)
         I.draw(self, row.icon or "dna", x, midIcon, 16, row.tone)
         D.text(self, D.truncate(row.text, w - 22, "body"), x + 22, midText, row.tone == "good" and "good" or "text", "body")
     end
+    if lk and not lk.full and row.kind ~= "locked" then self:drawLockMark(x, y, w, h) end
 end
 
 function Win:prerender()
@@ -529,6 +663,7 @@ function Win:prerender()
     D.fill(self, x, y, w, h, "bot8", "card")
     D.outline(self, x, y, w, h, "bot8", "border")
 
+    self.lockHits = {}
     local top, bottom = y + T.pad, y + h - T.pad
     local ry = top - (self.scroll or 0)
     for i = 1, #self.rows do
@@ -550,6 +685,43 @@ function Win:prerender()
         local ty = top + floor((trackH - thumbH) * (self.scroll or 0) / maxScroll)
         D.rect(self, x + w - 5, ty, 3, thumbH, "border")
     end
+end
+
+--- Dica do cadeado sob o mouse: o que o nivel desbloqueia e o nivel atual do jogador.
+function Win:drawLockTip()
+    if self.isCollapsed or not self.lockHits then return end
+    local mx, my = self:getMouseX(), self:getMouseY()
+    local hit
+    for i = 1, #self.lockHits do
+        local r = self.lockHits[i]
+        if mx >= r.x and mx < r.x + r.w and my >= r.y and my < r.y + r.h then hit = r; break end
+    end
+    if not hit then return end
+    local lk = hit.lock
+    local title = tr("Locked", lk.level)
+    local lines = wrap(tr("LockWhat_" .. lk.what), TIP_W - 2 * T.space.sm, "body")
+    local your = tr("LockYour", self.levels and self.levels.skill or 0)
+    local lineH = T.fontH.body + 2
+    local th = 2 * T.space.sm + T.fontH.body + T.space.xs + (#lines + 1) * lineH + T.space.xs
+    local tx = min(mx + 16, self.width - TIP_W - T.space.xs)
+    local ty = my + 20
+    if ty + th > self.height - T.space.xs then ty = my - th - 8 end
+    D.panel(self, tx, ty, TIP_W, th, "card", "title", "border")
+    I.draw(self, "lock", tx + T.space.sm, ty + T.space.sm, 16, "warn")
+    D.text(self, title, tx + T.space.sm + 22, ty + T.space.sm, "warn", "body")
+    local ly = ty + T.space.sm + T.fontH.body + T.space.xs
+    for i = 1, #lines do
+        D.text(self, lines[i], tx + T.space.sm, ly, "text", "body")
+        ly = ly + lineH
+    end
+    D.text(self, your, tx + T.space.sm, ly + T.space.xs, "dim", "body")
+    self.tipShown = hit
+end
+
+function Win:render()
+    RZUI.Window.render(self)
+    self.tipShown = nil
+    self:drawLockTip()
 end
 
 -- Abrir ----------------------------------------------------------------------------------------

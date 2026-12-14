@@ -169,6 +169,26 @@ def rules():
     print("2) regras: estacao, chance, doencas de fertilidade, checklists femea/macho, gestacao, tempo")
 
 
+# ---------- 2b) niveis (modo vanilla) ---------------------------------------------------------
+def levels():
+    lua.execute("R = RZAnimalInfo.Rules")
+    check(lua.eval("R.need(R.levelCfg(false, 0, 7), 'weight')") == 0, "modo desligado: tudo livre")
+    check(lua.eval("R.need(R.levelCfg(true, 0, 7), 'breedingStatus')") == 3, "gestacao no nivel 3 (vanilla skillLvl > 2)")
+    check(lua.eval("R.need(R.levelCfg(true, 0, 7), 'maleReady')") == 4, "macho pronto no nivel 4 (vanilla > 3)")
+    check(lua.eval("R.need(R.levelCfg(true, 0, 7), 'weight')") == 5, "peso no nivel 5 (vanilla > 4)")
+    check(lua.eval("R.need(R.levelCfg(true, 0, 6), 'extra')") == 6, "nivel extra vem da sandbox")
+    check(lua.eval("R.need(R.levelCfg(false, 0, 7, 4), 'genes')") == 4, "nivel dos genes vale mesmo com o modo vanilla desligado")
+    check(lua.eval("R.need(R.levelCfg(false, 0, 7, 0), 'genes')") == 0, "genes 0 = sem nivel")
+    check(lua.eval("R.can(R.levelCfg(true, 5, 7), 'checklist')") is True and lua.eval("R.can(R.levelCfg(true, 4, 7), 'checklist')") is False,
+          "checklist da femea libera no 5")
+    # gestacao como o vanilla: abaixo de 5 so percebe a partir de 20%
+    check(lua.eval("R.pregnancyStageVanilla(0.15, 3)") == "No" and lua.eval("R.pregnancyStageVanilla(0.15, 5)") == "Begin",
+          "nivel 5 percebe a gestacao mais cedo")
+    check(lua.eval("R.pregnancyStageVanilla(0.7, 3)") == "Gestating" and lua.eval("R.pregnancyStageVanilla(0.7, 5)") == "Almost",
+          "faixas de gestacao iguais ao ISAnimalUI")
+    print("2b) niveis de Cuidados com Animais iguais ao vanilla (3/4/5) + nivel extra")
+
+
 # ---------- 3) doencas ---------------------------------------------------------------------------
 def disorders(game):
     gdef = game / "media" / "lua" / "shared" / "Definitions" / "animal" / "AnimalGenomeDefinitions.lua"
@@ -227,6 +247,9 @@ function __makeAnimal(o)
   a.getHutch = function() return nil end
   a.getVehicle = function() return nil end
   a.getDZone = function() return o.zone end
+  a.getHealthText = function(_, cheat, lvl) return lvl < 5 and "Saudável" or "Saudável!" end
+  a.getStressTxt = function(_, cheat, lvl) return lvl < 4 and "Calmo" or "Calmo!" end
+  a.getAgeText = function(_, cheat, lvl) return lvl < 4 and "Adulto" or "Adulto!" end
   a.getHealth = function() return v("health", 0.92) end
   a.getHunger = function() return v("hunger", 0.35) end
   a.getThirst = function() return v("thirst", 0.12) end
@@ -258,9 +281,10 @@ function __makeZone(animals)
   return { getName = function() return "Pasto Norte" end, getAnimalsConnected = function() return __jlist(animals) end }
 end
 function getGameTime() return { getMonth = function() return 4 end } end
-SandboxVars = { AnimalMatingSeason = true, RZAnimalInfo = { RequireSkill = 0, ShowExactChance = false, ShowGenes = true } }
+SandboxVars = { AnimalMatingSeason = true, RZAnimalInfo = { VanillaSkill = false, ExtraSkill = 7, GenesSkill = 0, ShowExactChance = false, ShowGenes = true } }
 Perks = { Husbandry = "Husbandry" }
-__player = { getPerkLevel = function() return 3 end, getCurrentSquare = function() return {} end }
+__skill = 3
+__player = { getPerkLevel = function() return __skill end, getCurrentSquare = function() return {} end }
 function getPlayer() return __player end
 function getSpecificPlayer() return __player end
 __isClient = true
@@ -424,6 +448,92 @@ def window():
     check(lua.eval("FAR:getIsVisible()") is False, "animal longe fecha a ficha")
     print("7) fecha quando o animal morre ou fica longe")
 
+    # 7b) modo vanilla: cadeados e dica
+    lua.execute('''
+      for id, w in pairs(RZAnimalInfoWindow.instances) do w:close() end
+      SandboxVars.RZAnimalInfo.VanillaSkill = true; __skill = 2
+      LZONE = __makeZone({})
+      LCOW = __makeAnimal({ id = 7020, zone = LZONE, pregnant = true, pregnancyTime = 30 })
+      LZONE.getAnimalsConnected = function() return __jlist({ LCOW, BULL }) end
+      RZAI_L = RZAnimalInfo.open(LCOW, __player)
+    ''')
+    L = "RZAI_L"
+    def lframe():
+        ops.clear(); lua.execute(f"__frame({L})"); return list(ops)
+    tx = texts(lframe())
+    check(any(t == "Requer Cuidados com Animais 5" for t in tx), f"nivel 2: peso com cadeado 'Requer ... 5': {tx}")
+    check(any(t == "Saudável" for t in tx) and not any(t == "92%" for t in tx), "nivel 2: saude como texto do jogo, sem %")
+    check(not any(t == "Grávida" for t in tx), "nivel 2: chip de gravida escondido")
+    check(not any("doença" in t for t in tx), "nivel 2: chip de doencas escondido")
+    lua.execute(f'{L}.tabBar:setActive("breeding")')
+    tx = texts(lframe())
+    check(any("nível 3" in t for t in tx), f"nivel 2: gestacao bloqueada pedindo nivel 3: {tx}")
+    lua.execute(f'{L}.tabBar:setActive("genetics")')
+    tx = texts(lframe())
+    check(any(t.endswith("nível 7 para ver as") for t in tx), f"doencas pedem o nivel extra (7): {tx}")
+    check(any(t == "Fertilidade" for t in tx), "genes so dependem do GenesSkill (0 aqui), nao do nivel extra")
+    # dica ao passar o mouse sobre o cadeado
+    lua.execute(f'{L}.tabBar:setActive("status")')
+    lframe()
+    hit = lua.eval(f"{L}.lockHits[1]")
+    check(hit is not None, "linhas bloqueadas registram area da dica")
+    ax, ay = lua.eval(f"{L}:absX()"), lua.eval(f"{L}:absY()")
+    lua.execute(f"__mousemove({L}, {ax + hit.x + 5}, {ay + hit.y + 3})")
+    tx = texts(lframe())
+    check(lua.eval(f"{L}.tipShown ~= nil") and any("Você está no nível 2." in t for t in tx),
+          f"dica mostra o que libera e o nivel atual: {tx[-6:]}")
+    lua.execute(f"__mousemove({L}, -1000, -1000)")
+    # nivel 3, gestacao em 30/280 (~11%): o vanilla ainda nao percebe abaixo do nivel 5
+    lua.execute(f'__skill = 3; __now = __now + 1001; {L}.tabBar:setActive("breeding")')
+    tx = texts(lframe())
+    check(not any(t == "Gestação" for t in tx) and any("nível 5" in t for t in tx),
+          f"nivel 3 com gestacao em 11%: nao percebe e o checklist pede nivel 5: {tx}")
+    lua.execute(f'__skill = 5; __now = __now + 1001; {L}:update()')
+    tx = texts(lframe())
+    check(any(t == "Gestação" for t in tx) and any(t == "Começando" or "Gest" in t for t in tx), "nivel 5 percebe a gestacao em 11%")
+    check(any(t == "Requer Cuidados com Animais 7" for t in tx), "dias exatos da gestacao pedem o nivel extra")
+    lua.execute(f'__skill = 10; __now = __now + 1001; {L}:update()')
+    tx = texts(lframe())
+    check(not any(t.startswith("Requer") for t in tx), "nivel 10: nada bloqueado")
+    raw = [t for t in tx if t.startswith("UI_RZAI_")]
+    check(not raw, f"texto sem traducao (modo vanilla): {raw[:5]}")
+    lua.execute(f"{L}:close(); SandboxVars.RZAnimalInfo.VanillaSkill = false; __skill = 3")
+    print("7b) modo vanilla: niveis 3/4/5, nivel extra, cadeado com nivel e dica no mouse")
+
+    # 7a) padroes sem sandbox salva: modo vanilla ligado, genes no 6
+    lua.execute('''
+      __saveSB = SandboxVars.RZAnimalInfo; SandboxVars.RZAnimalInfo = nil
+      RZAI_D = RZAnimalInfo.open(__makeAnimal({ id = 7040 }), __player)
+      __dcfg = RZAI_D:cfg()
+      RZAI_D:close(); SandboxVars.RZAnimalInfo = __saveSB
+    ''')
+    check(lua.eval("__dcfg.on") is True and lua.eval("__dcfg.genes") == 6 and lua.eval("__dcfg.extra") == 7,
+          "padrao: modo vanilla ligado, genes no 6, extra no 7")
+    sb = (LUA_DIR.parent / "sandbox-options.txt").read_text(encoding="utf-8")
+    import re as _re
+    def sbdef(name):
+        m = _re.search(r"option RZAnimalInfo\." + name + r"\s*\{[^}]*default\s*=\s*(\w+)", sb)
+        return m and m.group(1)
+    check(sbdef("VanillaSkill") == "true" and sbdef("GenesSkill") == "6" and sbdef("ExtraSkill") == "7",
+          "sandbox-options.txt com os mesmos padroes do Lua")
+    print("7a) padroes: vanilla ligado, genes no nivel 6 (sandbox e Lua iguais)")
+
+    # 7c) nivel proprio dos genes (sem o modo vanilla)
+    lua.execute('''
+      SandboxVars.RZAnimalInfo.GenesSkill = 4; __skill = 3
+      RZAI_G = RZAnimalInfo.open(__makeAnimal({ id = 7030 }), __player)
+      RZAI_G.tabBar:setActive("genetics")
+    ''')
+    ops.clear(); lua.execute("__frame(RZAI_G)"); tx = texts(list(ops))
+    check(any(t == "Nervoso" for t in tx), "doencas continuam visiveis (modo vanilla desligado)")
+    check(not any(t == "Fertilidade" for t in tx) and any("nível 4 para ver os genes" in t for t in tx),
+          f"genes pedem o nivel 4 configurado: {tx}")
+    lua.execute('__skill = 4; __now = __now + 1001; RZAI_G:update()')
+    ops.clear(); lua.execute("__frame(RZAI_G)"); tx = texts(list(ops))
+    check(any(t == "Fertilidade" for t in tx), "no nivel 4 os genes aparecem")
+    lua.execute("RZAI_G:close(); SandboxVars.RZAnimalInfo.GenesSkill = 0; __skill = 3")
+    print("7c) nivel dos genes (GenesSkill): cadeado com o nivel e libera ao alcancar")
+
     # 8) menu
     new_context()
     lua.execute("AnimalContextMenu.doMenu(0, CTX, COW, false)")
@@ -500,6 +610,25 @@ def previews(outdir):
     ''')
     frame()
     K.rasterize(frame(), "animalinfo_reproducao_checklist.png", outdir, crop=crop, scale=1)
+    # modo vanilla, nivel 2: cadeados + dica sobre o primeiro cadeado
+    lua.execute('''
+      SandboxVars.RZAnimalInfo.VanillaSkill = true; __skill = 2; __now = __now + 1001
+      RZAI_W:update(); RZAI_W.tabBar:setActive("status")
+    ''')
+    frame()
+    hit = lua.eval(f"{W}.lockHits[1]")
+    lua.execute(f"__mousemove({W}, {lua.eval(f'{W}:absX()') + hit.x + 5}, {lua.eval(f'{W}:absY()') + hit.y + 3})")
+    frame()
+    K.rasterize(frame(), "animalinfo_nivel_status.png", outdir, crop=crop, scale=1)
+    lua.execute(f"__mousemove({W}, -1000, -1000)")
+    lua.execute(f'{W}.tabBar:setActive("breeding")')
+    frame()
+    K.rasterize(frame(), "animalinfo_nivel_reproducao.png", outdir, crop=crop, scale=1)
+    lua.execute("SandboxVars.RZAnimalInfo.VanillaSkill = false; SandboxVars.RZAnimalInfo.GenesSkill = 4; __now = __now + 1001")
+    lua.execute(f'{W}:update(); {W}.tabBar:setActive("genetics")')
+    frame()
+    K.rasterize(frame(), "animalinfo_nivel_genes.png", outdir, crop=crop, scale=1)
+    lua.execute("SandboxVars.RZAnimalInfo.GenesSkill = 0; __skill = 3")
 
 
 def main():
@@ -511,6 +640,7 @@ def main():
     load_game_defs(args.game)
     defs_numbers()
     rules()
+    levels()
     disorders(args.game)
     window()
     server()
