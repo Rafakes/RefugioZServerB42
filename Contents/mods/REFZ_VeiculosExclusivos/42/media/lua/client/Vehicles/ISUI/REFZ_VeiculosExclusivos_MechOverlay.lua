@@ -26,6 +26,7 @@
 ISCarMechanicsOverlay.CarList["Base.92nissanGTRExclusive"] = {imgPrefix = "92nissanGTR_", x=10, y=30};
 ISCarMechanicsOverlay.CarList["Base.92nissanGTRExclusive1"] = {imgPrefix = "92nissanGTR_", x=10, y=30};
 ISCarMechanicsOverlay.CarList["Base.92nissanGTRMilitar"] = {imgPrefix = "92nissanGTR_", x=10, y=30};
+ISCarMechanicsOverlay.CarList["Base.92nissanGTRPulseGlow"] = {imgPrefix = "92nissanGTR_", x=10, y=30};
 ISCarMechanicsOverlay.CarList["Base.89trooperOPRefugioZ"] = {imgPrefix = "89trooper_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.89trooperOPRefugioZWorn"] = {imgPrefix = "89trooper_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.89trooperOPRefugioZMilitar"] = {imgPrefix = "89trooper_", x=10, y=0};
@@ -52,6 +53,7 @@ ISCarMechanicsOverlay.CarList["Base.87fordB700_Caravana"] = {imgPrefix = "87ford
 ISCarMechanicsOverlay.CarList["Base.87fordB700_AqueleScoob"] = {imgPrefix = "87fordB700_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.87fordB700_CaravanaVermelho"] = {imgPrefix = "87fordB700_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.87fordB700_Acamp"] = {imgPrefix = "87fordB700_", x=10, y=0};
+ISCarMechanicsOverlay.CarList["Base.87fordB700_MilitarBrasil"] = {imgPrefix = "87fordB700_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.84gageV300apcAniver"] = {imgPrefix = "84gageV300_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.62daimlerFerretMk2REF"] = {imgPrefix = "62daimlerFerret_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.88chevyS10REF"] = {imgPrefix = "88chevyS10_", x=10, y=30};
@@ -78,3 +80,12 @@ ISCarMechanicsOverlay.CarList["Base.69fordMustangUBCAlek"] = {imgPrefix = "69for
 ISCarMechanicsOverlay.CarList["Base.93fordF350pdTakahashi"] = {imgPrefix = "93fordF350_", x=10, y=10};
 ISCarMechanicsOverlay.CarList["Base.69miniIJ_Gigi"] = {imgPrefix = "69mini_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.93chevySilveradoXClongRangerAlek"] = {imgPrefix = "93chevySilveradoXClong_", x=10, y=10};
+ISCarMechanicsOverlay.CarList["Base.97bushmasterCyber"] = {imgPrefix = "97bushmaster_", x=10, y=30};
+ISCarMechanicsOverlay.CarList["Base.97bushmasterCyberMilitar"] = {imgPrefix = "97bushmaster_", x=10, y=30};
+ISCarMechanicsOverlay.CarList["Base.97bushmasterAlek"] = {imgPrefix = "97bushmaster_", x=10, y=30};
+ISCarMechanicsOverlay.CarList["Base.78lamboCountachLP400SViceNeon"] = {imgPrefix = "78lamboCountach_", x=10, y=0};
+ISCarMechanicsOverlay.CarList["Base.78lamboCountachLP400ScbViceNeon"] = {imgPrefix = "78lamboCountach_", x=10, y=0};
+ISCarMechanicsOverlay.CarList["Base.78lamboCountachLP400SMiami"] = {imgPrefix = "78lamboCountach_", x=10, y=0};
+ISCarMechanicsOverlay.CarList["Base.78lamboCountachLP400ScbMiami"] = {imgPrefix = "78lamboCountach_", x=10, y=0};
+ISCarMechanicsOverlay.CarList["Base.78lamboCountachLP400SMiamiGlow"] = {imgPrefix = "78lamboCountach_", x=10, y=0};
+ISCarMechanicsOverlay.CarList["Base.78lamboCountachLP400ScbMiamiGlow"] = {imgPrefix = "78lamboCountach_", x=10, y=0};

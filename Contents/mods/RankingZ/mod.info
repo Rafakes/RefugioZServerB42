@@ -5,7 +5,7 @@ description=Zumbis mortos e Tempo de sobrevivencia, em uma janela compacta abert
 description=Otimizado para servidores 30+: snapshot em lote, ranking montado sob demanda e nenhum
 description=broadcast automatico.
 description=
-description=Requer NeatUI_Framework no CLIENTE (UI). Integracao opcional com The Survival Triade.
+description=Requer o mod RZ_UIKit no CLIENTE (UI; dependencia soft, sem require= no mod.info). Integracao opcional com The Survival Triade.
 author=rafa_ / Refugio Z
 tags=Build 42,Multiplayer,UI,QoL
 pzversion=42

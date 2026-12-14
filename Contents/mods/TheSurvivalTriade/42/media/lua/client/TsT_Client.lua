@@ -5,6 +5,7 @@
 
 require "ISUI/ISPanel"
 require "ISUI/ISButton"
+require "TsT_UI_Style"
 
 TsT = TsT or {}
 TsT.Client = {}
@@ -41,8 +42,13 @@ local function applySnapshotToLocal(pos, args)
     if args.survivorProgress ~= nil then pos.survivorProgress = cloneTable(args.survivorProgress) end
     if args.advancedProgress ~= nil then pos.advancedProgress = cloneTable(args.advancedProgress) end
     if args.money ~= nil then pos.money = args.money end
-    if args.activeMission ~= nil or pos.activeMission ~= nil then pos.activeMission = args.activeMission end
-    if args.activeMissionData ~= nil then pos.activeMissionData = cloneTable(args.activeMissionData) end
+    -- Every snapshot the server sends carries the held missions; an empty map
+    -- may arrive as nil, which still means "none held".
+    pos.activeMissions = cloneTable(args.activeMissions or {})
+    -- Drop the old single-mission fields a pre-update local copy may still
+    -- carry, so ensureReformData does not migrate a stale mission back in.
+    pos.activeMission = nil
+    pos.activeMissionData = nil
     if args.eventContrib ~= nil then pos.eventContrib = cloneTable(args.eventContrib) end
     if args.pendingEventRewards ~= nil then pos.pendingEventRewards = cloneTable(args.pendingEventRewards) end
     if args.lastDailyCompletionTime ~= nil then pos.lastDailyCompletionTime = args.lastDailyCompletionTime end
@@ -62,18 +68,19 @@ local function onPlayerUpdate(player)
     -- The held daily can be on any specialization now, so scan for it.
     local _, pathData = TsT.getActiveDailyContext(pos)
     local hasDaily = pathData and pathData.activeDailyMission
-    if not pos.activeMission and not hasDaily then return end
+    if not TsT.hasActiveMission(pos) and not hasDaily then return end
 
     tickCounter = tickCounter + 1
     if tickCounter < 15 then return end
     tickCounter = 0
 
-    local mission = TsT.getMissionById(pos.activeMission)
-    if mission and (mission.type == "KILL" or mission.type == "MIXED") and mission.objectives and mission.objectives.kills then
-        local data = pos.activeMissionData or {}
-        local kills = getMissionKillProgress(player, data)
-        if kills > 0 then
-            halo(player, mission.title .. ": " .. math.min(kills, mission.objectives.kills) .. "/" .. mission.objectives.kills, 255, 200, 100)
+    for _, held in ipairs(TsT.getActiveMissionList(pos)) do
+        local mission = held.mission
+        if (mission.type == "KILL" or mission.type == "MIXED") and mission.objectives and mission.objectives.kills then
+            local kills = getMissionKillProgress(player, held.missionData)
+            if kills > 0 and kills < mission.objectives.kills then
+                halo(player, mission.title .. ": " .. kills .. "/" .. mission.objectives.kills, 255, 200, 100)
+            end
         end
     end
     if hasDaily then
@@ -150,11 +157,14 @@ local function onServerCommand(module, command, args)
     end
 
     if command == "MissionAccepted" then
-        pos.activeMission = args.missionId
-        pos.activeMissionData = cloneTable(args.missionData or {})
+        if args.snapshot then
+            applySnapshotToLocal(pos, args.snapshot)
+        elseif args.pathId then
+            TsT.setActiveMission(pos, args.pathId, args.missionId, cloneTable(args.missionData or {}))
+        end
         halo(player, "Missao aceita.", 100, 200, 255)
         refreshMissionMonitor()
-        if TsT_MissionBoard then TsT_MissionBoard.irParaAtivas() end
+        if TsT_MissionBoard then TsT_MissionBoard.irParaAtivas(args.missionId) end
         return
     end
 
@@ -167,9 +177,11 @@ local function onServerCommand(module, command, args)
     end
 
     if command == "MissionKillProgress" then
-        if args.missionId and pos.activeMission == args.missionId and args.activeKills ~= nil then
-            pos.activeMissionData = pos.activeMissionData or {}
-            pos.activeMissionData.killsRealizados = args.activeKills
+        if type(args.missionKills) == "table" then
+            for missionId, kills in pairs(args.missionKills) do
+                local _, held = TsT.findActiveMission(pos, missionId)
+                if held then held.data.killsRealizados = kills end
+            end
         end
         local _, pathData = TsT.getActiveDailyContext(pos)
         if pathData and args.dailyMissionId and pathData.activeDailyMission == args.dailyMissionId and args.dailyKills ~= nil then
@@ -183,8 +195,8 @@ local function onServerCommand(module, command, args)
 
     if command == "MissionSuccess" then
         if args.snapshot then applySnapshotToLocal(pos, args.snapshot) end
-        pos.activeMission = nil
-        pos.activeMissionData = {}
+        local heldPathId = TsT.findActiveMission(pos, args.missionId)
+        if heldPathId then TsT.clearActiveMission(pos, heldPathId) end
         halo(player, "Missao concluida.", 100, 255, 100)
         if args.survivorComplete and args.stage == "advanced" then
             halo(player, "Todas as especializacoes foram liberadas!", 255, 220, 80)
@@ -198,10 +210,8 @@ local function onServerCommand(module, command, args)
 
     if command == "MissionAbandoned" then
         if args.snapshot then applySnapshotToLocal(pos, args.snapshot) end
-        if pos.activeMission == args.missionId then
-            pos.activeMission = nil
-            pos.activeMissionData = {}
-        end
+        local heldPathId = TsT.findActiveMission(pos, args.missionId)
+        if heldPathId then TsT.clearActiveMission(pos, heldPathId) end
         halo(player, "Missao abandonada.", 220, 120, 80)
         refreshMissionMonitor()
         if TsT_MissionBoard and TsT_MissionBoard.instance then TsT_MissionBoard.instance:refreshContent() end
@@ -289,6 +299,18 @@ local function onServerCommand(module, command, args)
         return
     end
 
+    -- A site mission's last kill landed and its loot bag was dropped where
+    -- it happened (server/TsT_SiteManager.lua).
+    if command == "SiteCleared" then
+        local text = "Local limpo! Uma bolsa de suprimentos caiu por perto."
+        if getText then
+            local value = getText("UI_TsT_Site_Cleared")
+            if value and value ~= "" and value ~= "UI_TsT_Site_Cleared" then text = value end
+        end
+        halo(player, text, 255, 220, 80)
+        return
+    end
+
     if command == "Error" or command == "EventError" then
         halo(player, args.msg or "Erro", 255, 80, 80)
         return
@@ -371,8 +393,8 @@ function TsT_HUDIcon:new(x, y)
     local o = ISPanel:new(x, y, ICON_SIZE, ICON_SIZE)
     setmetatable(o, self)
     self.__index = self
-    o.backgroundColor = { r = 0.05, g = 0.05, b = 0.09, a = 0.92 }
-    o.borderColor = { r = 0.62, g = 0.52, b = 0.18, a = 1.00 }
+    o.background = false          -- the body is drawn in render() (TsT_UI_Style)
+    o.borderColor = { r = 0, g = 0, b = 0, a = 0 }
     o._dragging = false
     o._hasMoved = false
     return o
@@ -402,23 +424,25 @@ function TsT_HUDIcon:render()
     local targetW = showHint and (ICON_SIZE + HINT_GAP + HINT_W) or ICON_SIZE
     if self:getWidth() ~= targetW then self:setWidth(targetW) end
 
-    self:drawRect(0, 0, ICON_SIZE, ICON_SIZE, self.backgroundColor.a, self.backgroundColor.r, self.backgroundColor.g, self.backgroundColor.b)
-    self:drawRectBorder(0, 0, ICON_SIZE, ICON_SIZE, self.borderColor.a, self.borderColor.r, self.borderColor.g, self.borderColor.b)
-    local tex = getTexture("media/textures/UI/pos_icon.png")
+    local hovered = self._dragging or (self.isMouseOver and self:isMouseOver() and self:getMouseX() <= ICON_SIZE)
+    TsT_Style.hudBody(self, ICON_SIZE, hovered)
+    -- The mod's own mission icon, as it always was (kept on purpose).
+    local tex = getTexture("media/textures/UI/TsT_MissionsIcon.png")
     if tex then
         self:drawTextureScaled(tex, 2, 2, ICON_SIZE - 4, ICON_SIZE - 4, 1)
     else
-        self:drawTextCentre("TsT", ICON_SIZE / 2, ICON_SIZE / 2 - 8, 0.95, 0.82, 0.22, 1, UIFont.Medium)
+        local gc = TsT_Style.c.gold
+        self:drawTextCentre("TsT", ICON_SIZE / 2, ICON_SIZE / 2 - 8, gc.r, gc.g, gc.b, 1, TsT_Style.font.title)
     end
 
     if showHint then
         local hintX = ICON_SIZE + HINT_GAP
         local hintY = math.floor((ICON_SIZE - HINT_H) / 2)
         local hintCenterX = hintX + math.floor(HINT_W / 2)
-        self:drawRect(hintX, hintY, HINT_W, HINT_H, 0.88, 0.10, 0.08, 0.02)
-        self:drawRectBorder(hintX, hintY, HINT_W, HINT_H, 1, 0.95, 0.82, 0.22)
-        self:drawTextCentre("Clique aqui!", hintCenterX, hintY + 4, 0.95, 0.82, 0.22, 1, UIFont.Small)
-        self:drawTextCentre("Missoes", hintCenterX, hintY + 20, 0.90, 0.90, 0.90, 1, UIFont.Small)
+        TsT_Style.hudHint(self, hintX, hintY, HINT_W, HINT_H)
+        local gc, tc = TsT_Style.c.gold, TsT_Style.c.text
+        self:drawTextCentre("Clique aqui!", hintCenterX, hintY + 4, gc.r, gc.g, gc.b, 1, TsT_Style.font.body)
+        self:drawTextCentre("Missoes", hintCenterX, hintY + 20, tc.r, tc.g, tc.b, 1, TsT_Style.font.body)
     end
 end
 

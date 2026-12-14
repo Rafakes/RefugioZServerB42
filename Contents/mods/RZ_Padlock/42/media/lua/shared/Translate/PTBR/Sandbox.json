@@ -1,0 +1,21 @@
+{
+  "Sandbox_RZPadlock": "RZ Padlock",
+  "Sandbox_RZPadlock_MinDigits": "Tamanho mínimo da senha",
+  "Sandbox_RZPadlock_MinDigits_tooltip": "Quantidade mínima de dígitos da senha (o máximo é 8).",
+  "Sandbox_RZPadlock_MaxAttempts": "Tentativas antes do bloqueio",
+  "Sandbox_RZPadlock_MaxAttempts_tooltip": "Senhas erradas seguidas, por jogador e por porta, antes de bloquear novas tentativas.",
+  "Sandbox_RZPadlock_LockoutSeconds": "Bloqueio (segundos)",
+  "Sandbox_RZPadlock_LockoutSeconds_tooltip": "Tempo sem poder tentar de novo depois de esgotar as tentativas.",
+  "Sandbox_RZPadlock_RememberCode": "Lembrar quem acertou a senha",
+  "Sandbox_RZPadlock_RememberCode_tooltip": "Quem já digitou a senha certa não precisa digitar de novo naquela porta, até a senha ser trocada.",
+  "Sandbox_RZPadlock_Indestructible": "Porta trancada indestrutível",
+  "Sandbox_RZPadlock_Indestructible_tooltip": "Porta com cadeado trancado não quebra com golpes, zumbis ou marreta. Desligado, arrombar a porta quebra o cadeado.",
+  "Sandbox_RZPadlock_BlockCommercial": "Proibir em local comercial",
+  "Sandbox_RZPadlock_BlockCommercial_tooltip": "Jogadores não instalam cadeado em portas de prédios do mapa que não são residência (loja, posto, armazém, escritório), a não ser que a porta fique dentro da safehouse do jogador. Casas e construções de jogador continuam liberadas.",
+  "Sandbox_RZPadlock_SafehouseOnly": "Só dentro da própria safehouse",
+  "Sandbox_RZPadlock_SafehouseOnly_tooltip": "Só permite instalar cadeado em portas da safehouse do jogador.",
+  "Sandbox_RZPadlock_MaxPerPlayer": "Limite de cadeados por jogador",
+  "Sandbox_RZPadlock_MaxPerPlayer_tooltip": "Quantos cadeados cada jogador pode ter instalados ao mesmo tempo. 0 = sem limite.",
+  "Sandbox_RZPadlock_AdminBypass": "Admin sem restrições",
+  "Sandbox_RZPadlock_AdminBypass_tooltip": "Administradores instalam em qualquer porta (regras de local comercial, safehouse e limite não valem) e destrancam, trocam a senha e removem qualquer cadeado sem digitar a senha."
+}

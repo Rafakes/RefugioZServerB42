@@ -1,12 +1,75 @@
+-- ============================================================
+-- REFZ07_EVE/Client.lua - Janela de EVENTOS do Refugio Z (resgates diarios,
+-- calendario, atualizacoes e configuracoes) + entrada no menu ESC.
+--
+-- Visual: kit do servidor (RZ_UIKit). Base escura neutra, cantos arredondados,
+-- vermelho so em detalhe (linha do titulo, aba ativa, cartao selecionado,
+-- contorno do botao primario, marcador de evento). Verde/amarelo so como
+-- estado e sempre junto de icone + texto. Nenhuma cor/fonte literal aqui:
+-- tudo vem de RZUI.T. Ilustracoes das recompensas vem do kit (RZUI.Art,
+-- media/ui/RZUI/art/rewards/); arte que so este mod tem fica em
+-- media/ui/REFZ07_EVE/Rewards/ e e usada quando o kit nao tem o nome.
+--
+-- Rede, cooldown, calendario e menu ESC sao os mesmos de antes da migracao:
+-- so o desenho e a montagem dos widgets mudaram.
+--
+-- Duas trilhas na aba Resgates: os 7 dias (DailyRewards) em cima e, abaixo, o
+-- resgate de 30 dias (MonthlyRewards), que so libera depois do 7o dia. Quem
+-- decide a trilha do proximo resgate e o servidor (snapshot.track).
+--
+-- Dependencia SOFT do RZ_UIKit (so cliente), como o RankingZ: sem o kit a
+-- janela nao existe (o servidor e o aviso de login no chat seguem normais).
+-- ============================================================
+
 require "REFZ07_EVE/Shared"
-require "ISUI/ISPanel"
-require "ISUI/ISButton"
 require "ISUI/ISLabel"
 
 local M = REFZ07_EVE
-local UI = ISPanel:derive("REFZ07_EVE_UI")
+M.UIKIT_ID = "RZ_UIKit"
+
+-- nil = nao da para saber (tenta mesmo assim). A checagem vem ANTES do require:
+-- um require que falha marca o mod com [ERRORS] mesmo dentro de pcall.
+local function isModActive(modId)
+    if not getActivatedMods then return nil end
+    local ok, result = pcall(function()
+        local mods = getActivatedMods()
+        if not mods then return nil end
+        for i = 0, mods:size() - 1 do
+            if mods:get(i) == modId then return true end
+        end
+        return false
+    end)
+    if not ok then return nil end
+    return result
+end
+
+if isModActive(M.UIKIT_ID) ~= false then
+    pcall(require, "RZUI/Window")
+    pcall(require, "RZUI/TabBar")
+    pcall(require, "RZUI/Button")
+    pcall(require, "RZUI/List")
+    pcall(require, "RZUI/Icons")
+    pcall(require, "RZUI/Toast")
+    pcall(require, "RZUI/Art")
+end
+
+if not (RZUI and RZUI.Window and RZUI.TabBar and RZUI.Button and RZUI.List and RZUI.Icons) then
+    print("[REFZ07_EVE] RZ_UIKit nao esta ativo: janela de EVENTOS desativada (o servidor continua normal).")
+    return
+end
+
+local T = RZUI.T
+local D = RZUI.Draw
+local I = RZUI.Icons
+local floor, max, min = math.floor, math.max, math.min
+
+local function tr(key, ...)
+    return getText("UI_REFZ07_" .. key, ...)
+end
+
 local state = {
     nextDay = 1, campaign = 1, remaining = 0, campaignLength = 7, adminBypass = false, completed = false,
+    monthly = { nextDay = 1, completed = false, length = 0 },
     preferences = { loginNotice = true, eventNotice = true, escBadge = true },
     mutedEvents = {},
 }
@@ -30,47 +93,49 @@ local function send(command, args)
     end
 end
 
--- Ticks the last known cooldown down locally between server polls, so the
--- panel doesn't need to be reopened to see the timer move.
-local function campaignFinished()
-    return state.completed == true
+local function monthlyLength()
+    return #(M.MonthlyRewards or {})
 end
 
+-- Track the next claim comes from: "daily" | "monthly" | nil (nothing left).
+-- The server sends it; an older server (no `track` field) only has the 7 days.
+local function currentTrack()
+    if state.track == "daily" or state.track == "monthly" then return state.track end
+    if state.allCompleted == true then return nil end
+    if state.completed ~= true then return "daily" end
+    if monthlyLength() > 0 and not (state.monthly and state.monthly.completed) then return "monthly" end
+    return nil
+end
+
+local function trackNextDay(track)
+    if track == "monthly" then return (state.monthly and tonumber(state.monthly.nextDay)) or 1 end
+    return state.nextDay or 1
+end
+
+local function rewardFor(track, day)
+    if track == "monthly" then return M.getMonthlyReward(day) end
+    return M.getReward(day)
+end
+
+-- Nothing left to claim on either track.
+local function campaignFinished()
+    return currentTrack() == nil
+end
+
+-- Ticks the last known cooldown down locally between server polls, so the
+-- panel doesn't need to be reopened to see the timer move.
 local function effectiveRemaining()
     if campaignFinished() then return 0 end
     if state.adminBypass then return 0 end
     local elapsed = os.time() - (receivedAt or os.time())
-    return math.max(0, (state.remaining or 0) - elapsed)
+    return max(0, (state.remaining or 0) - elapsed)
 end
 
-local function fmtRemaining(seconds)
-    seconds = math.max(0, tonumber(seconds) or 0)
-    if seconds <= 0 then return "DISPONIVEL AGORA" end
-    return "DISPONIVEL EM " .. M.formatDuration(seconds)
-end
-
-local function setTooltip(control, text)
-    if control.setTooltip then control:setTooltip(text) else control.tooltip = text end
-end
-
--- ===================== font metrics =====================
-
--- Project Zomboid scales every font with the UI-scale option, so a layout built
--- on hardcoded pixel offsets starts overlapping (and text starts spilling out of
--- its box) as soon as the player leaves the smallest scale. Every offset in this
--- file is derived from the measured font metrics instead.
-local function fontH(font)
-    return getTextManager():getFontHeight(font)
-end
-
-local function textW(font, text)
-    return getTextManager():MeasureStringX(font, tostring(text or ""))
+local function claimAvailable()
+    return (effectiveRemaining() <= 0 or state.adminBypass) and not campaignFinished()
 end
 
 -- ===================== calendar date helpers =====================
-
-local MONTH_NAMES = { "JANEIRO", "FEVEREIRO", "MARCO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO" }
-local WEEKDAY_LABELS = { "DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB" }
 
 local function safeTime(spec)
     local ok, t = pcall(os.time, spec)
@@ -97,6 +162,10 @@ local function todayParts()
     local ok, t = pcall(os.date, "*t")
     if ok and t then return t end
     return { year = 2026, month = 1, day = 1 }
+end
+
+local function dateKey(year, month, day)
+    return string.format("%04d-%02d-%02d", year, month, day)
 end
 
 -- An event covers startsAt..endsAt; endsAt is optional and defaults to a
@@ -129,6 +198,40 @@ end
 -- Epoch the event stops being "current"; falls back to its start.
 local function eventEndEpoch(event)
     return M.parseIso8601(event.endsAt) or M.parseIso8601(event.startsAt)
+end
+
+-- Banner of the agenda card. An explicit `banner` (ini) wins; otherwise the
+-- event's `category` (sent by other mods, e.g. TheSurvivalTriade), then a guess
+-- from the title, then the kind. Art: gen_event_banners.py.
+local BANNER_DIR = "media/ui/REFZ07_EVE/Events/"
+local CATEGORY_ALIASES = { kills = "zumbis", zombies = "zumbis", fishing = "pesca", delivery = "entrega", bandidos = "npc", npchunt = "npc" }
+
+local function eventCategory(event)
+    local cat = event.category and string.lower(tostring(event.category)) or nil
+    if cat then return CATEGORY_ALIASES[cat] or cat end
+    local text = string.upper(tostring(event.title or "") .. " " .. tostring(event.id or ""))
+    if text:find("KILL") or text:find("ZUMBI") or text:find("ABATE") or text:find("HORDA") then return "zumbis" end
+    if text:find("BANDID") or text:find("CACADA") or text:find("NPC") then return "npc" end
+    if text:find("PESCA") then return "pesca" end
+    if text:find("ENTREGA") or text:find("SUPRIMENTO") then return "entrega" end
+    if text:find("XP") then return "xp" end
+    return (event.kind == "aviso") and "aviso" or "evento"
+end
+
+local bannerCache = {}
+
+local function loadTexture(path)
+    if bannerCache[path] == nil then bannerCache[path] = getTexture(path) or false end
+    return bannerCache[path] or nil
+end
+
+local function eventBanner(event)
+    if event.banner and event.banner ~= "" then
+        local tex = loadTexture(tostring(event.banner))
+        if tex then return tex end
+    end
+    return loadTexture(BANNER_DIR .. "banner_" .. eventCategory(event) .. ".png")
+        or loadTexture(BANNER_DIR .. "banner_evento.png")
 end
 
 local function eventsForMonth(events, year, month)
@@ -166,30 +269,22 @@ local function formatDateLabel(key)
     return d .. "/" .. mo .. "/" .. y
 end
 
--- ===================== text helpers =====================
+-- ===================== text helpers (kit fonts) =====================
 
--- Shortens text with a trailing "..." until it fits width, for single-line
--- fields where reserving space for a second wrapped line isn't practical.
-local function truncateToFit(text, width, font)
-    text = tostring(text or "")
-    if textW(font, text) <= width then return text end
-    local truncated = text
-    while #truncated > 1 and textW(font, truncated .. "...") > width do
-        truncated = truncated:sub(1, #truncated - 1)
-    end
-    return truncated .. "..."
+local function lineH(font)
+    return T.fontH[font or "body"] + 3
 end
 
 -- Wraps on word boundaries, then clips every produced line to the box: a single
--- word wider than the box ("Sobrevivencia" on a narrow card) has no boundary to
--- wrap at and would otherwise bleed over the card border.
+-- word wider than the box has no boundary to wrap at and would otherwise bleed
+-- over the card border.
 local function wrapIntoLines(text, width, font, maxLines)
     local words, line, lines = {}, "", {}
-    maxLines = math.max(1, maxLines or 1)
+    maxLines = max(1, maxLines or 1)
     for word in tostring(text or ""):gmatch("%S+") do table.insert(words, word) end
     for _, word in ipairs(words) do
         local candidate = line == "" and word or (line .. " " .. word)
-        if textW(font, candidate) > width and line ~= "" then
+        if D.textW(candidate, font) > width and line ~= "" then
             table.insert(lines, line); line = word
             if #lines >= maxLines then break end
         else
@@ -201,230 +296,312 @@ local function wrapIntoLines(text, width, font, maxLines)
     if #lines == maxLines and line ~= lines[maxLines] and line ~= "" then
         lines[maxLines] = lines[maxLines] .. "..."
     end
-    for index = 1, #lines do lines[index] = truncateToFit(lines[index], width, font) end
+    for index = 1, #lines do lines[index] = D.truncate(lines[index], width, font) end
     return lines
 end
 
-local function wrappedHeight(lines, font)
-    return #lines * (fontH(font) + 3)
+local function drawLines(ui, lines, x, y, color, font, align)
+    local lh = lineH(font)
+    for index, value in ipairs(lines) do D.text(ui, value, x, y + (index - 1) * lh, color, font, align) end
+    return #lines * lh
 end
 
-local function drawWrapped(panel, text, x, y, width, font, r, g, b, maxLines)
-    local lines = wrapIntoLines(text, width, font, maxLines)
-    local lineHeight = fontH(font) + 3
-    for index, value in ipairs(lines) do panel:drawText(value, x, y + (index - 1) * lineHeight, r, g, b, 1, font) end
-    return #lines * lineHeight
+-- Icon + text on one line; returns the width used. `align` = "left" | "center".
+local function iconText(ui, icon, text, x, y, color, font, align, maxW)
+    font = font or "body"
+    local fh = T.fontH[font]
+    local isz = 16
+    local gap = T.space.xs
+    if maxW then text = D.truncate(text, max(8, maxW - isz - gap), font) end
+    local w = isz + gap + D.textW(text, font)
+    if align == "center" then x = floor(x - w / 2) end
+    I.draw(ui, icon, x, y + floor((fh - isz) / 2), isz, color)
+    D.text(ui, text, x + isz + gap, y, color, font)
+    return w
 end
 
-local function drawWrappedCentre(panel, text, cx, y, width, font, r, g, b, maxLines)
-    local lines = wrapIntoLines(text, width, font, maxLines)
-    local lineHeight = fontH(font) + 3
-    for index, value in ipairs(lines) do panel:drawTextCentre(value, cx, y + (index - 1) * lineHeight, r, g, b, 1, font) end
-    return #lines * lineHeight
+local function chipWidth(text, icon)
+    return D.textW(text, "body") + 2 * T.space.sm + (icon and (16 + T.space.xs) or 0)
 end
+
+local CHIP_H = T.snap(T.fontH.body + 4)
 
 -- "WaterBottleFull" -> "Water Bottle Full": lets item type names wrap/fit
 -- on word boundaries instead of overflowing as one unbreakable token.
 local function humanizeItemName(itemType)
-    local name = tostring(itemType or ""):gsub("^Base%.", ""):gsub("_", " ")
+    local name = tostring(itemType or ""):gsub("^[%w_]+%.", ""):gsub("_", " ")
     return (name:gsub("(%l)(%u)", "%1 %2"))
 end
 
--- ===================== panel =====================
+local function scriptItem(itemType)
+    if type(itemType) ~= "string" or itemType == "" then return nil end
+    local ok, item = pcall(function() return getScriptManager():FindItem(itemType) end)
+    if ok then return item end
+    return nil
+end
+
+-- Resolves the texture for one item type, or nil when the item's mod isn't
+-- installed (a voucher without Server Shop, say). Asks the item's own script
+-- for its icon instead of guessing a texture name from the item type.
+local function itemTexture(itemType)
+    local item = scriptItem(itemType)
+    if item then
+        local okTex, tex = pcall(function() return item:getNormalTexture() end)
+        if okTex and tex then return tex end
+    end
+    if type(itemType) ~= "string" or itemType == "" then return nil end
+    return getTexture("Item_" .. tostring(itemType):gsub("^Base%.", ""))
+end
+
+-- Translated item name from the script (B42 display names), falling back to the
+-- humanized type when the item's mod isn't installed on this client.
+local function itemDisplayName(itemType)
+    local item = scriptItem(itemType)
+    if item then
+        local ok, name = pcall(function() return item:getDisplayName() end)
+        if ok and type(name) == "string" and name ~= "" then return name end
+    end
+    return humanizeItemName(itemType)
+end
+
+-- ===================== reward art =====================
+
+-- Art lives in the kit (RZUI.Art "rewards/<name>"). This folder only keeps
+-- art the kit doesn't have (kit_survival.png) and anything a server owner
+-- drops in for a custom `icon`.
+local REWARD_ART_DIR = "media/ui/REFZ07_EVE/Rewards/"
+
+-- Item type -> art name, used when the reward has no `icon` of its own (a
+-- server-side REFZ07_EVE.ini written before the art existed, say). The kit's
+-- RZUI.Art.items table is asked first; this is the fallback without it.
+local REWARD_ART = {
+    ["Base.Money"] = "dinheiro.png",
+    ["Base.Crowbar"] = "pe_de_cabra.png",
+    ["Base.TinnedBeans"] = "feijao.png",
+    ["Base.Axe"] = "machado.png",
+}
+
+local function itemArtName(itemType)
+    if not itemType then return nil end
+    local kitName = RZUI.Art and RZUI.Art.forItem and RZUI.Art.forItem(itemType)
+    if kitName then return (kitName:gsub("^rewards/", "")) .. ".png" end
+    return REWARD_ART[itemType]
+end
+
+local KIND_ICON = { bundle = "gift", item = "backpack", voucher = "ticket", vehicle = "car" }
+local KIND_KEY = { bundle = "Kind_bundle", item = "Kind_item", voucher = "Kind_voucher", vehicle = "Kind_vehicle" }
+
+local function kindLabel(reward)
+    return tr(KIND_KEY[reward.kind] or "Kind_item")
+end
+
+local texCache = {}
+local function cachedTexture(path)
+    local t = texCache[path]
+    if t == nil then
+        t = getTexture(path) or false
+        texCache[path] = t
+    end
+    return t or nil
+end
+
+local function rewardArtName(reward)
+    if reward.icon then return tostring(reward.icon) end
+    if reward.kind == "voucher" then
+        return (tonumber(reward.zPoints) or 0) >= 200 and "voucher_200.png" or "voucher_100.png"
+    end
+    if reward.kind == "vehicle" then return "veiculo.png" end
+    local byItem = itemArtName(reward.item)
+    if byItem then return byItem end
+    if reward.kind == "bundle" then
+        for _, entry in ipairs(reward.items or {}) do
+            byItem = itemArtName(entry.item)
+            if byItem then return byItem end
+        end
+    end
+    return nil
+end
+
+-- "dinheiro.png" -> kit (rewards/dinheiro) first, then this mod's folder.
+local function artTexture(name)
+    local base = tostring(name):gsub("%.png$", "")
+    local tex = RZUI.Art and RZUI.Art.get and RZUI.Art.get("rewards/" .. base)
+    if tex then return tex end
+    return cachedTexture(REWARD_ART_DIR .. base .. ".png")
+end
+
+local function rewardIcon(reward)
+    local name = rewardArtName(reward)
+    if name then
+        local tex = artTexture(name)
+        if tex then return tex end
+    end
+    local direct = itemTexture(reward.item)
+    if direct then return direct end
+    for _, entry in ipairs(reward.items or {}) do
+        local tex = itemTexture(entry.item)
+        if tex then return tex end
+    end
+    return artTexture("presente")
+end
+
+-- Draws a texture fitted (aspect kept) and centred in a square box.
+local function drawFitted(ui, tex, x, y, size, alpha)
+    if not tex then return end
+    local tw = tex.getWidth and tex:getWidth() or size
+    local th = tex.getHeight and tex:getHeight() or size
+    if not tw or tw <= 0 then tw = size end
+    if not th or th <= 0 then th = size end
+    local s = size / max(tw, th)
+    local w, h = floor(tw * s), floor(th * s)
+    ui:drawTextureScaled(tex, x + floor((size - w) / 2), y + floor((size - h) / 2), w, h, alpha or 1, 1, 1, 1)
+end
+
+local function trackDone(track)
+    if track == "monthly" then return state.monthly and state.monthly.completed == true end
+    return state.completed == true
+end
+
+-- Per-day status shared by the cards and the detail panel.
+-- returns key ("received" | "available" | "countdown" | "locked"), text, color, icon
+local function dayStatus(day, track)
+    track = track or "daily"
+    if day < trackNextDay(track) or trackDone(track) then
+        return "received", tr("Status_Received"), "label", "check"
+    end
+    if track == currentTrack() and day == trackNextDay(track) then
+        if claimAvailable() then return "available", tr("Status_Available"), "good", "gift" end
+        return "countdown", M.formatDuration(effectiveRemaining()), "warn", "clock"
+    end
+    return "locked", tr("Status_Locked"), "dim", "lock"
+end
+
+-- ===================== window =====================
+
+REFZ07_EVE_UI = RZUI.Window:derive("REFZ07_EVE_UI")
+local UI = REFZ07_EVE_UI
+
+local TABS = {
+    { id = "daily", key = "Tab_Daily", icon = "gift" },
+    { id = "calendar", key = "Tab_Calendar", icon = "calendar" },
+    { id = "updates", key = "Tab_Updates", icon = "megaphone" },
+    { id = "settings", key = "Tab_Settings", icon = "gear" },
+}
 
 function UI:new(x, y, width, height)
-    local o = ISPanel.new(self, x, y, width, height)
-    setmetatable(o, self)
-    self.__index = self
+    local o = RZUI.Window.new(self, x, y, width, height, tr("Title"))
     o.activeTab = "daily"
+    o.selectedTrack = "daily"
     o.selectedDay = 1
     local today = todayParts()
     o.calYear, o.calMonth = today.year, today.month
     o.selectedDate = nil
-    o.updatesScroll = 0
-    o.backgroundColor = { r = 0.04, g = 0.04, b = 0.04, a = 0.96 }
-    o.borderColor = { r = 0.72, g = 0.08, b = 0.08, a = 1 }
-    o.moveWithMouse = true
+    o.claimPending = false
     return o
 end
 
--- Single source of truth for the window's vertical rhythm. Everything that
--- draws or hit-tests reads these numbers, so two text rows can never drift
--- into each other when the font height changes.
+-- Geometry shared by every tab: content card under the tab bar, a right-hand
+-- detail column and the left work area. Everything that draws or hit-tests
+-- reads these numbers, so nothing drifts when the font size changes.
 function UI:metrics()
-    local small, medium, large = fontH(UIFont.Small), fontH(UIFont.Medium), fontH(UIFont.Large)
-    local m = {
-        small = small,
-        medium = medium,
-        large = large,
-        lineSmall = small + 3,
-        pad = 18,
-    }
-    m.scale = math.max(1, small / 12)
-    m.buttonH = medium + 14
-    m.headerH = large + 20
-    m.tabY = m.headerH + 8
-    m.tabH = small + 18
-    m.contentY = m.tabY + m.tabH + 18
-    m.icon = math.floor(34 * m.scale)
-    m.iconBig = math.floor(72 * m.scale)
-    -- Right-hand column (reward details / event agenda), shared by both tabs.
-    m.detailW = math.max(240, math.floor(self.width * 0.30))
-    m.detailX = self.width - m.detailW - m.pad
-    m.panelY = m.contentY - 8
-    m.panelH = self.height - m.panelY - m.pad
-    m.claimH = m.buttonH
-    m.claimY = self.height - m.pad - 12 - m.claimH
+    local cx, cy, cw, ch = self:contentRect()
+    local m = { cx = cx, cy = cy, cw = cw, ch = ch }
+    m.scale = max(1, min(1.6, T.fontH.body / 14))
+    m.cardY = cy + T.btnH
+    m.cardH = ch - T.btnH
+    m.ix = cx + T.pad
+    m.iy = m.cardY + T.pad
+    m.iw = cw - 2 * T.pad
+    m.ih = m.cardH - 2 * T.pad
+    m.detailW = max(260, floor(m.iw * 0.32))
+    m.detailX = m.ix + m.iw - m.detailW
+    m.leftW = m.iw - m.detailW - T.space.lg
+    m.claimH = T.snap(T.btnH + 8)
+    m.claimY = m.iy + m.ih - T.pad - m.claimH
     return m
 end
 
--- Card grid geometry, shared by renderDaily and the mouse hit-test.
-function UI:dailyCardLayout(m)
-    local count = math.max(1, #(M.DailyRewards or {}))
-    local gap = 7
-    local areaW = m.detailX - m.pad - 14
-    local cardW = math.max(48, math.floor((areaW - gap * (count - 1)) / count))
-    local cardH = 8 + m.small + 6 + m.icon + 8 + m.small + 4 + 2 * m.lineSmall + 6 + m.small + 8
-    local cardY = m.contentY + m.medium + 6 + m.small + 16
-    return cardW, cardH, cardY, gap, count
-end
-
 function UI:createChildren()
-    self.tabOrder = { "daily", "calendar", "updates", "settings" }
-    local titles = { daily = "[+]  RESGATES", calendar = "[O]  CALENDARIO", updates = "[!]  ATUALIZACOES", settings = "[#]  CONFIG" }
-    self.tabButtons = {}
-    for _, id in ipairs(self.tabOrder) do
-        local button = ISButton:new(0, 0, 10, 10, titles[id], self, function(target)
-            target.activeTab = id
-            target:refresh()
-        end)
-        button:initialise(); button:instantiate(); button.font = UIFont.Small
-        self:addChild(button); self.tabButtons[id] = button
-    end
-    self.closeButton = ISButton:new(0, 0, 10, 10, "X", self, function(target) target:setVisible(false) end)
-    self.closeButton:initialise(); self.closeButton:instantiate(); self:addChild(self.closeButton)
-    self.claimButton = ISButton:new(0, 0, 10, 10, "RESGATAR RECOMPENSA", self, function()
-        if self.selectedDay == state.nextDay and (effectiveRemaining() <= 0 or state.adminBypass) then
-            print("[REFZ07_EVE] client requested daily claim")
-            self.claimButton.title = "ENVIANDO..."
-            self.claimButton.enable = false
-            send(M.Commands.ClaimDaily)
-        end
-    end)
-    self.claimButton:initialise(); self.claimButton:instantiate(); self.claimButton.font = UIFont.Small; self:addChild(self.claimButton)
+    RZUI.Window.createChildren(self)
+    local m = self:metrics()
+
+    self.tabBar = RZUI.TabBar:new(m.cx, m.cy, m.cw)
+    local tabs = {}
+    for _, tab in ipairs(TABS) do tabs[#tabs + 1] = { id = tab.id, label = tr(tab.key), icon = tab.icon } end
+    self.tabBar:setTabs(tabs)
+    self.tabBar:setOnChange(self, function(target, id) target:selectTab(id) end)
+    self.tabBar:setActive(self.activeTab, true)
+    self:addChild(self.tabBar)
+
+    self.claimButton = RZUI.Button:new(0, 0, 10, m.claimH, tr("Claim"), self, UI.onClaim, { kind = "primary", icon = "gift" })
+    self:addChild(self.claimButton)
 
     -- Calendar month navigation.
-    self.calPrevButton = ISButton:new(0, 0, 10, 10, "<", self, function(target) target:shiftMonth(-1) end)
-    self.calPrevButton:initialise(); self.calPrevButton:instantiate(); self:addChild(self.calPrevButton)
-    self.calNextButton = ISButton:new(0, 0, 10, 10, ">", self, function(target) target:shiftMonth(1) end)
-    self.calNextButton:initialise(); self.calNextButton:instantiate(); self:addChild(self.calNextButton)
-    self.calTodayButton = ISButton:new(0, 0, 10, 10, "HOJE", self, function(target) target:goToToday() end)
-    self.calTodayButton:initialise(); self.calTodayButton:instantiate(); self.calTodayButton.font = UIFont.Small; self:addChild(self.calTodayButton)
+    self.calPrevButton = RZUI.Button:new(0, 0, T.btnH, T.btnH, "", self, function(target) target:shiftMonth(-1) end,
+        { kind = "ghost", icon = "chevron_left" })
+    self.calPrevButton.tooltip = tr("Cal_PrevMonth")
+    self:addChild(self.calPrevButton)
+    self.calNextButton = RZUI.Button:new(0, 0, T.btnH, T.btnH, "", self, function(target) target:shiftMonth(1) end,
+        { kind = "ghost", icon = "chevron_right" })
+    self.calNextButton.tooltip = tr("Cal_NextMonth")
+    self:addChild(self.calNextButton)
+    self.calTodayButton = RZUI.Button:new(0, 0, 10, T.btnH, tr("Cal_Today"), self, function(target) target:goToToday() end,
+        { icon = "calendar" })
+    self:addChild(self.calTodayButton)
 
-    -- Updates pagination (mouse wheel also works, see onMouseWheel).
-    self.updatesUpButton = ISButton:new(0, 0, 10, 10, "^", self, function(target)
-        target.updatesScroll = math.max(0, (target.updatesScroll or 0) - 1); target:refresh()
-    end)
-    self.updatesUpButton:initialise(); self.updatesUpButton:instantiate(); self:addChild(self.updatesUpButton)
-    self.updatesDownButton = ISButton:new(0, 0, 10, 10, "v", self, function(target)
-        target.updatesScroll = (target.updatesScroll or 0) + 1; target:refresh()
-    end)
-    self.updatesDownButton:initialise(); self.updatesDownButton:instantiate(); self:addChild(self.updatesDownButton)
+    -- Updates: virtual list (wheel, scrollbar), read only.
+    self.updatesList = RZUI.List:new(0, 0, 10, 10)
+    self.updatesList.rowH = T.snap(T.pad + CHIP_H + T.space.xs + 2 * lineH("body") + T.space.sm)
+    self.updatesList:setSelectable(false)
+    self.updatesList:setBackground("content")
+    self.updatesList:setEmptyText(tr("Upd_Empty"))
+    self.updatesList:setRowRenderer(UI.renderUpdateRow)
+    self:addChild(self.updatesList)
 
-    -- Admin-only: reload REFZ07_EVE.ini without restarting the server.
-    self.reloadButton = ISButton:new(0, 0, 10, 10, "RECARREGAR REFZ07_EVE.INI", self, function()
-        send(M.Commands.ReloadConfig)
-    end)
-    self.reloadButton:initialise(); self.reloadButton:instantiate(); self.reloadButton.font = UIFont.Small
-    self.reloadButton:setVisible(false); self:addChild(self.reloadButton)
-
-    -- Admin-only: resets the caller's own claim progress back to day 1 for testing.
-    self.resetButton = ISButton:new(0, 0, 10, 10, "RESETAR MEUS RESGATES", self, function()
-        send(M.Commands.ResetRewards)
-    end)
-    self.resetButton:initialise(); self.resetButton:instantiate(); self.resetButton.font = UIFont.Small
-    self.resetButton:setVisible(false); self:addChild(self.resetButton)
-
-    -- Admin-only: grants every day's reward at once, ignoring cooldown/order, for testing.
-    self.claimAllButton = ISButton:new(0, 0, 10, 10, "RESGATAR TUDO (TESTE)", self, function()
-        send(M.Commands.ClaimAllRewards)
-    end)
-    self.claimAllButton:initialise(); self.claimAllButton:instantiate(); self.claimAllButton.font = UIFont.Small
-    self.claimAllButton:setVisible(false); self:addChild(self.claimAllButton)
+    -- Admin-only (settings tab).
+    self.reloadButton = RZUI.Button:new(0, 0, 10, T.btnH, tr("Admin_Reload"), self, function() send(M.Commands.ReloadConfig) end,
+        { icon = "refresh" })
+    self.resetButton = RZUI.Button:new(0, 0, 10, T.btnH, tr("Admin_Reset"), self, function() send(M.Commands.ResetRewards) end,
+        { kind = "danger", icon = "trash" })
+    self.claimAllButton = RZUI.Button:new(0, 0, 10, T.btnH, tr("Admin_ClaimAll"), self, function() send(M.Commands.ClaimAllRewards) end,
+        { icon = "gift" })
+    for _, button in ipairs({ self.reloadButton, self.resetButton, self.claimAllButton }) do
+        button:setWidth(D.textW(button.title, "body") + 16 + T.space.xs + 2 * T.space.lg)
+        button:setVisible(false)
+        self:addChild(button)
+    end
 
     self:applyLayout()
     self:refresh()
 end
 
--- Positions every child widget from the current font metrics. Cheap enough to
--- run on each refresh, which keeps the window correct even if the player
--- changes the UI scale while it is open.
 function UI:applyLayout()
     local m = self:metrics()
-    if self.closeButton then
-        local size = m.headerH - 14
-        self.closeButton:setX(self.width - size - 8)
-        self.closeButton:setY(7)
-        self.closeButton:setWidth(size)
-        self.closeButton:setHeight(size)
-    end
-
-    if self.tabButtons then
-        local gap, widths, total = 8, {}, 0
-        for index, id in ipairs(self.tabOrder or {}) do
-            widths[index] = textW(UIFont.Small, self.tabButtons[id].title) + 30
-            total = total + widths[index]
-        end
-        local available = self.width - m.pad * 2 - gap * math.max(0, #widths - 1)
-        if total > available and #widths > 0 then
-            -- Long labels at a large UI scale: share the row evenly instead of
-            -- letting the last tab run off the window edge.
-            local uniform = math.floor(available / #widths)
-            for index = 1, #widths do widths[index] = uniform end
-        end
-        local x = m.pad
-        for index, id in ipairs(self.tabOrder or {}) do
-            local button = self.tabButtons[id]
-            button:setX(x); button:setY(m.tabY)
-            button:setWidth(widths[index]); button:setHeight(m.tabH)
-            x = x + widths[index] + gap
-        end
-    end
-
     if self.claimButton then
-        self.claimButton:setX(m.detailX + 14)
+        self.claimButton:setX(m.detailX + T.pad)
         self.claimButton:setY(m.claimY)
-        self.claimButton:setWidth(m.detailW - 28)
+        self.claimButton:setWidth(m.detailW - 2 * T.pad)
         self.claimButton:setHeight(m.claimH)
     end
-
     if self.calPrevButton then
-        local navY, navH = m.contentY - 4, m.buttonH
-        local monthW = math.max(textW(UIFont.Medium, "SETEMBRO 8888") + 24, 150)
-        self.calMonthX, self.calMonthW, self.calNavY = m.pad + navH + 8, monthW, navY
-        self.calPrevButton:setX(m.pad); self.calPrevButton:setY(navY)
-        self.calPrevButton:setWidth(navH); self.calPrevButton:setHeight(navH)
-        self.calNextButton:setX(self.calMonthX + monthW + 8); self.calNextButton:setY(navY)
-        self.calNextButton:setWidth(navH); self.calNextButton:setHeight(navH)
-        self.calTodayButton:setX(self.calNextButton:getRight() + 12); self.calTodayButton:setY(navY)
-        self.calTodayButton:setWidth(textW(UIFont.Small, "HOJE") + 30); self.calTodayButton:setHeight(navH)
+        local monthW = max(D.textW("SETEMBRO 8888", "section") + 2 * T.space.lg, 160)
+        self.calMonthX, self.calMonthW = m.ix + T.btnH + T.space.xs, monthW
+        self.calPrevButton:setX(m.ix); self.calPrevButton:setY(m.iy)
+        self.calNextButton:setX(self.calMonthX + monthW + T.space.xs); self.calNextButton:setY(m.iy)
+        self.calTodayButton:setX(self.calNextButton:getX() + T.btnH + T.space.sm); self.calTodayButton:setY(m.iy)
+        self.calTodayButton:setWidth(D.textW(self.calTodayButton.title, "body") + 16 + T.space.xs + 2 * T.space.lg)
     end
+    if self.updatesList then
+        local top = m.iy + T.fontH.section + T.space.md
+        self.updatesList:setX(m.ix); self.updatesList:setY(top)
+        self.updatesList:setWidth(m.iw); self.updatesList:setHeight(m.iy + m.ih - top)
+    end
+end
 
-    if self.updatesUpButton then
-        local size = m.buttonH
-        self.updatesDownButton:setX(self.width - m.pad - size); self.updatesDownButton:setY(m.contentY - 4)
-        self.updatesDownButton:setWidth(size); self.updatesDownButton:setHeight(size)
-        self.updatesUpButton:setX(self.width - m.pad - size * 2 - 6); self.updatesUpButton:setY(m.contentY - 4)
-        self.updatesUpButton:setWidth(size); self.updatesUpButton:setHeight(size)
-    end
-
-    if self.reloadButton then
-        local adminButtons = { self.reloadButton, self.resetButton, self.claimAllButton }
-        for _, button in ipairs(adminButtons) do
-            button:setWidth(textW(UIFont.Small, button.title) + 30)
-            button:setHeight(m.buttonH)
-        end
-    end
+function UI:selectTab(id)
+    self.activeTab = id
+    if self.tabBar and self.tabBar:getActive() ~= id then self.tabBar:setActive(id, true) end
+    self:refresh()
 end
 
 function UI:shiftMonth(delta)
@@ -437,65 +614,65 @@ end
 function UI:goToToday()
     local today = todayParts()
     self.calYear, self.calMonth = today.year, today.month
-    self.selectedDate = string.format("%04d-%02d-%02d", today.year, today.month, today.day)
+    self.selectedDate = dateKey(today.year, today.month, today.day)
+    self:refresh()
+end
+
+function UI:isSelectedCurrent()
+    local track = currentTrack()
+    return track ~= nil and self.selectedTrack == track and self.selectedDay == trackNextDay(track)
+end
+
+function UI:onClaim()
+    if not self.claimPending and self:isSelectedCurrent() and claimAvailable() then
+        print("[REFZ07_EVE] client requested claim track=" .. tostring(self.selectedTrack))
+        self.claimPending = true
+        self:refreshClaimButton()
+        send(M.Commands.ClaimDaily, { track = self.selectedTrack })
+    end
+end
+
+-- Selects a card; `track` defaults to the 7-day row.
+function UI:selectDay(track, day)
+    self.selectedTrack, self.selectedDay = track or "daily", day
     self:refresh()
 end
 
 function UI:refreshClaimButton()
-    if not self.claimButton then return end
-    self.claimButton:setVisible(self.activeTab == "daily")
-    local remaining = effectiveRemaining()
-    local isCurrent = self.selectedDay == state.nextDay and not campaignFinished()
-    local available = isCurrent and (remaining <= 0 or state.adminBypass)
-    self.claimButton.enable = available
+    local b = self.claimButton
+    if not b then return end
+    b:setVisible(self.activeTab == "daily")
+    if self.claimPending then
+        b.title, b.enable = tr("Claim_Sending"), false
+        b:setKind("neutral"); b:setIcon("clock")
+        return
+    end
+    local status = dayStatus(self.selectedDay, self.selectedTrack)
+    local isCurrent = self:isSelectedCurrent()
+    local monthlyLocked = self.selectedTrack == "monthly" and currentTrack() == "daily"
     if campaignFinished() then
-        self.claimButton.title = "CICLO CONCLUIDO"
-        self.claimButton.backgroundColor = { r = 0.10, g = 0.10, b = 0.10, a = 1 }
-        self.claimButton.borderColor = { r = 0.40, g = 0.40, b = 0.40, a = 1 }
-        setTooltip(self.claimButton, "Todas as recompensas do ciclo ja foram resgatadas.")
-    elseif available then
-        self.claimButton.title = "RESGATAR RECOMPENSA"
-        self.claimButton.backgroundColor = { r = 0.06, g = 0.28, b = 0.10, a = 1 }
-        self.claimButton.borderColor = { r = 0.18, g = 0.82, b = 0.28, a = 1 }
-        setTooltip(self.claimButton, state.adminBypass and "Bypass de administrador ativo para testes." or "Resgate a recompensa diaria agora.")
+        b.title, b.tooltip = tr("Claim_CycleDone"), tr("Tip_CycleDone")
+        b:setKind("neutral"); b:setIcon("check")
+    elseif isCurrent and status == "available" then
+        b.title = tr("Claim")
+        b.tooltip = state.adminBypass and tr("Tip_Bypass") or tr("Tip_Claim")
+        b:setKind("primary"); b:setIcon("gift")
     elseif not isCurrent then
-        self.claimButton.title = self.selectedDay < state.nextDay and "RECOMPENSA RECEBIDA" or "RECOMPENSA BLOQUEADA"
-        self.claimButton.backgroundColor = { r = 0.10, g = 0.10, b = 0.10, a = 1 }
-        self.claimButton.borderColor = { r = 0.48, g = 0.12, b = 0.12, a = 1 }
-        setTooltip(self.claimButton, self.selectedDay < state.nextDay and "Esta recompensa ja foi recebida." or "Resgate o anterior e volte amanha!")
+        local received = status == "received"
+        b.title = received and tr("Claim_Received") or tr("Claim_Locked")
+        b.tooltip = received and tr("Tip_Received") or (monthlyLocked and tr("Tip_MonthlyLocked", tostring(#(M.DailyRewards or {}))) or tr("Tip_Locked"))
+        b:setKind("neutral"); b:setIcon(received and "check" or "lock")
     else
-        self.claimButton.title = "LIBERA EM " .. M.formatDuration(remaining)
-        self.claimButton.backgroundColor = { r = 0.10, g = 0.10, b = 0.10, a = 1 }
-        self.claimButton.borderColor = { r = 0.48, g = 0.12, b = 0.12, a = 1 }
-        setTooltip(self.claimButton, "Resgate o anterior e volte amanha!")
+        b.title, b.tooltip = tr("Claim_In", M.formatDuration(effectiveRemaining())), tr("Tip_Locked")
+        b:setKind("neutral"); b:setIcon("clock")
     end
-    -- A long title at a large UI scale would render past the button border.
-    self.claimButton.title = truncateToFit(self.claimButton.title, math.max(40, self.claimButton.width - 16), UIFont.Small)
-end
-
--- Draws the last server notice as a banner, and reports the height it used so
--- the caller can keep laying out below it.
-function UI:drawNotice(m, x, y, width)
-    if not notice.message or notice.message == "" then return 0 end
-    if os.time() - (notice.at or 0) > NOTICE_VISIBLE_SECONDS then return 0 end
-    local r, g, b = 0.35, 0.85, 0.40
-    if not notice.ok then r, g, b = 0.95, 0.32, 0.28 end
-    local lines = wrapIntoLines(notice.message, width - 20, UIFont.Small, 3)
-    local height = wrappedHeight(lines, UIFont.Small) + 14
-    self:drawRect(x, y, width, height, 0.85, 0.07, 0.07, 0.07)
-    self:drawRectBorder(x, y, width, height, 1, r * 0.85, g * 0.85, b * 0.85)
-    for index, value in ipairs(lines) do
-        self:drawText(value, x + 10, y + 7 + (index - 1) * m.lineSmall, r, g, b, 1, UIFont.Small)
-    end
-    return height + 10
+    b.enable = isCurrent and status == "available"
 end
 
 function UI:refresh()
     self:applyLayout()
-    for id, button in pairs(self.tabButtons or {}) do
-        local selected = id == self.activeTab
-        button.backgroundColor = selected and { r = 0.35, g = 0.04, b = 0.04, a = 1 } or { r = 0.10, g = 0.10, b = 0.10, a = 1 }
-        button.borderColor = selected and { r = 0.90, g = 0.12, b = 0.12, a = 1 } or { r = 0.35, g = 0.35, b = 0.35, a = 1 }
+    if self.tabBar then
+        self.tabBar:setBadge("daily", (hasSyncedOnce and claimAvailable()) and 1 or 0)
     end
     self:refreshClaimButton()
 
@@ -506,485 +683,643 @@ function UI:refresh()
         self.calTodayButton:setVisible(onCalendar)
     end
 
-    local onUpdates = self.activeTab == "updates"
-    if self.updatesUpButton then
-        local total, visible = #(M.Updates or {}), self:updatesVisibleCount()
-        local maxScroll = math.max(0, total - visible)
-        self.updatesScroll = math.max(0, math.min(maxScroll, self.updatesScroll or 0))
-        self.updatesUpButton:setVisible(onUpdates)
-        self.updatesDownButton:setVisible(onUpdates)
-        self.updatesUpButton.enable = self.updatesScroll > 0
-        self.updatesDownButton.enable = self.updatesScroll < maxScroll
+    if self.updatesList then
+        local onUpdates = self.activeTab == "updates"
+        self.updatesList:setVisible(onUpdates)
+        if self.updatesSource ~= M.Updates then
+            self.updatesSource = M.Updates
+            self.updatesList:setItems(M.Updates or {}, false)
+        end
     end
 
     local onAdminSettings = self.activeTab == "settings" and state.adminBypass == true
-    if self.reloadButton then self.reloadButton:setVisible(onAdminSettings) end
-    if self.resetButton then self.resetButton:setVisible(onAdminSettings) end
-    if self.claimAllButton then self.claimAllButton:setVisible(onAdminSettings) end
+    for _, button in ipairs({ self.reloadButton, self.resetButton, self.claimAllButton }) do
+        if button then button:setVisible(onAdminSettings) end
+    end
 end
 
 function UI:prerender()
-    ISPanel.prerender(self)
+    RZUI.Window.prerender(self)
+    if self.isCollapsed then return end
     local m = self:metrics()
-    self:drawRect(0, 0, self.width, m.headerH, 1, 0.09, 0.09, 0.09)
-    self:drawText("REFUGIO Z  |  EVENTOS", m.pad, math.floor((m.headerH - m.large) / 2), 0.95, 0.95, 0.95, 1, UIFont.Large)
-    self:drawRectBorder(0, 0, self.width, self.height, 1, 0.72, 0.08, 0.08)
+    D.fill(self, m.cx, m.cardY, m.cw, m.cardH, "card", "card")
     if self.activeTab == "daily" then self:renderDaily(m)
     elseif self.activeTab == "calendar" then self:renderCalendar(m)
     elseif self.activeTab == "settings" then self:renderSettings(m)
     else self:renderUpdates(m) end
 end
 
+function UI:update()
+    if RZUI.Window.update then RZUI.Window.update(self) end
+    -- Countdown / button state move with the clock even with no server push.
+    if self.activeTab == "daily" then self:refreshClaimButton() end
+end
+
+-- Last server notice as a banner (icon + text in the state colour); returns
+-- the height used so the caller can keep laying out below it.
+function UI:drawNotice(x, y, width)
+    if not notice.message or notice.message == "" then return 0 end
+    if os.time() - (notice.at or 0) > NOTICE_VISIBLE_SECONDS then return 0 end
+    local color = notice.ok and "good" or "bad"
+    local lines = wrapIntoLines(notice.message, width - 2 * T.pad - 16 - T.space.sm, "body", 3)
+    local height = T.snap(#lines * lineH("body") + 2 * T.space.sm)
+    D.fill(self, x, y, width, height, "card", color, 0.12)
+    D.outline(self, x, y, width, height, "card", color, 0.8)
+    I.draw(self, notice.ok and "check" or "warning", x + T.pad, y + T.space.sm, 16, color)
+    drawLines(self, lines, x + T.pad + 16 + T.space.sm, y + T.space.sm, "text", "body")
+    return height + T.space.sm
+end
+
+-- ===================== daily tab =====================
+
+-- Card grid geometry, shared by renderDaily and the mouse hit-test.
+function UI:dailyCardLayout(m)
+    local count = max(1, #(M.DailyRewards or {}))
+    local gap = T.space.sm
+    local minW = floor(84 * m.scale)
+    local cols = max(1, min(count, floor((m.leftW + gap) / (minW + gap))))
+    local rows = math.ceil(count / cols)
+    local cardW = floor((m.leftW - gap * (cols - 1)) / cols)
+    local labelLines = rows > 1 and 1 or 2
+    local art = min(cardW - 2 * T.space.md, T.snap(floor(52 * m.scale)))
+    local cardH = T.space.sm + T.fontH.body + T.space.xs + art + T.space.sm + T.fontH.meta + T.space.xs
+        + labelLines * lineH("body") + T.space.sm + T.fontH.body + T.space.md
+    local cardY = m.iy + T.fontH.section + T.space.xs + CHIP_H + T.space.md
+    return { w = cardW, h = cardH, y = cardY, gap = gap, cols = cols, rows = rows, art = art, labelLines = labelLines }
+end
+
+-- Progress "n/total" at the right end of a section header.
+local function trackProgress(track, total)
+    local done = trackDone(track) and total or max(0, min(total, trackNextDay(track) - 1))
+    return tostring(done) .. "/" .. tostring(total)
+end
+
+-- 30-day grid geometry: header, status line, then the tiles filling what is
+-- left of the left column. Shared by the render pass and the tests.
+function UI:monthlyLayout(m, L)
+    local count = monthlyLength()
+    if count == 0 then return nil end
+    local gap = T.space.xs
+    local top = L.y + L.rows * (L.h + L.gap) + T.space.md
+    local gridY = top + T.fontH.section + T.space.xs + CHIP_H + T.space.sm
+    local minW = floor(52 * m.scale)
+    local cols = max(1, min(count, 10, floor((m.leftW + gap) / (minW + gap))))
+    local rows = math.ceil(count / cols)
+    local w = floor((m.leftW - gap * (cols - 1)) / cols)
+    local minH = T.fontH.meta + 16 + 16 + 3 * T.space.xs
+    local h = max(minH, min(floor(w * 1.25),floor((m.iy + m.ih - gridY - gap * (rows - 1)) / rows)))
+    local art = max(12, min(w - 2 * T.space.sm, h - T.fontH.meta - 16 - 3 * T.space.xs))
+    return { top = top, y = gridY, w = w, h = h, gap = gap, cols = cols, rows = rows, art = art }
+end
+
 function UI:renderDaily(m)
-    m = m or self:metrics()
-    self:refreshClaimButton()
-    local remaining = effectiveRemaining()
-    local y = m.contentY
-    self:drawText("RESGATES DIARIOS - CICLO " .. tostring(state.campaign or 1), m.pad, y, 0.95, 0.95, 0.95, 1, UIFont.Medium)
-    y = y + m.medium + 6
-    local canClaim = (remaining <= 0 or state.adminBypass) and not campaignFinished()
-    local availabilityText
-    if campaignFinished() then
-        availabilityText = "CICLO CONCLUIDO - TODAS AS RECOMPENSAS FORAM RESGATADAS"
+    -- header + status line
+    D.text(self, tr("Daily_Header", tostring(state.campaign or 1)), m.ix, m.iy, "text", "section")
+    local dailyTotal = #(M.DailyRewards or {})
+    if dailyTotal > 0 then
+        D.text(self, trackProgress("daily", dailyTotal), m.ix + m.leftW, m.iy + floor((T.fontH.section - T.fontH.body) / 2), "dim", "body", "right")
+    end
+    local sy = m.iy + T.fontH.section + T.space.xs
+    local statusText, statusColor, statusIcon
+    local showingNotice = notice.message and notice.message ~= "" and os.time() - (notice.at or 0) <= NOTICE_VISIBLE_SECONDS
+    if showingNotice then
+        -- The server's last word (claim delivered / refused) takes the status
+        -- line for a few seconds; the toast says it too.
+        statusText, statusColor, statusIcon = notice.message, notice.ok and "good" or "bad", notice.ok and "check" or "warning"
+    elseif campaignFinished() then
+        statusText, statusColor, statusIcon = tr("Daily_CycleDone"), "label", "check"
     elseif state.adminBypass then
-        availabilityText = "ADMIN: BYPASS DE TESTE ATIVO"
+        statusText, statusColor, statusIcon = tr("Daily_AdminBypass"), "warn", "warning"
+    elseif effectiveRemaining() <= 0 then
+        statusText, statusColor, statusIcon = tr("Daily_AvailableNow"), "good", "gift"
     else
-        availabilityText = fmtRemaining(remaining)
+        statusText, statusColor, statusIcon = tr("Daily_AvailableIn", M.formatDuration(effectiveRemaining())), "label", "clock"
     end
-    self:drawText(availabilityText, m.pad, y, canClaim and 0.25 or 0.80, canClaim and 0.88 or 0.80, canClaim and 0.35 or 0.80, 1, UIFont.Small)
+    iconText(self, statusIcon, statusText, m.ix, sy + floor((CHIP_H - T.fontH.body) / 2), statusColor, "body", "left", m.leftW)
 
-    local cardW, cardH, cardY, gap = self:dailyCardLayout(m)
+    local L = self:dailyCardLayout(m)
+    local mx, my = self:getMouseX(), self:getMouseY()
     self.dailyHitRegions = {}
-    for i, reward in ipairs(M.DailyRewards) do
-        local x = m.pad + (i - 1) * (cardW + gap)
-        local completed = i < state.nextDay
-        local current = i == state.nextDay and not campaignFinished()
-        local available = current and (remaining <= 0 or state.adminBypass)
-        local selected = i == self.selectedDay
-        self:drawRect(x, cardY, cardW, cardH, selected and 0.32 or (available and 0.26 or 0.12), selected and (available and 0.10 or 0.18) or (available and 0.25 or 0.04), selected and 0.04 or (available and 0.06 or 0.04), selected and 0.04 or (available and 0.06 or 0.04))
-        self:drawRectBorder(x, cardY, cardW, cardH, 1, selected and (available and 0.25 or 0.98) or (available and 0.22 or 0.35), selected and (available and 0.95 or 0.16) or (available and 0.82 or 0.35), selected and (available and 0.34 or 0.16) or (available and 0.28 or 0.35))
-
-        local cx, inner = x + cardW / 2, cardW - 10
-        local cy = cardY + 8
-        self:drawTextCentre(truncateToFit("DIA " .. i, inner, UIFont.Small), cx, cy, 0.95, 0.95, 0.95, 1, UIFont.Small)
-        cy = cy + m.small + 6
-        local icon = self:getRewardIcon(reward)
-        if icon then self:drawTextureScaled(icon, x + (cardW - m.icon) / 2, cy, m.icon, m.icon, 1, 1, 1, 1) end
-        cy = cy + m.icon + 8
-        local kind = reward.kind == "vehicle" and "[CARRO]" or (reward.kind == "bundle" and "[KIT]" or (reward.kind == "voucher" and "[VOUCHER]" or "[ITEM]"))
-        self:drawTextCentre(truncateToFit(kind, inner, UIFont.Small), cx, cy, 0.85, 0.20, 0.20, 1, UIFont.Small)
-        cy = cy + m.small + 4
-        drawWrappedCentre(self, reward.label, cx, cy, inner, UIFont.Small, 0.85, 0.85, 0.85, 2)
-        local cardStatus = completed and "RECEBIDO" or (available and "DISPONIVEL" or "BLOQUEADO")
-        self:drawTextCentre(truncateToFit(cardStatus, inner, UIFont.Small), cx, cardY + cardH - 8 - m.small, (completed or available) and 0.30 or 0.90, (completed or available) and 0.85 or 0.25, (completed or available) and 0.30 or 0.25, 1, UIFont.Small)
-        self.dailyHitRegions[#self.dailyHitRegions + 1] = { x = x, y = cardY, w = cardW, h = cardH, day = i }
+    for i, reward in ipairs(M.DailyRewards or {}) do
+        local col, row = (i - 1) % L.cols, floor((i - 1) / L.cols)
+        local x = m.ix + col * (L.w + L.gap)
+        local y = L.y + row * (L.h + L.gap)
+        self:renderDayCard(reward, i, x, y, L, mx >= x and mx < x + L.w and my >= y and my < y + L.h)
+        self.dailyHitRegions[#self.dailyHitRegions + 1] = { x = x, y = y, w = L.w, h = L.h, day = i, track = "daily" }
     end
 
-    self:drawNotice(m, m.pad, cardY + cardH + 16, m.detailX - m.pad - 14)
+    self:renderMonthly(m, L, mx, my)
+    self:renderRewardDetail(m)
+end
 
-    local reward = M.getReward(self.selectedDay) or M.getReward(state.nextDay)
+function UI:renderMonthly(m, L, mx, my)
+    self.monthlyHitRegions = {}
+    local G = self:monthlyLayout(m, L)
+    if not G then return end
+    local total = monthlyLength()
+    D.rect(self, m.ix, G.top - floor(T.space.md / 2), m.leftW, 1, "border", 0.7)
+    D.text(self, tr("Monthly_Header", tostring(total)), m.ix, G.top, "text", "section")
+    D.text(self, trackProgress("monthly", total), m.ix + m.leftW, G.top + floor((T.fontH.section - T.fontH.body) / 2), "dim", "body", "right")
+
+    local sy = G.top + T.fontH.section + T.space.xs + floor((CHIP_H - T.fontH.body) / 2)
+    local track = currentTrack()
+    if trackDone("monthly") then
+        iconText(self, "check", tr("Monthly_Done", tostring(total)), m.ix, sy, "label", "body", "left", m.leftW)
+    elseif track == "daily" then
+        iconText(self, "lock", tr("Monthly_Locked", tostring(#(M.DailyRewards or {}))), m.ix, sy, "dim", "body", "left", m.leftW)
+    else
+        iconText(self, "calendar", tr("Monthly_Running", tostring(trackNextDay("monthly")), tostring(total)), m.ix, sy, "label", "body", "left", m.leftW)
+    end
+
+    for i, reward in ipairs(M.MonthlyRewards or {}) do
+        local col, row = (i - 1) % G.cols, floor((i - 1) / G.cols)
+        local x = m.ix + col * (G.w + G.gap)
+        local y = G.y + row * (G.h + G.gap)
+        self:renderMonthTile(reward, i, x, y, G, mx >= x and mx < x + G.w and my >= y and my < y + G.h)
+        self.monthlyHitRegions[#self.monthlyHitRegions + 1] = { x = x, y = y, w = G.w, h = G.h, day = i, track = "monthly" }
+    end
+end
+
+-- Small card of the 30-day grid: day number, art and the state icon. The
+-- label lives in the detail panel (select the card to read it).
+function UI:renderMonthTile(reward, day, x, y, G, hovered)
+    local key, statusText, statusColor, statusIcon = dayStatus(day, "monthly")
+    local selected = self.selectedTrack == "monthly" and day == self.selectedDay
+    D.fill(self, x, y, G.w, G.h, "card", (selected or hovered) and "hover" or "content", (hovered and not selected) and 0.7 or 1)
+    if selected then
+        D.outline(self, x, y, G.w, G.h, "card", "accent")
+    elseif key == "available" then
+        D.outline(self, x, y, G.w, G.h, "card", "good", 0.8)
+    elseif reward.highlight then
+        D.outline(self, x, y, G.w, G.h, "card", "gold", 0.7)
+    else
+        D.outline(self, x, y, G.w, G.h, "card", "border", 0.8)
+    end
+    local cx = x + floor(G.w / 2)
+    local cy = y + T.space.xs
+    D.text(self, tostring(day), cx, cy, key == "available" and "text" or "label", "meta", "center")
+    if reward.highlight then I.draw(self, "star", x + G.w - 16 - 2, y + 2, 16, "gold") end
+    cy = cy + T.fontH.meta + T.space.xs
+    local alpha = (key == "received") and 0.4 or ((key == "locked") and 0.55 or 1)
+    drawFitted(self, rewardIcon(reward), x + floor((G.w - G.art) / 2), cy, G.art, alpha)
+    local iy = y + G.h - 16 - T.space.xs
+    if key == "available" or key == "countdown" then
+        -- the claimable card says it in words too; the others are icon-only
+        -- (check / lock), the wording is in the detail panel.
+        iconText(self, statusIcon, statusText, cx, iy + floor((16 - T.fontH.meta) / 2), statusColor, "meta", "center", G.w - 2 * T.space.xs)
+    else
+        I.draw(self, statusIcon, cx - 8, iy, 16, key == "received" and "good" or "dim")
+    end
+end
+
+function UI:renderDayCard(reward, day, x, y, L, hovered)
+    local key, statusText, statusColor, statusIcon = dayStatus(day, "daily")
+    local selected = self.selectedTrack ~= "monthly" and day == self.selectedDay
+    D.fill(self, x, y, L.w, L.h, "card", (selected or hovered) and "hover" or "content", (hovered and not selected) and 0.7 or 1)
+    if selected then
+        D.outline(self, x, y, L.w, L.h, "card", "accent")
+    elseif key == "available" then
+        D.outline(self, x, y, L.w, L.h, "card", "good", 0.8)
+    else
+        D.outline(self, x, y, L.w, L.h, "card", "border")
+    end
+
+    local cx, inner = x + floor(L.w / 2), L.w - 2 * T.space.sm
+    local cy = y + T.space.sm
+    D.text(self, D.truncate(tr("Day", tostring(day)), inner, "body"), cx, cy, key == "available" and "text" or "label", "body", "center")
+    cy = cy + T.fontH.body + T.space.xs
+    local alpha = (key == "received") and 0.45 or ((key == "locked") and 0.7 or 1)
+    drawFitted(self, rewardIcon(reward), x + floor((L.w - L.art) / 2), cy, L.art, alpha)
+    if key == "received" then
+        I.draw(self, "check", x + floor((L.w + L.art) / 2) - 16, cy + L.art - 16, 16, "good")
+    end
+    cy = cy + L.art + T.space.sm
+    D.text(self, D.truncate(kindLabel(reward), inner, "meta"), cx, cy, "dim", "meta", "center")
+    cy = cy + T.fontH.meta + T.space.xs
+    drawLines(self, wrapIntoLines(reward.label, inner, "body", L.labelLines), cx, cy, "text", "body", "center")
+    iconText(self, statusIcon, statusText, cx, y + L.h - T.space.md - T.fontH.body, statusColor, "meta", "center", inner)
+end
+
+function UI:renderRewardDetail(m)
+    local track = self.selectedTrack or "daily"
+    local reward = rewardFor(track, self.selectedDay) or M.getReward(state.nextDay)
+    local x, w = m.detailX, m.detailW
+    D.panel(self, x, m.iy, w, m.ih, "card", "content", "border")
     if not reward then return end
-    local completed = self.selectedDay < state.nextDay
-    local current = self.selectedDay == state.nextDay and not campaignFinished()
-    local available = current and (remaining <= 0 or state.adminBypass)
-    local status = completed and "RECEBIDO" or (available and "DISPONIVEL" or "BLOQUEADO")
-    local kind = reward.kind == "vehicle" and "VEICULO" or (reward.kind == "bundle" and "KIT DE ITENS" or (reward.kind == "voucher" and "VOUCHER" or "ITEM"))
+    local key, statusText, statusColor, statusIcon = dayStatus(self.selectedDay, track)
+    local innerX, innerW = x + T.pad, w - 2 * T.pad
+    local centreX = x + floor(w / 2)
 
-    local detailX, detailW = m.detailX, m.detailW
-    local centreX = detailX + detailW / 2
-    self:drawRect(detailX, m.panelY, detailW, m.panelH, 0.94, 0.055, 0.055, 0.055)
-    self:drawRectBorder(detailX, m.panelY, detailW, m.panelH, 1, 0.82, 0.10, 0.10)
+    local y = m.iy + T.space.md
+    iconText(self, "gift", tr("Detail_Title"), innerX, y, "label", "body", "left", innerW)
+    y = y + T.fontH.body + T.space.sm
+    D.rect(self, innerX, y, innerW, 1, "border")
+    y = y + T.space.md
 
-    local dy = m.panelY + 12
-    self:drawTextCentre(truncateToFit("DETALHES DA RECOMPENSA", detailW - 24, UIFont.Small), centreX, dy, 0.95, 0.95, 0.95, 1, UIFont.Small)
-    dy = dy + m.small + 12
+    -- preview card
+    local labelLines = wrapIntoLines(reward.label or tr("Detail_DefaultLabel"), innerW - 2 * T.pad, "body", 2)
+    local art = min(innerW - 4 * T.pad, T.snap(floor(96 * m.scale)))
+    local previewH = T.space.md + T.fontH.section + T.space.sm + art + T.space.sm + CHIP_H + T.space.sm
+        + #labelLines * lineH("body") + T.space.xs + CHIP_H + T.space.md
+    D.panel(self, innerX, y, innerW, previewH, "card", "card", key == "available" and "good" or "border")
+    local py = y + T.space.md
+    local dayTitle = track == "monthly" and tr("Monthly_Day", tostring(self.selectedDay), tostring(monthlyLength())) or tr("Day", tostring(self.selectedDay))
+    D.text(self, D.truncate(dayTitle, innerW - 2 * T.pad, "section"), centreX, py, "text", "section", "center")
+    if reward.highlight then I.draw(self, "star", innerX + innerW - 16 - T.space.sm, py, 16, "gold") end
+    py = py + T.fontH.section + T.space.sm
+    drawFitted(self, rewardIcon(reward), centreX - floor(art / 2), py, art, key == "received" and 0.5 or 1)
+    py = py + art + T.space.sm
+    local kind = kindLabel(reward)
+    local kindIcon = KIND_ICON[reward.kind] or "backpack"
+    D.chip(self, centreX - floor(chipWidth(kind, kindIcon) / 2), py, kind, "label", kindIcon)
+    py = py + CHIP_H + T.space.sm
+    py = py + drawLines(self, labelLines, centreX, py, "text", "body", "center") + T.space.xs
+    D.chip(self, centreX - floor(chipWidth(statusText, statusIcon) / 2), py, statusText, statusColor, statusIcon)
 
-    local previewX, previewW = detailX + 14, detailW - 28
-    local labelLines = wrapIntoLines(reward.label or "Recompensa", previewW - 20, UIFont.Small, 2)
-    local labelH = wrappedHeight(labelLines, UIFont.Small)
-    local previewH = 12 + m.medium + 8 + m.iconBig + 10 + m.small + 4 + labelH + 4 + m.small + 12
-    self:drawRect(previewX, dy, previewW, previewH, 1, 0.10, 0.02, 0.02)
-    self:drawRectBorder(previewX, dy, previewW, previewH, 1, 0.90, 0.12, 0.12)
+    -- description and kit contents share the space above the claim button.
+    local textY = y + previewH + T.space.md
+    local bottom = m.claimY - T.space.md
+    local description = reward.description or (reward.kind == "vehicle" and tr("Detail_DefaultVehicle") or tr("Detail_DefaultItem"))
+    local descLines = max(1, min(reward.kind == "bundle" and 3 or 4, floor((bottom - textY) / lineH("body"))))
+    textY = textY + drawLines(self, wrapIntoLines(description, innerW, "body", descLines), innerX, textY, "label", "body") + T.space.sm
 
-    local py = dy + 12
-    self:drawTextCentre("DIA " .. tostring(self.selectedDay), centreX, py, 0.95, 0.95, 0.95, 1, UIFont.Medium)
-    py = py + m.medium + 8
-    local detailIcon = self:getRewardIcon(reward)
-    if detailIcon then self:drawTextureScaled(detailIcon, detailX + (detailW - m.iconBig) / 2, py, m.iconBig, m.iconBig, 1, 1, 1, 1) end
-    py = py + m.iconBig + 10
-    self:drawTextCentre("[" .. kind .. "]", centreX, py, 0.90, 0.20, 0.20, 1, UIFont.Small)
-    py = py + m.small + 4
-    for index, line in ipairs(labelLines) do
-        self:drawTextCentre(line, centreX, py + (index - 1) * m.lineSmall, 0.95, 0.95, 0.95, 1, UIFont.Small)
-    end
-    py = py + labelH + 4
-    self:drawTextCentre(status, centreX, py, (completed or available) and 0.30 or 0.95, (completed or available) and 0.85 or 0.25, (completed or available) and 0.30 or 0.25, 1, UIFont.Small)
-
-    -- Everything under the preview shares whatever vertical space is left above
-    -- the claim button, so the description can never run underneath it.
-    local textY = dy + previewH + 14
-    local bottom = m.claimY - 12
-    local description = reward.description or (reward.kind == "vehicle" and "O veiculo sera criado proximo ao seu personagem." or "Recompensa entregue diretamente no seu inventario.")
-    local descLines = math.max(1, math.min(4, math.floor((bottom - textY) / m.lineSmall)))
-    textY = textY + drawWrapped(self, description, detailX + 14, textY, detailW - 28, UIFont.Small, 0.86, 0.86, 0.86, descLines) + 10
-
-    if reward.kind == "bundle" and type(reward.items) == "table" and textY + m.small + 8 + m.lineSmall <= bottom then
-        self:drawText("CONTEUDO DO KIT", detailX + 14, textY, 0.95, 0.20, 0.20, 1, UIFont.Small)
-        textY = textY + m.small + 8
-        for _, entry in ipairs(reward.items) do
-            if textY + m.lineSmall > bottom then
-                self:drawText("...", detailX + 14, textY, 0.84, 0.84, 0.84, 1, UIFont.Small)
+    if reward.kind == "bundle" and type(reward.items) == "table" and textY + T.fontH.body + T.space.sm + lineH("body") <= bottom then
+        D.text(self, tr("Detail_KitContents"), innerX, textY, "text", "body")
+        textY = textY + T.fontH.body + T.space.xs
+        D.accentLine(self, innerX, textY, 24)
+        textY = textY + T.space.sm
+        local rowH = max(lineH("body"), 18)
+        for index, entry in ipairs(reward.items) do
+            if textY + rowH > bottom then
+                D.text(self, tr("Detail_More", tostring(#reward.items - index + 1)), innerX, textY, "dim", "body")
                 break
             end
-            local line = truncateToFit("- " .. tostring(entry.amount or 1) .. "x " .. humanizeItemName(entry.item), detailW - 28, UIFont.Small)
-            self:drawText(line, detailX + 14, textY, 0.84, 0.84, 0.84, 1, UIFont.Small)
-            textY = textY + m.lineSmall
+            local tex = itemTexture(entry.item)
+            if tex then self:drawTextureScaled(tex, innerX, textY + floor((rowH - 16) / 2), 16, 16, 1, 1, 1, 1) end
+            local amount = tostring(entry.amount or 1) .. "x"
+            local ax = innerX + 16 + T.space.sm
+            D.text(self, amount, ax, textY + floor((rowH - T.fontH.body) / 2), "dim", "body")
+            local nx = ax + D.textW("00x", "body") + T.space.xs
+            D.text(self, D.truncate(itemDisplayName(entry.item), innerX + innerW - nx, "body"), nx,
+                textY + floor((rowH - T.fontH.body) / 2), "text", "body")
+            textY = textY + rowH
         end
     end
-end
-
--- Resolves the texture for one item type, or nil when the item's mod isn't
--- installed (a voucher without Server Shop, say).
-local function itemTexture(itemType)
-    if type(itemType) ~= "string" or itemType == "" then return nil end
-    -- Ask the item's own script for its icon instead of guessing a texture
-    -- name from the item type: the two only match by coincidence (e.g.
-    -- NailsBox's Icon happens to be "NailsBox", but TinnedBeans' Icon is
-    -- "Beans" and ShotgunShellsBox's is "ShotgunAmmoBox").
-    local ok, scriptItem = pcall(function() return getScriptManager():FindItem(itemType) end)
-    if ok and scriptItem then
-        local okTex, tex = pcall(function() return scriptItem:getNormalTexture() end)
-        if okTex and tex then return tex end
-    end
-    return getTexture("Item_" .. tostring(itemType):gsub("^Base%.", ""))
-end
-
-function UI:getRewardIcon(reward)
-    if reward.icon then
-        local icon = getTexture("media/ui/REFZ07_EVE/Rewards/" .. tostring(reward.icon))
-        if icon then return icon end
-    end
-    local direct = itemTexture(reward.item)
-    if direct then return direct end
-    -- A bundle with no custom icon: show the first of its items rather than
-    -- leaving the card blank.
-    for _, entry in ipairs(reward.items or {}) do
-        local tex = itemTexture(entry.item)
-        if tex then return tex end
-    end
-    return nil
 end
 
 -- ===================== calendar tab =====================
 
 function UI:calendarLayout(m)
-    m = m or self:metrics()
-    local gridX = m.pad
-    local navY = m.contentY - 4
-    -- Weekday header sits between the month nav row and the first cell row.
-    local gridY = navY + m.buttonH + 14 + m.small + 6
-    local gridW = m.detailX - m.pad - 14
-    return m, gridX, gridY, gridW, m.detailX, m.detailW
+    local gridX = m.ix
+    local legendY = m.iy + T.btnH + T.space.md
+    local headerY = legendY + CHIP_H + T.space.sm
+    local gridY = headerY + T.fontH.meta + T.space.xs
+    local gridW = m.leftW
+    return gridX, gridY, gridW, headerY, legendY
 end
 
 function UI:renderCalendar(m)
-    local gridX, gridY, gridW, agendaX, detailW
-    m, gridX, gridY, gridW, agendaX, detailW = self:calendarLayout(m)
-    self:drawTextCentre(MONTH_NAMES[self.calMonth] .. " " .. tostring(self.calYear),
-        (self.calMonthX or m.pad) + (self.calMonthW or 150) / 2,
-        (self.calNavY or m.contentY) + math.floor((m.buttonH - m.medium) / 2),
-        0.95, 0.95, 0.95, 1, UIFont.Medium)
+    local gridX, gridY, gridW, headerY, legendY = self:calendarLayout(m)
+    D.text(self, tr("Month_" .. tostring(self.calMonth)) .. " " .. tostring(self.calYear),
+        (self.calMonthX or m.ix) + floor((self.calMonthW or 160) / 2), m.iy + floor((T.btnH - T.fontH.section) / 2),
+        "text", "section", "center")
 
-    local cols, rows, cellGap = 7, 6, 4
-    local cellW = math.floor((gridW - cellGap * (cols - 1)) / cols)
-    local availH = self.height - gridY - m.pad
-    local cellH = math.max(m.small + 16, math.floor((availH - cellGap * (rows - 1)) / rows))
+    -- legend: colour is never alone, every marker has its word next to it
+    local dot = 8
+    local lx = gridX
+    local function legend(color, text, outline)
+        local ly = legendY + floor((CHIP_H - dot) / 2)
+        if outline then D.outline(self, lx, ly, dot, dot, "chip", color) else D.fill(self, lx, ly, dot, dot, "chip", color) end
+        D.text(self, text, lx + dot + T.space.xs, legendY + floor((CHIP_H - T.fontH.meta) / 2), "label", "meta")
+        lx = lx + dot + T.space.xs + D.textW(text, "meta") + T.space.lg
+    end
+    legend("accent", tr("Cal_Legend_Event"))
+    legend("warn", tr("Cal_Legend_Notice"))
+    legend("text", tr("Cal_Legend_Today"), true)
 
-    for i, label in ipairs(WEEKDAY_LABELS) do
+    local cols, rows, cellGap = 7, 6, T.space.xs
+    local cellW = floor((gridW - cellGap * (cols - 1)) / cols)
+    local availH = m.iy + m.ih - gridY
+    local cellH = max(T.fontH.body + 16, floor((availH - cellGap * (rows - 1)) / rows))
+
+    for i = 1, 7 do
         local x = gridX + (i - 1) * (cellW + cellGap)
-        self:drawTextCentre(label, x + cellW / 2, gridY - m.small - 6, 0.6, 0.6, 0.6, 1, UIFont.Small)
+        D.text(self, tr("Week_" .. tostring(i)), x + floor(cellW / 2), headerY, "dim", "meta", "center")
     end
 
     local firstWeekday = weekdayOfFirst(self.calYear, self.calMonth)
     local totalDays = daysInMonth(self.calYear, self.calMonth)
     local eventsByDay = eventsForMonth(M.Events, self.calYear, self.calMonth)
     local today = todayParts()
-    local todayKey = string.format("%04d-%02d-%02d", today.year, today.month, today.day)
+    local todayKey = dateKey(today.year, today.month, today.day)
     local now = os.time()
-    local dotSize = math.max(6, math.floor(5 * m.scale))
+    local mx, my = self:getMouseX(), self:getMouseY()
 
     self.calendarHitRegions = {}
     for day = 1, totalDays do
         local slot = firstWeekday - 1 + (day - 1)
-        local row, col = math.floor(slot / cols), slot % cols
+        local row, col = floor(slot / cols), slot % cols
         local x = gridX + col * (cellW + cellGap)
         local y = gridY + row * (cellH + cellGap)
-        local key = string.format("%04d-%02d-%02d", self.calYear, self.calMonth, day)
+        local key = dateKey(self.calYear, self.calMonth, day)
         local dayEvents = eventsByDay[day]
         local isToday = key == todayKey
         local isSelected = key == self.selectedDate
-        local bg = isSelected and 0.24 or 0.10
-        self:drawRect(x, y, cellW, cellH, 1, bg, bg * 0.5, bg * 0.5)
-        self:drawRectBorder(x, y, cellW, cellH, 1, isToday and 0.85 or 0.32, isToday and 0.68 or 0.32, isToday and 0.20 or 0.32)
-        if isSelected then self:drawRectBorder(x, y, cellW, cellH, 1, 0.90, 0.14, 0.14) end
-        self:drawText(tostring(day), x + 6, y + 4, isToday and 0.95 or 0.80, isToday and 0.80 or 0.80, isToday and 0.30 or 0.80, 1, UIFont.Small)
+        local hovered = mx >= x and mx < x + cellW and my >= y and my < y + cellH
+        -- A day with events gets the lighter "card" surface, so it already stands out before
+        -- reading the chips below.
+        local baseFill = dayEvents and "card" or "content"
+        D.fill(self, x, y, cellW, cellH, "card", (isSelected or hovered) and "hover" or baseFill, (hovered and not isSelected) and 0.8 or 1)
+        if isSelected then
+            D.outline(self, x, y, cellW, cellH, "card", "accent")
+        elseif isToday then
+            D.outline(self, x, y, cellW, cellH, "card", "text", 0.8)
+        else
+            D.outline(self, x, y, cellW, cellH, "card", "border", 0.6)
+        end
+        D.text(self, tostring(day), x + T.space.sm, y + T.space.xs, (isToday or dayEvents) and "text" or "label", "body")
         if dayEvents then
-            local dotX = x + 6
-            local maxDots = math.max(1, math.floor((cellW - 12) / (dotSize + 3)))
-            for index, event in ipairs(dayEvents) do
-                if index > maxDots then break end
+            -- One chip per event: a 3 px stripe in the kind's colour (red = evento, amber =
+            -- aviso; the legend above names them) plus the event title, so the day says WHAT
+            -- happens, not just that something does. Ended events fade. When the cell is too
+            -- short for all of them, the last line becomes "+N".
+            local chipH = T.snap(T.fontH.meta + 4)
+            local chipGap = 3
+            local chipX, chipW = x + T.space.xs, cellW - 2 * T.space.xs
+            local listTop = y + T.space.xs + T.fontH.body + T.space.xs
+            local fit = max(1, floor((y + cellH - T.space.xs - listTop + chipGap) / (chipH + chipGap)))
+            local shown = (#dayEvents > fit) and (fit - 1) or #dayEvents
+            for index = 1, shown do
+                local event = dayEvents[index]
+                local cy = listTop + (index - 1) * (chipH + chipGap)
                 local endEpoch = eventEndEpoch(event)
                 local ended = endEpoch and endEpoch < now
-                local isNotice = event.kind == "aviso"
-                local alpha = ended and 0.35 or 1
-                self:drawRect(dotX, y + cellH - dotSize - 6, dotSize, dotSize, alpha, 0.85, isNotice and 0.63 or 0.15, 0.15)
-                dotX = dotX + dotSize + 3
+                local alpha = ended and 0.45 or 1
+                D.fill(self, chipX, cy, chipW, chipH, "chip", "hover", 0.85 * alpha)
+                D.rect(self, chipX, cy, 3, chipH, event.kind == "aviso" and "warn" or "accent", alpha)
+                local title = D.truncate(tostring(event.title or ""), chipW - 3 - 2 * T.space.xs, "meta")
+                D.text(self, title, chipX + 3 + T.space.xs, cy + floor((chipH - T.fontH.meta) / 2), ended and "dim" or "text", "meta")
             end
-            self.calendarHitRegions[#self.calendarHitRegions + 1] = { x = x, y = y, w = cellW, h = cellH, key = key }
+            if shown < #dayEvents then
+                local cy = listTop + shown * (chipH + chipGap)
+                D.text(self, "+" .. tostring(#dayEvents - shown), chipX + T.space.xs, cy + floor((chipH - T.fontH.meta) / 2), "label", "meta")
+            end
         end
+        self.calendarHitRegions[#self.calendarHitRegions + 1] = { x = x, y = y, w = cellW, h = cellH, key = key }
     end
 
-    self:renderAgenda(m, agendaX, detailW)
+    self:renderAgenda(m)
 end
 
-function UI:renderAgenda(m, x, w)
-    self:drawRect(x, m.panelY, w, m.panelH, 0.94, 0.055, 0.055, 0.055)
-    self:drawRectBorder(x, m.panelY, w, m.panelH, 1, 0.82, 0.10, 0.10)
-    local innerX, innerW = x + 16, w - 32
-    local bottom = m.panelY + m.panelH - 12
-    local y = m.panelY + 14
+function UI:renderAgenda(m)
+    local x, w = m.detailX, m.detailW
+    D.panel(self, x, m.iy, w, m.ih, "card", "content", "border")
+    local innerX, innerW = x + T.pad, w - 2 * T.pad
+    local bottom = m.iy + m.ih - T.space.md
+    local y = m.iy + T.space.md
 
     self.notifyHitRegions = {}
     if not self.selectedDate then
-        self:drawTextCentre("SELECIONE UM DIA MARCADO", x + w / 2, y + 40, 0.6, 0.6, 0.6, 1, UIFont.Small)
-        self:drawTextCentre("NO CALENDARIO", x + w / 2, y + 40 + m.lineSmall, 0.6, 0.6, 0.6, 1, UIFont.Small)
+        I.draw(self, "calendar", x + floor((w - 24) / 2), m.iy + floor(m.ih / 3), 24, "dim")
+        drawLines(self, wrapIntoLines(tr("Cal_SelectDay"), innerW, "body", 2), x + floor(w / 2), m.iy + floor(m.ih / 3) + 24 + T.space.sm,
+            "dim", "body", "center")
         return
     end
 
     local today = todayParts()
-    local isToday = self.selectedDate == string.format("%04d-%02d-%02d", today.year, today.month, today.day)
-    self:drawText(truncateToFit(formatDateLabel(self.selectedDate) .. (isToday and "  (HOJE)" or ""), innerW, UIFont.Medium), innerX, y, 0.95, 0.95, 0.95, 1, UIFont.Medium)
-    y = y + m.medium + 10
+    local isToday = self.selectedDate == dateKey(today.year, today.month, today.day)
+    local header = formatDateLabel(self.selectedDate) .. (isToday and ("  " .. tr("Cal_TodaySuffix")) or "")
+    D.text(self, D.truncate(header, innerW, "section"), innerX, y, "text", "section")
+    y = y + T.fontH.section + T.space.xs
+    D.accentLine(self, innerX, y, 32)
+    y = y + T.space.md
     local dayEvents = eventsOnDate(M.Events, self.selectedDate)
     if #dayEvents == 0 then
-        self:drawText(isToday and "Nenhum evento hoje!" or "Nenhum evento neste dia.", innerX, y, 0.7, 0.7, 0.7, 1, UIFont.Small)
+        iconText(self, "info", isToday and tr("Cal_NoEventsToday") or tr("Cal_NoEvents"), innerX, y, "dim", "body", "left", innerW)
         return
     end
 
     local now = os.time()
+    local lh = lineH("body")
     for _, event in ipairs(dayEvents) do
         -- Rough height of one entry; stop before drawing anything that would
         -- spill past the panel instead of overprinting the border.
-        if y + m.small * 3 + m.lineSmall > bottom then
-            self:drawText("...", innerX, y, 0.6, 0.6, 0.6, 1, UIFont.Small)
+        if y + CHIP_H + lh * 2 > bottom then
+            D.text(self, "...", innerX, y, "dim", "body")
             break
         end
         local epoch = M.parseIso8601(event.startsAt)
         local endEpoch = eventEndEpoch(event)
         local ended = endEpoch and endEpoch < now
         local running = epoch and endEpoch and epoch <= now and now <= endEpoch
-        local kind = event.kind or "aviso"
-        self:drawRect(innerX, y, innerW, 3, 1, kind == "aviso" and 0.80 or 0.85, kind == "aviso" and 0.60 or 0.15, 0.15)
-        y = y + 11
+        local isNotice = (event.kind or "aviso") == "aviso"
+
+        -- banner (true aspect of the art), only when there is still room for the text below
+        local banner = eventBanner(event)
+        if banner then
+            local tw, th = banner:getWidth(), banner:getHeight()
+            local bh = (tw and tw > 0) and floor(innerW * th / tw) or floor(innerW * 0.47)
+            if y + bh + T.space.sm + CHIP_H + lh * 3 <= bottom then
+                self:drawTextureScaled(banner, innerX, y, innerW, bh, ended and 0.45 or 1, 1, 1, 1)
+                D.outline(self, innerX, y, innerW, bh, "chip", "border")
+                y = y + bh + T.space.sm
+            end
+        end
+
+        -- kind marker + start time
+        local dot = 8
+        D.fill(self, innerX, y + floor((CHIP_H - dot) / 2), dot, dot, "chip", isNotice and "warn" or "accent")
+        D.text(self, isNotice and tr("Kind_Notice") or tr("Kind_Event"), innerX + dot + T.space.xs, y + floor((CHIP_H - T.fontH.body) / 2), "label", "body")
         local timeText = tostring(event.startsAt or ""):sub(12, 16)
-        local timeW = textW(UIFont.Small, timeText)
-        self:drawText(truncateToFit(kind == "aviso" and "AVISO" or "EVENTO", innerW - timeW - 8, UIFont.Small), innerX, y, kind == "aviso" and 0.85 or 0.90, kind == "aviso" and 0.65 or 0.20, 0.20, 1, UIFont.Small)
-        self:drawText(timeText, innerX + innerW - timeW, y, 0.8, 0.8, 0.8, 1, UIFont.Small)
-        y = y + m.small + 6
-        y = y + drawWrapped(self, event.title, innerX, y, innerW, UIFont.Small, 0.95, 0.95, 0.95, 2) + 2
+        local timeW = 16 + T.space.xs + D.textW(timeText, "body")
+        iconText(self, "clock", timeText, innerX + innerW - timeW, y + floor((CHIP_H - T.fontH.body) / 2), "label", "body")
+        y = y + CHIP_H + T.space.xs
+        y = y + drawLines(self, wrapIntoLines(event.title, innerW, "body", 2), innerX, y, "text", "body") + 2
+
         -- Multi-day events repeat on every day they cover, so each of those
         -- days states the full period rather than just the day being viewed.
         local startDay = formatDateLabel(tostring(event.startsAt):sub(1, 10))
         local endDay = event.endsAt and formatDateLabel(tostring(event.endsAt):sub(1, 10)) or nil
         if endDay and endDay ~= startDay then
-            local period = "PERIODO: " .. startDay .. " A " .. endDay
-            self:drawText(truncateToFit(period, innerW, UIFont.Small), innerX, y, 0.75, 0.75, 0.75, 1, UIFont.Small)
-            y = y + m.lineSmall
+            iconText(self, "calendar", tr("Cal_Period", startDay, endDay), innerX, y, "dim", "body", "left", innerW)
+            y = y + lh
         end
         if event.location and event.location ~= "" then
-            self:drawText(truncateToFit("LOCAL: " .. tostring(event.location), innerW, UIFont.Small), innerX, y, 0.75, 0.75, 0.75, 1, UIFont.Small)
-            y = y + m.lineSmall
+            iconText(self, "map_pin", tostring(event.location), innerX, y, "dim", "body", "left", innerW)
+            y = y + lh
         end
-        local descLines = math.max(1, math.min(3, math.floor((bottom - y) / m.lineSmall) - 1))
-        y = y + drawWrapped(self, event.description, innerX, y, innerW, UIFont.Small, 0.82, 0.82, 0.82, descLines) + 4
+        local descLines = max(1, min(3, floor((bottom - y) / lh) - 1))
+        y = y + drawLines(self, wrapIntoLines(event.description, innerW, "body", descLines), innerX, y, "label", "body") + T.space.xs
+
         if ended then
-            self:drawText("ENCERRADO", innerX, y, 0.55, 0.55, 0.55, 1, UIFont.Small)
-            y = y + m.small + 6
+            iconText(self, "check", tr("Cal_Ended"), innerX, y, "dim", "body", "left", innerW)
+            y = y + T.fontH.body + T.space.sm
         elseif running then
-            local closing = endEpoch and (" - TERMINA EM " .. M.formatDuration(endEpoch - now)) or ""
-            self:drawText(truncateToFit("ACONTECENDO AGORA" .. closing, innerW, UIFont.Small), innerX, y, 0.95, 0.75, 0.20, 1, UIFont.Small)
-            y = y + m.small + 6
+            local text = endEpoch and tr("Cal_RunningEnds", M.formatDuration(endEpoch - now)) or tr("Cal_Running")
+            iconText(self, "bell", text, innerX, y, "warn", "body", "left", innerW)
+            y = y + T.fontH.body + T.space.sm
         elseif epoch then
-            self:drawText(truncateToFit("FALTAM " .. M.formatDuration(epoch - now), innerW, UIFont.Small), innerX, y, 0.35, 0.85, 0.40, 1, UIFont.Small)
-            y = y + m.small + 6
+            iconText(self, "clock", tr("Cal_StartsIn", M.formatDuration(epoch - now)), innerX, y, "good", "body", "left", innerW)
+            y = y + T.fontH.body + T.space.sm
         end
 
-        if not ended and kind ~= "aviso" and event.id and y + m.small + 8 <= bottom then
+        if not ended and not isNotice and event.id and y + 16 + T.space.sm <= bottom then
             local muted = state.mutedEvents and state.mutedEvents[event.id]
-            local boxSize = m.small
-            local boxY = y + 1
-            self:drawRectBorder(innerX, boxY, boxSize, boxSize, 1, 0.7, 0.7, 0.7)
-            if not muted then self:drawRect(innerX + 3, boxY + 3, boxSize - 6, boxSize - 6, 1, 0.30, 0.85, 0.35) end
-            local labelX = innerX + boxSize + 8
-            self:drawText(truncateToFit("Notificar-me antes do inicio", innerW - boxSize - 8, UIFont.Small), labelX, y, 0.8, 0.8, 0.8, 1, UIFont.Small)
-            self.notifyHitRegions[#self.notifyHitRegions + 1] = { x = innerX, y = boxY, w = innerW, h = boxSize + 4, eventId = event.id }
-            y = y + boxSize + 10
+            local boxY = y + floor((T.fontH.body - 16) / 2)
+            self:drawCheckbox(innerX, boxY, 16, not muted)
+            D.text(self, D.truncate(tr("Cal_Notify"), innerW - 16 - T.space.sm, "body"), innerX + 16 + T.space.sm, y, "label", "body")
+            self.notifyHitRegions[#self.notifyHitRegions + 1] = { x = innerX, y = boxY - 2, w = innerW, h = 20, eventId = event.id }
+            y = y + max(T.fontH.body, 16) + T.space.sm
         end
-        y = y + 8
-        self:drawRect(innerX, y - 8, innerW, 1, 0.5, 0.3, 0.3, 0.3)
+        D.rect(self, innerX, y, innerW, 1, "border", 0.7)
+        y = y + T.space.md
+    end
+end
+
+function UI:drawCheckbox(x, y, size, on)
+    if on then
+        D.fill(self, x, y, size, size, "chip", "good", 0.2)
+        D.outline(self, x, y, size, size, "chip", "good")
+        I.draw(self, "check", x, y, size, "good")
+    else
+        D.fill(self, x, y, size, size, "chip", "content")
+        D.outline(self, x, y, size, size, "chip", "border")
     end
 end
 
 -- ===================== updates tab =====================
 
-function UI:updatesRowHeight(m)
-    return m.small + 6 + 2 * m.lineSmall + 14
-end
+local UPDATE_KIND = {
+    NOVIDADE = { color = "info", icon = "star" },
+    CORRECAO = { color = "good", icon = "wrench" },
+}
 
-function UI:updatesVisibleCount()
-    local m = self:metrics()
-    local top = m.contentY + m.medium + 14
-    local availH = self.height - top - m.pad - m.small - 8
-    return math.max(1, math.floor(availH / self:updatesRowHeight(m)))
+function UI.renderUpdateRow(list, update, index, x, y, w, h)
+    local style = UPDATE_KIND[tostring(update.kind or ""):upper()] or { color = "label", icon = "info" }
+    local px = x + T.pad
+    local py = y + floor(T.pad / 2)
+    local kind = tostring(update.kind or "")
+    local cw = D.chip(list, px, py, kind, style.color, style.icon)
+    local tx = px + cw + T.space.sm
+    local date = tostring(update.date or "")
+    D.text(list, date, tx, py + floor((CHIP_H - T.fontH.body) / 2), "dim", "body")
+    tx = tx + D.textW(date, "body") + T.space.md
+    D.text(list, D.truncate(tostring(update.title or ""), x + w - T.pad - tx, "body"), tx, py + floor((CHIP_H - T.fontH.body) / 2), "text", "body")
+    drawLines(list, wrapIntoLines(update.description, w - 2 * T.pad, "body", 2), px, py + CHIP_H + T.space.xs, "label", "body")
+    D.rect(list, px, y + h - 1, w - 2 * T.pad, 1, "border", 0.6)
 end
 
 function UI:renderUpdates(m)
-    m = m or self:metrics()
-    self:drawText("ATUALIZACOES DO SERVIDOR", m.pad, m.contentY, 0.95, 0.95, 0.95, 1, UIFont.Medium)
+    D.text(self, tr("Upd_Title"), m.ix, m.iy, "text", "section")
     local total = #(M.Updates or {})
-    local visible = self:updatesVisibleCount()
-    local maxScroll = math.max(0, total - visible)
-    self.updatesScroll = math.max(0, math.min(maxScroll, self.updatesScroll or 0))
-    local rowH = self:updatesRowHeight(m)
-    local rowW = self.width - m.pad * 2 - 12
-    local y = m.contentY + m.medium + 14
-    for index = self.updatesScroll + 1, math.min(total, self.updatesScroll + visible) do
-        local update = M.Updates[index]
-        local heading = "[" .. update.kind .. "]  " .. update.date .. "  -  " .. update.title
-        self:drawText(truncateToFit(heading, rowW, UIFont.Small), m.pad + 6, y, 0.95, 0.18, 0.18, 1, UIFont.Small)
-        drawWrapped(self, update.description, m.pad + 6, y + m.small + 6, rowW, UIFont.Small, 0.82, 0.82, 0.82, 2)
-        self:drawRect(m.pad + 6, y + rowH - 8, rowW, 1, 0.4, 0.3, 0.3, 0.3)
-        y = y + rowH
-    end
-    if maxScroll > 0 then
-        self:drawTextCentre((self.updatesScroll + 1) .. "-" .. math.min(total, self.updatesScroll + visible) .. " DE " .. total,
-            self.width / 2, self.height - m.pad - m.small, 0.6, 0.6, 0.6, 1, UIFont.Small)
-    end
-    if self.updatesUpButton then
-        self.updatesUpButton.enable = self.updatesScroll > 0
-        self.updatesDownButton.enable = self.updatesScroll < maxScroll
+    if total > 0 then
+        D.text(self, tr("Upd_Count", tostring(total)), m.ix + m.iw, m.iy + floor((T.fontH.section - T.fontH.body) / 2), "dim", "body", "right")
     end
 end
 
 -- ===================== settings tab =====================
 
+local SETTINGS_ROWS = {
+    { key = "loginNotice", label = "Set_loginNotice", desc = "Set_loginNotice_desc", icon = "bell" },
+    { key = "eventNotice", label = "Set_eventNotice", desc = "Set_eventNotice_desc", icon = "calendar" },
+    { key = "escBadge", label = "Set_escBadge", desc = "Set_escBadge_desc", icon = "star" },
+}
+
 function UI:renderSettings(m)
-    m = m or self:metrics()
-    self:drawText("CONFIGURACOES", m.pad, m.contentY, 0.95, 0.95, 0.95, 1, UIFont.Medium)
-    self:drawText("Preferencias locais de notificacao", m.pad, m.contentY + m.medium + 6, 0.6, 0.6, 0.6, 1, UIFont.Small)
+    D.text(self, tr("Set_Title"), m.ix, m.iy, "text", "section")
+    D.text(self, tr("Set_Sub"), m.ix, m.iy + T.fontH.section + T.space.xs, "dim", "body")
 
     local prefs = state.preferences or {}
-    local rows = {
-        { key = "loginNotice", label = "Aviso de resgate ao entrar", desc = "Mensagem de chat quando ha resgate disponivel no login." },
-        { key = "eventNotice", label = "Avisar antes de eventos", desc = "Notificacao " .. math.floor(M.EVENT_NOTICE_SECONDS / 60) .. " min antes do inicio de um evento." },
-        { key = "escBadge", label = "Selo no menu ESC", desc = "Marcador em EVENTOS quando ha algo disponivel." },
-    }
-
+    local mx, my = self:getMouseX(), self:getMouseY()
     self.settingsHitRegions = {}
-    local y = m.contentY + m.medium + 6 + m.small + 18
-    local rowW = self.width - m.pad * 2
-    local boxSize = m.small + 4
-    local rowH = 10 + m.small + 6 + m.small + 10
-    for _, row in ipairs(rows) do
+    local y = m.iy + T.fontH.section + T.space.xs + T.fontH.body + T.space.lg
+    local rowW = m.iw
+    local rowH = T.snap(T.space.md + T.fontH.body + T.space.xs + T.fontH.body + T.space.md)
+    for _, row in ipairs(SETTINGS_ROWS) do
         local value = prefs[row.key]
         if value == nil then value = true end
-        self:drawRect(m.pad, y, rowW, rowH, 0.7, 0.08, 0.08, 0.08)
-        self:drawRectBorder(m.pad, y, rowW, rowH, 1, 0.3, 0.3, 0.3)
-        local textW1 = rowW - 24 - boxSize - 24
-        self:drawText(truncateToFit(row.label, textW1, UIFont.Small), m.pad + 12, y + 10, 0.92, 0.92, 0.92, 1, UIFont.Small)
-        self:drawText(truncateToFit(row.desc, textW1, UIFont.Small), m.pad + 12, y + 10 + m.small + 6, 0.6, 0.6, 0.6, 1, UIFont.Small)
-        local boxX, boxY = m.pad + rowW - boxSize - 18, y + math.floor((rowH - boxSize) / 2)
-        self:drawRectBorder(boxX, boxY, boxSize, boxSize, 1, 0.7, 0.7, 0.7)
-        if value then self:drawRect(boxX + 3, boxY + 3, boxSize - 6, boxSize - 6, 1, 0.30, 0.85, 0.35) end
-        self.settingsHitRegions[#self.settingsHitRegions + 1] = { x = m.pad, y = y, w = rowW, h = rowH, key = row.key, value = value }
-        y = y + rowH + 8
+        local hovered = mx >= m.ix and mx < m.ix + rowW and my >= y and my < y + rowH
+        D.panel(self, m.ix, y, rowW, rowH, "card", hovered and "hover" or "content", "border")
+        local textX = m.ix + T.pad + 24 + T.space.md
+        local textW = rowW - (textX - m.ix) - T.pad - 16 - T.space.lg
+        I.draw(self, row.icon, m.ix + T.pad, y + floor((rowH - 24) / 2), 24, value and "text" or "dim")
+        D.text(self, D.truncate(tr(row.label), textW, "body"), textX, y + T.space.md, "text", "body")
+        local desc = row.key == "eventNotice" and tr(row.desc, tostring(floor(M.EVENT_NOTICE_SECONDS / 60))) or tr(row.desc)
+        D.text(self, D.truncate(desc, textW, "body"), textX, y + T.space.md + T.fontH.body + T.space.xs, "dim", "body")
+        self:drawCheckbox(m.ix + rowW - T.pad - 16, y + floor((rowH - 16) / 2), 16, value)
+        self.settingsHitRegions[#self.settingsHitRegions + 1] = { x = m.ix, y = y, w = rowW, h = rowH, key = row.key, value = value }
+        y = y + rowH + T.space.sm
     end
 
-    y = y + 12
+    y = y + T.space.sm
     if state.adminBypass then
-        local noteLines = wrapIntoLines("Bypass de cooldown ativo para testes. Recarregar aplica o .ini para todos os jogadores conectados.", rowW - 24, UIFont.Small, 2)
-        local blockH = 10 + m.small + 8 + wrappedHeight(noteLines, UIFont.Small) + 12 + m.buttonH + 10 + m.buttonH + 12
-        self:drawRect(m.pad, y, rowW, blockH, 0.7, 0.08, 0.06, 0.02)
-        self:drawRectBorder(m.pad, y, rowW, blockH, 1, 0.85, 0.65, 0.20)
-        local ay = y + 10
-        self:drawText("ADMINISTRACAO", m.pad + 12, ay, 0.9, 0.75, 0.30, 1, UIFont.Small)
-        ay = ay + m.small + 8
-        for index, line in ipairs(noteLines) do
-            self:drawText(line, m.pad + 12, ay + (index - 1) * m.lineSmall, 0.7, 0.7, 0.7, 1, UIFont.Small)
+        local noteLines = wrapIntoLines(tr("Admin_Note"), rowW - 2 * T.pad, "body", 2)
+        local buttonsW = rowW - 2 * T.pad
+        local b1, b2, b3 = self.reloadButton, self.resetButton, self.claimAllButton
+        local oneRow = b1.width + b2.width + b3.width + 2 * T.space.sm <= buttonsW
+        local buttonRows = oneRow and 1 or 2
+        local blockH = T.space.md + T.fontH.body + T.space.sm + #noteLines * lineH("body") + T.space.md
+            + buttonRows * T.btnH + (buttonRows - 1) * T.space.sm + T.space.md
+        D.panel(self, m.ix, y, rowW, blockH, "card", "content", "border")
+        D.rect(self, m.ix, y + T.space.sm, T.accentBar, blockH - 2 * T.space.sm, "warn", 0.8)
+        local ay = y + T.space.md
+        iconText(self, "warning", tr("Admin_Title"), m.ix + T.pad, ay, "warn", "body")
+        ay = ay + T.fontH.body + T.space.sm
+        ay = ay + drawLines(self, noteLines, m.ix + T.pad, ay, "label", "body") + T.space.md
+        b1:setX(m.ix + T.pad); b1:setY(ay)
+        b2:setX(b1:getX() + b1.width + T.space.sm); b2:setY(ay)
+        if oneRow then
+            b3:setX(b2:getX() + b2.width + T.space.sm); b3:setY(ay)
+        else
+            b3:setX(m.ix + T.pad); b3:setY(ay + T.btnH + T.space.sm)
         end
-        ay = ay + wrappedHeight(noteLines, UIFont.Small) + 12
-        if self.reloadButton then
-            self.reloadButton:setX(m.pad + 12); self.reloadButton:setY(ay); self.reloadButton:setVisible(true)
-            self.resetButton:setX(self.reloadButton:getRight() + 10); self.resetButton:setY(ay); self.resetButton:setVisible(true)
-            self.claimAllButton:setX(m.pad + 12); self.claimAllButton:setY(ay + m.buttonH + 10); self.claimAllButton:setVisible(true)
-        end
-        self:drawNotice(m, m.pad, y + blockH + 12, rowW)
+        self:drawNotice(m.ix, y + blockH + T.space.md, rowW)
     else
-        if self.reloadButton then self.reloadButton:setVisible(false) end
-        if self.resetButton then self.resetButton:setVisible(false) end
-        if self.claimAllButton then self.claimAllButton:setVisible(false) end
-        self:drawNotice(m, m.pad, y, rowW)
+        self:drawNotice(m.ix, y, rowW)
     end
 end
 
 -- ===================== input =====================
 
+local function inside(region, x, y)
+    return x >= region.x and x <= region.x + region.w and y >= region.y and y <= region.y + region.h
+end
+
 function UI:onMouseDown(x, y)
     -- Hit regions are recorded by the render pass, so they always match what
     -- the player is actually looking at, whatever the current font metrics are.
     if self.activeTab == "daily" then
-        for _, region in ipairs(self.dailyHitRegions or {}) do
-            if x >= region.x and x <= region.x + region.w and y >= region.y and y <= region.y + region.h then
-                self.selectedDay = region.day
-                self:refresh()
-                return true
+        for _, list in ipairs({ self.dailyHitRegions or {}, self.monthlyHitRegions or {} }) do
+            for _, region in ipairs(list) do
+                if inside(region, x, y) then
+                    self:selectDay(region.track, region.day)
+                    return true
+                end
             end
         end
     elseif self.activeTab == "calendar" then
         for _, region in ipairs(self.calendarHitRegions or {}) do
-            if x >= region.x and x <= region.x + region.w and y >= region.y and y <= region.y + region.h then
+            if inside(region, x, y) then
                 self.selectedDate = region.key
                 self:refresh()
                 return true
             end
         end
         for _, region in ipairs(self.notifyHitRegions or {}) do
-            if x >= region.x and x <= region.x + region.w and y >= region.y and y <= region.y + region.h then
+            if inside(region, x, y) then
                 send(M.Commands.ToggleEventMute, { eventId = region.eventId })
                 return true
             end
         end
     elseif self.activeTab == "settings" then
         for _, region in ipairs(self.settingsHitRegions or {}) do
-            if x >= region.x and x <= region.x + region.w and y >= region.y and y <= region.y + region.h then
+            if inside(region, x, y) then
                 send(M.Commands.SetPreference, { key = region.key, value = not region.value })
                 return true
             end
         end
     end
-    return ISPanel.onMouseDown(self, x, y)
-end
-
-function UI:onMouseWheel(del)
-    if self.activeTab == "updates" then
-        -- del<0 scrolls toward earlier rows, del>0 toward later ones, matching
-        -- ISScrollingListBox's convention.
-        local maxScroll = math.max(0, #(M.Updates or {}) - self:updatesVisibleCount())
-        self.updatesScroll = math.max(0, math.min(maxScroll, (self.updatesScroll or 0) + del))
-        self:refresh()
-        return true
-    end
-    return ISPanel.onMouseWheel(self, del)
+    return RZUI.Window.onMouseDown(self, x, y)
 end
 
 function UI:open()
@@ -993,12 +1328,12 @@ end
 
 local function getUI()
     if UI.instance then return UI.instance end
-    -- The window itself grows with the UI scale, otherwise the extra font
+    -- The window itself grows with the font size, otherwise the extra font
     -- height eats the space the cards and the agenda need.
-    local scale = math.min(1.6, math.max(1, fontH(UIFont.Small) / 12))
-    local w = math.min(math.floor(1200 * scale), getCore():getScreenWidth() - 40)
-    local h = math.min(math.floor(600 * scale), getCore():getScreenHeight() - 40)
-    UI.instance = UI:new((getCore():getScreenWidth() - w) / 2, (getCore():getScreenHeight() - h) / 2, w, h)
+    local scale = max(1, min(1.6, T.fontH.body / 14))
+    local w = min(floor(1080 * scale), getCore():getScreenWidth() - 40)
+    local h = min(floor(760 * scale), getCore():getScreenHeight() - 40)
+    UI.instance = UI:new(floor((getCore():getScreenWidth() - w) / 2), floor((getCore():getScreenHeight() - h) / 2), w, h)
     UI.instance:initialise()
     -- When opened from ESC this must be a MainScreen child, exactly like
     -- Server Shop; otherwise the pause screen can consume its mouse input.
@@ -1013,6 +1348,7 @@ end
 local function openUI()
     getUI():open()
 end
+M.openUI = openUI
 
 local function requestStateRefresh()
     if getPlayer() then send(M.Commands.RequestState) end
@@ -1030,10 +1366,6 @@ end
 -- State back on its own (claim/preference/mute/reload). This timer only exists
 -- to keep the open panel's countdown/admin-bypass/config from drifting stale
 -- during a long session, so it has nothing to do while the panel is closed.
--- Skipping it then also means it no longer matters that EveryTenMinutes fires
--- at the same real-world instant for every connected client: with the panel
--- closed for most players most of the time, their refreshes stop lining up
--- into the same server tick.
 local AUTO_REFRESH_MIN_REAL_SECONDS = 120
 local lastAutoRefreshAt = 0
 
@@ -1048,37 +1380,48 @@ end
 local function onServerCommand(module, command, args)
     if module ~= M.MOD_ID then return end
     if command == M.Commands.State then
-        local previousNextDay = state.nextDay
+        local previousTrack = currentTrack()
+        local previousNextDay = trackNextDay(previousTrack)
         state = args or state
         state.preferences = state.preferences or { loginNotice = true, eventNotice = true, escBadge = true }
         state.mutedEvents = state.mutedEvents or {}
         state.completed = state.completed == true
+        state.monthly = type(state.monthly) == "table" and state.monthly or { nextDay = 1, completed = false }
         receivedAt = os.time()
         hasSyncedOnce = true
         if type(args.dailyRewards) == "table" then M.DailyRewards = args.dailyRewards end
+        if type(args.monthlyRewards) == "table" then M.MonthlyRewards = args.monthlyRewards end
         if type(args.events) == "table" then M.Events = args.events end
         if type(args.updates) == "table" then M.Updates = args.updates end
         if tonumber(args.eventNoticeSeconds) then M.EVENT_NOTICE_SECONDS = tonumber(args.eventNoticeSeconds) end
         if UI.instance then
-            -- After a successful claim, keep the preview on the newly unlocked
-            -- day. On the last claim nextDay runs one past the campaign, which
-            -- is not a real card, so the preview stays on the final reward.
-            if UI.instance.selectedDay == previousNextDay and state.nextDay ~= previousNextDay then
-                UI.instance.selectedDay = state.nextDay
+            local ui = UI.instance
+            ui.claimPending = false
+            -- Keep the preview on the claimable card: on the first sync, and
+            -- after a claim when the player was looking at the claimed one (the
+            -- 7th day hands over to day 1 of the 30-day track). With nothing
+            -- left the preview stays on the last reward.
+            local track = currentTrack()
+            local wasOnCurrent = ui.selectedTrack == (previousTrack or ui.selectedTrack) and ui.selectedDay == previousNextDay
+            if track and (not ui.synced or (wasOnCurrent and (track ~= previousTrack or trackNextDay(track) ~= previousNextDay))) then
+                ui.selectedTrack, ui.selectedDay = track, trackNextDay(track)
             end
-            local lastDay = #(M.DailyRewards or {})
-            if lastDay > 0 and UI.instance.selectedDay > lastDay then
-                UI.instance.selectedDay = lastDay
-            end
-            UI.instance:refresh()
+            ui.synced = true
+            local lastDay = ui.selectedTrack == "monthly" and monthlyLength() or #(M.DailyRewards or {})
+            if lastDay > 0 and ui.selectedDay > lastDay then ui.selectedDay = lastDay end
+            ui:refresh()
         end
     elseif command == M.Commands.Notice then
         local message = tostring(args and args.message or "")
         notice.message, notice.ok, notice.at = message, (args and args.ok) ~= false, os.time()
         if getPlayer() then getPlayer():Say(message) end
+        if RZUI.Toast and message ~= "" then RZUI.Toast.show(message, notice.ok and "good" or "bad") end
         -- Also re-enables the claim button, which the click handler disabled
         -- while the request was in flight.
-        if UI.instance then UI.instance:refresh() end
+        if UI.instance then
+            UI.instance.claimPending = false
+            UI.instance:refresh()
+        end
     end
 end
 
@@ -1103,10 +1446,8 @@ end
 -- Fallback access. The pause-menu integration below is intentionally best effort.
 local function onKeyPressed(key)
     if key == ((Keyboard and Keyboard.KEY_F8) or 66) then openUI() end
-    -- The panel had no Escape handling at all, so it relied entirely on the X
-    -- button to close. Players instinctively press Escape like on every other
-    -- window (inventory, crafting...), leaving it visible - and therefore still
-    -- polling via autoRequestStateRefresh below - for the rest of the session.
+    -- Escape closes the window like every other one (inventory, crafting...);
+    -- otherwise it stays visible - and polling - for the rest of the session.
     if key == ((Keyboard and Keyboard.KEY_ESCAPE) or 1) and UI.instance and UI.instance:getIsVisible() then
         UI.instance:setVisible(false)
     end
@@ -1135,11 +1476,8 @@ end
 -- two sit on consecutive lines.
 --
 -- The position is derived from the vanilla anchor alone, never from where the
--- other mod entries currently are. Reading their positions looks smarter, but
--- at least one neighbour re-anchors itself under whatever label is lowest: two
--- entries each following the other move a little further down every frame, and
--- that is what made the whole menu flicker. A fixed slot cannot feed anything
--- back, so both sides settle immediately.
+-- other mod entries currently are: two entries each following the other move a
+-- little further down every frame, which is what made the whole menu flicker.
 local MENU_SLOT = 2
 
 local function layoutEventsEntry(entry)
@@ -1153,7 +1491,7 @@ local function layoutEventsEntry(entry)
     entry:setX(anchor.x)
     entry:setY(anchor.y + step * MENU_SLOT)
     entry:setWidth(anchor.width)
-    entry.name = hasPendingNotice() and "EVENTOS *" or "EVENTOS"
+    entry.name = hasPendingNotice() and (tr("Esc_Entry") .. " *") or tr("Esc_Entry")
 end
 
 -- Server Shop resets bottomPanel's height to its own entry's bottom on every
@@ -1202,14 +1540,17 @@ local function patchMainScreen()
         local anchor = bottomPanelAnchor(self)
         if not anchor then return end
 
-        local labelHeight = getTextManager():getFontHeight(UIFont.Large) + 16
+        -- The ESC menu is vanilla territory (Large font, like its siblings); only
+        -- the colour comes from the kit: the brand red marks the server's entry.
+        local labelHeight = getTextManager():getFontHeight(UIFont.Large) + 16 -- rzui-lint: ok (menu ESC vanilla usa Large)
+        local a, r, g, b = T.rgba("accentHot")
         local entry = ISLabel:new(
             anchor.x,
             anchor.y + (labelHeight + MENU_ENTRY_SPACING) * MENU_SLOT,
             labelHeight,
-            "EVENTOS",
-            0.92, 0.20, 0.20, 1,
-            UIFont.Large,
+            tr("Esc_Entry"),
+            r, g, b, a,
+            UIFont.Large, -- rzui-lint: ok (menu ESC vanilla usa Large)
             true
         )
         entry.internal = "REFZ07_EVENTS"

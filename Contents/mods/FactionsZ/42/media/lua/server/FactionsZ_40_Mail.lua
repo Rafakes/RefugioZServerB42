@@ -129,8 +129,8 @@ function M.invitesFrom(key, targetLower)
     return total, toTarget
 end
 
--- Everything the player can read: their own box plus, for an owner, the faction
--- box. Newest first.
+-- Everything the player can read: their own box plus, for an owner or officer
+-- (`ownedKey` = the faction they manage), the faction box. Newest first.
 function M.listFor(lower, ownedKey)
     local d = FactionsZ.Tracker.data()
     local items, unread = {}, 0
@@ -140,7 +140,7 @@ function M.listFor(lower, ownedKey)
         for _, m in ipairs(b) do
             items[#items + 1] = {
                 box = label, id = m.id, kind = m.kind, from = m.from, fname = m.fname, fkey = m.fkey,
-                text = m.text, ts = m.ts, read = m.read == true, pre = m.pre == true,
+                text = m.text, ts = m.ts, read = m.read == true, pre = m.pre == true, by = m.approvedBy,
             }
             if not m.read then unread = unread + 1 end
         end

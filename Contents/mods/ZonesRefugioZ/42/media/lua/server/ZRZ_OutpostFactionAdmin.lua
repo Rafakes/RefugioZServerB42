@@ -198,7 +198,7 @@ A.adjustRuby = function(player, args)
         after = amount
     end
     if after == before then
-        info(player, "Saldo ja era " .. tostring(before) .. " ruby")
+        info(player, "Saldo ja era " .. tostring(before) .. " OutCoin")
         A.sendList(player)
         return
     end
@@ -212,7 +212,7 @@ A.adjustRuby = function(player, args)
     end
     if S.broadcastFactionUpdate then S.broadcastFactionUpdate(factionId) end
 
-    info(player, "Ruby de " .. tostring(args.factionName or factionId) .. ": "
+    info(player, "OutCoin de " .. tostring(args.factionName or factionId) .. ": "
         .. tostring(before) .. " -> " .. tostring(after))
     A.sendList(player)
 end

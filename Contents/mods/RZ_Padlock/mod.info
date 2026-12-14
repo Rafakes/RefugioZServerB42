@@ -1,0 +1,11 @@
+name=RZ Padlock
+id=RZ_Padlock
+description=Cadeado com senha para portas (Build 42). Fabrique o cadeado, instale em qualquer porta comum e defina uma senha numerica.
+description=Quem sabe a senha destranca, tranca, troca a senha ou remove o cadeado. Senha guardada so no servidor, com limite de tentativas.
+description=
+description=Interface no padrao do RZ_UIKit (dependencia soft, so no CLIENTE; sem o kit cai numa caixa de texto do jogo).
+author=Refugio Z
+tags=Build 42,Multiplayer,Building,QoL
+pzversion=42
+versionMin=42.0.2
+modversion=1.0.1

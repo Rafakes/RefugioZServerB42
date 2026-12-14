@@ -226,8 +226,30 @@ local function onZombieDead(zombie)
     pcall(function() isPlayer = instanceof(killer, "IsoPlayer") end)
     if not isPlayer then return end
 
+    -- Where the zombie died: missions with a kill zone only count deaths
+    -- inside it (see TsT.isInsideMissionZone). The zombie's own position is
+    -- used rather than the killer's, so shooting into the zone from outside
+    -- counts and luring zombies out of it does not.
+    local deathX, deathY, deathZ = nil, nil, nil
+    pcall(function()
+        deathX = zombie:getX()
+        deathY = zombie:getY()
+        deathZ = zombie:getZ()
+    end)
+
+    -- An NPC of the NPCZ mod is a zombie body underneath, so its death lands
+    -- here as well. For missions it is not a zombie kill: NPC kills are
+    -- credited by TsT_NpcBridge.lua, and only to missions that ask for NPCs
+    -- (objectives.killTarget). The faction event below is left as it was.
+    local isNpcBody = false
+    pcall(function()
+        isNpcBody = NPCZ ~= nil and NPCZ.isBody ~= nil and NPCZ.isBody(zombie) == true
+    end)
+
     TsT.EventManager.contribuirKills(killer, 1)
-    TsT.MissionManager.contribuirKillMissao(killer, 1)
+    if not isNpcBody then
+        TsT.MissionManager.contribuirKillMissao(killer, 1, deathX, deathY, "zombie", deathZ)
+    end
 end
 Events.OnZombieDead.Add(onZombieDead)
 

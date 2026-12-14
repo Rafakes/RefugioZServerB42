@@ -1,0 +1,13 @@
+{
+  "Sandbox_REFZCalm": "Animal Calmative",
+  "Sandbox_REFZCalm_HerbalReduction": "Herbal calmative: stress removed",
+  "Sandbox_REFZCalm_HerbalReduction_tooltip": "How much stress (0-100 scale) the Herbal Animal Calmative removes. Default 30.",
+  "Sandbox_REFZCalm_SedativeReduction": "Veterinary sedative: stress removed",
+  "Sandbox_REFZCalm_SedativeReduction_tooltip": "How much stress (0-100 scale) the Veterinary Animal Sedative removes. Default 70.",
+  "Sandbox_REFZCalm_MinStress": "Minimum stress to use",
+  "Sandbox_REFZCalm_MinStress_tooltip": "Calmatives can only be applied when the animal's stress is at least this value. Default 10.",
+  "Sandbox_REFZCalm_EnableWorldLoot": "Spawn calmatives in world loot",
+  "Sandbox_REFZCalm_EnableWorldLoot_tooltip": "When enabled, calmatives can be found in clinics, pharmacies, pet shops and farms. Crafting always works.",
+  "Sandbox_REFZCalm_LootMultiplier": "Loot multiplier",
+  "Sandbox_REFZCalm_LootMultiplier_tooltip": "Multiplies the chance of finding calmatives. Default 1."
+}

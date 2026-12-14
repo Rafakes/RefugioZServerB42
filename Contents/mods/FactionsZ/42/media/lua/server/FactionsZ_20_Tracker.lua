@@ -4,7 +4,16 @@
 --
 -- Persistent store (ModData "FactionsZ_Data"):
 --   members[userLower]  per-member counters, only while the member is in a faction
---   factions[key]       profile (description, recruiting flag) + outpost hours
+--   factions[key]       profile (description, recruiting flag, style = crest/colour,
+--                       officers = { lower = true }, achv = { id = timestamp }) + outpost hours
+--                       goal = { kills, weekTs } weekly zombie goal, trophies = { {n, pos, ts} },
+--                       sOutpost = outpost hours earned in the current season,
+--                       vault = money in the faction vault, slots = member capacity bought so far,
+--                       donors = { lower = { n = name, t = total deposited } },
+--                       prize = { mode = 1|3, amounts = {a1,a2,a3}, reserved, weekTs } weekly prize
+--   season              { n, startTs } current season (see FactionsZ_35_Season.lua)
+--   prizes[userLower]   season prizes waiting to be claimed
+--   seekers[userLower]  "Procuro faccao" ad (see FactionsZ_45_Seek.lua)
 --   mail[boxKey]        recruitment mailbox (see FactionsZ_40_Mail.lua)
 --   cooldown[userLower] real timestamp until which the user cannot recruit/join
 --   history[key]        last events of each faction (joined / left)
@@ -16,6 +25,9 @@
 --            Alive-in-faction = hours - base.
 --   gainK    zombies killed while in the faction (death-proof)
 --   gainM    TsT missions completed while in the faction
+--   s        the same three (k, m, h = hours alive) but ONLY since the season began
+--   wk       zombies killed this week (weekly goal), wkDone = goal reached this week
+--   pw       the same three counters (k, m, h) for the WEEKLY CONTRIBUTION PRIZE week
 -- Nothing here runs per kill: members are sampled in a batch every in-game ten
 -- minutes and on demand (cached) when somebody asks for the ranking.
 -- ============================================================
@@ -42,6 +54,8 @@ function T.data()
     d.mail = d.mail or {}
     d.cooldown = d.cooldown or {}
     d.history = d.history or {}
+    d.seekers = d.seekers or {}
+    d.prizes = d.prizes or {}
     d.nextMailId = d.nextMailId or 1
     return d
 end
@@ -60,12 +74,24 @@ function T.factionRec(key, createWith)
     return rec
 end
 
-function T.addHistory(key, kind, who)
+-- `silent` writes the history without pushing a notice to the members.
+function T.addHistory(key, kind, who, silent)
     local d = T.data()
     local list = d.history[key]
     if not list then list = {}; d.history[key] = list end
     list[#list + 1] = { ts = now(), kind = kind, who = tostring(who or "") }
     while #list > FactionsZ.HISTORY_MAX do table.remove(list, 1) end
+    if not silent and FactionsZ.Notify then
+        local ok, err = pcall(FactionsZ.Notify.event, key, kind, who)
+        if not ok then print("[FactionsZ] ERRO ao avisar membros: " .. tostring(err)) end
+    end
+end
+
+-- Live numbers of an ONLINE player: kills, hours alive (current character) and
+-- TsT missions (nil when TsT is not there). Used by the "Procuro faccao" board.
+function T.readStats(player)
+    local kills, hours = T.readLive(player)
+    return kills, hours, T.readMissions(player)
 end
 
 -- ------------------------------------------------------------
@@ -114,6 +140,9 @@ local function readLive(player)
     return math.max(0, math.floor(kills)), math.max(0, hours)
 end
 
+T.readLive = readLive
+T.readMissions = readMissions
+
 -- ------------------------------------------------------------
 -- Member sampling
 -- ------------------------------------------------------------
@@ -125,6 +154,7 @@ local function newMember(name, factionKey, firstScan)
         base = 0, hours = 0,
         lastKills = nil, gainK = 0,
         lastMissions = nil, gainM = 0,
+        s = { k = 0, m = 0, h = 0 }, wk = 0, pw = { k = 0, m = 0, h = 0 },
         joinedTs = now(),
         seenTs = 0,
         -- Existing members when the mod is first installed keep the whole life
@@ -136,24 +166,45 @@ end
 
 function T.sampleMember(rec, player)
     local kills, hours = readLive(player)
+    -- Records written before seasons / weekly goals existed get their counters here.
+    rec.s = rec.s or { k = 0, m = 0, h = 0 }
+    rec.wk = rec.wk or 0
+    rec.pw = rec.pw or { k = 0, m = 0, h = 0 }
 
     if rec.needsBase then
         rec.base = hours
         rec.needsBase = nil
+        rec.hours = hours           -- not "alive time gained": the baseline itself
+    end
+    -- Hours gained since the last sample (a new character starts counting from 0;
+    -- the very first reading only sets the baseline).
+    local prevHours = rec.hours or 0
+    local dh = 0
+    if prevHours > 0 then
+        dh = (hours + 0.01 < prevHours) and hours or (hours - prevHours)
     end
     -- A new character (death, or admin reset) makes the engine counter fall.
-    if hours + 0.01 < (rec.hours or 0) then rec.base = 0 end
+    if hours + 0.01 < prevHours then rec.base = 0 end
     rec.hours = hours
+    rec.s.h = rec.s.h + math.max(0, dh)
+    rec.pw.h = rec.pw.h + math.max(0, dh)
 
+    local dk = 0
     if rec.lastKills == nil then
         rec.lastKills = kills
     else
         if kills >= rec.lastKills then
-            rec.gainK = rec.gainK + (kills - rec.lastKills)
+            dk = kills - rec.lastKills
         else
-            rec.gainK = rec.gainK + kills -- fresh character: its kills are all new
+            dk = kills -- fresh character: its kills are all new
         end
         rec.lastKills = kills
+    end
+    if dk > 0 then
+        rec.gainK = rec.gainK + dk
+        rec.s.k = rec.s.k + dk
+        rec.pw.k = rec.pw.k + dk
+        rec.wk = rec.wk + dk
     end
 
     local missions = readMissions(player)
@@ -161,12 +212,26 @@ function T.sampleMember(rec, player)
         if rec.lastMissions == nil or missions < rec.lastMissions then
             rec.lastMissions = missions -- first reading / admin reset: rebase
         else
-            rec.gainM = rec.gainM + (missions - rec.lastMissions)
+            local dm = missions - rec.lastMissions
+            rec.gainM = rec.gainM + dm
+            rec.s.m = rec.s.m + dm
+            rec.pw.m = rec.pw.m + dm
             rec.lastMissions = missions
         end
     end
 
     rec.seenTs = now()
+
+    -- Weekly goal: noticed the moment a sample pushes the member over the line.
+    local frec = rec.fkey and T.data().factions[rec.fkey] or nil
+    local goal = frec and frec.goal
+    if goal and not rec.wkDone and rec.wk >= goal.kills then
+        rec.wkDone = true
+        if FactionsZ.Season and FactionsZ.Season.onGoalDone then
+            local ok, err = pcall(FactionsZ.Season.onGoalDone, rec, player, goal)
+            if not ok then print("[FactionsZ] ERRO ao avisar meta cumprida: " .. tostring(err)) end
+        end
+    end
 end
 
 -- The engine reports the death before it hands over the new character; reset
@@ -207,16 +272,30 @@ function T.reconcile(roster)
     for lower, rec in pairs(d.members) do
         local entry = roster.byUser[lower]
         if not entry or entry.key ~= rec.fkey then
-            if rec.fkey then T.addHistory(rec.fkey, "left", rec.name) end
+            if rec.fkey then
+                T.addHistory(rec.fkey, "left", rec.name)
+                local old = d.factions[rec.fkey]
+                if old and old.officers then old.officers[lower] = nil end
+            end
             if not entry then d.cooldown[lower] = stamp + FactionsZ.REJOIN_COOLDOWN_S end
             d.members[lower] = nil
         end
     end
 
     local known = {}
+    local baseSlots = FactionsZ.sandbox().baseSlots
     for _, entry in ipairs(roster.list) do
         known[entry.key] = true
-        T.factionRec(entry.key, entry)
+        local frec = T.factionRec(entry.key, entry)
+        -- Slots: a faction that already has more members than the base keeps them all
+        -- (its capacity starts at its current size); a new one starts at the base.
+        if frec and frec.slots == nil then frec.slots = math.max(baseSlots, #entry.members) end
+        -- Officers stay officers only while they are members and not the owner.
+        if frec and frec.officers then
+            for lower in pairs(frec.officers) do
+                if not entry.memberSet[lower] or lower == entry.ownerLower then frec.officers[lower] = nil end
+            end
+        end
         for _, name in ipairs(entry.members) do
             local lower = string.lower(name)
             local rec = d.members[lower]
@@ -229,6 +308,8 @@ function T.reconcile(roster)
             else
                 rec.name = name
             end
+            -- Somebody who is in a faction no longer looks for one.
+            d.seekers[lower] = nil
         end
     end
 
@@ -326,7 +407,10 @@ function T.accrueOutposts(roster)
     local snapshot = T.outpostSnapshot(roster)
     for key, row in pairs(snapshot) do
         local rec = T.factionRec(key)
-        if rec then rec.outpostHours = (rec.outpostHours or 0) + delta * row.count end
+        if rec then
+            rec.outpostHours = (rec.outpostHours or 0) + delta * row.count
+            rec.sOutpost = (rec.sOutpost or 0) + delta * row.count
+        end
     end
 end
 

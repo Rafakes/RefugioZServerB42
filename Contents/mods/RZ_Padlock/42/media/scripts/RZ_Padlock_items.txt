@@ -1,0 +1,64 @@
+module RZPadlock
+{
+    imports
+    {
+        Base
+    }
+
+    /* Cadeado com senha: instala em porta pelo menu de clique direito. */
+    /* ItemType normal (nao base:key) para o jogo nao oferecer o cadeado vanilla com ele. */
+    item CodePadlock
+    {
+        DisplayCategory = Security,
+        ItemType = base:normal,
+        DisplayName = Code Padlock,
+        Icon = PadlockDigital,
+        Weight = 0.3,
+        MetalValue = 15.0,
+        Tooltip = Tooltip_RZPadlock_Item,
+        WorldStaticModel = CombinationPadlock,
+    }
+
+    /* Fabricar do zero. */
+    craftRecipe MakeRZCodePadlock
+    {
+        timedAction = MakingElectrical,
+        time = 200,
+        SkillRequired = MetalWelding:2,
+        Tags = AnySurfaceCraft,
+        category = Metalworking,
+        xpAward = MetalWelding:10,
+        inputs
+        {
+            item 1 tags[base:screwdriver] mode:keep flags[Prop1],
+            item 1 tags[base:pliers] mode:keep flags[MayDegradeVeryLight],
+            item 1 [Base.SmallSheetMetal],
+            item 2 [Base.ScrapMetal],
+            item 1 [Base.Wire],
+            item 2 [Base.Screws],
+        }
+        outputs
+        {
+            item 1 RZPadlock.CodePadlock,
+        }
+    }
+
+    /* Adaptar um cadeado do jogo (com chave ou de combinacao). */
+    craftRecipe AdaptRZCodePadlock
+    {
+        timedAction = MakingElectrical,
+        time = 80,
+        Tags = AnySurfaceCraft,
+        category = Metalworking,
+        inputs
+        {
+            item 1 tags[base:screwdriver] mode:keep flags[Prop1],
+            item 1 [Base.Padlock;Base.CombinationPadlock],
+            item 1 [Base.Screws],
+        }
+        outputs
+        {
+            item 1 RZPadlock.CodePadlock,
+        }
+    }
+}

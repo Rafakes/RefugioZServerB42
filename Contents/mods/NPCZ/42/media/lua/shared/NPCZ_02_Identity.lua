@@ -108,6 +108,8 @@ function NPCZ.readStamp(zed)
         female = data[MD.female] == true,
         skin = tonumber(data[MD.skin]) or 1,
         hair = data[MD.hair] and tostring(data[MD.hair]) or nil,
+        beard = data[MD.beard] and tostring(data[MD.beard]) or nil,
+        hairColor = tonumber(data[MD.hcolor]),
         role = data[MD.role] and tostring(data[MD.role]) or nil,
         state = data[MD.state] and tostring(data[MD.state]) or NPCZ.STATE.ACTIVE,
         owner = data[MD.owner] and tostring(data[MD.owner]) or nil,
@@ -136,6 +138,8 @@ function NPCZ.stampFromSummary(summary)
         female = summary.female == true,
         skin = tonumber(summary.skin) or 1,
         hair = summary.hair,
+        beard = summary.beard,
+        hairColor = tonumber(summary.hairColor),
         outfit = summary.outfit,
         weapon = summary.weapon,
         -- how far they shoot, when past the weapon's range

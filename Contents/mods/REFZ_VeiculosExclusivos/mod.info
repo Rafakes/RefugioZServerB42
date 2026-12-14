@@ -9,4 +9,4 @@ description=installed as a dependency. Spawn the exclusive ID directly (admin/ev
 author=Rafa
 versionMin=42.0
 modversion=1.0.0
-require=KI5campers,damnlib,91geoMetro,73nissanGTR,84merc,70fordEscort,92nissanGTR,89trooper,87fordB700,84gageV300,62daimlerFerret,88chevyS10,92amgeneralM998,63Type2Van,63beetle,69fordMustang,93fordF350,69mini,93chevySuburban
+require=KI5campers,damnlib,91geoMetro,73nissanGTR,84merc,70fordEscort,92nissanGTR,89trooper,87fordB700,84gageV300,62daimlerFerret,88chevyS10,92amgeneralM998,63Type2Van,63beetle,69fordMustang,93fordF350,69mini,93chevySuburban,97bushmaster,78lamboCountach

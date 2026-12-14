@@ -29,6 +29,23 @@ function M.register(callback)
     return true
 end
 
+-- One "NPCZ" entry on the staff's ground menu, with everything of the mod
+-- inside it (put an NPC here, NPC events, characters...): each file asks for
+-- the submenu here instead of adding its own top-level line. The game reuses
+-- the same context menu object (and pools its options) for every new menu,
+-- so the submenu is tied to the `worldobjects` table of this build: every
+-- right-click hands the fill handlers a new one.
+local adminRoot = nil
+
+function M.adminMenu(context, worldobjects)
+    if adminRoot and adminRoot.context == context and adminRoot.build == worldobjects then return adminRoot.sub end
+    local option = context:addOption("NPCZ (admin)", worldobjects, nil)
+    local sub = context:getNew(context)
+    context:addSubMenu(option, sub)
+    adminRoot = { context = context, build = worldobjects, sub = sub }
+    return sub
+end
+
 -- ---------------------------------------------------------- supplies
 
 -- Meals and drinks an item is worth (shared with the server's inventory).
@@ -216,6 +233,33 @@ local function onFillMenu(playerIndex, context, worldobjects, test)
     }
 
     local title = tostring(entry.stamp.name or "NPC")
+
+    -- A story character (NPCZ_40_Chars): a conversation and a shop, not the
+    -- needs-and-donations panel. Staff also get the editor and, below, the
+    -- usual management panel.
+    local CC = NPCZ.CharClient
+    local charId = CC and CC.isCharacter(npc)
+    if charId and NPCZ.CharTalk and NPCZ.CharTalk.open then
+        local talk = function() NPCZ.CharTalk.open(playerObj, npc) end
+        -- A player gets one line. Staff get ONE line too, the NPC's name,
+        -- with talking, editing and managing inside it.
+        if not CC.isStaff(playerObj) then
+            context:addOption("Falar com " .. title, worldobjects, talk)
+            return
+        end
+        local option = context:addOption(title, worldobjects, nil)
+        local sub = context:getNew(context)
+        context:addSubMenu(option, sub)
+        sub:addOption("Falar com " .. title, worldobjects, talk)
+        if NPCZ.CharEditor and NPCZ.CharEditor.open then
+            sub:addOption("Editar personagem", worldobjects, function() NPCZ.CharEditor.open(charId) end)
+        end
+        if NPCZ.Interact and NPCZ.Interact.open then
+            sub:addOption("Gerenciar NPC (painel)", worldobjects, function() NPCZ.Interact.open(playerObj, npc) end)
+        end
+        return
+    end
+
     if NPCZ.Interact and NPCZ.Interact.open then
         context:addOption("Interagir com " .. title, worldobjects, function()
             NPCZ.Interact.open(playerObj, npc)

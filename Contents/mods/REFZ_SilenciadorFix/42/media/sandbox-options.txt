@@ -1,0 +1,21 @@
+VERSION = 1,
+
+option REFZ_SilenciadorFix.Mode
+{
+    type = enum,
+    numValues = 2,
+    default = 1,
+    page = REFZ_SilenciadorFix,
+    translation = REFZ_SilenciadorFix_Mode,
+    valueTranslation = REFZ_SilenciadorFix_Mode,
+}
+
+option REFZ_SilenciadorFix.Divisor
+{
+    type = integer,
+    min = 2,
+    max = 100,
+    default = 10,
+    page = REFZ_SilenciadorFix,
+    translation = REFZ_SilenciadorFix_Divisor,
+}

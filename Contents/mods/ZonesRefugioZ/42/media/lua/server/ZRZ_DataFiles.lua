@@ -1,5 +1,7 @@
 if isClient() and not isServer() then return end
 
+require "ZRZ_BundledZoneData"
+
 local ZRZ = ZonesRefugioZ
 if ZRZ._dataFilesLoaded then return end
 ZRZ._dataFilesLoaded = true
@@ -121,11 +123,18 @@ local function countEntries(value)
     return count
 end
 
-function ZRZ.LoadEditableData(targetState, replaceZones)
+-- useBundled: a world with no saved zone data starts from the server's own
+-- zones, presets and templates when its editable files are missing. Reloads
+-- from the admin UI leave it off, so a missing file never swaps live data.
+function ZRZ.LoadEditableData(targetState, replaceZones, useBundled)
     targetState = targetState or {}
-    targetState.lootPresets = normalizePresets(loadFileTable(ZRZ.EDITABLE_PRESETS_FILE, targetState.lootPresets or {}))
-    targetState.templates = normalizeTemplates(loadFileTable(ZRZ.EDITABLE_TEMPLATES_FILE, targetState.templates or {}))
-    local loadedZones = normalizeZones(loadFileTable(ZRZ.EDITABLE_ZONES_FILE, {}))
+    local bundled = useBundled == true
+    targetState.lootPresets = normalizePresets(loadFileTable(ZRZ.EDITABLE_PRESETS_FILE,
+        bundled and ZRZ.BUNDLED_LOOT_PRESETS or targetState.lootPresets or {}))
+    targetState.templates = normalizeTemplates(loadFileTable(ZRZ.EDITABLE_TEMPLATES_FILE,
+        bundled and ZRZ.BUNDLED_ZONE_TEMPLATES or targetState.templates or {}))
+    local loadedZones = normalizeZones(loadFileTable(ZRZ.EDITABLE_ZONES_FILE,
+        bundled and ZRZ.BUNDLED_ZONES or {}))
     if replaceZones == true then
         targetState.zones = loadedZones
     else

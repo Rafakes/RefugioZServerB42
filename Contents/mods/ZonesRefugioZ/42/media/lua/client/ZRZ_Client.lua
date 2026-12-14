@@ -304,7 +304,7 @@ local function areaIntersectsWorldBounds(area, minX, minY, maxX, maxY)
 end
 
 -- Liang-Barsky clipping keeps off-screen portions from generating hundreds of
--- dashed DrawLine calls even when a large zone crosses the viewport.
+-- dashed line quads even when a large zone crosses the viewport.
 local function clipBoundary(p, q, u1, u2)
     if math.abs(p) < 0.00001 then return q >= 0, u1, u2 end
     local t = q / p
@@ -329,12 +329,23 @@ local function clipSegment(ax, ay, bx, by, minX, minY, maxX, maxY)
     return ax + u1 * dx, ay + u1 * dy, ax + u2 * dx, ay + u2 * dy
 end
 
+-- A line is drawn as a thin quad through drawTextureAllPoint (the same path
+-- as rectangles and textures). javaObject:DrawLine goes through a separate
+-- line pass that ends up over everything drawn later, the hover card included.
+local function drawLineQuad(map, white, ax, ay, bx, by, width, color, alpha)
+    local dx, dy = bx - ax, by - ay
+    local length = math.sqrt((dx * dx) + (dy * dy))
+    if length <= 0.01 or not white or not map.drawTextureAllPoint then return end
+    local half = width / 2
+    local nx, ny = -dy / length * half, dx / length * half
+    map:drawTextureAllPoint(white, ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny, ax - nx, ay - ny,
+        color.r, color.g, color.b, alpha)
+end
+
 local function drawSolidSegment(map, white, ax, ay, bx, by, width, color, alpha, viewport)
     ax, ay, bx, by = clipSegment(ax, ay, bx, by, viewport.minX, viewport.minY, viewport.maxX, viewport.maxY)
     if not ax then return end
-    if map.javaObject and map.javaObject.DrawLine and white then
-        map.javaObject:DrawLine(white, ax, ay, bx, by, width, color.r, color.g, color.b, alpha)
-    end
+    drawLineQuad(map, white, ax, ay, bx, by, width, color, alpha)
 end
 
 local function drawDashedSegment(map, white, ax, ay, bx, by, width, color, alpha, viewport)
@@ -356,9 +367,7 @@ local function drawDashedSegment(map, white, ax, ay, bx, by, width, color, alpha
         local endCursor = math.min(cursor + dash, length)
         local endX = ax + (ux * endCursor)
         local endY = ay + (uy * endCursor)
-        if map.javaObject and map.javaObject.DrawLine and white then
-            map.javaObject:DrawLine(white, startX, startY, endX, endY, width, color.r, color.g, color.b, alpha)
-        end
+        drawLineQuad(map, white, startX, startY, endX, endY, width, color, alpha)
         cursor = cursor + step
     end
 end
@@ -460,6 +469,13 @@ local function installOverlay()
             ZRZ.debug("Map overlay error: " .. tostring(err))
         end
     end
+end
+
+-- Zones drawn on the map this frame, for the hover card (ZRZ_MapTooltip.lua).
+-- nil when the zone overlay is off.
+ZRZ.Client.getMapOverlayEntries = function()
+    if not overlayEnabled() then return nil end
+    return mapOverlayEntries
 end
 
 local function onServerCommand(module, command, args)

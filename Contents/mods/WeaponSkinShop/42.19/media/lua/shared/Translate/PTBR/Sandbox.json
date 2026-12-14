@@ -1,0 +1,7 @@
+{
+  "Sandbox_WeaponSkinShop": "Loja de Skins de Armas",
+  "Sandbox_WeaponSkinShop_EnableChallenges": "Desbloquear skins por kills",
+  "Sandbox_WeaponSkinShop_EnableChallenges_tooltip": "Cada tipo de arma conta os zumbis mortos com ela. Ao atingir o marco de cada skin, ela é desbloqueada de graça. A compra com zPoints continua disponível.",
+  "Sandbox_WeaponSkinShop_ChallengeMultiplier": "Multiplicador dos marcos de kills",
+  "Sandbox_WeaponSkinShop_ChallengeMultiplier_tooltip": "Multiplica os kills exigidos por skin (Cobalto 100 ... Eclipse 3200, Maestria 10000; as lendárias são só na compra). 0.5 = metade, 2 = o dobro."
+}

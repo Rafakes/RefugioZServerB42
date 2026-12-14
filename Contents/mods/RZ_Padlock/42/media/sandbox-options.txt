@@ -1,0 +1,81 @@
+VERSION = 1,
+
+option RZPadlock.MinDigits
+{
+    type = integer,
+    min = 3,
+    max = 8,
+    default = 4,
+    page = RZPadlock,
+    translation = RZPadlock_MinDigits,
+}
+
+option RZPadlock.MaxAttempts
+{
+    type = integer,
+    min = 1,
+    max = 20,
+    default = 5,
+    page = RZPadlock,
+    translation = RZPadlock_MaxAttempts,
+}
+
+option RZPadlock.LockoutSeconds
+{
+    type = integer,
+    min = 5,
+    max = 3600,
+    default = 120,
+    page = RZPadlock,
+    translation = RZPadlock_LockoutSeconds,
+}
+
+option RZPadlock.RememberCode
+{
+    type = boolean,
+    default = true,
+    page = RZPadlock,
+    translation = RZPadlock_RememberCode,
+}
+
+option RZPadlock.Indestructible
+{
+    type = boolean,
+    default = true,
+    page = RZPadlock,
+    translation = RZPadlock_Indestructible,
+}
+
+option RZPadlock.BlockCommercial
+{
+    type = boolean,
+    default = true,
+    page = RZPadlock,
+    translation = RZPadlock_BlockCommercial,
+}
+
+option RZPadlock.SafehouseOnly
+{
+    type = boolean,
+    default = false,
+    page = RZPadlock,
+    translation = RZPadlock_SafehouseOnly,
+}
+
+option RZPadlock.MaxPerPlayer
+{
+    type = integer,
+    min = 0,
+    max = 200,
+    default = 0,
+    page = RZPadlock,
+    translation = RZPadlock_MaxPerPlayer,
+}
+
+option RZPadlock.AdminBypass
+{
+    type = boolean,
+    default = true,
+    page = RZPadlock,
+    translation = RZPadlock_AdminBypass,
+}

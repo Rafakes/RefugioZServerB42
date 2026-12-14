@@ -9,7 +9,7 @@
 
 NPCZ = NPCZ or {}
 
-NPCZ.VERSION = "1.2.0"
+NPCZ.VERSION = "1.5.1"
 
 -- Client <-> server command module (sendClientCommand / sendServerCommand).
 NPCZ.MODULE = "NPCZ"
@@ -34,6 +34,9 @@ NPCZ.MD = {
     female  = "NPCZfemale",
     skin    = "NPCZskin",
     hair    = "NPCZhair",
+    -- a custom look (NPCZ_40_Chars): beard model and hair colour index
+    beard   = "NPCZbeard",
+    hcolor  = "NPCZhcolor",
     role    = "NPCZrole",
     state   = "NPCZstate",
     owner   = "NPCZowner",

@@ -5,6 +5,9 @@
 
 require "ISUI/ISPanel"
 require "ISUI/ISContextMenu"
+require "TsT_UI_Style"
+
+local S = TsT_Style
 
 TsT = TsT or {}
 TsT.MissionMonitor = TsT.MissionMonitor or {}
@@ -23,9 +26,9 @@ local BAR_TOP_GAP = 7
 local ROW_GAP = 6
 local ICON_SIZE = 22
 local BAR_H = 7
-local FONT_TITLE = UIFont.Small
-local FONT_BODY = UIFont.Small
-local FONT_META = UIFont.Small
+local FONT_TITLE = S.font.body
+local FONT_BODY = S.font.body
+local FONT_META = S.font.body
 
 local HEADER_H_COMPACT = 24
 local PANEL_MIN_H_COMPACT = 56
@@ -40,12 +43,13 @@ local TAB_H = 20
 local TAB_H_COMPACT = 16
 local TAB_GAP = 2
 
-local C_GOLD = { r = 0.95, g = 0.80, b = 0.20 }
-local C_TEXT = { r = 0.88, g = 0.88, b = 0.84 }
-local C_MUTED = { r = 0.58, g = 0.58, b = 0.60 }
-local C_RED = { r = 0.82, g = 0.18, b = 0.10 }
-local C_ORANGE = { r = 1.00, g = 0.56, b = 0.10 }
-local C_GREEN = { r = 0.20, g = 0.78, b = 0.24 }
+-- Colours from the style layer (kit tokens, or the old palette). Progress colours are STATE.
+local C_GOLD = S.c.title
+local C_TEXT = S.c.text
+local C_MUTED = S.c.muted
+local C_RED = S.c.red
+local C_ORANGE = S.c.orange
+local C_GREEN = S.c.green
 
 TsT_MissionMonitor = ISPanel:derive("TsT_MissionMonitor")
 TsT_MissionMonitor.instance = nil
@@ -120,8 +124,7 @@ local function drawItemIcon(target, itemType, x, y, size)
         target:drawTextureScaled(tex, x, y, size, size, 1)
         return
     end
-    target:drawRect(x, y, size, size, 0.48, 0.10, 0.10, 0.12)
-    target:drawRectBorder(x, y, size, size, 0.55, 0.36, 0.36, 0.38)
+    S.quiet(target, x, y, size, size)
 end
 
 local function getRowHeight(row, compact)
@@ -142,24 +145,26 @@ end
 -- choice survives the panel being rebuilt / re-shown.
 local selectedEntry = 1
 
--- Every mission being tracked right now: the normal active mission and the
--- held daily can both be running, so this returns a list instead of just the
--- first one it finds (which is why the daily used to be invisible here).
+-- Every mission being tracked right now: one held mission per specialization
+-- plus the held daily, so this returns a list instead of just the first one.
 local function getActiveMissionEntries(player)
     local entries = {}
     if not player or not TsT.getModData then return entries end
     local pos = TsT.getModData(player)
     if not pos then return entries end
 
-    if pos.activeMission and TsT.getMissionById then
-        local mission = TsT.getMissionById(pos.activeMission)
-        if mission then
-            table.insert(entries, {
-                mission = mission,
-                missionData = pos.activeMissionData or {},
-                tabLabel = txt("UI_TsT_MissionMonitor_TabMission", "Missao"),
-            })
-        end
+    -- One held mission per specialization: the tab is named after it, so
+    -- several running at once can be told apart.
+    local held = TsT.getActiveMissionList and TsT.getActiveMissionList(pos) or {}
+    for _, h in ipairs(held) do
+        local label = txt("UI_TsT_MissionMonitor_TabMission", "Missao")
+        local path = h.pathId ~= "survivor" and TsT.getPathById and TsT.getPathById(h.pathId) or nil
+        if path and path.nome then label = path.nome end
+        table.insert(entries, {
+            mission = h.mission,
+            missionData = h.missionData or {},
+            tabLabel = label,
+        })
     end
 
     -- The daily can be held on any specialization now, so scan for it instead
@@ -198,10 +203,28 @@ local function buildObjectiveRows(player, mission, missionData)
     if (mission.type == "KILL" or mission.type == "MIXED") and mission.objectives.kills then
         local required = tonumber(mission.objectives.kills) or 0
         local kills = getMissionKillProgress(player, missionData)
+        -- Kills tied to a zone (objectives.zone): name it, and say how far it is.
+        local zoneMeta = nil
+        if TsT.getMissionZone and TsT.getMissionZone(mission) then
+            zoneMeta = TsT.getMissionZoneName(mission) or txt("UI_TsT_Zone_Unnamed", "zona marcada")
+            if TsT.ZoneMarker and TsT.ZoneMarker.getDistanceText then
+                zoneMeta = zoneMeta .. " | " .. TsT.ZoneMarker.getDistanceText(mission)
+            end
+        end
+        -- A hunt (objectives.killTarget = "npc") counts hostile NPCs, not zombies.
+        if TsT.getMissionKillTarget and TsT.getMissionKillTarget(mission) == "npc" then
+            local huntText = txt("UI_TsT_Hunt_Meta", "NPCs hostis")
+            zoneMeta = zoneMeta and (huntText .. " | " .. zoneMeta) or huntText
+        end
+        -- A site with a loot bag (objectives.site): the bag drops on the last kill.
+        if TsT.getMissionLootBagTier and TsT.getMissionLootBagTier(mission) > 0 then
+            local bagText = txt("UI_TsT_Site_BagMeta", "bolsa ao limpar")
+            zoneMeta = zoneMeta and (zoneMeta .. " | " .. bagText) or bagText
+        end
         table.insert(rows, {
             title = txt("UI_TsT_Objective_Kill", "Elimine: "),
             status = tostring(math.min(kills, required)) .. "/" .. tostring(required),
-            meta = nil,
+            meta = zoneMeta,
             current = math.min(kills, required),
             required = required,
             color = progressColor(kills, required),
@@ -363,8 +386,7 @@ function TsT_MissionMonitor:render()
     local h = tabsH + headerH + rowsHeight + PANEL_PAD + 2
     self:setHeight(math.max(minH + tabsH, h))
 
-    self:drawRect(0, 0, self:getWidth(), self:getHeight(), 0.82, 0.03, 0.03, 0.04)
-    self:drawRectBorder(0, 0, self:getWidth(), self:getHeight(), 0.52, 0.42, 0.42, 0.46)
+    S.hud(self, 0, 0, self:getWidth(), self:getHeight())
 
     -- Tab strip. Rects are cached for onMouseUp's hit test, so a click that did
     -- not drag the panel switches tracked mission instead.
@@ -378,16 +400,14 @@ function TsT_MissionMonitor:render()
             local tx = PANEL_PAD + (i - 1) * (tabW + TAB_GAP)
             local isSel = (i == selectedEntry)
             if isSel then
-                self:drawRect(tx, 2, tabW, tabH, 0.85, 0.18, 0.16, 0.08)
-                self:drawRectBorder(tx, 2, tabW, tabH, 0.90, C_GOLD.r, C_GOLD.g, C_GOLD.b)
+                S.selectedRow(self, tx, 2, tabW, tabH)
             else
-                self:drawRect(tx, 2, tabW, tabH, 0.55, 0.09, 0.09, 0.10)
-                self:drawRectBorder(tx, 2, tabW, tabH, 0.45, 0.40, 0.40, 0.44)
+                S.quiet(self, tx, 2, tabW, tabH)
             end
             local label = ellipsizeText(e.tabLabel, FONT_META, tabW - 8)
             local lw = getTextManager():MeasureStringX(FONT_META, label)
             local ly = 2 + math.floor((tabH - fontHeight(FONT_META, label)) / 2)
-            local c = isSel and C_GOLD or C_MUTED
+            local c = isSel and C_TEXT or C_MUTED
             self:drawText(label, tx + math.floor((tabW - lw) / 2), ly, c.r, c.g, c.b, 1, FONT_META)
             table.insert(rects, { x = tx, y = 2, w = tabW, h = tabH, index = i })
         end
@@ -407,7 +427,7 @@ function TsT_MissionMonitor:render()
         local rowH = getRowHeight(row, compact)
 
         if compact then
-            self:drawRect(PANEL_PAD, y, self:getWidth() - PANEL_PAD * 2, rowH, 0.36, 0.07, 0.07, 0.08)
+            S.row(self, PANEL_PAD, y, self:getWidth() - PANEL_PAD * 2, rowH)
 
             local textX = PANEL_PAD + 6
             local label = stripTrailingColon(row.title or "") .. ": " .. tostring(row.current or 0) .. "/" .. tostring(row.required or 0)
@@ -419,13 +439,9 @@ function TsT_MissionMonitor:render()
             local barW = self:getWidth() - barX - PANEL_PAD - 6
             local pct = 0
             if row.required and row.required > 0 then pct = clamp(row.current / row.required, 0, 1) end
-            self:drawRect(barX, barY, barW, BAR_H, 0.50, 0.12, 0.12, 0.13)
-            if pct > 0 then
-                self:drawRect(barX, barY, math.max(2, math.floor(barW * pct)), BAR_H, 0.88, row.color.r, row.color.g, row.color.b)
-            end
+            S.bar(self, barX, barY, barW, BAR_H, pct, row.color)
         else
-            self:drawRect(PANEL_PAD, y, self:getWidth() - PANEL_PAD * 2, rowH, 0.42, 0.07, 0.07, 0.08)
-            self:drawRectBorder(PANEL_PAD, y, self:getWidth() - PANEL_PAD * 2, rowH, 0.22, 0.70, 0.70, 0.72)
+            S.quiet(self, PANEL_PAD, y, self:getWidth() - PANEL_PAD * 2, rowH)
 
             local textX = PANEL_PAD + 8
             if row.itemType then
@@ -452,10 +468,7 @@ function TsT_MissionMonitor:render()
             local barW = self:getWidth() - barX - PANEL_PAD - 6
             local pct = 0
             if row.required and row.required > 0 then pct = clamp(row.current / row.required, 0, 1) end
-            self:drawRect(barX, barY, barW, BAR_H, 0.50, 0.12, 0.12, 0.13)
-            if pct > 0 then
-                self:drawRect(barX, barY, math.max(2, math.floor(barW * pct)), BAR_H, 0.88, row.color.r, row.color.g, row.color.b)
-            end
+            S.bar(self, barX, barY, barW, BAR_H, pct, row.color)
         end
 
         y = y + rowH + ROW_GAP

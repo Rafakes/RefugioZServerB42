@@ -3124,6 +3124,12 @@ local RuntimeHelperTypes = {
     ["Base.CandyPackage"] = true
 }
 
+local function isLeftoverFoodWeight(item, weight)
+    return weight >= -NoCheat.Const.RuntimeNegativeFoodToleranceKg
+        and instanceof(item, "Food")
+        and not RuntimeHelperTypes[item:getFullType()]
+end
+
 local function scanInventoryTree(container, depth, acc)
     local items = container:getItems()
     for i = 0, items:size() - 1 do
@@ -3144,7 +3150,7 @@ local function scanInventoryTree(container, depth, acc)
             local weight = tonumber(item:getUnequippedWeight())
             if weight then
                 if weight < 0 then
-                    if not acc.negative then
+                    if not acc.negative and not isLeftoverFoodWeight(item, weight) then
                         acc.negative = tostring(item:getFullType()) .. " " .. string.format("%.2fkg", weight)
                     end
                 else
@@ -3695,7 +3701,7 @@ if NoCheatBridge then
     NoCheatBridge.applySandboxConfig()
 end
 if NoCheat.isEnabled() then
-    print("[NoCheat] Server logger 1.7.0 loaded. Logs: Zomboid/Lua/" .. NoCheat.Log.Root .. "/" .. dayText())
+    print("[NoCheat] Server logger 1.7.1 loaded. Logs: Zomboid/Lua/" .. NoCheat.Log.Root .. "/" .. dayText())
     if NoCheatServer.HasDisconnectEvent then
         print("[NoCheat] Events.OnDisconnect disponivel; estado limpo na saida do jogador.")
     else
@@ -3705,6 +3711,6 @@ if NoCheat.isEnabled() then
         print("[NoCheat] Discord bridge enabled. Queue: Zomboid/Lua/" .. NoCheat.Log.Root .. "/" .. dayText() .. "/" .. NoCheatBridge.FileName)
     end
     emit(nil, "system", "mod_loaded", "info", "NoCheat server logger loaded.", {
-        version = "1.7.0"
+        version = "1.7.1"
     })
 end

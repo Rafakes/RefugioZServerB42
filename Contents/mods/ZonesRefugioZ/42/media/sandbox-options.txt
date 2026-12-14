@@ -201,6 +201,16 @@ option ZonesRefugioZOutposts.AllowMultipleOutpostsPerFaction
     translation = ZRZ_Outposts_AllowMultipleOutpostsPerFaction,
 }
 
+option ZonesRefugioZOutposts.MaxOutpostsPerFaction
+{
+    type = integer,
+    min = 0,
+    max = 50,
+    default = 0,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_MaxOutpostsPerFaction,
+}
+
 option ZonesRefugioZOutposts.DefaultInventoryLimit
 {
     type = integer,
@@ -259,6 +269,44 @@ option ZonesRefugioZOutposts.AutoMaintainThresholdPercent
     default = 30,
     page = ZonesRefugioZOutposts,
     translation = ZRZ_Outposts_AutoMaintainThresholdPercent,
+}
+
+option ZonesRefugioZOutposts.TreasuryCoversMaintenance
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_TreasuryCoversMaintenance,
+}
+
+option ZonesRefugioZOutposts.TreasuryMoneyPerOutCoin
+{
+    type = integer,
+    min = 1,
+    max = 1000000,
+    default = 10,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_TreasuryMoneyPerOutCoin,
+}
+
+option ZonesRefugioZOutposts.MaxMemberDiscountPercent
+{
+    type = integer,
+    min = 0,
+    max = 90,
+    default = 50,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_MaxMemberDiscountPercent,
+}
+
+option ZonesRefugioZOutposts.MaxOutsiderSurchargePercent
+{
+    type = integer,
+    min = 0,
+    max = 500,
+    default = 100,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_MaxOutsiderSurchargePercent,
 }
 
 option ZonesRefugioZOutposts.LowIntegrityAlertPercent
@@ -456,6 +504,44 @@ option ZonesRefugioZOutposts.NPCKeeperRestorePerGameHour
     default = 0.5,
     page = ZonesRefugioZOutposts,
     translation = ZRZ_Outposts_NPCKeeperRestorePerGameHour,
+}
+
+option ZonesRefugioZOutposts.NPCKeeperGeneratorService
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_NPCKeeperGeneratorService,
+}
+
+option ZonesRefugioZOutposts.NPCKeeperRefuelBelowPercent
+{
+    type = integer,
+    min = 1,
+    max = 99,
+    default = 30,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_NPCKeeperRefuelBelowPercent,
+}
+
+option ZonesRefugioZOutposts.NPCKeeperRepairBelowPercent
+{
+    type = integer,
+    min = 1,
+    max = 99,
+    default = 60,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_NPCKeeperRepairBelowPercent,
+}
+
+option ZonesRefugioZOutposts.NPCKeeperRepairPerScrap
+{
+    type = integer,
+    min = 1,
+    max = 50,
+    default = 6,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_NPCKeeperRepairPerScrap,
 }
 
 option ZonesRefugioZOutposts.NPCAggressorBanGameHours

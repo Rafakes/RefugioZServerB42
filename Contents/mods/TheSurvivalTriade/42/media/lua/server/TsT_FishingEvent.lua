@@ -232,6 +232,11 @@ local function buildSyncPayload()
         rewardDescription = cfg.rewardDescription or DEFAULT_REWARD_DESCRIPTION,
         rewardItems = normalizeList(cfg.rewardItems),
         timeLimitHours = tonumber(cfg.timeLimitHours) or 0,
+        scheduledStart = cfg.scheduledStart,
+        scheduledAt = cfg.scheduledAt,
+        repeatDays = tonumber(cfg.repeatDays) or 0,
+        xpBonusAdd = tonumber(cfg.xpBonusAdd) or 0,
+        xpBonusHours = tonumber(cfg.xpBonusHours) or 0,
         timeRemaining = timeRemaining,
         minWeightForReward = tonumber(cfg.minWeightForReward) or 0,
         claimWindowHours = REWARD_CLAIM_WINDOW_HOURS,
@@ -498,6 +503,7 @@ local function closeCycle(state, now)
     now = now or TsT.getTimestamp()
     state.active = false
     state.closedAt = now
+    state.closedWall = os.time()
     cachedCounting = false
     -- A "sem meta" cycle (goal <= 0) never passes through completeCycle - it
     -- has no weight target to reach, so closing it (time limit or admin
@@ -546,6 +552,8 @@ local function purgeExpiredData(state, now)
         state.completedAt = nil
         state.startedAt = nil
         state.closedAt = nil
+        state.startedWall = nil
+        state.closedWall = nil
         state.cycleRecordWeight = nil
         state.cycleRecordLength = nil
         wiped = true
@@ -563,6 +571,8 @@ end
 local function completeCycle(state)
     state.completed = true
     state.completedAt = TsT.getTimestamp()
+    -- Reward: temporary server-wide XP bonus, when configured (TsT_XpBonus.lua).
+    if TsT.XpBonus and TsT.XpBonus.grantFromConfig then pcall(TsT.XpBonus.grantFromConfig, state.config) end
     if not state.rewardsQueued then
         state.rewardsQueued = true
         queuePendingRewardsForContributors(state)
@@ -586,6 +596,8 @@ local function startCycle()
     state.completed = false
     state.completedAt = nil
     state.startedAt = TsT.getTimestamp()
+    state.startedWall = os.time()
+    state.closedWall = nil
     state.contributions = {}
     state.uncreditedCatches = 0
     state.cycleRecordWeight = nil
@@ -619,6 +631,7 @@ end
 
 local function onTick()
     local state = ensureState()
+    if TsT.ChallengeCalendar then TsT.ChallengeCalendar.tick("fishing", state, startCycle) end
     local now = TsT.getTimestamp()
 
     if state.active and not state.completed then
@@ -797,6 +810,15 @@ local function applyConfig(args)
     local timeLimitHours = math.max(0, tonumber(args.timeLimitHours) or 0)
     local minWeightForReward = math.max(0, roundKg(args.minWeightForReward))
 
+    local scheduledAt, scheduledStart = nil, nil
+    local CC = TsT.ChallengeCalendar
+    if CC and args.scheduledStart ~= nil then
+        local epoch, schedErr = CC.parseSchedule(args.scheduledStart)
+        if schedErr then return nil, schedErr end
+        scheduledAt = epoch
+        scheduledStart = epoch and CC.formatSchedule(epoch) or nil
+    end
+
     state.config = {
         title = title,
         description = sanitizeString(args.description, 400),
@@ -805,6 +827,11 @@ local function applyConfig(args)
         timeLimitHours = timeLimitHours,
         minWeightForReward = minWeightForReward,
         rewardItems = sanitizeRewardItems(args.rewardItems),
+        scheduledAt = scheduledAt,
+        scheduledStart = scheduledStart,
+        repeatDays = CC and CC.parseRepeatDays(args.repeatDays) or 0,
+        xpBonusAdd = math.max(0, math.min(10, tonumber(args.xpBonusAdd) or 0)),
+        xpBonusHours = math.max(0, math.min(720, tonumber(args.xpBonusHours) or 0)),
     }
 
     -- Editing the goal mid-cycle can drop it below progress already made;
@@ -946,6 +973,11 @@ else
             print("[TsT-Fishing] ERRO no hook de captura de peixe: " .. tostring(err))
         end
     end
+end
+
+-- Agenda tab of the admin panel (TsT_ChallengeCalendar.lua "TsT_Schedule").
+if TsT.ChallengeCalendar and TsT.ChallengeCalendar.register then
+    TsT.ChallengeCalendar.register("fishing", { getState = ensureState, start = startCycle, sync = syncAllPlayers })
 end
 
 print("[TsT] TsT_FishingEvent.lua carregado.")

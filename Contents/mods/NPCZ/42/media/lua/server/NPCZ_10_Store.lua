@@ -30,6 +30,19 @@ local function num(value, low, high)
     return NPCZ.clamp(value, low, high, nil)
 end
 
+-- A weapon's parts: { { t, c }, ... }, or nil.
+local function sanitizeParts(parts)
+    if type(parts) ~= "table" then return nil end
+    local out = {}
+    for _, one in ipairs(parts) do
+        if #out >= 8 then break end
+        if type(one) == "table" and type(one.t) == "string" and one.t ~= "" then
+            out[#out + 1] = { t = NPCZ.trim(one.t, 96), c = num(one.c, 0, 1000) }
+        end
+    end
+    return #out > 0 and out or nil
+end
+
 -- One item snapshot (NPCZ_07_Items), or nil.
 local function sanitizeEntry(entry)
     if type(entry) ~= "table" or type(entry.t) ~= "string" or entry.t == "" then return nil end
@@ -43,6 +56,7 @@ local function sanitizeEntry(entry)
         h = num(entry.h, -10, 10),
         f = num(entry.f, 0, 100),
         ft = entry.ft and NPCZ.trim(entry.ft, 40) or nil,
+        fc = num(entry.fc, 0, 1000),
         d = num(entry.d, 0, 1),
         ca = entry.ca and math.floor(NPCZ.clamp(entry.ca, 0, 1000, 0)) or nil,
         cl = entry.cl == true or nil,
@@ -50,6 +64,16 @@ local function sanitizeEntry(entry)
         wu = entry.wu and math.floor(NPCZ.clamp(entry.wu, 0, 4, 0)) or nil,
         -- the item's own ModData, plain values only (NPCZ_07_Items)
         md = type(entry.md) == "table" and NPCZ.Items.plainData(entry.md) or nil,
+        -- repairs, head and edge wear, chamber, jam, fire mode, and the
+        -- weapon's parts with their wear (NPCZ_07_Items)
+        r = entry.r and math.floor(NPCZ.clamp(entry.r, 0, 1000, 0)) or nil,
+        hr = entry.hr and math.floor(NPCZ.clamp(entry.hr, 0, 1000, 0)) or nil,
+        hc = num(entry.hc, 0, 1000),
+        sh = num(entry.sh, 0, 100),
+        rc = entry.rc == true or nil,
+        jm = entry.jm == true or nil,
+        fm = entry.fm and NPCZ.trim(entry.fm, 32) or nil,
+        wp = sanitizeParts(entry.wp),
         -- a weapon: "gun" or "melee"; and a service weapon (issued at hire,
         -- never handed out -- NPCZ_19_Inventory)
         k = (entry.k == "gun" or entry.k == "melee") and entry.k or nil,
@@ -91,8 +115,16 @@ local function sanitize(record)
         id = id,
         name = NPCZ.trim(record.name, 40),
         female = record.female == true,
-        skin = math.floor(NPCZ.clamp(record.skin, 1, 3, 1)),
+        skin = math.floor(NPCZ.clamp(record.skin, 1, 5, 1)),
         hair = NPCZ.trim(record.hair, 40),
+        -- a custom look (NPCZ_40_Chars): beard model, hair colour index
+        beard = record.beard and NPCZ.trim(record.beard, 40) or nil,
+        hairColor = tonumber(record.hairColor) and math.floor(NPCZ.clamp(record.hairColor, 1, 32, 1)) or nil,
+        -- a story character (NPCZ_40_Chars): no greetings of the core (they
+        -- speak their own lines), no hunger or wage, no harm taken
+        quiet = record.quiet == true or nil,
+        noNeeds = record.noNeeds == true or nil,
+        immortal = record.immortal == true or nil,
         outfit = NPCZ.trim(record.outfit, 40),
         -- the clothes the first body rolled inside that outfit (NPCZ_13_Bodies)
         outfitPid = outfitPidOf(record.outfitPid),

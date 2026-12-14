@@ -1,0 +1,13 @@
+{
+  "Sandbox_RZAnimalInfo": "Animal Sheet",
+  "Sandbox_RZAnimalInfo_VanillaSkill": "Info by Animal Care level (like vanilla)",
+  "Sandbox_RZAnimalInfo_VanillaSkill_tooltip": "On: each piece of info only shows at the same Animal Care level as the game (pregnancy at 3, life stage and stress at 4, weight, detailed health and what is missing to get pregnant at 5). Hidden info shows a lock and the level needed. Off: everyone sees everything (except genes, which have their own level). Default: on.",
+  "Sandbox_RZAnimalInfo_ExtraSkill": "Level for exact values and genetic disorders",
+  "Sandbox_RZAnimalInfo_ExtraSkill_tooltip": "Only used with the option above on. Vanilla never shows exact values (%, days, hours) or genetic disorders; this is the Animal Care level that unlocks them in the sheet. Default 7.",
+  "Sandbox_RZAnimalInfo_GenesSkill": "Level to see genes",
+  "Sandbox_RZAnimalInfo_GenesSkill_tooltip": "Animal Care level needed to see genes in the Genetics tab. 0 = any player sees them. Below the level, a lock shows which level is needed. Works with or without the vanilla levels option. Default 6.",
+  "Sandbox_RZAnimalInfo_ShowExactChance": "Show exact pregnancy chance",
+  "Sandbox_RZAnimalInfo_ShowExactChance_tooltip": "On: shows the exact % per try. Off: shows only a band (low, medium, high).",
+  "Sandbox_RZAnimalInfo_ShowGenes": "Show genes",
+  "Sandbox_RZAnimalInfo_ShowGenes_tooltip": "Shows genes in the Genetics tab. Off: the genes section is hidden for everyone."
+}

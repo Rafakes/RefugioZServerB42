@@ -199,6 +199,66 @@ addAdvanced("engenheiro", "eng", "LOOT", {
 
 })
 
+-- Hunter route: every mission sends the player to a place on the map, which the
+-- server fills while the holder is around (objectives.zone + objectives.site,
+-- see the "Kill zones" and "Sites" blocks below). Five per tier - three bandit
+-- hunts (NPCZ mod) and two zombie sweeps - with enough fame in each tier to
+-- unlock the next one. The coordinates are building clusters of the vanilla
+-- B42 map, kept well away from the outposts of ZonesRefugioZ.
+
+-- Radius of every bandit hunt: wide enough for a group that chases its target.
+local BANDIT_RADIUS = 80
+
+-- A bandit leader drops a loot bag of its own, so these have no site bag.
+local function bandits(kills, npcTier, x, y, place)
+    return {
+        kills = kills,
+        killTarget = "npc",
+        zone = { x = x, y = y, radius = BANDIT_RADIUS, name = place },
+        site = { spawn = true, npcTier = npcTier, lootBag = 0 },
+    }
+end
+
+local function zombies(kills, lootBag, x, y, radius, place)
+    return {
+        kills = kills,
+        zone = { x = x, y = y, radius = radius, name = place },
+        site = { spawn = true, lootBag = lootBag },
+    }
+end
+
+addAdvanced("cacador", "hunt", "KILL", {
+    { id="hunt_t1_01", tier=1, title="Contrato: Muldraugh", description="Um bando se instalou em uma area residencial de Muldraugh. Elimine 3 bandidos.", objectives=bandits(3, 1, 10913, 9689, "Muldraugh - casas"), money=25, fame=30, items={{type="Base.Money", count=25},{type="Base.HuntingKnife", count=1}} },
+    { id="hunt_t1_02", tier=1, title="Contrato: Fallas Lake", description="Saqueadores rondam as casas de Fallas Lake. Elimine 3 bandidos.", objectives=bandits(3, 1, 7316, 8539, "Fallas Lake - casas"), money=25, fame=30, items={{type="Base.Money", count=25},{type="Base.Bandage", count=3}} },
+    { id="hunt_t1_03", tier=1, title="Contrato: Ekron", description="Ha invasores nas casas de Ekron. Elimine 3 bandidos.", objectives=bandits(3, 1, 636, 9738, "Ekron - casas"), money=30, fame=30, items={{type="Base.Money", count=30},{type="Base.Bandage", count=3}} },
+    { id="hunt_t1_04", tier=1, title="Varredura: Rosewood", description="Limpe o bairro: mate 20 zumbis na area residencial de Rosewood.", objectives=zombies(20, 1, 8246, 11671, 55, "Rosewood - bairro"), money=25, fame=30, items={{type="Base.Money", count=25},{type="Base.Bandage", count=2}} },
+    { id="hunt_t1_05", tier=1, title="Varredura: Riverside", description="Abra caminho no comercio: mate 30 zumbis na area das lojas de Riverside.", objectives=zombies(30, 1, 6264, 5363, 55, "Riverside - comercio"), money=37, fame=30, items={{type="Base.Money", count=37},{type="Base.HandAxe", count=1}} },
+
+    { id="hunt_t2_01", tier=2, title="Contrato: Echo Creek", description="Um bando tomou parte de Echo Creek. Elimine 4 bandidos.", objectives=bandits(4, 1, 3581, 11139, "Echo Creek - casas"), money=30, fame=50, items={{type="Base.Money", count=30},{type="Base.Bullets9mmBox", count=1}} },
+    { id="hunt_t2_02", tier=2, title="Contrato: Brandenburg", description="Bandidos armados ocupam casas em Brandenburg. Elimine 5 deles.", objectives=bandits(5, 2, 2212, 5836, "Brandenburg - casas"), money=40, fame=50, items={{type="Base.Money", count=40},{type="Base.Pistol", count=1},{type="Base.Bullets9mmBox", count=1}} },
+    { id="hunt_t2_03", tier=2, title="Contrato: Riverside", description="Um grupo armado foi visto na zona residencial de Riverside. Elimine 6 bandidos.", objectives=bandits(6, 2, 5781, 5257, "Riverside - casas"), money=45, fame=50, items={{type="Base.Money", count=45},{type="Base.ShotgunShellsBox", count=1}} },
+    { id="hunt_t2_04", tier=2, title="Varredura: West Point", description="Mate 45 zumbis na area comercial de West Point.", objectives=zombies(45, 1, 11785, 6881, 55, "West Point - comercio"), money=35, fame=50, items={{type="Base.Money", count=35},{type="Base.Bandage", count=3}} },
+    { id="hunt_t2_05", tier=2, title="Varredura: March Ridge", description="Mate 60 zumbis na area residencial de March Ridge.", objectives=zombies(60, 1, 10292, 12697, 55, "March Ridge - bairro"), money=50, fame=50, items={{type="Base.Money", count=50},{type="Base.PillsBeta", count=2}} },
+
+    { id="hunt_t3_01", tier=3, title="Contrato: Galpoes de Ekron", description="Um bando armado usa os galpoes ao sul de Ekron como base. Elimine 7 bandidos.", objectives=bandits(7, 2, 891, 10463, "Ekron - galpoes"), money=65, fame=80, items={{type="Base.Money", count=65},{type="Base.Revolver", count=1},{type="Base.Bullets357Box", count=1}} },
+    { id="hunt_t3_02", tier=3, title="Contrato: Patio de West Point", description="Contrabandistas ocupam a area industrial de West Point. Elimine 8 bandidos.", objectives=bandits(8, 2, 11561, 6730, "West Point - industrias"), money=75, fame=80, items={{type="Base.Money", count=75},{type="Base.Bullets9mmBox", count=2}} },
+    { id="hunt_t3_03", tier=3, title="Contrato: Irvington", description="Um grupo bem armado controla os galpoes de Irvington. Elimine 8 bandidos.", objectives=bandits(8, 3, 2578, 14041, "Irvington - galpoes"), money=87, fame=80, items={{type="Base.Money", count=87},{type="Base.FirstAidKit", count=1}} },
+    { id="hunt_t3_04", tier=3, title="Varredura: Muldraugh", description="Mate 75 zumbis na area industrial de Muldraugh.", objectives=zombies(75, 2, 10643, 9363, 55, "Muldraugh - industrias"), money=60, fame=80, items={{type="Base.Money", count=60},{type="Base.Machete", count=1}} },
+    { id="hunt_t3_05", tier=3, title="Varredura: Fallas Lake", description="Mate 90 zumbis entre os galpoes e lojas de Fallas Lake.", objectives=zombies(90, 2, 7434, 8352, 55, "Fallas Lake - galpoes"), money=75, fame=80, items={{type="Base.Money", count=75},{type="Base.ShotgunShellsBox", count=2}} },
+
+    { id="hunt_t4_01", tier=4, title="Alvo Dificil: Brandenburg", description="Uma quadrilha experiente dominou os galpoes de Brandenburg. Elimine 9 bandidos.", objectives=bandits(9, 3, 2401, 5970, "Brandenburg - galpoes"), money=120, fame=140, items={{type="Base.Money", count=60},{type="Base.308Box", count=1}} },
+    { id="hunt_t4_02", tier=4, title="Alvo Dificil: Echo Creek", description="Bandidos fortemente armados guardam os galpoes de Echo Creek. Elimine 10 deles.", objectives=bandits(10, 3, 4031, 10771, "Echo Creek - galpoes"), money=135, fame=140, items={{type="Base.Money", count=70},{type="Base.FirstAidKit", count=1},{type="Base.Bullets9mmBox", count=2}} },
+    { id="hunt_t4_03", tier=4, title="Alvo Dificil: Louisville", description="Um comboio de bandidos acampou na zona industrial de Louisville. Elimine 10 deles.", objectives=bandits(10, 3, 12803, 2386, "Louisville - industrias"), money=150, fame=140, items={{type="Base.Money", count=80},{type="Base.ShotgunShellsBox", count=2}} },
+    { id="hunt_t4_04", tier=4, title="Limpeza: Predios de Rosewood", description="Mate 110 zumbis no conjunto de predios isolado a oeste de Rosewood.", objectives=zombies(110, 2, 7408, 11783, 60, "Oeste de Rosewood"), money=120, fame=140, items={{type="Base.Money", count=60},{type="Base.308Box", count=1}} },
+    { id="hunt_t4_05", tier=4, title="Limpeza: Bairro de Louisville", description="Mate 130 zumbis em um bairro residencial de Louisville.", objectives=zombies(130, 3, 13582, 2642, 60, "Louisville - bairro"), money=150, fame=140, items={{type="Base.Money", count=80},{type="Base.556Box", count=1}} },
+
+    { id="hunt_t5_01", tier=5, title="Procurados: Louisville", description="A milicia mais perigosa de Louisville se reune entre os predios publicos. Elimine 12 deles.", objectives=bandits(12, 4, 12642, 3203, "Louisville - predios publicos"), money=210, fame=190, items={{type="Base.Money", count=115},{type="Base.556Box", count=2}} },
+    { id="hunt_t5_02", tier=5, title="Procurados: March Ridge", description="Uma milicia armada ate os dentes tomou o comercio de March Ridge. Elimine 12 deles.", objectives=bandits(12, 4, 10347, 12405, "March Ridge - comercio"), money=230, fame=205, items={{type="Base.Money", count=130},{type="Base.FirstAidKit", count=2}} },
+    { id="hunt_t5_03", tier=5, title="Procurados: Valley Station", description="O ultimo grande bando se escondeu em Valley Station. Elimine 14 deles.", objectives=bandits(14, 4, 13351, 4973, "Valley Station - casas"), money=270, fame=230, items={{type="Base.Money", count=150},{type="Base.HuntingRifle", count=1},{type="Base.308Box", count=2}} },
+    { id="hunt_t5_04", tier=5, title="Exterminio: Centro de Louisville", description="Mate 160 zumbis em uma area comercial de Louisville.", objectives=zombies(160, 3, 13556, 2144, 60, "Louisville - comercio"), money=210, fame=190, items={{type="Base.Money", count=115},{type="Base.556Box", count=2}} },
+    { id="hunt_t5_05", tier=5, title="Exterminio: Valley Station", description="Mate 200 zumbis na zona industrial de Valley Station.", objectives=zombies(200, 3, 12663, 4422, 60, "Valley Station - industrias"), money=250, fame=215, items={{type="Base.Money", count=140},{type="Base.Shotgun", count=1},{type="Base.ShotgunShellsBox", count=2}} },
+})
+
 TsT.DAILY_COOLDOWN_SECONDS = 24 * 60 * 60
 
 TsT.DailyMissions = {
@@ -388,7 +448,7 @@ function TsT.getAvailableMissions(data, pathId)
     if data.stage == "survivor" then
         local unlocked = TsT.getUnlockedSurvivorOrder(data)
         for _, mission in ipairs(TsT.Missions) do
-            if mission.pathId == "survivor" and mission.order <= unlocked and data.activeMission ~= mission.id and not TsT.isMissionCompleted(data, mission.id) then
+            if mission.pathId == "survivor" and mission.order <= unlocked and not TsT.isMissionActive(data, mission.id) and not TsT.isMissionCompleted(data, mission.id) then
                 table.insert(result, mission)
             end
         end
@@ -410,7 +470,7 @@ function TsT.getAvailableMissions(data, pathId)
 
     for _, mission in ipairs(TsT.Missions) do
         local tier = tierByPath[mission.pathId]
-        if tier and (mission.tier or 1) <= tier and data.activeMission ~= mission.id and not TsT.isMissionCompleted(data, mission.id) then
+        if tier and (mission.tier or 1) <= tier and not TsT.isMissionActive(data, mission.id) and not TsT.isMissionCompleted(data, mission.id) then
             table.insert(result, mission)
         end
     end
@@ -660,4 +720,133 @@ function TsT.getMissionItemObjectiveProgress(missionData, req, inventory)
         depositable = depositable,
         complete = remaining <= 0,
     }
+end
+
+-- ============================================================
+-- Kill zones. A KILL / MIXED mission may carry objectives.zone =
+-- { x, y, radius, name } (world tiles, a circle). When it does, only zombies
+-- that die INSIDE the circle count towards objectives.kills. A zone is an
+-- extra condition on the existing kill objective, not a mission type of its
+-- own, so everything that already handles KILL / MIXED keeps working.
+-- ============================================================
+
+-- The mission's zone, or nil when it has none (or a malformed one).
+function TsT.getMissionZone(mission)
+    local zone = mission and mission.objectives and mission.objectives.zone
+    if type(zone) ~= "table" then return nil end
+    local x, y, radius = tonumber(zone.x), tonumber(zone.y), tonumber(zone.radius)
+    if not x or not y or not radius or radius <= 0 then return nil end
+    return zone
+end
+
+-- True when (x, y) counts for this mission's kills: always for a mission
+-- without a zone, otherwise only inside its circle. An unknown position never
+-- counts for a zone mission.
+function TsT.isInsideMissionZone(mission, x, y)
+    local zone = TsT.getMissionZone(mission)
+    if not zone then return true end
+    x, y = tonumber(x), tonumber(y)
+    if not x or not y then return false end
+    local dx, dy = x - tonumber(zone.x), y - tonumber(zone.y)
+    local radius = tonumber(zone.radius)
+    return dx * dx + dy * dy <= radius * radius
+end
+
+-- Distance in tiles from (x, y) to the EDGE of the zone; 0 when inside it.
+function TsT.getDistanceToMissionZone(mission, x, y)
+    local zone = TsT.getMissionZone(mission)
+    x, y = tonumber(x), tonumber(y)
+    if not zone or not x or not y then return nil end
+    local dx, dy = x - tonumber(zone.x), y - tonumber(zone.y)
+    return math.max(0, math.sqrt(dx * dx + dy * dy) - tonumber(zone.radius))
+end
+
+function TsT.getMissionZoneName(mission)
+    local zone = TsT.getMissionZone(mission)
+    if not zone then return nil end
+    local name = tostring(zone.name or "")
+    if name == "" then return nil end
+    return name
+end
+
+-- ============================================================
+-- Kill targets. objectives.killTarget = "npc" turns the kill objective into a
+-- hunt: objectives.kills then counts hostile NPCs (the NPCZ mod's bandits,
+-- credited by server/TsT_NpcBridge.lua) instead of zombies. Like the zone, it
+-- is a condition on the existing kill objective - the mission stays KILL or
+-- MIXED - and it combines with a zone ("5 NPCs inside this circle").
+-- ============================================================
+
+-- "npc" or "zombie" (the default, and what every older mission is).
+function TsT.getMissionKillTarget(mission)
+    local target = mission and mission.objectives and mission.objectives.killTarget
+    if target == "npc" then return "npc" end
+    return "zombie"
+end
+
+-- Does the death of a `target` ("zombie" / "npc") at (x, y) count towards
+-- this mission's kills? It must be the kind the mission asks for and, when
+-- the mission has a zone, have happened inside it.
+function TsT.missionCountsKill(mission, target, x, y)
+    if TsT.getMissionKillTarget(mission) ~= (target or "zombie") then return false end
+    return TsT.isInsideMissionZone(mission, x, y)
+end
+
+-- ============================================================
+-- Sites. A zone mission may carry objectives.site =
+-- { spawn = true, npcTier = 0-4, lootBag = 0-3 }. It turns the kill zone into
+-- a place the SERVER prepares (see server/TsT_SiteManager.lua):
+--
+--   spawn    the server keeps enough targets inside the zone to finish the
+--            mission while its holder is around: zombies, or - when the
+--            mission hunts NPCs (objectives.killTarget) - a bandit group of
+--            the NPCZ mod, of tier npcTier (0: a random one);
+--   lootBag  when the last kill lands, a bag with random loot is dropped
+--            where it happened (1 small, 2 medium, 3 large; 0: no bag).
+--
+-- Like the zone it sits on, a site is a condition on the kill objective, not
+-- a mission type: it only exists alongside objectives.zone and
+-- objectives.kills, and everything that handles KILL / MIXED keeps working.
+-- ============================================================
+
+TsT.SITE_MAX_NPC_TIER = 4
+TsT.SITE_MAX_LOOT_BAG = 3
+-- The bag of each loot tier. What goes inside is rolled by the server
+-- (TsT.SiteManager.LOOT_TIERS); the client only shows the bag as a reward.
+TsT.SITE_LOOT_BAGS = { "Base.Bag_Schoolbag", "Base.Bag_NormalHikingBag", "Base.Bag_BigHikingBag" }
+
+-- The mission's site as { spawn = bool, npcTier = n, lootBag = n }, or nil
+-- when it has none (no zone, no kills, or nothing switched on).
+function TsT.getMissionSite(mission)
+    local objectives = mission and mission.objectives
+    local site = objectives and objectives.site
+    if type(site) ~= "table" then return nil end
+    if (tonumber(objectives.kills) or 0) <= 0 then return nil end
+    if not TsT.getMissionZone(mission) then return nil end
+
+    local lootBag = math.floor(tonumber(site.lootBag) or 0)
+    if lootBag < 0 then lootBag = 0 end
+    if lootBag > TsT.SITE_MAX_LOOT_BAG then lootBag = TsT.SITE_MAX_LOOT_BAG end
+    local npcTier = math.floor(tonumber(site.npcTier) or 0)
+    if npcTier < 0 or npcTier > TsT.SITE_MAX_NPC_TIER then npcTier = 0 end
+    local spawn = site.spawn == true
+    if not spawn and lootBag <= 0 then return nil end
+    return { spawn = spawn, npcTier = npcTier, lootBag = lootBag }
+end
+
+-- Does the server populate this mission's zone?
+function TsT.missionSpawnsTargets(mission)
+    local site = TsT.getMissionSite(mission)
+    return site ~= nil and site.spawn == true
+end
+
+-- Tier (1-3) of the bag dropped when the site is cleared, or 0 for none.
+function TsT.getMissionLootBagTier(mission)
+    local site = TsT.getMissionSite(mission)
+    return site and site.lootBag or 0
+end
+
+-- Full type of that bag, or nil when the mission drops none.
+function TsT.getMissionLootBagType(mission)
+    return TsT.SITE_LOOT_BAGS[TsT.getMissionLootBagTier(mission)]
 end

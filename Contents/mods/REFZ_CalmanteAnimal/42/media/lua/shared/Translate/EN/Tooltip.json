@@ -1,0 +1,6 @@
+{
+  "Tooltip_REFZCalm_Herbal": "Crushed chamomile and lemongrass. Right-click a stressed animal to calm it down a little.",
+  "Tooltip_REFZCalm_Sedative": "Veterinary sedative. Right-click a stressed animal to calm it down a lot.",
+  "Tooltip_REFZCalm_NotStressed": "This animal is calm (stress %1). Calmatives only work from stress %2.",
+  "Tooltip_REFZCalm_Effect": "Stress: %1 -> %2"
+}

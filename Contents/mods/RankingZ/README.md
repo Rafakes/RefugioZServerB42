@@ -241,6 +241,37 @@ neste exato servidor, copiada porque funciona de verdade em vez de arriscar uma 
 Cada campo de `world` é lido e escrito de forma independente — se uma leitura falhar, só aquele
 campo vira `null`, o resto do documento continua saindo normal.
 
+## Export do mapa (página /mapa do site)
+
+[RankingZ_MapExport.lua](42/media/lua/server/RankingZ_MapExport.lua) grava um **terceiro arquivo**,
+lido pelo site via SFTP e desenhado em `/mapa`:
+
+```
+Zomboid/Lua/RankingZ_Data/rankingz_map.json
+```
+
+```json
+{
+  "schema": "refugioz.map.v1",
+  "generatedAtEpoch": 1755000000,
+  "generatedAt": "2026-08-30T18:42:00Z",
+  "onlineNow": 3,
+  "players": [ { "x": 10625, "y": 9675 } ],
+  "safehouses": [ { "x": 10600, "y": 9600, "w": 20, "h": 15, "title": "Base", "owner": "Fulano", "members": 3 } ]
+}
+```
+
+- **Jogadores sem nome e arredondados** para o centro de uma área de 50×50 quadrados. Mortos,
+  invisíveis e em ghost mode (admins) ficam de fora. O mapa não pode servir para seguir alguém.
+- **Safehouses** saem com título e dono, mas o site só repassa esses dois campos ao navegador se
+  `MAP_SHOW_SAFEHOUSE_OWNERS=true` estiver configurado lá.
+- **Cadência:** ~1 minuto real (`EveryOneMinute` limitado por `os.time()`, já que um minuto do jogo
+  dura poucos segundos) e uma vez no `OnServerStarted`. É mais frequente que os outros dois exports
+  porque posição envelhece rápido; o site, mesmo assim, só relê a cada ~5 minutos.
+- Respeita `RankingZ.EXPORT_ENABLED`. Só usa APIs vanilla (sem TsT, sem NPCZ), então a versão Lite
+  continua valendo: o arquivo não depende do bridge.
+- `GRID = 50` precisa bater com `PLAYER_POSITION_GRID` em `src/lib/server-map-data.ts` do site.
+
 ## Integração com o NPCZ (aba "NPCs")
 
 Isolada em [RankingZ_NPCZ_Bridge.lua](42/media/lua/server/RankingZ_NPCZ_Bridge.lua), no mesmo
@@ -255,9 +286,13 @@ A janela passou de 380 para 430 px de largura para as seis abas caberem.
 
 **O `mod.info` não tem linha `require=`.** Isso é intencional, não esquecimento.
 
-- **`NeatUI_Framework`** — necessário só no **cliente** (toda a UI). Os arquivos de `server/` nunca
-  tocam nele. É carregado via `pcall(require, "neatui_framework/...")` nos arquivos de client; se
+- **`RZ_UIKit`** (kit de interface do Refúgio Z, `Contents/mods/RZ_UIKit`) — necessário só no
+  **cliente** (toda a UI). Os arquivos de `server/` nunca tocam nele. É carregado via
+  `pcall(require, "RZUI/...")` nos arquivos de client, depois de checar `isModActive("RZ_UIKit")`; se
   faltar, o mod avisa no log e desativa só o botão/janela — o servidor continua funcionando.
+  **Ele precisa estar na lista `Mods=` do servidor** (e vem no mesmo item da Workshop), senão os
+  clientes não o carregam e o ranking fica sem janela. Substituiu o `NeatUI_Framework`, que não é
+  mais usado (sem texturas nem código dele; o visual e as cores vêm de `RZUI.T`).
 - **`TheSurvivalTriadeQuest`** — opcional. Sem ele o bridge não registra os providers e as abas
   Fama/Missões simplesmente não aparecem.
 
@@ -274,7 +309,8 @@ Duas razões descobertas testando no host local:
 
 Juntando as duas: declarar `require=NeatUI_Framework` fazia a ausência do NeatUI no servidor
 derrubar o Ranking Z inteiro junto — mesmo o NeatUI sendo necessário apenas no cliente, onde ele
-carrega normalmente.
+carrega normalmente. O mesmo raciocínio vale para o `RZ_UIKit`, mesmo ele tendo `mod.info` na raiz
+e em `42/`: a dependência continua **soft** de propósito.
 
-Como o Ranking Z já faz `require` dos arquivos do NeatUI no nível do Lua, a ordem de carregamento
+Como o Ranking Z já faz `require` dos arquivos do kit no nível do Lua, a ordem de carregamento
 está garantida sem precisar da declaração no `mod.info`.

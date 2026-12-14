@@ -262,7 +262,7 @@ function ZRZ_OutpostAdminPicker:createChildren()
     self.titleLabel:initialise()
     self:addChild(self.titleLabel)
 
-    self.hintLabel = ISLabel:new(UI_BORDER_SPACING, self.titleLabel:getBottom() + 4, FONT_HGT_SMALL, fitText("Edite configuracoes, liberte um posto ocupado ou ajuste o ruby de uma faccao.", self.width - (UI_BORDER_SPACING * 2), UIFont.Small), 0.7, 0.7, 0.7, 1, UIFont.Small, true)
+    self.hintLabel = ISLabel:new(UI_BORDER_SPACING, self.titleLabel:getBottom() + 4, FONT_HGT_SMALL, fitText("Edite configuracoes, liberte um posto ocupado ou ajuste o OutCoin de uma faccao.", self.width - (UI_BORDER_SPACING * 2), UIFont.Small), 0.7, 0.7, 0.7, 1, UIFont.Small, true)
     self.hintLabel:initialise()
     self:addChild(self.hintLabel)
 
@@ -277,9 +277,9 @@ function ZRZ_OutpostAdminPicker:createChildren()
     self.templatesTabButton = ISButton:new(self.outpostsTabButton:getRight() + 4, tabY, 176, BUTTON_HGT, "Templates por categoria", self, self.onShowTemplatesTab)
     self.templatesTabButton:initialise()
     self:addChild(self.templatesTabButton)
-    self.factionsTabButton = ISButton:new(self.templatesTabButton:getRight() + 4, tabY, 152, BUTTON_HGT, "Faccoes e Ruby", self, self.onShowFactionsTab)
+    self.factionsTabButton = ISButton:new(self.templatesTabButton:getRight() + 4, tabY, 152, BUTTON_HGT, "Faccoes e OutCoin", self, self.onShowFactionsTab)
     self.factionsTabButton:initialise()
-    self.factionsTabButton.tooltip = "Lista as faccoes do servidor com o saldo de ruby e permite creditar ou debitar."
+    self.factionsTabButton.tooltip = "Lista as faccoes do servidor com o saldo de OutCoin e permite creditar ou debitar."
     self:addChild(self.factionsTabButton)
 
     local topY = self.outpostsTabButton:getBottom() + SECTION_GAP
@@ -485,7 +485,7 @@ function ZRZ_OutpostAdminPicker:createChildren()
     self:addChild(self.deleteOutpostButton)
 end
 
--- Right pane of the "Faccoes e Ruby" tab.  Built once, hidden until the tab is
+-- Right pane of the "Faccoes e OutCoin" tab.  Built once, hidden until the tab is
 -- selected, and refreshed from the ledger the server pushes back.
 function ZRZ_OutpostAdminPicker:createFactionChildren(x, y, w)
     self.factionHeaderLabel = ISLabel:new(x, y, FONT_HGT_MEDIUM, "-", 1, 1, 1, 1, UIFont.Medium, true)
@@ -498,7 +498,7 @@ function ZRZ_OutpostAdminPicker:createFactionChildren(x, y, w)
     self:addChild(self.factionMetaLabel)
 
     y = y + FONT_HGT_SMALL + SECTION_GAP
-    self.factionBalanceLabel = ISLabel:new(x, y, FONT_HGT_MEDIUM, "Saldo: 0 ruby", 0.95, 0.5, 0.1, 1, UIFont.Medium, true)
+    self.factionBalanceLabel = ISLabel:new(x, y, FONT_HGT_MEDIUM, "Saldo: 0 OutCoin", 0.95, 0.5, 0.1, 1, UIFont.Medium, true)
     self.factionBalanceLabel:initialise()
     self:addChild(self.factionBalanceLabel)
 
@@ -518,7 +518,7 @@ function ZRZ_OutpostAdminPicker:createFactionChildren(x, y, w)
     self:addChild(self.factionWarningLabel)
 
     y = y + FONT_HGT_SMALL + SECTION_GAP
-    self.rubyAmountTitle = ISLabel:new(x, y, FONT_HGT_SMALL, "Quantidade de ruby", 0.7, 0.7, 0.7, 1, UIFont.Small, true)
+    self.rubyAmountTitle = ISLabel:new(x, y, FONT_HGT_SMALL, "Quantidade de OutCoin", 0.7, 0.7, 0.7, 1, UIFont.Small, true)
     self.rubyAmountTitle:initialise()
     self:addChild(self.rubyAmountTitle)
 
@@ -632,7 +632,7 @@ function ZRZ_OutpostAdminPicker:doDrawFactionItem(y, item, alt)
     self:drawRectBorder(innerX, innerY, innerW, innerH, 0.32, 0.18, 0.22, 0.30)
 
     local textY = innerY + math.floor((innerH - FONT_HGT_SMALL) / 2) - 1
-    local ruby = tostring(math.floor(tonumber(row.rubyBalance) or 0)) .. " ruby"
+    local ruby = tostring(math.floor(tonumber(row.rubyBalance) or 0)) .. " OutCoin"
     local rubyW = getTextManager():MeasureStringX(UIFont.Small, ruby)
     local rubyX = innerX + innerW - rubyW - 8
     local meta = tostring(math.floor(tonumber(row.outpostCount) or 0)) .. "p"
@@ -845,7 +845,7 @@ function ZRZ_OutpostAdminPicker:setActiveTab(tab)
     local factions = tab == "factions"
     for _, widget in ipairs(self.lootEditorWidgets or {}) do widget:setVisible(not factions) end
     for _, widget in ipairs(self.factionWidgets or {}) do widget:setVisible(factions) end
-    self.editorTitle:setName(factions and "Ledger de ruby da faccao" or "Configuracao")
+    self.editorTitle:setName(factions and "Ledger de OutCoin da faccao" or "Configuracao")
 
     self.saveButton:setVisible(not factions)
     self.saveButton:setTitle(tab == "templates" and "Salvar template" or "Salvar")
@@ -887,7 +887,7 @@ function ZRZ_OutpostAdminPicker:loadSelectedFaction()
     if not selected then
         self.factionHeaderLabel:setName("Selecione uma faccao")
         self.factionMetaLabel:setName("-")
-        self.factionBalanceLabel:setName("Saldo: - ruby")
+        self.factionBalanceLabel:setName("Saldo: - OutCoin")
         self.factionEarnedLabel:setName("-")
         self.factionSpentLabel:setName("-")
         self.factionWarningLabel:setName("")
@@ -906,7 +906,7 @@ function ZRZ_OutpostAdminPicker:loadSelectedFaction()
             .. " | Online: " .. tostring(math.floor(tonumber(selected.onlineCount) or 0))
             .. " | Postos: " .. tostring(math.floor(tonumber(selected.outpostCount) or 0)),
         maxW, UIFont.Small))
-    self.factionBalanceLabel:setName("Saldo: " .. tostring(math.floor(tonumber(selected.rubyBalance) or 0)) .. " ruby")
+    self.factionBalanceLabel:setName("Saldo: " .. tostring(math.floor(tonumber(selected.rubyBalance) or 0)) .. " OutCoin")
 
     local stats = type(selected.stats) == "table" and selected.stats or {}
     self.factionEarnedLabel:setName(fitText(
@@ -923,7 +923,7 @@ function ZRZ_OutpostAdminPicker:loadSelectedFaction()
         or "")
     self.summaryLabel:setName(fitText(
         "Selecionado: " .. tostring(selected.name or selected.id)
-            .. " | " .. tostring(math.floor(tonumber(selected.rubyBalance) or 0)) .. " ruby"
+            .. " | " .. tostring(math.floor(tonumber(selected.rubyBalance) or 0)) .. " OutCoin"
             .. " | " .. tostring(#(self.factionRows or {})) .. " faccoes no ledger",
         self.width - (UI_BORDER_SPACING * 2), UIFont.Small))
 end
@@ -933,7 +933,7 @@ function ZRZ_OutpostAdminPicker:sendRubyAdjustment(mode)
     if not selected or not C or not C.sendRequest then return end
     local amount = math.floor(tonumber(self.rubyAmountEntry:getText()) or 0)
     if amount < 0 or (mode ~= "set" and amount <= 0) then
-        if C.showHalo then C.showHalo("Informe uma quantidade valida de ruby.", 255, 140, 90) end
+        if C.showHalo then C.showHalo("Informe uma quantidade valida de OutCoin.", 255, 140, 90) end
         return
     end
     C.sendRequest("requestAdminAdjustFactionRuby", {

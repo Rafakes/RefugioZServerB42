@@ -1,0 +1,7 @@
+name=REFZ - Calmante Animal
+id=REFZ_CalmanteAnimal
+author=rafa_
+modversion=1.0.0
+versionMin=42.13.0
+category=gameplay
+description=Adiciona dois calmantes para animais estressados: o Calmante Herbal (camomila + capim-limao no pilao) e o Calmante Veterinario (mais forte, feito com soniferos ou encontrado em clinicas, farmacias, pet shops e fazendas). Clique com o botao direito no animal estressado e escolha "Aplicar calmante". A reducao de estresse, o estresse minimo para usar e o loot sao configuraveis nas opcoes de sandbox. Compativel com multiplayer: o efeito e aplicado pelo servidor.

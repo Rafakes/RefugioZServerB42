@@ -1,0 +1,13 @@
+{
+  "Sandbox_REFZCalm": "Calmante Animal",
+  "Sandbox_REFZCalm_HerbalReduction": "Calmante herbal: estresse removido",
+  "Sandbox_REFZCalm_HerbalReduction_tooltip": "Quanto estresse (escala 0-100) o Calmante Herbal Animal remove. Padrão 30.",
+  "Sandbox_REFZCalm_SedativeReduction": "Calmante veterinário: estresse removido",
+  "Sandbox_REFZCalm_SedativeReduction_tooltip": "Quanto estresse (escala 0-100) o Calmante Veterinário remove. Padrão 70.",
+  "Sandbox_REFZCalm_MinStress": "Estresse mínimo para usar",
+  "Sandbox_REFZCalm_MinStress_tooltip": "Os calmantes só podem ser aplicados quando o estresse do animal for pelo menos este valor. Padrão 10.",
+  "Sandbox_REFZCalm_EnableWorldLoot": "Calmantes no loot do mundo",
+  "Sandbox_REFZCalm_EnableWorldLoot_tooltip": "Quando ativado, os calmantes podem ser encontrados em clínicas, farmácias, pet shops e fazendas. O craft sempre funciona.",
+  "Sandbox_REFZCalm_LootMultiplier": "Multiplicador de loot",
+  "Sandbox_REFZCalm_LootMultiplier_tooltip": "Multiplica a chance de encontrar calmantes. Padrão 1."
+}

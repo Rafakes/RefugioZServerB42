@@ -2,8 +2,8 @@
 -- RankingZ_UI_Button.lua - Draggable HUD button that opens the ranking window
 -- Mod: Ranking Z | Build 42
 --
--- Built on NeatUI's NI_SquareButton so the icon button matches the framework's
--- look instead of being a hand-drawn ISButton.
+-- A plain ISButton drawn with the Refugio Z kit (RZUI.Draw + tokens): neutral body,
+-- red icon, red outline on hover.
 --
 -- Drag vs. click is resolved the same way TheSurvivalTriade's HUD icon does it:
 -- the mouse-up only opens the window when the button did not actually move.
@@ -13,34 +13,36 @@ require "ISUI/ISButton"
 
 RankingZ = RankingZ or {}
 
--- NeatUI is a SOFT dependency, not a mod.info `require=`.
---
--- Reason: PZ drops a mod from the available list entirely when a mod.info
--- requirement cannot be resolved, and a server does not discover mods that ship
--- only a versioned `42/mod.info` with no root mod.info - which is exactly how
--- NeatUI_Framework is packaged. Hard-requiring it made the whole of Ranking Z
--- vanish server-side. NeatUI is only ever needed on the CLIENT anyway (the
--- server files never touch it), so it is pulled in here and the UI simply
+-- RZ_UIKit is a SOFT dependency, not a mod.info `require=` (see README,
+-- "Dependencias"): PZ drops a mod from the available list entirely when a mod.info
+-- requirement cannot be resolved, and the kit is only ever needed on the CLIENT
+-- (the server files never touch it), so it is pulled in here and the UI simply
 -- stands down if it is missing.
 --
 -- The activation check comes FIRST on purpose: a require() that fails is logged
 -- by the engine and marks the mod with "[ERRORS]" in the pause-menu mod list,
 -- even when wrapped in pcall. Asking whether the mod is active avoids ever
 -- issuing a call that cannot succeed.
-RankingZ.NEATUI_ID = "NeatUI_Framework"
+RankingZ.UIKIT_ID = RankingZ.UIKIT_ID or "RZ_UIKit"
 
-if RankingZ.isModActive(RankingZ.NEATUI_ID) ~= false then
-    pcall(require, "neatui_framework/ui/ni_squarebutton")
+if RankingZ.isModActive(RankingZ.UIKIT_ID) ~= false then
+    pcall(require, "RZUI/Draw")
 end
 
-if not NI_SquareButton then
-    print("[RankingZ] NeatUI_Framework nao esta ativo: botao/janela do ranking desativados (o servidor continua normal).")
+if not (RZUI and RZUI.Draw and RZUI.T) then
+    print("[RankingZ] RZ_UIKit nao esta ativo: botao/janela do ranking desativados (o servidor continua normal).")
     return
 end
 
-RankingZ_HUDButton = NI_SquareButton:derive("RankingZ_HUDButton")
+local T = RZUI.T
+local D = RZUI.Draw
 
-local BUTTON_SIZE = 32
+RankingZ_HUDButton = ISButton:derive("RankingZ_HUDButton")
+
+-- 42 px = the same size as TheSurvivalTriade's mission icon (TsT_Client.lua ICON_SIZE),
+-- so the HUD icons line up. The default parking spot, the reserved corner and the
+-- icon inset below all derive from this value.
+local BUTTON_SIZE = 42
 
 -- The vanilla client renders its own "CLIENT"/"ADMIN" debug-panel toggle
 -- buttons fixed in the extreme top-left corner for players with admin/mod
@@ -70,20 +72,15 @@ local function keepOutOfReservedCorner(x, y)
     end
     return x, RESERVED_CORNER_H
 end
--- Refugio Z brand red (matches RankingZ_UI_Window.lua's COL.accentLit, the
--- lighter of its two red shades): this color is drawn AS the button's own
--- icon/text tint against NI_SquareButton's dark background, so it needs to be
--- the light-enough-to-read shade, not the darker fill-only one.
-local ACCENT = { r = 0.82, g = 0.20, b = 0.18 }
 local ICON_PATH = "media/ui/RankingZ/RankingZ_Icon.png"
 
 -- Looked up lazily and cached: a UI tree can be built before the texture manager
--- is ready, so a transient nil must not become permanent (same approach NeatUI's
--- own widgets use).
+-- is ready, so a transient nil must not become permanent. `false` caches a
+-- failed lookup so a missing texture costs one lookup instead of one per frame.
 local iconTexture = nil
 local function ensureIcon()
-    if not iconTexture then iconTexture = getTexture(ICON_PATH) end
-    return iconTexture
+    if iconTexture == nil then iconTexture = getTexture(ICON_PATH) or false end
+    return iconTexture or nil
 end
 
 -- Position is remembered in the local player's mod data. Deliberately NOT
@@ -134,12 +131,10 @@ local function defaultPosition()
 end
 
 function RankingZ_HUDButton:new(x, y)
-    local o = NI_SquareButton:new(x, y, BUTTON_SIZE, nil, nil, nil)
-    setmetatable(o, self)
-    self.__index = self
+    local o = ISButton.new(self, x, y, BUTTON_SIZE, BUTTON_SIZE, "", nil, nil)
+    o:setDisplayBackground(false)          -- the body is drawn in render()
     o._dragging = false
     o._hasMoved = false
-    o:setActiveColor(ACCENT.r, ACCENT.g, ACCENT.b)
     o.tooltip = RankingZ.txt("UI_RankingZ_Button_Tooltip", "Ranking Z - clique para abrir, arraste para mover")
     return o
 end
@@ -164,23 +159,27 @@ function RankingZ_HUDButton:prerender()
 end
 
 function RankingZ_HUDButton:render()
-    -- Feed the icon in before drawing: NI_SquareButton renders self.iconTexture
-    -- itself, centred and scaled by iconSizeRatio.
-    self.iconTexture = ensureIcon()
+    local hovered = self.mouseOver or self._dragging
+    local fill = self.pressed and "btnDown" or (hovered and "btnHover" or "btn")
 
-    -- NI_SquareButton draws the framework background/border/hover states plus
-    -- the icon above.
-    NI_SquareButton.render(self)
+    D.fill(self, 0, 0, BUTTON_SIZE, BUTTON_SIZE, "btn", fill)
+    -- The red is a DETAIL: only the outline lights up on hover.
+    D.outline(self, 0, 0, BUTTON_SIZE, BUTTON_SIZE, "btn", hovered and "accentHot" or "border")
 
-    -- Wordmark fallback, only if the texture could not be resolved, so the
-    -- button is never a blank square.
-    if not self.iconTexture then
-        self:drawTextCentre("RZ", BUTTON_SIZE / 2, math.floor(BUTTON_SIZE / 2) - 8,
-            ACCENT.r, ACCENT.g, ACCENT.b, 1, UIFont.Medium)
+    local icon = ensureIcon()
+    if icon then
+        local inset = math.floor(BUTTON_SIZE * 0.16)
+        local size = BUTTON_SIZE - inset * 2
+        self:drawTextureScaled(icon, inset, inset, size, size, 1, 1, 1, 1)
+    else
+        -- Wordmark fallback, only if the texture could not be resolved, so the
+        -- button is never a blank square.
+        D.text(self, "RZ", BUTTON_SIZE / 2, math.floor((BUTTON_SIZE - T.fontH.section) / 2),
+            hovered and "accentHot" or "accent", "section", "center")
     end
 
-    -- NI_SquareButton replaces ISButton:render wholesale, which is where the
-    -- vanilla tooltip pump normally lives, so drive it by hand.
+    -- This render replaces ISButton:render wholesale, which is where the vanilla
+    -- tooltip pump normally lives, so drive it by hand.
     self:updateTooltip()
 end
 

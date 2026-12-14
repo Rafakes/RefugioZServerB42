@@ -2,6 +2,7 @@ if isClient() and not isServer() then return end
 
 require "ZRZ_OutpostBundledDefaults"
 require "ZRZ_OutpostLootDefaults"
+require "ZRZ_OutpostProfileDefaults"
 
 local ZRZ = ZonesRefugioZ
 if ZRZ._outpostDataFilesLoaded then return end
@@ -99,6 +100,27 @@ local function mergeBundledLootTemplates(lootProfiles)
     return merged
 end
 
+-- Same for the shop templates of each category.
+local function mergeBundledShopTemplates(shopProfiles)
+    local merged = ZRZ.deepCopy(shopProfiles or {})
+    for profileId, profile in pairs(ZRZ.BUNDLED_OUTPOST_SHOP_TEMPLATES or {}) do
+        if merged[profileId] == nil then
+            merged[profileId] = ZRZ.deepCopy(profile)
+        end
+    end
+    return merged
+end
+
+-- Per-outpost profiles the server had edited away from their category's
+-- template. They only fill a store whose editable file does not exist yet.
+local function addBundledExtras(profiles, extras)
+    for profileId, profile in pairs(extras or {}) do
+        if profiles[profileId] == nil then
+            profiles[profileId] = ZRZ.deepCopy(profile)
+        end
+    end
+end
+
 function ZRZ.LoadEditableOutpostData(targetState, replaceDefinitions, skipDefinitions)
     targetState = targetState or ZRZ.outpostRootDefaults()
     local typeProfiles, hasTypeProfiles = loadFileTable(ZRZ.EDITABLE_OUTPOST_TYPES_FILE, targetState.typeProfiles or ZRZ.defaultOutpostTypeProfiles())
@@ -107,7 +129,12 @@ function ZRZ.LoadEditableOutpostData(targetState, replaceDefinitions, skipDefini
 
     targetState.typeProfiles = ZRZ.deepCopy(typeProfiles)
     targetState.lootProfiles = mergeBundledLootTemplates(lootProfiles)
-    targetState.shopProfiles = ZRZ.deepCopy(shopProfiles)
+    targetState.shopProfiles = mergeBundledShopTemplates(shopProfiles)
+
+    local extras = ZRZ.BUNDLED_OUTPOST_EXTRA_PROFILES or {}
+    if hasTypeProfiles ~= true then addBundledExtras(targetState.typeProfiles, extras.types) end
+    if hasLootProfiles ~= true then addBundledExtras(targetState.lootProfiles, extras.loot) end
+    if hasShopProfiles ~= true then addBundledExtras(targetState.shopProfiles, extras.shops) end
 
     -- ModData is the authoritative store for outpost definitions once it has
     -- persisted state (mirrors ZRZ_Server.lua's zone loading). Re-reading the

@@ -62,7 +62,102 @@ A.AMMO_BOXES = {
     ["Base.556Box"] = { round = "Base.556Bullets", n = 20 },
     ["Base.308Box"] = { round = "Base.308Bullets", n = 20 },
     ["Base.ShotgunShellsBox"] = { round = "Base.ShotgunShells", n = 25 },
+    ["Base.Bullets45Box"] = { round = "Base.Bullets45", n = 50 },
+    ["Base.Bullets38Box"] = { round = "Base.Bullets38", n = 50 },
+    ["Base.Bullets44Box"] = { round = "Base.Bullets44", n = 20 },
+    ["Base.3030Box"] = { round = "Base.3030Bullets", n = 20 },
 }
+
+-- ----------------------------------------------------------------- calibre
+--
+-- A gun takes the rounds of its CALIBRE, not one item: the game's own rounds
+-- and the ones other weapon mods add (Guns of Marz: MarzGuns.12Gauge_Shell_*,
+-- 9x19_Bullet, 556x45_Bullet_HollowPoint ...) are the same ammunition to a
+-- person holding the gun. The calibre is read off the item's name, so every
+-- variant of a calibre counts without listing it.
+
+-- Game items by name (module Base) -> calibre. The .38 and the .357 share a
+-- calibre, as they do in the weapon mods' own ammo families.
+local CALIBRE = {
+    Bullets9mm = "9x19", Bullets9mmBox = "9x19",
+    Bullets45 = "45", Bullets45Box = "45",
+    Bullets38 = "38357", Bullets38Box = "38357",
+    Bullets357 = "38357", Bullets357Box = "38357",
+    Bullets44 = "44", Bullets44Box = "44",
+    ["556Bullets"] = "556", ["556Box"] = "556",
+    ["308Bullets"] = "308", ["308Box"] = "308",
+    ["3030Bullets"] = "3030", ["3030Box"] = "3030",
+    ShotgunShells = "12g", ShotgunShellsBox = "12g",
+}
+
+-- Weapon-mod items are named <calibre>_<Bullet|Shell|Round|Box>[_Variant].
+-- The names that stand for the same calibre as a game round.
+local MOD_MODULES = { MarzGuns = true, SWMG = true }
+local MOD_CALIBRE = {
+    ["556x45"] = "556", ["223"] = "556",
+    ["762x51"] = "308", ["308"] = "308",
+    ["38"] = "38357", ["357"] = "38357",
+    ["12Gauge"] = "12g",
+}
+-- What a loose round of the calibre is called, when it is not "Bullet".
+local MOD_ROUND_KIND = { ["12Gauge"] = "Shell", ["40mm"] = "Round" }
+-- Rounds in a box of the calibre (the mod's OpenBoxOf*Bullets recipes).
+local MOD_BOX_COUNT = {
+    ["9x19"] = 50, ["45"] = 50, ["38"] = 50, ["357"] = 50,
+    ["12Gauge"] = 25, ["44"] = 25, ["50"] = 25, ["40mm"] = 10,
+}
+local MOD_KINDS = { Bullet = true, Shell = true, Round = true, Box = true }
+
+local function splitType(fullType)
+    return string.match(tostring(fullType or ""), "^([^.]+)%.(.+)$")
+end
+
+-- The calibre a round or a box belongs to, or nil for anything else (a
+-- casing, a magazine, a carton are not ammunition an NPC loads).
+function A.calibreOf(fullType)
+    local module, name = splitType(fullType)
+    if name == nil then return nil end
+    if module == "Base" then return CALIBRE[name] end
+    if not MOD_MODULES[module] then return nil end
+    local prefix, kind = string.match(name, "^([^_]+)_(%a+)")
+    if prefix == nil or not MOD_KINDS[kind] then return nil end
+    return MOD_CALIBRE[prefix] or prefix
+end
+
+local modBoxes = {}   -- type -> { round, n } | false
+
+-- What a box holds: { round, n }, or nil when `fullType` is not a box. A
+-- weapon-mod box is worked out from its name and kept only if the round it
+-- opens into exists.
+function A.boxOf(fullType)
+    local known = A.AMMO_BOXES[fullType]
+    if known then return known end
+    local cached = modBoxes[fullType]
+    if cached ~= nil then return cached or nil end
+    modBoxes[fullType] = false
+    local module, name = splitType(fullType)
+    if not MOD_MODULES[module or ""] then return nil end
+    local prefix, variant = string.match(name, "^([^_]+)_Box(.*)$")
+    if prefix == nil then return nil end
+    local round = module .. "." .. prefix .. "_" .. (MOD_ROUND_KIND[prefix] or "Bullet") .. variant
+    local manager = getScriptManager and getScriptManager()
+    if manager == nil or NPCZ.invoke(manager, "FindItem", round) == nil then return nil end
+    modBoxes[fullType] = { round = round, n = MOD_BOX_COUNT[prefix] or 20 }
+    return modBoxes[fullType]
+end
+
+-- How many rounds one `fullType` gives a gun that fires `ammo`: 1 for a loose
+-- round of its calibre, the box's count for a box of it, nil for the rest.
+function A.roundsFor(fullType, ammo)
+    if ammo == nil or fullType == nil then return nil end
+    if fullType == ammo then return 1 end
+    local calibre = A.calibreOf(ammo)
+    if calibre == nil or A.calibreOf(fullType) ~= calibre then return nil end
+    local box = A.boxOf(fullType)
+    -- A box whose round could not be resolved is not counted as one round.
+    if box == nil and string.find(fullType, "Box", 1, true) then return nil end
+    return box and box.n or 1
+end
 
 A.DEFAULT = "Base.Pistol"
 

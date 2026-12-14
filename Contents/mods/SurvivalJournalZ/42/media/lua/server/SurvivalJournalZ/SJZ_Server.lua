@@ -22,7 +22,7 @@ local XP_TRACKING_WARMUP_MS = 2000
 local ACTION_TOKEN_GRACE_MS = 10 * 60 * 1000
 local EPSILON = 0.0001
 local TRAIT_DEFINITIONS_CACHE = false
-local LEDGER_COMPACT_VERSION = 6
+local LEDGER_COMPACT_VERSION = 7
 local RECOVERY_LIMIT_MIGRATION_VERSION = 1
 local MAX_LEDGER_LIVES_PER_ACCOUNT = 3
 -- Safety-valve TTLs for dead ModData that the normal flows never mark for
@@ -30,6 +30,12 @@ local MAX_LEDGER_LIVES_PER_ACCOUNT = 3
 -- never returns). Long enough that no realistic playthrough trips them.
 local ORPHAN_JOURNAL_TTL_MS = 120 * 24 * 60 * 60 * 1000
 local ORPHAN_ACCOUNT_TTL_MS = 180 * 24 * 60 * 60 * 1000
+-- A life that is no longer its account's active life (the character died) is
+-- kept only as recovery history: journal claims/writers are keyed by its id.
+-- Its startingRecipes/startingSkillXP baselines are never read again, and they
+-- were the bulk of the ledger (up to ~25 KB per life). Wait a day before
+-- dropping them so a death/respawn in progress is never touched.
+local ARCHIVE_LIFE_AFTER_MS = 24 * 60 * 60 * 1000
 
 local function nowMs()
     return tonumber(getTimestampMs()) or 0
@@ -112,6 +118,67 @@ end
 
 local function isLegacyNumericSteamKey(value)
     return type(value) == "string" and string.match(value, "^steam:[%d%.]+[Ee][%+%-]?%d+$") ~= nil
+end
+
+-- Character ids currently mirrored in an online player's own modData. During a
+-- session that table and ledger.characters[id] are the same Lua object, so a
+-- life in this set must never be slimmed, whatever activeCharacters says.
+local function onlineCharacterIds()
+    local ids = {}
+    if not (isServer and isServer()) or not getOnlinePlayers then return ids end
+    local online = getOnlinePlayers()
+    if not online then return ids end
+    for i = 0, online:size() - 1 do
+        local player = online:get(i)
+        local playerData = player and player:getModData() or nil
+        local sjzData = playerData and playerData[SJZ.MOD_DATA_KEY] or nil
+        if type(sjzData) == "table" and sjzData.characterId then
+            ids[tostring(sjzData.characterId)] = true
+        end
+    end
+    return ids
+end
+
+-- Keeps every life record small:
+--   * startingSkillXP drops perks at 0 (same meaning: readers default to 0);
+--   * a life that is not active, not online and idle for a day loses both
+--     baselines and is flagged archived. See ARCHIVE_LIFE_AFTER_MS.
+local function slimCharacterRecords(ledger, now)
+    local activeIds = {}
+    for _, id in pairs(ledger.activeCharacters) do activeIds[tostring(id)] = true end
+    local onlineIds = onlineCharacterIds()
+    local archived = 0
+    for id, character in pairs(ledger.characters) do
+        if type(character) == "table" then
+            local skillXP = character.startingSkillXP
+            if type(skillXP) == "table" then
+                local zeros = nil
+                for perkId, value in pairs(skillXP) do
+                    if not ((tonumber(value) or 0) > 0) then
+                        zeros = zeros or {}
+                        zeros[#zeros + 1] = perkId
+                    end
+                end
+                if zeros then
+                    for i = 1, #zeros do skillXP[zeros[i]] = nil end
+                end
+            end
+
+            local idKey = tostring(id)
+            if character.archived ~= true
+                    and not activeIds[idKey]
+                    and not onlineIds[idKey]
+                    and (now - (tonumber(character.updatedAtMs) or 0)) > ARCHIVE_LIFE_AFTER_MS then
+                character.startingRecipes = nil
+                character.startingSkillXP = nil
+                character.archived = true
+                archived = archived + 1
+            end
+        end
+    end
+    if archived > 0 then
+        print("[SurvivalJournalZ][ledger-compacted] archivedLives=" .. tostring(archived))
+    end
 end
 
 local function compactLedger(ledger, includeJournals)
@@ -203,6 +270,8 @@ local function compactLedger(ledger, includeJournals)
     if removedCharacters > 0 then
         print("[SurvivalJournalZ][ledger-compacted] characters=" .. tostring(removedCharacters) .. " maxPerAccount=" .. tostring(MAX_LEDGER_LIVES_PER_ACCOUNT) .. " abandonedAccounts=" .. tostring(removedAccounts))
     end
+
+    slimCharacterRecords(ledger, now)
 
     -- Journals keep a per-character writers/claims flag forever; strip the
     -- ones pointing at character ids we just pruned so they don't linger as
@@ -474,6 +543,17 @@ function Server.ensureCharacter(player)
         sjzData.schema = SJZ.SCHEMA
         ledger.pendingNewLife[account] = nil
         audit("character-created", player, characterId)
+    end
+
+    -- Defensive: an archived (dead) life has no baselines left. It should never
+    -- become active again, but if it does, re-baseline on the player's CURRENT
+    -- recipes/XP. That is the conservative side: nothing already known can be
+    -- recorded as learned in this life, so it cannot be farmed.
+    if character.archived == true then
+        audit("archived-life-reactivated", player, tostring(character.id))
+        character.archived = nil
+        character.startingRecipes = SJZ.knownRecipesToSet(player)
+        character.startingSkillXP = SJZ.snapshotStartingSkillXP(player)
     end
 
     character.schema = SJZ.SCHEMA
@@ -963,21 +1043,37 @@ local function buildRecordPlan(player, character, journal, context)
     return plan
 end
 
-local function buildRecoveryComponent(storedBase, storedActual, currentBase, currentMultiplier, effectiveFactor)
+-- currentActual is the XP this life really gained (tracked actual progress),
+-- not currentBase * the reader's multiplier: base XP earned with a different
+-- bonus than the reader's would otherwise look bigger or smaller than it is.
+--
+-- baseRatio is how much journal base each granted XP point consumes, so the
+-- reader keeps the base that XP was really EARNED with:
+--   * reader's bonus higher than the earning one (the original XP caps the
+--     grant): the journal's own base/actual ratio. Using the reader's
+--     multiplier here collapsed XP earned at x0.25 into x1 whenever a reader
+--     with the bonus recovered it, and the next reader without the bonus
+--     then lost 75% of it.
+--   * reader's bonus lower or equal (the bonus caps the grant): 1/multiplier,
+--     so a later reader with that same lower bonus gets all of it back.
+-- That is the larger of the two ratios, and it never exceeds targetBase.
+local function buildRecoveryComponent(storedBase, storedActual, currentActual, currentMultiplier, effectiveFactor)
     local targetBase = storedBase * effectiveFactor
     local targetActualByCurrent = targetBase * currentMultiplier
     local targetActualCap = storedActual * effectiveFactor
     local targetActual = math.min(targetActualByCurrent, targetActualCap)
-    local currentActual = currentBase * currentMultiplier
+    local readerRatio = 1 / math.max(0.0001, currentMultiplier)
+    local journalRatio = storedActual > EPSILON and (storedBase / storedActual) or readerRatio
+    local baseRatio = math.max(journalRatio, readerRatio)
     return {
         storedBase = storedBase,
         storedActual = storedActual,
-        currentBase = currentBase,
         currentActual = currentActual,
         targetBase = targetBase,
         targetActualByCurrent = targetActualByCurrent,
         targetActualCap = targetActualCap,
         targetActual = targetActual,
+        baseRatio = baseRatio,
         grantActual = math.max(0, targetActual - currentActual),
     }
 end
@@ -1017,14 +1113,13 @@ local function calculateRecovery(player, character, journal, context)
                 result.hasEligibleContent = true
 
                 local currentMultiplier = getMultiplierCached(player, perk, context)
-                local currentTotalBase, currentMediaBase, currentRegularBase = getTrackedProgress(character, perkId)
+                local _, _, _, _, currentMediaActual, currentRegularActual = getTrackedProgress(character, perkId)
                 if not includeMedia then
-                    currentTotalBase = currentRegularBase
-                    currentMediaBase = 0
+                    currentMediaActual = 0
                 end
 
-                local regular = buildRecoveryComponent(stored.regularBase, stored.regularActual, currentRegularBase, currentMultiplier, effectiveFactor)
-                local media = buildRecoveryComponent(storedMediaBase, storedMediaActual, currentMediaBase, currentMultiplier, effectiveFactor)
+                local regular = buildRecoveryComponent(stored.regularBase, stored.regularActual, currentRegularActual, currentMultiplier, effectiveFactor)
+                local media = buildRecoveryComponent(storedMediaBase, storedMediaActual, currentMediaActual, currentMultiplier, effectiveFactor)
                 local requestedGrantXP = regular.grantActual + media.grantActual
                 local currentXP = player:getXp():getXP(perk)
                 local maxGrantXP = math.max(0, perk:getTotalXpForLevel(10) - currentXP)
@@ -1032,8 +1127,8 @@ local function calculateRecovery(player, character, journal, context)
                 local grantRegularXP = regular.grantActual * scale
                 local grantMediaXP = media.grantActual * scale
                 local grantXP = grantRegularXP + grantMediaXP
-                local grantRegularBase = grantRegularXP / currentMultiplier
-                local grantMediaBase = grantMediaXP / currentMultiplier
+                local grantRegularBase = grantRegularXP * regular.baseRatio
+                local grantMediaBase = grantMediaXP * media.baseRatio
                 local targetActual = regular.targetActual + media.targetActual
                 local targetActualByCurrent = regular.targetActualByCurrent + media.targetActualByCurrent
                 local lossReason = "none"
@@ -1059,6 +1154,8 @@ local function calculateRecovery(player, character, journal, context)
                     currentMultiplier = SJZ.round(currentMultiplier, 3),
                     multiplier = SJZ.round(currentMultiplier, 3),
                     grantMultiplier = currentMultiplier,
+                    regularBaseRatio = regular.baseRatio,
+                    mediaBaseRatio = media.baseRatio,
                     recoverableXP = SJZ.round(grantXP, 2),
                     targetActual = SJZ.round(targetActual, 2),
                     estimatedLevel = SJZ.getLevelForXP(perk, currentXP + grantXP),
@@ -1826,12 +1923,14 @@ local function commitRecover(player, args)
             if row.grantXP > EPSILON then
                 local granted = grantXPExact(player, row)
                 if granted > EPSILON then
-                    local grantMultiplier = math.max(0.0001, tonumber(row.grantMultiplier) or tonumber(row.currentMultiplier) or 1)
-                    local grantedBase = granted / grantMultiplier
+                    -- Base keeps the journal's own base/actual ratio (see
+                    -- buildRecoveryComponent), never the reader's multiplier.
                     local requestedGrant = math.max(EPSILON, normalizePositive(row.grantXP))
                     local mediaShare = math.min(1, normalizePositive(row.grantMediaXP) / requestedGrant)
                     local grantedMediaActual = granted * mediaShare
-                    local grantedMediaBase = grantedMediaActual / grantMultiplier
+                    local grantedRegularActual = granted - grantedMediaActual
+                    local grantedMediaBase = grantedMediaActual * normalizePositive(row.mediaBaseRatio)
+                    local grantedBase = grantedRegularActual * normalizePositive(row.regularBaseRatio) + grantedMediaBase
                     character.baseProgress[perkId] = normalizePositive(character.baseProgress[perkId]) + grantedBase
                     character.actualProgress[perkId] = normalizePositive(character.actualProgress[perkId]) + granted
                     character.mediaBase[perkId] = normalizePositive(character.mediaBase[perkId]) + math.min(grantedBase, grantedMediaBase)
@@ -1989,8 +2088,11 @@ function Server.onJournalUpgrade(player, oldJournal, newJournal, uuid)
     audit("upgrade", player, tostring(uuid) .. " tier=" .. newTier.id)
 end
 
+-- (o Kahlua do servidor nao tem next(): testa "nao vazio" com pairs)
 local function hasEntries(value)
-    return type(value) == "table" and next(value) ~= nil
+    if type(value) ~= "table" then return false end
+    for _ in pairs(value) do return true end
+    return false
 end
 
 -- Read-only check for other mods (e.g. Survivor Shop) that must only trade

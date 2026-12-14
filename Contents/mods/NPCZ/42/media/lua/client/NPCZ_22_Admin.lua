@@ -65,14 +65,14 @@ local function onFillMenu(playerIndex, context, worldobjects, test)
 
     local entry = C.bodyNear(square:getX(), square:getY(), square:getZ(), 1.5)
     if entry == nil then
-        context:addOption("NPCZ: Colocar NPC Aqui", worldobjects, onHireHere, playerObj, square)
+        NPCZ.Menu.adminMenu(context, worldobjects):addOption("Colocar NPC (guarda) aqui", worldobjects, onHireHere, playerObj, square)
     end
 end
 
 -- The dismiss option belongs on the NPC's own submenu.
 NPCZ.Menu.register(function(submenu, playerObj, npc)
     if not isStaff(playerObj) then return end
-    submenu:addOption("NPCZ: Dispensar", nil, onDismiss, playerObj, npc)
+    submenu:addOption("Dispensar (admin)", nil, onDismiss, playerObj, npc)
 end)
 
 Events.OnFillWorldObjectContextMenu.Add(onFillMenu)

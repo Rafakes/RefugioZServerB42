@@ -1,0 +1,19 @@
+VERSION = 1,
+
+option WeaponSkinShop.EnableChallenges
+{
+    type = boolean,
+    default = true,
+    page = WeaponSkinShop,
+    translation = WeaponSkinShop_EnableChallenges,
+}
+
+option WeaponSkinShop.ChallengeMultiplier
+{
+    type = double,
+    min = 0.01,
+    max = 10.0,
+    default = 1.0,
+    page = WeaponSkinShop,
+    translation = WeaponSkinShop_ChallengeMultiplier,
+}

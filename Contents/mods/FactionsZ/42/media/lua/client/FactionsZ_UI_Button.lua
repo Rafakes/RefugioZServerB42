@@ -3,10 +3,8 @@
 -- Mod: Factions Z | Build 42
 --
 -- Same behaviour as the Ranking Z button (drag to move, click to open, position
--- remembered per character), drawn with the Refugio Z kit: neutral body, red
--- icon, red outline on hover, red badge with the unread mail count.
--- No texture of its own: the icon is the kit's "trophy" glyph
--- (NOT "users": the NPCs button of NPCZ already wears a two-people icon).
+-- remembered per character), drawn with the Refugio Z kit: neutral body,
+-- full-colour shield texture, red outline on hover and unread mail badge.
 -- ============================================================
 
 require "ISUI/ISButton"
@@ -32,7 +30,9 @@ local D = RZUI.Draw
 FactionsZ_HUDButton = ISButton:derive("FactionsZ_HUDButton")
 
 local BUTTON_SIZE = 42
-local ICON_SIZE = 24
+local ICON_SIZE = 30
+local ICON_PATH = "media/ui/FactionsZ/FactionsZ_Icon.png"
+local iconTexture
 
 -- The vanilla admin toggles live in the top-left corner and eat clicks; keep the
 -- button out of it (same reasoning as RankingZ_UI_Button.lua).
@@ -108,7 +108,10 @@ function FactionsZ_HUDButton:render()
     D.outline(self, 0, 0, BUTTON_SIZE, BUTTON_SIZE, "btn", hovered and "accentHot" or "border")
 
     local inset = math.floor((BUTTON_SIZE - ICON_SIZE) / 2)
-    if not RZUI.Icons.draw(self, "trophy", inset, inset, ICON_SIZE, hovered and "accentHot" or "accent") then
+    if not iconTexture then iconTexture = getTexture(ICON_PATH) end
+    if iconTexture then
+        self:drawTextureScaled(iconTexture, inset, inset, ICON_SIZE, ICON_SIZE, 1, 1, 1, 1)
+    else
         D.text(self, "FZ", BUTTON_SIZE / 2, math.floor((BUTTON_SIZE - T.fontH.section) / 2),
             hovered and "accentHot" or "accent", "section", "center")
     end

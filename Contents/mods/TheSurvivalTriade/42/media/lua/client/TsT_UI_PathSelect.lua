@@ -7,8 +7,11 @@ require "ISUI/ISCollapsableWindow"
 require "ISUI/ISButton"
 require "ISUI/ISLabel"
 require "ISUI/ISPanel"
+require "TsT_UI_Style"
 
-TsT_PathSelect = ISCollapsableWindow:derive("TsT_PathSelect")
+local S = TsT_Style
+
+TsT_PathSelect = S.WindowBase:derive("TsT_PathSelect")
 TsT_PathSelect.instance = nil
 
 local PANEL_W = 860
@@ -17,19 +20,12 @@ local selectedPathId = nil
 local changeMode = false
 
 function TsT_PathSelect:new(x, y, w, h)
-    local o = ISCollapsableWindow:new(x, y, w, h)
-    setmetatable(o, self)
-    self.__index = self
-    o.title = "Definir foco de especializacao"
-    o.resizable = false
-    o.backgroundColor = { r = 0.07, g = 0.07, b = 0.09, a = 0.97 }
-    o.borderColor = { r = 0.45, g = 0.40, b = 0.25, a = 1 }
-    return o
+    return S.newWindow(self, x, y, w, h, "Definir foco de especializacao")
 end
 
 local function centeredLabel(parent, text, y, r, g, b, font)
     local tm = getTextManager()
-    font = font or UIFont.Small
+    font = font or S.font.body
     local w = tm:MeasureStringX(font, text)
     local lbl = ISLabel:new(math.floor((parent:getWidth() - w) / 2), y, 18, text, r, g, b, 1, font, true)
     parent:addChild(lbl)
@@ -37,7 +33,7 @@ end
 
 local function fitText(text, font, maxWidth)
     text = tostring(text or "")
-    font = font or UIFont.Small
+    font = font or S.font.body
     local tm = getTextManager()
     if tm:MeasureStringX(font, text) <= maxWidth then return text end
     local suffix = "..."
@@ -48,12 +44,14 @@ local function fitText(text, font, maxWidth)
 end
 
 function TsT_PathSelect:createChildren()
-    ISCollapsableWindow.createChildren(self)
+    S.baseCreateChildren(self)
+    -- Below the (taller) title bar of the kit window.
+    local dy = S.kit and 10 or 0
     -- Specializations are no longer exclusive: all five are already unlocked
     -- and progress in parallel. This only sets which one the UI pre-selects,
     -- and switching it costs nothing.
-    centeredLabel(self, "Todas as especializacoes ja estao liberadas. O foco apenas define qual aparece primeiro.", 30, 0.75, 0.75, 0.70, UIFont.Small)
-    centeredLabel(self, "Trocar o foco NAO reinicia fama, tampinhas ou missoes concluidas.", 48, 0.55, 0.75, 0.55, UIFont.Small)
+    centeredLabel(self, "Todas as especializacoes ja estao liberadas. O foco apenas define qual aparece primeiro.", 30 + dy, S.c.text.r, S.c.text.g, S.c.text.b, S.font.body)
+    centeredLabel(self, "Trocar o foco NAO reinicia fama, tampinhas ou missoes concluidas.", 48 + dy, S.c.muted.r, S.c.muted.g, S.c.muted.b, S.font.body)
 
     local margin = 14
     local gap = 10
@@ -61,7 +59,7 @@ function TsT_PathSelect:createChildren()
     local cols = 3
     local cardW = math.floor((self:getWidth() - margin * 2 - gap * (cols - 1)) / cols)
     local cardH = 178
-    local cardY = 70
+    local cardY = 70 + dy
 
     self.cards = {}
     for i, pathId in ipairs(TsT.AdvancedPathIds) do
@@ -76,9 +74,7 @@ function TsT_PathSelect:createChildren()
     end
 
     local btnW = 230
-    local btn = ISButton:new(math.floor((self:getWidth() - btnW) / 2), self:getHeight() - 60, btnW, 36, "DEFINIR FOCO", self, TsT_PathSelect.onConfirm)
-    btn.backgroundColor = { r = 0.12, g = 0.45, b = 0.12, a = 1 }
-    btn.borderColor = { r = 0.20, g = 0.75, b = 0.20, a = 1 }
+    local btn = S.button(math.floor((self:getWidth() - btnW) / 2), self:getHeight() - 60, btnW, 36, "DEFINIR FOCO", self, TsT_PathSelect.onConfirm, { kind = "primary", icon = "check" })
     btn:initialise()
     self:addChild(btn)
 end
@@ -88,48 +84,56 @@ function TsT_PathSelect:createCard(path, x, y, w, h)
     local card = ISPanel:new(x, y, w, h)
     card.backgroundColor = { r = 0.10, g = 0.10, b = 0.12, a = 1 }
     card.borderColor = { r = 0.25, g = 0.25, b = 0.25, a = 1 }
+    if S.kit then
+        -- Rounded card of the kit; the selection outline is drawn in the path colour.
+        card.background = false
+        card.borderColor = { r = 0, g = 0, b = 0, a = 0 }
+        card.prerender = function(self)
+            S.frame(self, 0, 0, self.width, self.height)
+            if self.tstSelected then S.outline(self, 0, 0, self.width, self.height, cor) end
+        end
+    end
     card.pathId = path.id
     card:initialise()
     self:addChild(card)
 
-    local bar = ISPanel:new(0, 0, w, 5)
+    local bar = S.kit and ISPanel:new(8, 6, w - 16, 4) or ISPanel:new(0, 0, w, 5)
     bar.backgroundColor = cor
     bar.borderColor = cor
     bar:initialise()
     card:addChild(bar)
 
     local tm = getTextManager()
-    local title = fitText(path.nome, UIFont.Medium, w - 20)
-    local titleW = tm:MeasureStringX(UIFont.Medium, title)
-    card:addChild(ISLabel:new(math.floor((w - titleW) / 2), 18, 20, title, cor.r, cor.g, cor.b, 1, UIFont.Medium, true))
-    local focus = fitText("[" .. path.foco .. "]", UIFont.Small, w - 22)
-    local focusW = tm:MeasureStringX(UIFont.Small, focus)
-    card:addChild(ISLabel:new(math.floor((w - focusW) / 2), 43, 16, focus, 0.70, 0.70, 0.70, 1, UIFont.Small, true))
+    local title = fitText(path.nome, S.font.title, w - 20)
+    local titleW = tm:MeasureStringX(S.font.title, title)
+    card:addChild(ISLabel:new(math.floor((w - titleW) / 2), 18, 20, title, cor.r, cor.g, cor.b, 1, S.font.title, true))
+    local focus = fitText("[" .. path.foco .. "]", S.font.body, w - 22)
+    local focusW = tm:MeasureStringX(S.font.body, focus)
+    card:addChild(ISLabel:new(math.floor((w - focusW) / 2), 43, 16, focus, S.c.muted.r, S.c.muted.g, S.c.muted.b, 1, S.font.body, true))
 
     local yText = 68
     local line = ""
     local descLines = 0
     for word in path.descricao:gmatch("%S+") do
         local test = line == "" and word or (line .. " " .. word)
-        if tm:MeasureStringX(UIFont.Small, test) <= w - 22 then
+        if tm:MeasureStringX(S.font.body, test) <= w - 22 then
             line = test
         else
             descLines = descLines + 1
             if descLines <= 4 then
-                card:addChild(ISLabel:new(12, yText, 16, fitText(line, UIFont.Small, w - 22), 0.72, 0.72, 0.72, 1, UIFont.Small, true))
+                card:addChild(ISLabel:new(12, yText, 16, fitText(line, S.font.body, w - 22), S.c.muted.r, S.c.muted.g, S.c.muted.b, 1, S.font.body, true))
             end
             yText = yText + 18
             line = word
         end
     end
-    if line ~= "" and descLines < 4 then card:addChild(ISLabel:new(12, yText, 16, fitText(line, UIFont.Small, w - 22), 0.72, 0.72, 0.72, 1, UIFont.Small, true)) end
+    if line ~= "" and descLines < 4 then card:addChild(ISLabel:new(12, yText, 16, fitText(line, S.font.body, w - 22), S.c.muted.r, S.c.muted.g, S.c.muted.b, 1, S.font.body, true)) end
 
-    local btn = ISButton:new(8, h - 40, w - 16, 30, "SELECIONAR", self, function()
+    local btn = S.button(8, h - 40, w - 16, 30, "SELECIONAR", self, function()
         selectedPathId = path.id
         if TsT_PathSelect.instance then TsT_PathSelect.instance:updateSelection() end
     end)
-    btn.backgroundColor = { r = cor.r * 0.18, g = cor.g * 0.18, b = cor.b * 0.18, a = 1 }
-    btn.borderColor = { r = cor.r * 0.45, g = cor.g * 0.45, b = cor.b * 0.45, a = 1 }
+    S.tabButton(btn, cor, false)
     btn:initialise()
     card:addChild(btn)
     self.cards[path.id] = { panel = card, button = btn, color = cor }
@@ -137,12 +141,11 @@ end
 
 function TsT_PathSelect:updateSelection()
     for pathId, data in pairs(self.cards or {}) do
-        if pathId == selectedPathId then
-            data.panel.borderColor = data.color
-            data.button.backgroundColor = { r = data.color.r * 0.55, g = data.color.g * 0.55, b = data.color.b * 0.55, a = 1 }
-        else
-            data.panel.borderColor = { r = 0.25, g = 0.25, b = 0.25, a = 1 }
-            data.button.backgroundColor = { r = data.color.r * 0.18, g = data.color.g * 0.18, b = data.color.b * 0.18, a = 1 }
+        local selected = pathId == selectedPathId
+        data.panel.tstSelected = selected
+        S.tabButton(data.button, data.color, selected)
+        if not S.kit then
+            data.panel.borderColor = selected and data.color or { r = 0.25, g = 0.25, b = 0.25, a = 1 }
         end
     end
 end

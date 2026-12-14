@@ -145,21 +145,27 @@ function TsT.MissionManager.aceitarMissao(player, missionId)
     if not okAccess then return false, msgAccess end
 
     local data = TsT.ProgressionManager.ensurePlayerData(player)
-    if data.activeMission then return false, "Ja existe uma missao ativa." end
+    -- One held mission per specialization (the daily is tracked apart).
+    if TsT.isMissionActive(data, missionId) then return false, "Esta missao ja esta ativa." end
+    if TsT.getActiveMissionEntry(data, mission.pathId) then
+        return false, "Ja existe uma missao ativa nesta especializacao."
+    end
     if TsT.ProgressionManager.jaConcluiu(player, missionId) then return false, "Missao ja concluida." end
 
-    data.activeMission = missionId
-    data.activeMissionData = {
+    local missionData = {
         killsRealizados = 0,
         startTime = TsT.getTimestamp(),
         progress = 0,
         deliveredItems = {},
     }
+    TsT.setActiveMission(data, mission.pathId, missionId, missionData)
 
     TsT.ProgressionManager.savePlayerData(player)
     sendServerCommand(player, "TsT", "MissionAccepted", {
         missionId = missionId,
-        missionData = data.activeMissionData,
+        pathId = mission.pathId,
+        missionData = missionData,
+        snapshot = buildMissionSnapshot(player, data),
     })
     return true, "ok"
 end
@@ -169,18 +175,19 @@ function TsT.MissionManager.depositarItensMissao(player, missionId)
     if not mission then return false, "Missao nao encontrada." end
 
     local data = TsT.ProgressionManager.ensurePlayerData(player)
-    if data.activeMission ~= missionId then return false, "Esta missao nao esta ativa." end
+    local _, held = TsT.findActiveMission(data, missionId)
+    if not held then return false, "Esta missao nao esta ativa." end
 
     local okAccess, msgAccess = validateMissionAccess(player, mission)
     if not okAccess then return false, msgAccess end
     if not hasItemObjectives(mission) then return false, "Esta missao nao requer entrega de itens." end
 
-    data.activeMissionData = ensureMissionProgressData(data.activeMissionData)
-    local changed, deposited = depositMissionObjectiveItems(player, mission, data.activeMissionData)
+    held.data = ensureMissionProgressData(held.data)
+    local changed, deposited = depositMissionObjectiveItems(player, mission, held.data)
     if not changed then
         local allDelivered = true
         for _, req in ipairs(mission.objectives.items or {}) do
-            if not TsT.getMissionItemObjectiveProgress(data.activeMissionData, req).complete then
+            if not TsT.getMissionItemObjectiveProgress(held.data, req).complete then
                 allDelivered = false
                 break
             end
@@ -200,9 +207,9 @@ end
 
 function TsT.MissionManager.abandonarMissao(player, missionId)
     local data = TsT.ProgressionManager.ensurePlayerData(player)
-    if data.activeMission == missionId then
-        data.activeMission = nil
-        data.activeMissionData = {}
+    local heldPathId = TsT.findActiveMission(data, missionId)
+    if heldPathId then
+        TsT.clearActiveMission(data, heldPathId)
         TsT.ProgressionManager.savePlayerData(player, true)
     end
     sendServerCommand(player, "TsT", "MissionAbandoned", { missionId = missionId, snapshot = buildMissionSnapshot(player, data) })
@@ -216,8 +223,7 @@ buildMissionSnapshot = function(player, data)
         survivorProgress = data.survivorProgress,
         advancedProgress = data.advancedProgress,
         money = TsT.getMoney(data),
-        activeMission = data.activeMission,
-        activeMissionData = data.activeMissionData,
+        activeMissions = data.activeMissions,
         eventContrib = data.eventContrib,
         lastDailyCompletionTime = data.lastDailyCompletionTime,
         monitorPosition = data.monitorPosition,
@@ -309,7 +315,8 @@ function TsT.MissionManager.completarMissao(player, missionId)
     if not mission then return false, "Missao nao encontrada" end
 
     local data = TsT.ProgressionManager.ensurePlayerData(player)
-    if data.activeMission ~= missionId then return false, "Esta missao nao esta ativa." end
+    local heldPathId, held = TsT.findActiveMission(data, missionId)
+    if not held then return false, "Esta missao nao esta ativa." end
     if TsT.ProgressionManager.jaConcluiu(player, missionId) then return false, "Missao ja concluida." end
 
     local bypassObjectives = TsT.MissionManager.canAdminBypassMissionObjectives(player)
@@ -317,7 +324,7 @@ function TsT.MissionManager.completarMissao(player, missionId)
     if not okAccess and not bypassObjectives then return false, msgAccess end
 
     if not bypassObjectives then
-        local okObj, msgObj = validateObjectives(player, mission, data.activeMissionData or {})
+        local okObj, msgObj = validateObjectives(player, mission, held.data)
         if not okObj then
             sendServerCommand(player, "TsT", "Error", { msg = msgObj })
             return false, msgObj
@@ -331,8 +338,8 @@ function TsT.MissionManager.completarMissao(player, missionId)
     end
     local completed = TsT.getMissionCompletedTable(data, mission)
     if completed then completed[missionId] = true end
-    data.activeMission = nil
-    data.activeMissionData = {}
+    TsT.clearActiveMission(data, heldPathId)
+    if TsT.SiteManager and TsT.SiteManager.onMissionFinished then TsT.SiteManager.onMissionFinished(data, missionId) end
     -- Finishing the last survivor mission unlocks every specialization at once.
     -- No exclusive path choice is required any more, so promote right here
     -- instead of parking the player until they pick one.
@@ -503,6 +510,7 @@ function TsT.MissionManager.completarMissaoDiaria(player, missionId)
     pathData.activeDailyMission = nil
     pathData.activeDailyMissionData = {}
     pathData.dailyAcceptedAt = nil
+    if TsT.SiteManager and TsT.SiteManager.onMissionFinished then TsT.SiteManager.onMissionFinished(data, missionId) end
 
     TsT.ProgressionManager.savePlayerData(player, true)
     if rewards.items then
@@ -537,6 +545,14 @@ end
 function TsT.MissionManager.comprarItem(player, shopItemId)
     local shopItem = TsT.getShopItemById(shopItemId)
     if not shopItem then return false, "Item de loja nao encontrado." end
+
+    -- While the shop is kept by NPCs (TsT_ShopNpc.lua), a purchase is only
+    -- accepted from a player standing near a shopkeeper - otherwise a client
+    -- could keep buying from anywhere by sending this command itself.
+    if TsT.ShopNpc and TsT.ShopNpc.canBuy then
+        local okNpc, msgNpc = TsT.ShopNpc.canBuy(player)
+        if not okNpc then return false, msgNpc end
+    end
 
     local data = TsT.ProgressionManager.ensurePlayerData(player)
     if data.stage ~= "advanced" then
@@ -593,26 +609,38 @@ function TsT.MissionManager.clearKillThrottle(username)
     if username then KillBroadcastThrottle[username] = nil end
 end
 
-function TsT.MissionManager.contribuirKillMissao(player, quantidade)
+-- deathX / deathY are where the victim died and target what it was: "zombie"
+-- (the default) or "npc". A mission is credited only when the kill is the
+-- kind it asks for (objectives.killTarget) and, if it has a kill zone
+-- (objectives.zone), happened inside it - see TsT.missionCountsKill. Every
+-- held mission and the held daily are checked independently, so one kill can
+-- count for some of them and not for the others.
+function TsT.MissionManager.contribuirKillMissao(player, quantidade, deathX, deathY, target, deathZ)
     if not player then return end
     local data = TsT.ProgressionManager.ensurePlayerData(player)
     quantidade = tonumber(quantidade) or 1
     local changed = false
-    local activeMissionId, activeKills
+    -- missionId -> kills, for every held mission with a kill objective.
+    local missionKills = {}
     local dailyMissionId, dailyKills
+    -- Missions whose kills reached the goal with THIS kill (see below).
+    local justCleared = {}
 
-    if data.activeMission then
-        local mission = TsT.getMissionById(data.activeMission)
-        if mission and (mission.type == "KILL" or mission.type == "MIXED") and mission.objectives and mission.objectives.kills then
-            data.activeMissionData = ensureMissionProgressData(data.activeMissionData)
+    -- One held mission per specialization: the same kill counts for each of
+    -- them that accepts it (target kind and zone).
+    for _, held in ipairs(TsT.getActiveMissionList(data)) do
+        local mission = held.mission
+        if (mission.type == "KILL" or mission.type == "MIXED") and mission.objectives and mission.objectives.kills then
+            local entry = TsT.getActiveMissionEntry(data, held.pathId)
+            entry.data = ensureMissionProgressData(entry.data)
             local goal = mission.objectives.kills
-            local current = tonumber(data.activeMissionData.killsRealizados) or 0
-            if current < goal then
-                data.activeMissionData.killsRealizados = math.min(goal, current + quantidade)
+            local current = tonumber(entry.data.killsRealizados) or 0
+            if current < goal and TsT.missionCountsKill(mission, target, deathX, deathY) then
+                entry.data.killsRealizados = math.min(goal, current + quantidade)
                 changed = true
+                if entry.data.killsRealizados >= goal then table.insert(justCleared, mission) end
             end
-            activeMissionId = data.activeMission
-            activeKills = data.activeMissionData.killsRealizados
+            missionKills[held.id] = entry.data.killsRealizados
         end
     end
 
@@ -624,9 +652,10 @@ function TsT.MissionManager.contribuirKillMissao(player, quantidade)
             pathData.activeDailyMissionData = ensureMissionProgressData(pathData.activeDailyMissionData)
             local goal = daily.objectives.kills
             local current = tonumber(pathData.activeDailyMissionData.killsRealizados) or 0
-            if current < goal then
+            if current < goal and TsT.missionCountsKill(daily, target, deathX, deathY) then
                 pathData.activeDailyMissionData.killsRealizados = math.min(goal, current + quantidade)
                 changed = true
+                if pathData.activeDailyMissionData.killsRealizados >= goal then table.insert(justCleared, daily) end
             end
             dailyMissionId = pathData.activeDailyMission
             dailyKills = pathData.activeDailyMissionData.killsRealizados
@@ -641,12 +670,22 @@ function TsT.MissionManager.contribuirKillMissao(player, quantidade)
     -- ensurePlayerData always returns), so completarMissao sees it immediately;
     -- disk persistence still happens via the existing periodic backup batch /
     -- disconnect / death hooks in TsT_Server.lua.
-    if shouldBroadcastKillProgress(player:getUsername()) then
+    -- The last kill is always sent at once: the player is waiting for it, and
+    -- a site's bag (below) should not land before the counter says "done".
+    if shouldBroadcastKillProgress(player:getUsername()) or #justCleared > 0 then
         sendServerCommand(player, "TsT", "MissionKillProgress", {
-            missionId = activeMissionId,
-            activeKills = activeKills,
+            missionKills = missionKills,
             dailyMissionId = dailyMissionId,
             dailyKills = dailyKills,
         })
+    end
+
+    -- A site mission (objectives.site, see TsT_SiteManager.lua) drops its
+    -- loot bag where the kill that cleared it happened.
+    if TsT.SiteManager and TsT.SiteManager.onKillsComplete then
+        for _, cleared in ipairs(justCleared) do
+            local ok, err = pcall(TsT.SiteManager.onKillsComplete, player, data, cleared, deathX, deathY, deathZ)
+            if not ok then print("[TsT] ERRO ao soltar a bolsa do local: " .. tostring(err)) end
+        end
     end
 end

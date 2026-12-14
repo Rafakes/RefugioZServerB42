@@ -5,5 +5,7 @@
   "Sandbox_TsT_EventBonusItems": "Event Bonus Items",
   "Sandbox_TsT_EventBonusItems_tooltip": "Bonus items awarded on event completion (optional, comma-separated item types).",
   "Sandbox_TsT_AdminBypassMissionObjectives": "Admin bypasses mission objectives",
-  "Sandbox_TsT_AdminBypassMissionObjectives_tooltip": "Allows admins and moderators to complete missions without kills or item delivery. Use only for testing."
+  "Sandbox_TsT_AdminBypassMissionObjectives_tooltip": "Allows admins and moderators to complete missions without kills or item delivery. Use only for testing.",
+  "Sandbox_TsT_ShopNpcEnabled": "NPC shop",
+  "Sandbox_TsT_ShopNpcEnabled_tooltip": "The shop leaves the mission board and is opened by talking to a shopkeeper NPC placed by an admin (admin panel, Shop tab). Requires the NPCZ mod. While no shopkeeper is alive, the shop stays on the board."
 }

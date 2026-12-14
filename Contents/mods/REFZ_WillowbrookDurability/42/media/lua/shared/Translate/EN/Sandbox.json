@@ -1,7 +1,0 @@
-{
-  "Sandbox_REFZWillowbrook": "Willowbrook Durability Patch",
-  "Sandbox_REFZWillowbrook_BlockWeaponSpawn": "Block special weapon spawns",
-  "Sandbox_REFZWillowbrook_BlockWeaponSpawn_tooltip": "When on, Ashbringer, Maiduo's Spear, Epoxy Fiberglass Stick, Hanjian, Salty Fish, Laser Gun and Chicken Gun never spawn from room loot, container loot, guaranteed room top-ups, zombie drops or easter-egg drops. Weapons already in the world or in inventories are not removed. Default: on.",
-  "Sandbox_REFZWillowbrook_BlockAllModLoot": "Block ALL Willowbrook mod loot",
-  "Sandbox_REFZWillowbrook_BlockAllModLoot_tooltip": "When on, nothing from the Willowbrook Bastion! mod spawns: every special room is emptied (including vanilla items placed there), and any mod weapon, firearm, suppressor, scope, tactical vest/boots/helmet/cap/backpack/leg rig or Niuma bag is removed from containers and zombies. Zombies also stop spawning in the mod gear sets. Items already in the world or in inventories are kept. Default: on."
-}

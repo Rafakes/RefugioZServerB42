@@ -17,28 +17,30 @@
 -- shown only when RankingZ.isAdminClient() is true. That check is a UI
 -- convenience only: RankingZ_Server.lua re-checks the player's access level
 -- on every single request, which is the check that actually matters.
+--
+-- Look: the Refugio Z kit (RZ_UIKit), same soft dependency as RankingZ_UI_Window.lua.
 -- ============================================================
 
 require "ISUI/ISCollapsableWindow"
-require "ISUI/ISPanel"
-require "ISUI/ISButton"
 require "ISUI/ISTextEntryBox"
 
 RankingZ = RankingZ or {}
 
--- Same soft NeatUI dependency as RankingZ_UI_Window.lua - see the note there
--- for why this cannot be a mod.info `require=`. This window reuses
--- RankingZ_TextButton/RankingZ_HelpButton (defined by that file) and the
--- virtual scroll view, so it stands down under the same conditions.
-if RankingZ.isModActive(RankingZ.NEATUI_ID or "NeatUI_Framework") ~= false then
-    pcall(require, "neatui_framework/neattool/neattool_truncatetext")
-    pcall(require, "neatui_framework/scrollview/nivirtualscrollview")
+RankingZ.UIKIT_ID = RankingZ.UIKIT_ID or "RZ_UIKit"
+
+if RankingZ.isModActive(RankingZ.UIKIT_ID) ~= false then
+    pcall(require, "RZUI/Window")
+    pcall(require, "RZUI/Button")
+    pcall(require, "RZUI/List")
 end
 
-if not NeatTool or not NeatTool.truncateText or not NIVirtualScrollView then
-    print("[RankingZ] NeatUI_Framework nao esta ativo: painel de admin do ranking desativado.")
+if not (RZUI and RZUI.Window and RZUI.Button and RZUI.List) then
+    print("[RankingZ] RZ_UIKit nao esta ativo: painel de admin do ranking desativado.")
     return
 end
+
+local T = RZUI.T
+local D = RZUI.Draw
 
 -- ------------------------------------------------------------
 -- Client-side admin gate (visibility only - see file header)
@@ -75,176 +77,55 @@ end
 -- ------------------------------------------------------------
 -- Layout constants
 -- ------------------------------------------------------------
-local PAD = 12
-local GAP = 8
+local PAD = T.pad
+local GAP = T.space.sm
 local WIN_W = 380
-local WIN_H = 420
+local WIN_H = 460
 local ENTRY_H = 24
-local BTN_H = 28
+local BTN_H = T.btnH
 local LIST_H = 170
-local LIST_PADDING = 3
-local HELP_BTN_W = 20
-local FRAME = 4
+local HELP_BTN_W = 24
 
-local FONT_BODY = UIFont.Small
-local FONT_META = UIFont.NewSmall
-
-local FONT_HGT_BODY = getTextManager():getFontHeight(FONT_BODY)
-local FONT_HGT_META = getTextManager():getFontHeight(FONT_META)
-
-local ROW_H = FONT_HGT_BODY + 10
-
--- Same grey ramp and Refugio Z red as RankingZ_UI_Window.lua, duplicated
--- rather than shared: every UI file in this mod is self-contained on purpose
--- (see the same tradeoff already made for RankingZ_UI_Button.lua's ACCENT).
-local COL = {
-    window = { r = 0.17, g = 0.17, b = 0.19 },
-    title  = { r = 0.27, g = 0.27, b = 0.30 },
-    inner  = { r = 0.11, g = 0.11, b = 0.13 },
-    border = { r = 0.38, g = 0.38, b = 0.42 },
-    accentLit = { r = 0.82, g = 0.20, b = 0.18 },
-    error  = { r = 0.90, g = 0.30, b = 0.28 },
-    ok     = { r = 0.55, g = 0.85, b = 0.45 },
-}
-
-local TXT = {
-    main  = { r = 1.00, g = 1.00, b = 1.00 },
-    label = { r = 0.72, g = 0.72, b = 0.75 },
-    dim   = { r = 0.50, g = 0.50, b = 0.54 },
-}
-
-local TITLE_CORNER = 6
-
-local NEAT = "media/ui/NeatUI/"
-local SLICES = {
-    window = { path = NEAT .. "DefaultPanel/MainPanelBG_RoundTop.png", pad = 1, corner = 11 },
-    title  = { path = NEAT .. "DefaultPanel/MainTitle_BG.png",         pad = 1, corner = 11 },
-    inner  = { path = NEAT .. "DefaultPanel/InnerPanel_BG.png",        pad = 1, corner = 11 },
-}
-
-local function slice(id)
-    local s = SLICES[id]
-    if not s then return nil end
-    if s.tex == nil or s.tex == false then
-        s.tex = getTexture(s.path) or false
-    end
-    if not s.tex then return nil end
-    return s
-end
-
-local function drawNine(panel, id, x, y, w, h, a, col, destCorner)
-    local s = slice(id)
-    if not s then return false end
-
-    local tex = s.tex
-    local pad = s.pad
-    local sw = tex:getWidth() - pad * 2
-    local sh = tex:getHeight() - pad * 2
-    if sw <= 0 or sh <= 0 then return false end
-
-    x, y, w, h = math.floor(x), math.floor(y), math.floor(w), math.floor(h)
-    if w <= 0 or h <= 0 then return false end
-
-    local r, g, b = col.r, col.g, col.b
-
-    local c = math.min(s.corner, math.floor(sw / 2), math.floor(sh / 2))
-    local dc = math.min(destCorner or c, math.floor(w / 2), math.floor(h / 2))
-    if c < 1 or dc < 1 then
-        panel:drawSubTexture(tex, pad, pad, sw, sh, x, y, w, h, a, r, g, b)
-        return true
-    end
-
-    local smw, smh = sw - c * 2, sh - c * 2
-    local dmw, dmh = w - dc * 2, h - dc * 2
-    local sx, sy = pad, pad
-    local sxr, syb = pad + sw - c, pad + sh - c
-    local xr, yb = x + w - dc, y + h - dc
-
-    panel:drawSubTexture(tex, sx,  sy,  c, c, x,  y,  dc, dc, a, r, g, b)
-    panel:drawSubTexture(tex, sxr, sy,  c, c, xr, y,  dc, dc, a, r, g, b)
-    panel:drawSubTexture(tex, sx,  syb, c, c, x,  yb, dc, dc, a, r, g, b)
-    panel:drawSubTexture(tex, sxr, syb, c, c, xr, yb, dc, dc, a, r, g, b)
-
-    if dmw > 0 then
-        panel:drawSubTexture(tex, sx + c, sy,  smw, c, x + dc, y,  dmw, dc, a, r, g, b)
-        panel:drawSubTexture(tex, sx + c, syb, smw, c, x + dc, yb, dmw, dc, a, r, g, b)
-    end
-    if dmh > 0 then
-        panel:drawSubTexture(tex, sx,  sy + c, c, smh, x,  y + dc, dc, dmh, a, r, g, b)
-        panel:drawSubTexture(tex, sxr, sy + c, c, smh, xr, y + dc, dc, dmh, a, r, g, b)
-    end
-    if dmw > 0 and dmh > 0 then
-        panel:drawSubTexture(tex, sx + c, sy + c, smw, smh, x + dc, y + dc, dmw, dmh, a, r, g, b)
-    end
-    return true
-end
+local ROW_H = T.snap(T.fontH.body + 10)
 
 local function nowMs()
     return getTimestampMs and getTimestampMs() or (os.time() * 1000)
 end
 
--- ============================================================
--- Player row
--- ============================================================
-
-RankingZ_AdminRow = ISPanel:derive("RankingZ_AdminRow")
-
-function RankingZ_AdminRow:new(x, y, w, h, owner)
-    local o = ISPanel:new(x, y, w, h)
-    setmetatable(o, self)
-    self.__index = self
-    o.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
-    o.borderColor = { r = 0, g = 0, b = 0, a = 0 }
-    o.owner = owner
-    o.data = nil
-    return o
+--- Vanilla text entry restyled with the kit tokens (colours only, behaviour untouched).
+local function styleEntry(entry)
+    local c, b = T.color.content, T.color.border
+    entry.backgroundColor = { r = c.r, g = c.g, b = c.b, a = 0.9 }
+    entry.borderColor = { r = b.r, g = b.g, b = b.b, a = 1 }
 end
 
-function RankingZ_AdminRow:onMouseDown(x, y)
-    if self.data and self.owner then self.owner:selectRow(self.data) end
-    return true
-end
+-- ============================================================
+-- Row renderer (player list)
+-- ============================================================
 
-function RankingZ_AdminRow:render()
-    local data = self.data
+local function adminRowRenderer(list, data, index, x, y, w, h, selected, hover)
     if not data then return end
-
-    local selected = self.owner and self.owner.selectedKey == data.key
-
-    if selected then
-        self:drawRect(0, 0, self.width, self.height, 0.20, COL.accentLit.r, COL.accentLit.g, COL.accentLit.b)
-        self:drawRect(0, 0, 3, self.height, 1, COL.accentLit.r, COL.accentLit.g, COL.accentLit.b)
-    elseif self:isMouseOver() then
-        self:drawRect(0, 0, self.width, self.height, 0.10, 1, 1, 1)
-    end
-
-    local topY = math.floor((self.height - FONT_HGT_BODY) / 2)
+    local topY = y + math.floor((h - T.fontH.body) / 2)
     local infoText = "Z:" .. tostring(math.floor(data.kills or 0)) ..
         "  H:" .. tostring(math.floor(data.hours or 0)) .. "h"
-    local infoWidth = getTextManager():MeasureStringX(FONT_META, infoText)
+    local infoWidth = D.textW(infoText, "meta")
 
-    local nameMaxWidth = self.width - infoWidth - 16
-    local name = NeatTool.truncateText(tostring(data.username or "?"), nameMaxWidth, FONT_BODY, "...")
-    self:drawText(name, 4, topY, TXT.main.r, TXT.main.g, TXT.main.b, 1, FONT_BODY)
-    self:drawTextRight(infoText, self.width - 4, topY + math.floor((FONT_HGT_BODY - FONT_HGT_META) / 2),
-        TXT.dim.r, TXT.dim.g, TXT.dim.b, 1, FONT_META)
+    local nameX = x + T.accentBar + T.space.sm
+    local nameMaxWidth = (x + w) - nameX - infoWidth - 16
+    D.text(list, D.truncate(tostring(data.username or "?"), nameMaxWidth, "body"), nameX, topY,
+        selected and "text" or "label", "body")
+    D.text(list, infoText, x + w - 8, topY + math.floor((T.fontH.body - T.fontH.meta) / 2), "dim", "meta", "right")
 end
 
 -- ============================================================
 -- Window
 -- ============================================================
 
-RankingZ_AdminWindow = ISCollapsableWindow:derive("RankingZ_AdminWindow")
+RankingZ_AdminWindow = RZUI.Window:derive("RankingZ_AdminWindow")
 RankingZ_AdminWindow.instance = nil
 
 function RankingZ_AdminWindow:new(x, y)
-    local o = ISCollapsableWindow:new(x, y, WIN_W, WIN_H)
-    setmetatable(o, self)
-    self.__index = self
-    o.title = RankingZ.txt("UI_RankingZ_Admin_Window_Title", "Ranking Z - Admin")
-    o.resizable = false
-    o.drawFrame = false
-    o.background = false
+    local o = RZUI.Window.new(self, x, y, WIN_W, WIN_H, RankingZ.txt("UI_RankingZ_Admin_Window_Title", "Ranking Z - Admin"))
     o.allStats = {}
     o.filteredStats = {}
     o.lastSearchText = ""
@@ -255,7 +136,7 @@ function RankingZ_AdminWindow:new(x, y)
 end
 
 function RankingZ_AdminWindow:createChildren()
-    ISCollapsableWindow.createChildren(self)
+    RZUI.Window.createChildren(self)
     self.collapseButton:setVisible(false)
     self.pinButton:setVisible(false)
 
@@ -264,71 +145,70 @@ function RankingZ_AdminWindow:createChildren()
     local y = self:titleBarHeight() + PAD
 
     self.searchLabelY = y
-    y = y + FONT_HGT_META + 4
+    y = y + T.fontH.meta + 4
 
     self.searchEntry = ISTextEntryBox:new("", innerX, y, innerW - HELP_BTN_W - 8, ENTRY_H)
     self.searchEntry:initialise()
     self.searchEntry:instantiate()
+    styleEntry(self.searchEntry)
     self:addChild(self.searchEntry)
 
-    self.helpButton = RankingZ_HelpButton:new(innerX + innerW - HELP_BTN_W, y + math.floor((ENTRY_H - HELP_BTN_W) / 2), HELP_BTN_W)
+    self.helpButton = RZUI.Button:new(innerX + innerW - HELP_BTN_W, y + math.floor((ENTRY_H - HELP_BTN_W) / 2),
+        HELP_BTN_W, HELP_BTN_W, "", nil, nil, { icon = "info" })
     self.helpButton.tooltip = RankingZ.txt("UI_RankingZ_Admin_Hint",
         "Define o total atual de zumbis mortos / horas vividas do jogador. " ..
         "A vida atual continua contando a partir daqui. Se o personagem morrer, tudo volta a zerar normalmente.")
-    self.helpButton:initialise()
     self:addChild(self.helpButton)
 
     y = y + ENTRY_H + GAP
 
     self.listX, self.listY, self.listW, self.listH = innerX, y, innerW, LIST_H
-    self.list = NIVirtualScrollView:new(innerX + FRAME, y + FRAME, innerW - FRAME * 2, LIST_H - FRAME * 2)
-    self.list:initialise()
+    self.list = RZUI.List:new(innerX, y, innerW, LIST_H)
+    self.list:setBackground("content")
+    self.list.rowH = ROW_H
+    self.list:setRowRenderer(adminRowRenderer)
+    self.list:setOnSelect(self, function(owner, item) owner:selectRow(item) end)
     self:addChild(self.list)
-    self.list:setConfig(ROW_H, LIST_PADDING)
-    self.list:setOnCreateItem(function()
-        return RankingZ_AdminRow:new(0, 0, self.list.width - 10, ROW_H, self)
-    end)
-    self.list:setOnUpdateItem(function(item, data)
-        item.data = data
-    end)
 
     y = y + LIST_H + GAP
 
     self.selectedLabelY = y
-    y = y + FONT_HGT_META + GAP
+    y = y + T.fontH.meta + GAP
 
     local colW = math.floor((innerW - GAP) / 2)
 
     self.killsLabelY = y
     self.hoursLabelY = y
-    local entryY = y + FONT_HGT_META + 4
+    local entryY = y + T.fontH.meta + 4
 
     self.killsEntry = ISTextEntryBox:new("0", innerX, entryY, colW, ENTRY_H)
     self.killsEntry:initialise()
     self.killsEntry:instantiate()
     self.killsEntry.onlyNumbers = true
+    styleEntry(self.killsEntry)
     self:addChild(self.killsEntry)
 
     self.hoursEntry = ISTextEntryBox:new("0", innerX + colW + GAP, entryY, colW, ENTRY_H)
     self.hoursEntry:initialise()
     self.hoursEntry:instantiate()
     self.hoursEntry.onlyNumbers = true
+    styleEntry(self.hoursEntry)
     self:addChild(self.hoursEntry)
 
     y = entryY + ENTRY_H + GAP
 
     self.statusY = y
-    y = y + FONT_HGT_META + GAP
+    y = y + T.fontH.meta + GAP
 
     local btnW = math.floor((innerW - GAP) / 2)
-    self.refreshButton = RankingZ_TextButton:new(innerX, y, btnW, BTN_H,
-        RankingZ.txt("UI_RankingZ_Admin_Refresh", "Atualizar"), self, RankingZ_AdminWindow.onRefreshClick)
-    self.refreshButton:initialise()
+    self.refreshButton = RZUI.Button:new(innerX, y, btnW, BTN_H,
+        RankingZ.txt("UI_RankingZ_Admin_Refresh", "Atualizar"), self, RankingZ_AdminWindow.onRefreshClick,
+        { icon = "refresh" })
     self:addChild(self.refreshButton)
 
-    self.applyButton = RankingZ_TextButton:new(innerX + btnW + GAP, y, btnW, BTN_H,
-        RankingZ.txt("UI_RankingZ_Admin_Apply", "Aplicar"), self, RankingZ_AdminWindow.onApplyClick)
-    self.applyButton:initialise()
+    self.applyButton = RZUI.Button:new(innerX + btnW + GAP, y, btnW, BTN_H,
+        RankingZ.txt("UI_RankingZ_Admin_Apply", "Aplicar"), self, RankingZ_AdminWindow.onApplyClick,
+        { kind = "primary", icon = "check" })
     self:addChild(self.applyButton)
 
     -- Height comes from the content, not from WIN_H. Every vertical step above
@@ -357,7 +237,18 @@ function RankingZ_AdminWindow:applyFilter()
         end
     end
     self.filteredStats = filtered
-    if self.list then self.list:setDataSource(filtered, true) end
+    if self.list then
+        -- keepScroll: a refresh or a search keystroke must not throw the list back to the top.
+        self.list:setItems(filtered, true)
+        -- The selection follows the player (by key), not the row index: filtering reorders rows.
+        local idx
+        if self.selectedKey then
+            for i, row in ipairs(filtered) do
+                if row.key == self.selectedKey then idx = i break end
+            end
+        end
+        self.list:setSelected(idx, true)
+    end
 end
 
 function RankingZ_AdminWindow:requestStats()
@@ -395,25 +286,7 @@ function RankingZ_AdminWindow:onApplyClick()
 end
 
 function RankingZ_AdminWindow:prerender()
-    if not drawNine(self, "window", 0, 0, self.width, self.height, 1, COL.window) then
-        self:drawRect(0, 0, self.width, self.height, 1, COL.window.r, COL.window.g, COL.window.b)
-    end
-
-    local th = self:titleBarHeight()
-    if not drawNine(self, "title", 0, 0, self.width, th, 1, COL.title, TITLE_CORNER) then
-        self:drawRect(0, 0, self.width, th, 1, COL.title.r, COL.title.g, COL.title.b)
-    end
-    if self.title then
-        self:drawTextCentre(self.title, self.width / 2, 1, 1, 1, 1, 1, self.titleBarFont)
-    end
-
-    if self.listY then
-        if not drawNine(self, "inner", self.listX, self.listY, self.listW, self.listH, 1, COL.inner) then
-            self:drawRect(self.listX, self.listY, self.listW, self.listH, 1, COL.inner.r, COL.inner.g, COL.inner.b)
-        end
-    end
-
-    ISCollapsableWindow.prerender(self)
+    RZUI.Window.prerender(self)
 
     if self.searchEntry then
         local current = self.searchEntry:getText() or ""
@@ -425,37 +298,41 @@ function RankingZ_AdminWindow:prerender()
 end
 
 function RankingZ_AdminWindow:render()
-    ISCollapsableWindow.render(self)
+    if self.isCollapsed then
+        RZUI.Window.render(self)
+        return
+    end
 
     local innerX = PAD
 
-    self:drawText(RankingZ.txt("UI_RankingZ_Admin_Search_Label", "Buscar jogador:"), innerX, self.searchLabelY,
-        TXT.label.r, TXT.label.g, TXT.label.b, 1, FONT_META)
+    D.text(self, RankingZ.txt("UI_RankingZ_Admin_Search_Label", "Buscar jogador:"), innerX, self.searchLabelY,
+        "label", "meta")
 
     if #(self.filteredStats or {}) == 0 then
         local message = self.waiting
             and RankingZ.txt("UI_RankingZ_Admin_Loading", "Carregando jogadores...")
             or RankingZ.txt("UI_RankingZ_Admin_Empty", "Nenhum jogador encontrado.")
-        self:drawTextCentre(message, self.width / 2, self.listY + math.floor(self.listH / 2) - 6,
-            TXT.dim.r, TXT.dim.g, TXT.dim.b, 1, FONT_BODY)
+        D.text(self, message, self.width / 2, self.listY + math.floor(self.listH / 2) - 6, "dim", "body", "center")
     end
 
     local selectedText = self.selectedUsername
         and (RankingZ.txt("UI_RankingZ_Admin_Selected", "Selecionado:") .. " " .. tostring(self.selectedUsername))
         or RankingZ.txt("UI_RankingZ_Admin_None_Selected", "Selecione um jogador na lista.")
-    self:drawText(selectedText, innerX, self.selectedLabelY, TXT.main.r, TXT.main.g, TXT.main.b, 1, FONT_META)
+    D.text(self, D.truncate(selectedText, self.width - PAD * 2, "meta"), innerX, self.selectedLabelY, "text", "meta")
 
-    self:drawText(RankingZ.txt("UI_RankingZ_Admin_Kills_Label", "Zumbis mortos"), innerX, self.killsLabelY,
-        TXT.label.r, TXT.label.g, TXT.label.b, 1, FONT_META)
+    D.text(self, RankingZ.txt("UI_RankingZ_Admin_Kills_Label", "Zumbis mortos"), innerX, self.killsLabelY,
+        "label", "meta")
     local colW = math.floor((self.width - PAD * 2 - GAP) / 2)
-    self:drawText(RankingZ.txt("UI_RankingZ_Admin_Hours_Label", "Horas vividas"), innerX + colW + GAP, self.hoursLabelY,
-        TXT.label.r, TXT.label.g, TXT.label.b, 1, FONT_META)
+    D.text(self, RankingZ.txt("UI_RankingZ_Admin_Hours_Label", "Horas vividas"), innerX + colW + GAP, self.hoursLabelY,
+        "label", "meta")
 
     if self.statusText then
-        local col = self.statusIsError and COL.error or COL.ok
-        local text = NeatTool.truncateText(self.statusText, self.width - PAD * 2, FONT_META, "...")
-        self:drawText(text, innerX, self.statusY, col.r, col.g, col.b, 1, FONT_META)
+        -- Success/error is a STATE colour and the text itself says which one it is.
+        local color = self.statusIsError and "bad" or "good"
+        D.text(self, D.truncate(self.statusText, self.width - PAD * 2, "meta"), innerX, self.statusY, color, "meta")
     end
+
+    RZUI.Window.render(self)
 end
 
 -- ============================================================

@@ -129,6 +129,7 @@ local function tabTitle(tabId)
         loot = "UI_ZRZ_TabLoot",
         protection = "UI_ZRZ_TabProtection",
         zombies = "UI_ZRZ_TabZombies",
+        environment = "UI_ZRZ_TabEnvironment",
         templates = "UI_ZRZ_TabTemplates",
     }
     return getText(keys[tabId] or "")
@@ -233,13 +234,13 @@ function ZRZ_RulesEditor:createChildren()
     self.titleLabel:initialise()
     self:addChild(self.titleLabel)
 
-    local tabs = { "zone", "access", "pvp", "loot", "protection", "zombies", "templates" }
+    local tabs = { "zone", "access", "pvp", "loot", "protection", "zombies", "environment", "templates" }
     local tabX = UI_BORDER_SPACING
     for _, tabId in ipairs(tabs) do
         local button = ISButton:new(tabX, 38, 90, TAB_H, tabTitle(tabId), self, function(panel) panel:showTab(tabId) end)
         button:initialise()
         button:setWidthToTitle()
-        button:setWidth(math.max(90, button:getWidth() + 16))
+        button:setWidth(math.max(84, button:getWidth() + 16))
         self:addChild(button)
         self.tabButtons[tabId] = button
         tabX = button:getRight() + 6
@@ -251,6 +252,7 @@ function ZRZ_RulesEditor:createChildren()
     self:createLootPage()
     self:createProtectionPage()
     self:createZombiesPage()
+    self:createEnvironmentPage()
     self:createTemplatesPage()
 
     self.saveButton = ISButton:new(UI_BORDER_SPACING, self.height - 40, 130, 28, getText("UI_ZRZ_SaveRules"), self, self.onSave)
@@ -404,6 +406,76 @@ function ZRZ_RulesEditor:createProtectionPage()
     rowLabel(page, getText("UI_ZRZ_ProtectionLiteratureAllowUsers"), x1, y)
     self.literatureAllowUsers = rowEntry(page, join(r.allowLiteratureRemovalUsers), x2, y, 420, false)
     setTooltip(self.literatureAllowUsers, getText("UI_ZRZ_ProtectionLiteratureAllowUsersTooltip"))
+end
+
+local function sectionLabel(panel, text, x, y)
+    local label = ISLabel:new(x, y, 20, text, 0.92, 0.28, 0.28, 1, UIFont.Medium, true)
+    label:initialise()
+    panel:addChild(label)
+    return label
+end
+
+function ZRZ_RulesEditor:createEnvironmentPage()
+    local page = newPage(self)
+    self.pages.environment = page
+    local rad = self.rules.radiation or {}
+    local hunt = self.rules.hunting or {}
+    local x1 = PAGE_PAD
+    local x2 = x1 + LABEL_W
+    local y = PAGE_PAD
+
+    sectionLabel(page, getText("UI_ZRZ_EnvRadiationSection"), x1, y)
+    y = y + ROW_H
+    rowLabel(page, getText("UI_ZRZ_Mode"), x1, y)
+    self.radiationMode = rowCombo(page, { "inherit", "override", "disabled" }, rad.mode or "inherit", x2, y, FIELD_W, modeLabel)
+    setTooltip(self.radiationMode, getText("UI_ZRZ_EnvRadiationModeTooltip"))
+    y = y + ROW_H
+    rowLabel(page, getText("UI_ZRZ_EnvRadiationDamage"), x1, y)
+    self.radiationDamage = rowEntry(page, formatChancePercent(rad.damagePerMinute or 2), x2, y, 80, false)
+    setTooltip(self.radiationDamage, getText("UI_ZRZ_EnvRadiationDamageTooltip"))
+    y = y + ROW_H
+    self.radiationMask = rowTick(page, getText("UI_ZRZ_EnvRadiationMask"), rad.maskProtects ~= false, x2, y, 360)
+    y = y + ROW_H
+    self.radiationSuit = rowTick(page, getText("UI_ZRZ_EnvRadiationSuit"), rad.suitProtects ~= false, x2, y, 360)
+    y = y + ROW_H
+    self.radiationFog = rowTick(page, getText("UI_ZRZ_EnvRadiationFog"), rad.showFog ~= false, x2, y, 360)
+    y = y + ROW_H
+    rowLabel(page, getText("UI_ZRZ_EnvRadiationFogStrength"), x1, y)
+    self.radiationFogStrength = rowEntry(page, formatChancePercent(rad.fogStrength or 0.35), x2, y, 80, false)
+    setTooltip(self.radiationFogStrength, getText("UI_ZRZ_EnvRadiationFogStrengthTooltip"))
+    y = y + ROW_H + 14
+
+    sectionLabel(page, getText("UI_ZRZ_EnvHuntingSection"), x1, y)
+    y = y + ROW_H
+    rowLabel(page, getText("UI_ZRZ_Mode"), x1, y)
+    self.huntingMode = rowCombo(page, { "inherit", "override", "disabled" }, hunt.mode or "inherit", x2, y, FIELD_W, modeLabel)
+    setTooltip(self.huntingMode, getText("UI_ZRZ_EnvHuntingModeTooltip"))
+    y = y + ROW_H
+    self.huntingSpawn = rowTick(page, getText("UI_ZRZ_EnvHuntingSpawn"), hunt.spawnEnabled ~= false, x2, y, 360)
+    y = y + ROW_H
+    rowLabel(page, getText("UI_ZRZ_EnvHuntingSpecies"), x1, y)
+    self.huntingSpecies = ISTickBox:new(x2, y, 360, 24, "", nil, nil)
+    self.huntingSpecies:initialise()
+    self.huntingSpeciesIds = {}
+    for index, def in ipairs(ZRZ.HUNTING_SPECIES) do
+        self.huntingSpecies:addOption(getText("UI_ZRZ_HuntingSpecies_" .. def.id))
+        self.huntingSpeciesIds[index] = def.id
+        self.huntingSpecies:setSelected(index, ZRZ.arrayContains(hunt.species, def.id))
+    end
+    page:addChild(self.huntingSpecies)
+    y = y + math.max(ROW_H, self.huntingSpecies:getHeight() + 6)
+    local x3 = x2 + 80 + 24
+    rowLabel(page, getText("UI_ZRZ_EnvHuntingMax"), x1, y)
+    self.huntingMax = rowEntry(page, hunt.maxAnimals or 6, x2, y, 80, true)
+    setTooltip(self.huntingMax, getText("UI_ZRZ_EnvHuntingMaxTooltip"))
+    rowLabel(page, getText("UI_ZRZ_EnvHuntingGroup"), x3, y)
+    self.huntingGroup = rowEntry(page, hunt.groupSize or 2, x3 + 150, y, 60, true)
+    y = y + ROW_H
+    rowLabel(page, getText("UI_ZRZ_EnvHuntingInterval"), x1, y)
+    self.huntingInterval = rowEntry(page, formatChancePercent(hunt.spawnIntervalHours or 6), x2, y, 80, false)
+    rowLabel(page, getText("UI_ZRZ_EnvHuntingBonus"), x3, y)
+    self.huntingBonus = rowEntry(page, hunt.bonusPercent or 50, x3 + 150, y, 60, true)
+    setTooltip(self.huntingBonus, getText("UI_ZRZ_EnvHuntingBonusTooltip"))
 end
 
 function ZRZ_RulesEditor:createLootPage()
@@ -1209,6 +1281,26 @@ function ZRZ_RulesEditor:collectZone()
     r.zombies.blockExit = self.blockExit:isSelected(1)
     r.zombies.avoidPlayerSight = self.avoidPlayerSight:isSelected(1)
     r.zombies.blockSafehouses = self.zedBlockSafehouses:isSelected(1)
+
+    r.radiation = r.radiation or {}
+    r.radiation.mode = selected(self.radiationMode) or "inherit"
+    r.radiation.damagePerMinute = looseNumber(self.radiationDamage:getText(), 2)
+    r.radiation.maskProtects = self.radiationMask:isSelected(1)
+    r.radiation.suitProtects = self.radiationSuit:isSelected(1)
+    r.radiation.showFog = self.radiationFog:isSelected(1)
+    r.radiation.fogStrength = looseNumber(self.radiationFogStrength:getText(), 0.35)
+
+    r.hunting = r.hunting or {}
+    r.hunting.mode = selected(self.huntingMode) or "inherit"
+    r.hunting.spawnEnabled = self.huntingSpawn:isSelected(1)
+    r.hunting.species = {}
+    for index, id in ipairs(self.huntingSpeciesIds or {}) do
+        if self.huntingSpecies:isSelected(index) then r.hunting.species[#r.hunting.species + 1] = id end
+    end
+    r.hunting.maxAnimals = tonumber(self.huntingMax:getText()) or 6
+    r.hunting.groupSize = tonumber(self.huntingGroup:getText()) or 2
+    r.hunting.spawnIntervalHours = looseNumber(self.huntingInterval:getText(), 6)
+    r.hunting.bonusPercent = tonumber(self.huntingBonus:getText()) or 50
 
     return updated
 end

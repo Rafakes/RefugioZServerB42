@@ -1,0 +1,36 @@
+VERSION = 1,
+
+option RZAnimalInfo.VanillaSkill
+{
+    type = boolean, default = true,
+    page = RZAnimalInfo,
+    translation = RZAnimalInfo_VanillaSkill,
+}
+
+option RZAnimalInfo.ExtraSkill
+{
+    type = integer, min = 0, max = 10, default = 7,
+    page = RZAnimalInfo,
+    translation = RZAnimalInfo_ExtraSkill,
+}
+
+option RZAnimalInfo.GenesSkill
+{
+    type = integer, min = 0, max = 10, default = 6,
+    page = RZAnimalInfo,
+    translation = RZAnimalInfo_GenesSkill,
+}
+
+option RZAnimalInfo.ShowExactChance
+{
+    type = boolean, default = false,
+    page = RZAnimalInfo,
+    translation = RZAnimalInfo_ShowExactChance,
+}
+
+option RZAnimalInfo.ShowGenes
+{
+    type = boolean, default = true,
+    page = RZAnimalInfo,
+    translation = RZAnimalInfo_ShowGenes,
+}

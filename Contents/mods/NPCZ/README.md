@@ -121,6 +121,7 @@ E dois do próprio engine:
 | `server/NPCZ_14_Server` | tick, sincronismo e comandos |
 | `server/NPCZ_15_API` | **a superfície pública** |
 | `server/NPCZ_16_Admin` | colocar/dispensar NPC de teste |
+| `server/NPCZ_16_KillLog` | log de mortes dos NPCs de outpost (quem matou, arma, quando, onde) |
 | `server/NPCZ_17_Combat` | quem machucou, rancor, tiro, avisos de mira, curativo |
 | `server/NPCZ_18_Wander` | ronda dentro da área |
 | `server/NPCZ_19_Talk` | cumprimentos |
@@ -133,6 +134,13 @@ E dois do próprio engine:
 | `server/NPCZ_30_Events` | eventos: iniciar, hostilidade, mochila do líder, fim, avisos |
 | `client/NPCZ_30_EventsClient` | eventos: menu do admin, alerta na tela, círculo no mapa e minimapa |
 | `client/NPCZ_31_EventsAdmin` | eventos: janela do admin (locais, agendador, eventos ativos) |
+| `shared/NPCZ_40_Chars` | personagens: o modelo (aparencia, falas, dialogo, loja), limites, limpeza de texto, paleta de cabelo |
+| `shared/NPCZ_40_Jewels` | personagens: a lista de joias que um personagem pode comprar e os precos |
+| `server/NPCZ_40_CharServer` | personagens: biblioteca, copias no mundo, conversa, loja (item, dinheiro, tampinhas, zPoints), falas soltas |
+| `client/NPCZ_40_CharClient` | personagens: comandos, menu do chao do staff ("NPCZ: Personagens") |
+| `client/NPCZ_41_CharTalkUI` | personagens: janela do jogador (conversa com escolhas e loja) |
+| `client/NPCZ_42_CharEditorUI` | personagens: editor do staff (5 abas) |
+| `client/NPCZ_43_CharMap` | personagens: icone no mapa e no minimapa, nome e cartao ao passar o mouse |
 
 ## Estados
 
@@ -235,8 +243,42 @@ quando o NPC está no `InteractRange`.
 
 Wire: o cliente manda `roster {}`; o servidor responde (no máximo a cada 2 s
 por jogador) `roster { npcs = { summary + forecast + cap }, staff }`. A
-previsão vem de `NPCZ.Needs.forecast(record)`. Usa NeatUI_Framework se
-estiver ativo (dependência opcional); sem ele, widgets vanilla.
+previsão vem de `NPCZ.Needs.forecast(record)`.
+
+**Visual e dependência:** os painéis (roster, interação, eventos) e o botão do
+HUD usam o kit do servidor, o **RZ_UIKit** — base escura neutra, cantos
+arredondados, vermelho só em detalhe, verde/amarelo/vermelho só como estado e
+sempre com ícone ou texto. É dependência **opcional** (não está em `require=`
+do `mod.info`, só o cliente a usa): sem o RZ_UIKit ativo os painéis e o botão
+não existem, `NPCZ.Interact`/`NPCZ.EventsAdmin` ficam `nil` e o menu de clique
+direito no chão segue funcionando. **O NPCZ não usa mais o NeatUI.**
+
+Praticidade do painel: contagens nos botões ("Todos (6)", "Atenção (3)"), a
+aba do staff mostra quantos há em cada lado, **duplo clique** na linha abre a
+interação (e, longe do NPC, um aviso diz por quê), o motivo de "Interagir"
+estar desligado fica escrito sob o botão, o botão do HUD mostra **quantos NPCs
+precisam de atenção** (número + cor do pior) e a janela lembra onde foi
+deixada.
+
+### Log de mortes
+
+A aba **Log de mortes** do painel lista, da mais nova para a mais antiga,
+cada morte de NPC de **outpost** (bandidos de evento ficam de fora): nome,
+posto, função, quem contratou, local, **assassino** e a **arma** que ele
+segurava no golpe, há quanto tempo e a data no jogo. O assassino é o último
+jogador que acertou o NPC até 30 s antes da morte (`KILL_CREDIT_MS` em
+`NPCZ_11_Registry`); sem isso a morte entra como "sem jogador" (zumbi, queda,
+fogo) e, se algum jogador bateu antes disso, ele aparece como "Último golpe".
+
+Staff vê todas as linhas; os demais veem as dos NPCs que poderiam acompanhar
+vivos (`Server.canView`, a mesma regra do roster). Só staff vê **Limpar log**
+(apaga tudo) e **Apagar este registro**, ambos com confirmação; o servidor
+confere o acesso de novo e grava no log do console quem apagou.
+
+Persistência: bucket próprio de ModData `NPCZ_KillLog` (salvo com o mundo),
+até 300 linhas (as mais antigas saem primeiro). Wire: `killLog {}` →
+`killLog { entries, now, staff }`; `killLogClear {}` e `killLogDelete { seq }`
+(staff).
 
 ## Painel de interação e inventário
 
@@ -284,6 +326,11 @@ aceita e fica vermelha/amarela quando a munição acaba ou está baixa (menos de
 10), dizendo qual calibre falta — o mesmo aviso aparece no painel de NPCs e
 no selo do botão. Peso máximo: sandbox `InventoryWeight` (25).
 
+Na gestão, **duplo clique** num item seu guarda 1; num item do NPC retira 1
+(uma arma que não pode ser retirada é equipada). Sob cada lista fica escrito
+o motivo de "Retirar"/"Equipar" estar desligado (ex.: "Arma de serviço: fica
+com ele."), além do tooltip.
+
 - **Comida/água** do inventário é consumida quando a despensa esvazia (a
   garrafa fica, vazia).
 - **Munição** (sandbox `NPCsUseAmmo`, ligado): cada tiro gasta uma bala da
@@ -309,7 +356,7 @@ servidor desligado não custa nada.
 | `TrustRealDaysToMax` | 10 | dias reais até confiança 100 |
 
 Despensa cheia (40 porções de cada): ~14 dias reais de comida e ~10 de água.
-No ZonesRefugioZ, o salário em rubis do posto também é por dia real, no mesmo
+No ZonesRefugioZ, o salário em OutCoin do posto também é por dia real, no mesmo
 relógio. Registros de antes da mudança têm os contadores reiniciados uma vez.
 
 ## Confiança e salário
@@ -351,6 +398,83 @@ passa por `NPCZ.Appearance.cleanName`: acentos viram letras simples (as fontes d
 ASCII), o resto que não é ASCII visível sai, até 30 caracteres, pelo menos 2 letras.
 
 Contratação nova já vem com `fire = defend` e `zombies = true`. Um mod dono passa `order = { ... }` em `NPCZ.API.hire` para outras. NPCs contratados antes continuam com as ordens que tinham.
+
+## Personagens (editor do staff)
+
+NPCs de historia que a administracao monta **dentro do jogo**, para eventos, venda de itens e lore. Um
+personagem e um **modelo** guardado pelo servidor (ModData `NPCZ_Chars`); o staff coloca o mesmo modelo no
+mundo quantas vezes quiser, e salvar o modelo atualiza todas as copias.
+
+Abre pelo botao **Personagens** do painel de NPCs, pelo menu do chao (**NPCZ (admin) > Personagens**, que
+tambem tem "Colocar aqui") ou, no proprio NPC, por **Editar personagem**. **Novo** oferece modelos prontos:
+em branco, **Guia de iniciantes** (fala da area de iniciantes, abre os presentes da janela de Eventos, se
+despede com "Bom jogo e bem-vindo ao Refugio Z!"; imortal, intocavel, parado, icone de informacao no mapa) e
+Comerciante. Seis abas:
+
+| Aba | O que se configura |
+|---|---|
+| Aparencia | nome, titulo, sexo, tom de pele (1-5), cabelo, cor do cabelo (paleta), barba, roupa (qualquer conjunto do jogo, com filtro), arma (vazio = desarmado; "Da mao" pega a que esta na mao), movimento (parado ou raio), se revida ataques, se ataca zumbis, imortal |
+| Falas | saudacao (quem chega perto), falas soltas (enquanto ha alguem por perto, a cada N s), agradecimento (depois de negociar), despedida; uma fala por linha, o NPC sorteia; tom do balao |
+| Dialogo | trechos: o que o NPC diz e ate 6 respostas. Cada resposta leva a outro trecho, abre a loja, encerra ou **abre a janela de outro mod** (Eventos/presentes, Passe do Apoiador, Ranking, Faccoes, Missoes do TsT); pode **requerer** uma marca (`!marca` = nao pode ter) e **dar** uma marca. Renomear um trecho leva as respostas junto |
+| Loja | ofertas: o que o jogador recebe e o que paga (ate 3 partes cada: item, dinheiro, tampinhas, zPoints; pagar vazio = gratis), limite por jogador, estoque total, marca exigida |
+| Joias | **compra joias** (liga/desliga), moeda (dinheiro, tampinhas ou zPoints), preco da joia com diamante (padrao 2) e das outras (padrao 1); 0 = nao compra o grupo |
+| No mundo | **icone no mapa** (tipo: historia, comercio, missao, evento, medico, guarda, informacao, pessoa; nome no mapa; todos ou so a staff); onde estao as copias; colocar onde estou, remover uma ou todas, **zerar a historia** (marcas e limites da loja de todos) |
+
+O jogador ve **"Falar com <nome>"** no clique direito: a janela de conversa (texto do NPC e as respostas como
+botoes) e, quando ha ofertas, a aba da loja com o motivo de cada oferta indisponivel e o saldo dele.
+
+Com a compra de joias ligada, a loja ganha a linha **Vender suas joias** (mesmo sem ofertas): o jogador ve
+quantas tem de cada grupo e quanto recebe, e **Vender tudo** vende de uma vez (ate 200 pecas, as com diamante
+primeiro). A lista esta em `shared/NPCZ_40_Jewels`: 96 itens do jogo (20 com diamante, contando o diamante
+solto; 76 outras, contando rubi, esmeralda, safira e ametista). Fora: relogios, pecas de osso, dente ou
+caveira, plaquinhas, pulseira da amizade, medalhao, gravatas e joias de outros mods. Vale a mesma protecao
+do pagamento (nada vestido, na mao, no cinto ou favorito). O cliente manda os numeros que o jogador viu
+(`charJewels`); se a mochila ou o preco mudaram, nada e vendido. Sem limite por jogador nem estoque.
+
+Regras do servidor:
+
+- Tudo que vem do cliente e limpo pelo mesmo `NPCZ.Chars.sanitize` (acentos viram letras simples: as fontes
+  do jogo desenham ASCII). Arma ou item que o jogo nao conhece: o salvar e recusado com o motivo.
+- A conversa e decidida no servidor: o cliente manda so o trecho e o numero da resposta; texto, marcas e
+  precos vem do modelo salvo. Precisa estar a `InteractRange` do NPC.
+- Pagamento: itens e dinheiro (`Base.Money` $1, `Base.MoneyBundle` $100, com troco) saem da mochila e das
+  bolsas, **nunca** de item vestido, na mao, no cinto ou marcado como favorito. Tampinhas vem da carteira do
+  **The Survival Triade**; zPoints do saldo do **Server Shop** (o mesmo contrato do WeaponSkinShop). Moeda sem o
+  mod dela: a oferta aparece como indisponivel. Se uma parte do pagamento falhar no meio, o que ja foi cobrado
+  volta.
+- Uma copia colocada e um registro comum do NPCZ (dono `npcz:char:<id>`, `meta.char`) com tres marcas novas
+  no registro: `quiet` (nao usa os cumprimentos do nucleo), `noNeeds` (sem fome, sede nem salario) e
+  `immortal` (nao perde vida, nem por mordida). Aparencia nova no registro: `beard`, `hairColor`, pele 1-5.
+  Trocar sexo ou roupa recria o corpo (a roupa e posta quando o corpo nasce); o resto e repintado.
+- Falas de texto livre: `NPCZ.Server.sayText(record, texto, tom)` (o texto viaja no comando `say`).
+- **Intocavel**: um personagem imortal nao perde vida e nem reage -- golpe, tiro, arma apontada ou mordida de
+  zumbi nao viram rancor, fala nem evento `attacked` (`NPCZ.Combat.untouchable`). Zumbis ja nao o atacam.
+- **Janela de outro mod** (`@open:<id>` na resposta): a conversa fecha e o cliente abre a janela
+  (`NPCZ.CharClient.OPENERS`: `REFZ07_EVE.openUI`, `RZApoWindow.toggle`, `RankingZ_Window.open`,
+  `FactionsZ_Window.open`, `TsT_MissionBoard:openPanel`). Mod desligado: um aviso, sem erro.
+- **Menu de clique direito**: o jogador ve uma linha so ("Falar com <nome>"); a staff ve uma linha com o nome
+  do NPC (Falar, Editar personagem, Gerenciar NPC). Tudo de admin do NPCZ no chao fica dentro de **NPCZ
+  (admin)** (colocar NPC, eventos de NPC, personagens): `NPCZ.Menu.adminMenu(context, worldobjects)`.
+- **Icone no mapa**, como o dos postos: uma placa redonda com o simbolo do tipo em cada copia colocada, no
+  mapa e no minimapa; com o mapa perto aparece o nome (e o titulo), e o mouse em cima abre um cartao. O
+  servidor manda a lista (`charMap { pins }`) a todos depois de qualquer mudanca e a quem pede (`charMapAsk`,
+  ao entrar e a cada 2 min). "So a staff": vai so para a staff, com o contorno apagado.
+
+API (servidor) para outros mods:
+
+```lua
+NPCZ.API.characters()                           -- { [id] = modelo } (copias)
+NPCZ.API.placeCharacter("c3", x, y, z, "S")     -- um evento colocando um personagem (record ou nil, err)
+NPCZ.API.removeCharacter("c3")                  -- quantas copias sairam
+NPCZ.API.characterFlag("usuario", "c3", "ajudou_vila")
+NPCZ.API.setCharacterFlag("usuario", "c3", "ajudou_vila")   -- uma missao de outro mod avancando a historia
+-- eventos em NPCZ.API.listen: charFlag { user, char, flag }, charTrade { user, char, offer }
+```
+
+Testes: `python test_chars.py` (servidor: limpeza, saneamento, permissao, colocar/editar, conversa, marcas,
+loja com as 4 moedas, compra de joias, limite, estoque, devolucao, tick) e
+`python .claude/skills/refugioz-ui/scripts/test_npcz_chars_offline.py` (editor e janela do jogador ligados ao
+servidor real, previas PNG). **Ainda nao testado dentro do jogo.**
 
 ## Aviso para quem varre zumbis
 
@@ -417,7 +541,11 @@ dano como pancada) e a lâmina não corta, e o jogador vê "Sua proteção segur
 que protegeu (a melhor que cobre a parte) perde 1–3 de condição. Tudo é decidido uma vez no
 servidor (`NPCZ.Arms.shield`) e vai no ferimento, então servidor e cliente aplicam o mesmo.
 
-**NPCs invulneráveis** (sandbox `Invulnerable`, padrão desligado): nenhuma vida
+**NPCs invulneráveis** (sandbox `Invulnerable`, padrão desligado): vale para os NPCs
+de serviço — postos, lojista, guardas do admin e contratados de outros mods. **Não**
+vale para bandidos de evento/caçada (`meta.bandit` ou dono `npcz:event:`), que sempre
+morrem, nem para personagens do editor (`npcz:char:`), que seguem só a marca "Imortal"
+de cada um (`NPCZ.Bodies.invulnerable`). Para quem é coberto, nenhuma vida
 perdida pelo motor conta — golpe, tiro, atropelamento, fogo, queda. O rancor
 continua (quem bate vira alvo) e a mordida de zumbi de `setHunted` continua
 tirando vida. Se o motor matar o corpo mesmo assim (facada na cabeça,

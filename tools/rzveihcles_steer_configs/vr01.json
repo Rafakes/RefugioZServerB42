@@ -1,0 +1,32 @@
+{
+ "src_dir": "<pasta models_X/vehicles>",
+ "out_dir": "<pasta de saida>",
+ "prefix": "RZ_VirginVR01",
+ "sources": [
+  "RZ_VirginVR01_Trim"
+ ],
+ "wheel": [
+  7.1835,
+  12.9987,
+  0.0273
+ ],
+ "box": {
+  "x": [
+   1.5,
+   6.8
+  ],
+  "y": [
+   9.5,
+   16.0
+  ],
+  "z": [
+   -3.0,
+   3.4
+  ]
+ },
+ "x_in": 1.7,
+ "x_hub": 4.8,
+ "steps": 15,
+ "max_angle": 0.32,
+ "preview": false
+}

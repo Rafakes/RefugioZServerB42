@@ -5,6 +5,7 @@
 
 # Backups e temporarios
 *.bak
+*.bak-*
 *.tmp
 *~
 backups/
@@ -20,3 +21,12 @@ desktop.ini
 
 # Mod de terceiros (autor: TheLongJourney) - nao redistribuir
 Contents/mods/ColdArmsOfChina - TAC/
+
+# Saidas geradas (imagens de IA, previas renderizadas) - nao sobem pro Workshop
+Contents/mods/*/output/
+Contents/mods/*/*_preview.png
+Contents/mods/*/tools/artwork/*-model-preview.png
+
+# Python
+__pycache__/
+*.pyc

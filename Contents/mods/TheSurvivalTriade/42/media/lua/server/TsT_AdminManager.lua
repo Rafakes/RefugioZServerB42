@@ -394,6 +394,42 @@ local function buildObjectives(payload)
         if name ~= "" and count > 0 then table.insert(items, { name = name, count = count }) end
     end
     if #items > 0 then objectives.items = items end
+
+    -- What the kills count (see TsT.getMissionKillTarget): zombies unless the
+    -- form asked for NPCs. Only "npc" is stored; anything else is the default.
+    if objectives.kills and payload.killTarget == "npc" then
+        objectives.killTarget = "npc"
+    end
+
+    -- Optional kill zone (see TsT.getMissionZone): only kept alongside a kill
+    -- objective, since it is a condition on those kills. Rebuilt from the
+    -- payload every time, so saving an edit with the fields empty removes it.
+    local zone = payload.zone
+    if objectives.kills and type(zone) == "table" then
+        local zx, zy, zr = tonumber(zone.x), tonumber(zone.y), tonumber(zone.radius)
+        if zx and zy and zr and zr > 0 then
+            objectives.zone = {
+                x = math.floor(zx),
+                y = math.floor(zy),
+                radius = math.max(5, math.min(500, math.floor(zr))),
+                name = sanitizeString(zone.name, 60),
+            }
+        end
+    end
+
+    -- Optional site (see TsT.getMissionSite): what the server prepares in the
+    -- zone. Only kept alongside a zone, and only when something is switched
+    -- on - so saving an edit with it all off removes the site.
+    local site = payload.site
+    if objectives.zone and type(site) == "table" then
+        local spawn = site.spawn == true
+        local lootBag = math.max(0, math.min(TsT.SITE_MAX_LOOT_BAG or 3, math.floor(tonumber(site.lootBag) or 0)))
+        local npcTier = math.max(0, math.min(TsT.SITE_MAX_NPC_TIER or 4, math.floor(tonumber(site.npcTier) or 0)))
+        if spawn or lootBag > 0 then
+            objectives.site = { spawn = spawn, lootBag = lootBag }
+            if spawn and objectives.killTarget == "npc" and npcTier > 0 then objectives.site.npcTier = npcTier end
+        end
+    end
     return objectives
 end
 
@@ -734,7 +770,7 @@ local function broadcastCatalogToAll()
 end
 
 -- Removing a mission/daily mission that a player currently has active would
--- otherwise soft-lock them (server keeps activeMission set to an id that no
+-- otherwise soft-lock them (server keeps a held mission set to an id that no
 -- longer resolves, blocking a new accept) until their next relog. Run the
 -- same validity check ensureReformData already does on load, right now, for
 -- everyone online, so nobody has to relog just because an admin cleaned up

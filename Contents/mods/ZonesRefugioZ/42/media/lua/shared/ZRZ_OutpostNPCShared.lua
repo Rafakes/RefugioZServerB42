@@ -201,12 +201,81 @@ function N.defineLines()
         "Soldado com fome nao atira direito.", "Cade a racao?",
         "Sem comida nao tem vigilia.", "Minha mira ta tremendo de fome.",
     }, "sad")
+
+    -- The keeper looking after the generator (ZRZ_OutpostNPCServer
+    -- tendGenerator).
+    L.define("gen_refuel", {
+        "Gerador abastecido.", "Completei o tanque do gerador.",
+        "Botei gasolina no gerador, pode ficar tranquilo.", "Gerador cheio de novo.",
+    }, "happy")
+    L.define("gen_repair", {
+        "Dei um trato no gerador.", "Troquei umas pecas do gerador.",
+        "Gerador revisado.", "Apertei os parafusos do gerador, ta rodando liso.",
+    }, "happy")
+    L.define("gen_no_fuel", {
+        "Acabou a gasolina pro gerador. Me traz um galao.",
+        "Sem combustivel eu nao abasteco o gerador.",
+        "Preciso de gasolina pro gerador, chefe.",
+    }, "warn")
+    L.define("gen_no_parts", {
+        "O gerador ta gasto e eu sem sucata eletronica.",
+        "Me arruma sucata eletronica que eu conserto o gerador.",
+    }, "warn")
+end
+
+-- ------------------------------------------------------------- generator
+--
+-- The keeper also looks after the outpost's generator: the owning faction
+-- hands them petrol (a gas can, a jerry can -- any container of it) and
+-- electronics scrap through NPCZ's inventory, and they refuel and repair it
+-- (ZRZ_OutpostNPCServer tendGenerator). Registered here, in shared code, so
+-- NPCZ's panel offers the items and the server takes them.
+
+N.GENERATOR_FLUID = "Petrol"
+N.GENERATOR_PART = "Base.ElectronicsScrap"
+N.SUPPLY_FUEL = "zrz_fuel"
+N.SUPPLY_PARTS = "zrz_parts"
+
+local function isOutpostKeeper(who)
+    if who == nil or string.find(tostring(who.owner or ""), "^zrz:outpost:") == nil then return false end
+    return N.kindOf(who) == N.KIND_KEEPER
+end
+
+local function serviceOn()
+    return ZRZ.getOutpostNPCOptions().generatorService == true
+end
+
+function N.registerSupplies()
+    if N._suppliesRegistered or not (NPCZ and NPCZ.Items and NPCZ.Items.addAcceptance) then return end
+    N._suppliesRegistered = true
+    NPCZ.Items.addAcceptance({
+        kind = N.SUPPLY_FUEL,
+        fluids = true,
+        test = function(item, fullType, who)
+            if not isOutpostKeeper(who) or not serviceOn() then return false end
+            local container = NPCZ.invoke(item, "getFluidContainer")
+            if container == nil or (NPCZ.invoke(container, "getAmount") or 0) <= 0 then return false end
+            local fluid = NPCZ.invoke(container, "getPrimaryFluid")
+            local name = fluid and NPCZ.invoke(fluid, "getFluidTypeString")
+            return tostring(name or "") == N.GENERATOR_FLUID
+        end,
+    })
+    NPCZ.Items.addAcceptance({
+        kind = N.SUPPLY_PARTS,
+        test = function(item, fullType, who)
+            return fullType == N.GENERATOR_PART and isOutpostKeeper(who) and serviceOn()
+        end,
+    })
 end
 
 if Events then
-    if Events.OnGameBoot then Events.OnGameBoot.Add(function() N.defineLines() end) end
-    if Events.OnGameStart then Events.OnGameStart.Add(function() N.defineLines() end) end
-    if Events.OnServerStarted then Events.OnServerStarted.Add(function() N.defineLines() end) end
+    local function boot()
+        N.defineLines()
+        N.registerSupplies()
+    end
+    if Events.OnGameBoot then Events.OnGameBoot.Add(boot) end
+    if Events.OnGameStart then Events.OnGameStart.Add(boot) end
+    if Events.OnServerStarted then Events.OnServerStarted.Add(boot) end
 end
 
 -- One keeper per outpost, addressed by this key on the NPCZ side.
@@ -346,6 +415,10 @@ function ZRZ.getOutpostNPCOptions()
     local mercUpkeep = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "NPCMercUpkeepRubyPerDay")
     local clerkHire = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "NPCClerkHireRubyCost")
     local clerkUpkeep = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "NPCClerkUpkeepRubyPerDay")
+    local genService = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "NPCKeeperGeneratorService")
+    local refuelBelow = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "NPCKeeperRefuelBelowPercent")
+    local repairBelow = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "NPCKeeperRepairBelowPercent")
+    local repairPerScrap = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "NPCKeeperRepairPerScrap")
     return {
         clerkHireRubyCost = math.floor(ZRZ.clamp(clerkHire, 0, 1000000, 150)),
         clerkUpkeepRubyPerDay = math.floor(ZRZ.clamp(clerkUpkeep, 0, 1000000, 15)),
@@ -360,6 +433,11 @@ function ZRZ.getOutpostNPCOptions()
         aimBanMinutes = tonumber(ZRZ.clamp(aimBan, 0, 240, 10)) or 10,
         -- Keepers shoot walkers inside the outpost, and walkers come for them.
         defendOutpost = defend == true or defend == 1 or defend == "true",
+        -- The keeper refuels and repairs the generator from what they carry.
+        generatorService = genService ~= false and genService ~= 0 and genService ~= "false",
+        refuelBelowPercent = tonumber(ZRZ.clamp(refuelBelow, 1, 99, 30)) or 30,
+        repairBelowPercent = tonumber(ZRZ.clamp(repairBelow, 1, 99, 60)) or 60,
+        repairPerScrap = tonumber(ZRZ.clamp(repairPerScrap, 1, 50, 6)) or 6,
     }
 end
 
@@ -373,7 +451,7 @@ N.REASON_TEXT = {
     longe_demais = "Chegue mais perto do encarregado.",
     sem_faccao = "Voce precisa estar em uma faccao.",
     nao_e_dono = "Este posto nao pertence a sua faccao.",
-    sem_ruby = "Rubys insuficientes no cofre da faccao.",
+    sem_ruby = "OutCoin insuficiente no cofre da faccao.",
     ja_contratado = "Este posto ja tem um encarregado.",
     ja_tem_mercenario = "Este posto ja tem um mercenario.",
     sem_mercenario = "Este posto nao tem mercenario contratado.",

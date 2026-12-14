@@ -214,10 +214,10 @@ local function contestLeaderText(runtime)
     if leaderId == "" then return "-" end
     for _, bid in ipairs(contest.bids or {}) do
         if tostring(bid.factionId or "") == leaderId then
-            return tostring(bid.factionName or leaderId) .. " (" .. tostring(math.floor(tonumber(bid.ruby) or 0)) .. " ruby)"
+            return tostring(bid.factionName or leaderId) .. " (" .. tostring(math.floor(tonumber(bid.ruby) or 0)) .. " OutCoin)"
         end
     end
-    return leaderId .. " (" .. tostring(math.floor(tonumber(contest.winnerRuby) or 0)) .. " ruby)"
+    return leaderId .. " (" .. tostring(math.floor(tonumber(contest.winnerRuby) or 0)) .. " OutCoin)"
 end
 
 local function contestRows(runtime)
@@ -604,7 +604,7 @@ function ZRZ_OutpostBaseWindow:refreshHeader(modeText)
     flags[#flags + 1] = "Dono: " .. tostring(runtime.ownerFactionNameCached or "-")
     flags[#flags + 1] = "Tesouraria $" .. tostring(math.floor(tonumber(runtime.treasuryBalance) or 0))
     if snapshot.playerFactionState then
-        flags[#flags + 1] = "Ruby da faccao " .. tostring(math.floor(tonumber(snapshot.playerFactionState.rubyBalance) or 0))
+        flags[#flags + 1] = "OutCoin da faccao " .. tostring(math.floor(tonumber(snapshot.playerFactionState.rubyBalance) or 0))
     end
     self.accessLabel:setName(fitText(
         table.concat(flags, " | "),
@@ -725,7 +725,7 @@ function ZRZ_OutpostVisitorPanel:doDrawContestItem(y, item, alt)
     end
     local row = item.item
     self:drawText(trimLabel(row.factionName, 28), 8, y + 2, 1, 1, 1, 1, UIFont.Small)
-    self:drawText(tostring(row.ruby) .. " ruby", self.width - 90, y + 2, 0.95, 0.85, 0.72, 1, UIFont.Small)
+    self:drawText(tostring(row.ruby) .. " OutCoin", self.width - 90, y + 2, 0.95, 0.85, 0.72, 1, UIFont.Small)
     return y + item.height
 end
 
@@ -773,7 +773,7 @@ function ZRZ_OutpostVisitorPanel:refreshView(force)
         "Estado da disputa: " .. (contest.open and "ABERTA" or "fechada"),
         "Lider atual: " .. contestLeaderText(runtime),
         "Total de lances: " .. tostring(#(contest.bids or {})),
-        "Ruby da sua faccao: " .. tostring(math.floor(tonumber(snapshot.playerFactionState and snapshot.playerFactionState.rubyBalance or 0) or 0)),
+        "OutCoin da sua faccao: " .. tostring(math.floor(tonumber(snapshot.playerFactionState and snapshot.playerFactionState.rubyBalance or 0) or 0)),
         "Lances so sao permitidos enquanto o posto estiver em disputa.",
     }
     for index, label in ipairs(self.contestInfoLabels) do
@@ -790,7 +790,7 @@ function ZRZ_OutpostVisitorPanel:refreshView(force)
     local allowBid = runtime and runtime.status == "owned" and contest.open == true and not isOwnerFaction(snapshot, runtime)
     setControlEnabled(self.bidButton, allowBid)
     setControlEnabled(self.bidEntry, allowBid)
-    self.bidButton.tooltip = allowBid and "Enviar lance em ruby para disputar este posto." or "Lances so ficam disponiveis quando o posto estiver contestavel e sua faccao nao for a dona."
+    self.bidButton.tooltip = allowBid and "Enviar lance em OutCoin para disputar este posto." or "Lances so ficam disponiveis quando o posto estiver contestavel e sua faccao nao for a dona."
 end
 
 function ZRZ_OutpostVisitorPanel:onClaim()

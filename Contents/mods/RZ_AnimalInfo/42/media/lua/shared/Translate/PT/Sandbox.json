@@ -1,0 +1,13 @@
+{
+  "Sandbox_RZAnimalInfo": "Ficha do Animal",
+  "Sandbox_RZAnimalInfo_VanillaSkill": "Informações pelo nível de Cuidados com Animais (como o vanilla)",
+  "Sandbox_RZAnimalInfo_VanillaSkill_tooltip": "Ligado: cada informação só aparece no mesmo nível de Cuidados com Animais do jogo (gestação no 3, fase de vida e estresse no 4, peso, saúde detalhada e o que falta para engravidar no 5). O que estiver oculto mostra um cadeado e o nível necessário. Desligado: todos veem tudo (menos os genes, que têm nível próprio). Padrão: ligado.",
+  "Sandbox_RZAnimalInfo_ExtraSkill": "Nível para valores exatos e doenças genéticas",
+  "Sandbox_RZAnimalInfo_ExtraSkill_tooltip": "Só vale com a opção acima ligada. O vanilla nunca mostra valores exatos (%, dias, horas) nem doenças genéticas; este é o nível de Cuidados com Animais que libera essas informações na ficha. Padrão 7.",
+  "Sandbox_RZAnimalInfo_GenesSkill": "Nível para ver os genes",
+  "Sandbox_RZAnimalInfo_GenesSkill_tooltip": "Nível de Cuidados com Animais para ver os genes na aba Genética. 0 = qualquer jogador vê. Abaixo do nível, aparece um cadeado dizendo qual nível precisa. Vale com ou sem a opção de níveis do vanilla. Padrão 6.",
+  "Sandbox_RZAnimalInfo_ShowExactChance": "Mostrar a chance exata de gestação",
+  "Sandbox_RZAnimalInfo_ShowExactChance_tooltip": "Ligado: mostra a % exata por tentativa. Desligado: mostra só a faixa (baixa, média, alta).",
+  "Sandbox_RZAnimalInfo_ShowGenes": "Mostrar os genes",
+  "Sandbox_RZAnimalInfo_ShowGenes_tooltip": "Mostra os genes na aba Genética. Desligado, a seção de genes some para todos."
+}

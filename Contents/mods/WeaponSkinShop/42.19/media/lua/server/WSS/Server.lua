@@ -1,21 +1,13 @@
 if not isServer() then return end
 local WSS = require "WSS/Catalog"
 local Balance = require "WSS/Balance"
+local Challenges = require "WSS/Challenges"
+local Unlocks = require "WSS/Unlocks"
+local Progress = require "WSS/Progress"
 local limits = setmetatable({}, { __mode = "k" })
 
 local function finiteInteger(n)
     return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge and n == math.floor(n)
-end
-
-local function unlocksFor(player, fullType)
-    if not ModData or not ModData.getOrCreate then return nil end
-    local key = player:getUsername()
-    if not key or key == "" then return nil end
-    local store = ModData.getOrCreate("WeaponSkinShopUnlocks_v1")
-    if not store then return nil end
-    store[key] = store[key] or {}
-    store[key][fullType] = store[key][fullType] or {}
-    return store[key][fullType]
 end
 
 local function reply(player, args, code, item)
@@ -25,11 +17,15 @@ local function reply(player, args, code, item)
         payload.fullType = item:getFullType()
         payload.active = item:getModData().WSS_skin or "original"
         payload.rows = {}
+        payload.challenges = Challenges.enabled()
+        payload.kills = Progress.kills(player, item:getFullType())
         local entry = WSS.catalog[item:getFullType()]
-        local owned = entry and unlocksFor(player, item:getFullType())
+        local owned = entry and Unlocks.get(player, item:getFullType())
         if entry and owned then
             for i, skin in ipairs(entry.skins) do
-                payload.rows[i] = { id = skin.id, price = skin.price, owned = owned[skin.id] == true }
+                payload.rows[i] = { id = skin.id, price = skin.price, owned = owned[skin.id] == true,
+                    mastery = skin.mastery == true,
+                    need = payload.challenges and Challenges.required(skin.id) or nil }
             end
         end
     end
@@ -66,12 +62,21 @@ local function onCommand(module, command, player, args)
     if not WSS.isGun(item) then reply(player, args, "Missing"); return end
     local entry = WSS.catalog[item:getFullType()]
     if not entry then reply(player, args, "Empty", item); return end
-    local owned, balance = unlocksFor(player, item:getFullType()), Balance.read(player)
+    local owned, balance = Unlocks.get(player, item:getFullType()), Balance.read(player)
     if not owned or balance == nil then reply(player, args, "Unavailable"); return end
-    if command == "status" then reply(player, args, "Ready", item); return end
+    if command == "status" then
+        -- Acerta desbloqueios pendentes (ex.: marco reduzido no sandbox) antes de responder.
+        Progress.check(player, item:getFullType())
+        reply(player, args, "Ready", item)
+        return
+    end
     if type(args.skinId) ~= "string" or #args.skinId > 48 then reply(player, args, "Invalid", item); return end
     local skin = WSS.getSkin(item:getFullType(), args.skinId)
     if args.skinId ~= "original" and not skin then reply(player, args, "Invalid", item); return end
+    -- A maestria não tem preço: só se ganha. Sem esta guarda ela sairia de graça.
+    if skin and not owned[skin.id] and (skin.mastery or skin.price == nil) then
+        reply(player, args, "Locked", item); return
+    end
     local price = skin and not owned[skin.id] and skin.price or 0
     if not finiteInteger(price) or price < 0 then reply(player, args, "Invalid", item); return end
     if balance < price then reply(player, args, "Funds", item); return end
@@ -102,6 +107,8 @@ local function onCommand(module, command, player, args)
     local sent, syncError = pcall(syncVisual, player, item, args.skinId)
     if not sent then print("[WeaponSkinShop] Sync retry on next status: " .. tostring(syncError)) end
     Balance.sync(player)
+    -- Comprar a última skin comum pode liberar a maestria.
+    if price > 0 then Progress.check(player, item:getFullType()) end
     print(string.format("[WeaponSkinShop] user=%s item=%s id=%s skin=%s cost=%s balance=%s",
         player:getUsername(), item:getFullType(), tostring(item:getID()), args.skinId, tostring(price), tostring(balance - price)))
     reply(player, args, "Applied", item)

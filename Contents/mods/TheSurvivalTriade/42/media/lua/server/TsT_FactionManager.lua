@@ -110,11 +110,13 @@ local findSnapshot
 -- clears startKills so it never re-triggers. Without this, upgrading on an
 -- existing save would reset in-progress kill counts on any active mission.
 local function migrateLegacyKillProgress(player, data)
-    local mData = data.activeMissionData
-    if mData and mData.startKills ~= nil then
-        local ok, gk = pcall(function() return player:getZombieKills() end)
-        mData.killsRealizados = math.max(0, ((ok and gk) or 0) - (tonumber(mData.startKills) or 0))
-        mData.startKills = nil
+    for _, held in ipairs(TsT.getActiveMissionList(data)) do
+        local mData = held.missionData
+        if mData and mData.startKills ~= nil then
+            local ok, gk = pcall(function() return player:getZombieKills() end)
+            mData.killsRealizados = math.max(0, ((ok and gk) or 0) - (tonumber(mData.startKills) or 0))
+            mData.startKills = nil
+        end
     end
     -- Scans every specialization: a daily can be held on any of them now.
     local _, pathData = TsT.getActiveDailyContext(data)
@@ -313,8 +315,7 @@ local function snapshotPayload(player, data)
         survivorProgress = cloneTable(data.survivorProgress or {}),
         advancedProgress = cloneTable(data.advancedProgress or {}),
         money = TsT.getMoney(data),
-        activeMission = data.activeMission,
-        activeMissionData = cloneTable(data.activeMissionData or {}),
+        activeMissions = cloneTable(data.activeMissions or {}),
         eventContrib = cloneTable(data.eventContrib or {}),
         pendingEventRewards = cloneTable(data.pendingEventRewards or {}),
         lastDailyCompletionTime = data.lastDailyCompletionTime,

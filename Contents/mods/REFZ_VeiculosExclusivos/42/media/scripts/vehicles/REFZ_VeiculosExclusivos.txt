@@ -401,6 +401,407 @@ module Base
 		}
 	}
 
+	vehicle 92nissanGTRPulseGlow
+	{
+		mechanicType = 3,
+		offRoadEfficiency = 0.75,
+		engineRepairLevel = 6,
+		playerDamageProtection = 0.9,
+		engineRPMType = firebird,
+
+		model
+		{
+			file = 92nissanGTRBase,
+			scale = 0.9000,
+			offset = 0.0000 0.4889 0.0000,
+		}
+
+		skin
+		{
+			texture = Vehicles/Vehicles_92nissanGTR_Shell_REFZ_PulseGlow,
+		}
+
+		textureRust = Vehicles/92nissanGTR_rust,
+		textureMask = Vehicles/Vehicles_92nissanGTR_REFZ_PulseGlow_mask,
+		textureLights = Vehicles/Vehicles_92nissanGTR_REFZ_PulseGlow_lights,
+		textureDamage1Shell = Vehicles/92nissanGTR_damage1,
+		textureDamage2Shell = Vehicles/92nissanGTR_damage2,
+		textureDamage1Overlay = Vehicles/92nissanGTR_blood,
+		textureDamage2Overlay = Vehicles/92nissanGTR_blood,
+		textureShadow = Vehicles/92nissanGTR_shadow,
+
+		sound
+		{
+			engine = VehicleEngineSportsCar,
+			engineStart = VehicleEngineSportsCar,
+			engineTurnOff = VehicleEngineSportsCar,
+			horn = VehicleHornSportsCar,
+			ignitionFail = VehicleIgnitionFailSportsCar,
+		}
+
+		extents = 1.7778 1.1333 4.4889,
+		mass = 700,
+		physicsChassisShape = 1.7778 1.1333 4.4889,
+		centerOfMassOffset = 0.0000 0.5778 0.1000,
+		shadowExtents = 1.9096 4.4816,
+		shadowOffset = -0.0032 0.0968,
+		engineForce = 6650,
+		maxSpeed = 130f,
+		gearRatioCount = 5,
+		gearRatioR = 4.5,
+		gearRatio1 = 4.10,
+		gearRatio2 = 2.40,
+		gearRatio3 = 1.60,
+		gearRatio4 = 1.30,
+		gearRatio5 = 0.79,
+		engineLoudness = 100,
+		engineQuality = 90,
+		brakingForce = 55,
+		stoppingMovementForce = 2.5f,
+		rollInfluence = 0.85f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 55,
+		suspensionCompression = 4.83,
+		suspensionDamping = 3.88,
+		maxSuspensionTravelCm = 14,
+		suspensionRestLength = 0.20f,
+		wheelFriction = 1.5f,
+		frontEndHealth = 155,
+		rearEndHealth = 135,
+		seats = 4,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 0.7111 -0.4333 1.3667,
+			radius = 0.30f,
+			width = 0.24f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -0.7111 -0.4333 1.3667,
+			radius = 0.30f,
+			width = 0.24f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 0.7111 -0.4333 -1.2111,
+			radius = 0.30f,
+			width = 0.24f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -0.7111 -0.4333 -1.2111,
+			radius = 0.30f,
+			width = 0.24f,
+		}
+
+		template = PassengerSeat4,
+
+		passenger FrontLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+			door = DoorFrontRight,
+			area = SeatFrontRight,
+
+			position inside
+			{
+				offset = -0.3556 -0.2333 -0.1000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.2000 -0.7556 -0.5889,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger FrontRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+			door = DoorFrontLeft,
+			area = SeatFrontLeft,
+
+			position inside
+			{
+				offset = 0.3556 -0.2333 -0.1000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.2111 -0.7333 -0.4222,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger RearLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+			door = DoorFrontRight,
+			area = SeatFrontRight,
+
+			position inside
+			{
+				offset = -0.3556 -0.2889 -0.7667,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.2000 -0.7556 -0.5889,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger RearRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+			door = DoorFrontLeft,
+			area = SeatFrontLeft,
+
+			position inside
+			{
+				offset = 0.3556 -0.2889 -0.7667,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.2111 -0.7333 -0.4222,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 0.0000 2.7333 1.4889 0.7778,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.0000 -2.4778 1.4889 0.6667,
+		}
+
+		area Roofrack
+		{
+			xywh = 0.0000 -0.2556 3.1333 1.9556,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 1.2778 0.1000 0.7778 1.0000,
+		}
+
+		area SeatFrontRight
+		{
+			xywh = -1.2778 0.1000 0.7778 1.0000,
+		}
+
+		area GasTank
+		{
+			xywh = -1.2111 -1.6000 0.4222 0.4222,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.2111 1.3778 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.2111 1.3778 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.2111 -1.2000 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.2111 -1.2000 0.4222 0.4222,
+		}
+
+		template = R32TrunkCompartment,
+		template = R32Windows,
+		template = R32Windshields,
+		template = R32Seats,
+		template = R32BumpersFront,
+		template = R32BumpersRear,
+		template = R32Doors,
+		template = R32EngineDoor,
+		template = R32TrunkDoor,
+		template = R32Armor,
+		template = R32Sideskirts,
+		template = R32Spoilers,
+		template = R32SpareTires,
+		template = R32Roofrack,
+
+		part GloveBox
+		{
+			model InteriorR32C
+			{
+				file = 92nissanGTRinteriorCommon,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			model InteriorR32
+			{
+				file = 92nissanGTRinterior,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			area = SeatFrontRight,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = GasTank,
+
+		part GasTank
+		{
+			install
+			{
+				skills = Mechanics:7,
+				recipes = Advanced Mechanics,
+			}
+
+			uninstall
+			{
+				skills = Mechanics:7,
+				recipes = Advanced Mechanics,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model R32BatteryTIS
+			{
+				file = 92nissanGTRbattery,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+				scale = 1.0,
+			}
+		}
+
+		template = Engine,
+		template = R32Mufflers,
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = R32Tires,
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Advanced Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Advanced Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Advanced Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Advanced Mechanics,
+			}
+		}
+
+		template = Radio,
+
+		part Radio
+		{
+			model R32radio
+			{
+				file = 92nissanGTRradio,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+				scale = 1.0,
+			}
+		}
+
+		template = Headlight,
+        template = DAMNglobal,
+		template = DAMN92nissanGTR,
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.2222 -2.3222,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.1222 2.5333,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
 	vehicle 92nissanGTRMilitar
 	{
 		mechanicType = 3,
@@ -10975,6 +11376,395 @@ module Base
 		skin
 		{
 			texture = Vehicles/87fordB700_Acamp,
+		}
+
+		textureRust = Vehicles/Vehicles_87fordB700_Rust,
+		textureMask = Vehicles/Vehicles_87fordB700prison_Mask,
+		textureLights = Vehicles/Vehicles_87fordB700_Lights2,
+		textureDamage1Shell = Vehicles/Vehicles_87fordB700_Damage1,
+		textureDamage2Shell = Vehicles/Vehicles_87fordB700_Damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_87fordB700_Blood1,
+		textureDamage2Overlay = Vehicles/Vehicles_87fordB700_Blood1,
+
+		lightbar
+		{
+			soundSiren = VehicleSiren,
+			leftCol = 1;0;0,
+			rightCol = 0;0;1,
+		}
+
+		sound
+		{
+			engine = VehicleEngineSUV,
+			engineStart = VehicleEngineSUV,
+			engineTurnOff = VehicleEngineSUV,
+			horn = VehicleHornStandard,
+			ignitionFail = VehicleIgnitionFailSUV,
+		}
+
+		extents = 2.4889 2.1778 9.4444,
+		mass = 950,
+		physicsChassisShape = 2.4889 2.1778 9.4444,
+		centerOfMassOffset = 0.0000 1.2444 0.0000,
+		shadowExtents = 2.5112 10.6223,
+		shadowOffset = 0.0000 0.0111,
+		engineForce = 5050,
+		maxSpeed = 55f,
+		engineLoudness = 130,
+		engineQuality = 85,
+		gearRatioCount = 4,
+		gearRatioR = 4,
+		gearRatio1 = 4,
+		gearRatio2 = 3,
+		gearRatio3 = 2.5,
+		gearRatio4 = 1.0,
+		brakingForce = 50,
+		stoppingMovementForce = 4.0f,
+		rollInfluence = 0.90f,
+		steeringIncrement = 0.03,
+		steeringClamp = 0.25,
+		suspensionStiffness = 60,
+		suspensionCompression = 4.83,
+		suspensionDamping = 3.88,
+		maxSuspensionTravelCm = 14,
+		suspensionRestLength = 0.15f,
+		wheelFriction = 1.9f,
+		frontEndHealth = 3500,
+		rearEndHealth = 3000,
+		seats = 15,
+		isSmallVehicle = false,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 1.0222 -0.8333 3.1778,
+			radius = 0.47f,
+			width = 0.30f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -1.0222 -0.8333 3.1778,
+			radius = 0.47f,
+			width = 0.30f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 0.8889 -0.8333 -2.6778,
+			radius = 0.47f,
+			width = 0.60f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -0.8889 -0.8333 -2.6778,
+			radius = 0.47f,
+			width = 0.60f,
+		}
+
+		template = B700Passengers,
+
+		area Engine
+		{
+			xywh = -1.6444 3.8333 0.8000 1.0000,
+		}
+
+		area Roofrack
+		{
+			xywh = -1.8000 1.0778 1.1111 1.0222,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.6778 -4.8333 2.3333 1.4444,
+		}
+
+		area StorageLeft
+		{
+			xywh = 1.6444 2.6333 0.8000 0.9333,
+		}
+
+		area Sign
+		{
+			xywh = 1.6444 1.7222 0.8000 0.9333,
+		}
+
+		area StorageRight
+		{
+			xywh = -1.6444 1.7000 0.8000 0.9333,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 1.6444 2.6778 0.8000 0.8889,
+		}
+
+		area SeatFrontRight
+		{
+			xywh = -1.6444 2.6889 0.8000 1.0444,
+		}
+
+		area SeatMiddleRight
+		{
+			xywh = -0.6674 0.3222 0.8000 0.9333,
+		}
+
+		area SeatRearRight
+		{
+			xywh = -0.6784 -2.7778 0.8000 0.9333,
+		}
+
+		area SeatRearLeft
+		{
+			xywh = 0.7337 -1.2778 0.8000 0.9333,
+		}
+
+		area GasTank
+		{
+			xywh = -1.5889 -3.7111 0.4222 0.9333,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.9778 3.9556 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.9778 3.9556 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 2.1111 -1.9000 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -2.1111 -1.9000 0.4222 0.4222,
+		}
+
+		part GloveBox
+		{
+			area = SeatFrontRight,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			model b700INT
+			{
+				file = 87fordB700Interior,
+			}
+
+			model b700ENG
+			{
+				file = 87fordB700Engine,
+			}
+
+			model b700ROOF2
+			{
+				file = 87fordB700Roof2,
+			}
+
+			container
+			{
+				capacity = 10,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+        template = centralTireInflation,
+		template = B700EngineDoor,
+		template = B700StorageLids,
+		template = B700TrunkCompartment,
+		template = B700SideStorage,
+		template = B700SeatDriver,
+		template = B700SeatsPassengers,
+		template = B700Bumpers,
+		
+		template = B700Doors,
+		template = B700Mudflaps,
+		template = B700ArmorPrison,
+		template = B700Roofrack,
+		template = B700SpareTires,
+		template = B700NomadGear,
+		template = B700GasTank,
+		template = airBrake,
+		template = Battery,
+
+		part Battery
+		{
+			area = StorageLeft,
+
+			model batlin
+			{
+				file = 87fordB700Battery,
+				scale = 1.0,
+			}
+
+			table install
+			{
+				door = StorageLidLeft,
+			}
+		}
+
+		template = Engine,
+		template = Muffler,
+
+		part Muffler
+		{
+			area = TireRearRight,
+
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = B700EngineDoor,
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = B700Tires,
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio_HAM,
+		template = Headlight/part/HeadlightLeft,
+		template = Headlight/part/HeadlightRight,
+		template = Headlight/part/HeadlightRearLeft,
+		template = Headlight/part/HeadlightRearRight,
+
+        template = B700Windows,
+		template = B700Windshields,
+
+        useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 1.3215 -0.7222,
+			extents = 2.5111 2.3111 8.0000,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.6334 3.9778,
+			extents = 1.4222 1.2000 1.6222,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.5000 3.9703,
+			extents = 2.4000 0.9333 1.4667,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.0333 2.3307,
+			extents = 2.5111 0.2667 1.9556,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.7222 -5.7111,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.7222 3.9444,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
+	vehicle 87fordB700_MilitarBrasil
+	{
+		mechanicType = 2,
+		offRoadEfficiency = 1.09,
+		engineRepairLevel = 4,
+		playerDamageProtection = 1.2,
+		engineRPMType = van,
+
+		model
+		{
+			file = 87fordB700Base,
+			scale = 0.9000,
+			offset = 0.0000 0.8889 0.8222,
+		}
+
+		spawnOffsetY = 0,
+
+		skin
+		{
+			texture = Vehicles/87fordB700_MilitarBrasil,
 		}
 
 		textureRust = Vehicles/Vehicles_87fordB700_Rust,
@@ -23682,4 +24472,4370 @@ module Base
 			zoffset = 1.0000,
 		}
 	}
+
+	vehicle 97bushmasterCyber
+	{
+		mechanicType = 2,
+		offRoadEfficiency = 1.25,
+		engineRepairLevel = 4,
+		playerDamageProtection = 1.3,
+
+		model
+		{
+			file = 97bushmasterBase,
+			scale = 0.9000,
+			offset = 0.0000 0.7333 0.0000,
+		}
+
+		skin
+		{
+			texture = Vehicles/Vehicles_97bushmaster_Shell_REFZ_Cyber,
+		}
+
+		textureRust = Vehicles/Vehicles_97bushmaster_rust,
+		textureMask = Vehicles/Vehicles_97bushmaster_mask,
+		textureLights = Vehicles/Vehicles_97bushmaster_lights,
+		textureDamage1Shell = Vehicles/Vehicles_97bushmaster_damage1,
+		textureDamage2Shell = Vehicles/Vehicles_97bushmaster_damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_97bushmaster_blood,
+		textureDamage2Overlay = Vehicles/Vehicles_97bushmaster_blood,
+		textureShadow = Vehicles/Vehicles_97bushmaster_shadow,
+
+		sound
+		{
+			engine = VehicleEngineSUV,
+			engineStart = VehicleEngineSUV,
+			engineTurnOff = VehicleEngineSUV,
+			horn = VehicleHornStandard,
+			ignitionFail = VehicleIgnitionFailSUV,
+		}
+
+		extents = 2.4889 1.2000 6.5556,
+		mass = 1000,
+		physicsChassisShape = 2.4889 1.2000 6.5556,
+		centerOfMassOffset = 0.0000 0.7111 0.2667,
+		shadowExtents = 2.6874 6.9705,
+		shadowOffset = -0.0032 0.0636,
+		engineForce = 4850,
+		maxSpeed = 66f,
+		engineLoudness = 98,
+		engineQuality = 85,
+		brakingForce = 62,
+		stoppingMovementForce = 4.0f,
+		rollInfluence = 0.54f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 34,
+		suspensionCompression = 3.83,
+		suspensionDamping = 2.88,
+		maxSuspensionTravelCm = 12,
+		suspensionRestLength = 0.5,
+		wheelFriction = 2.0f,
+		frontEndHealth = 5000,
+		rearEndHealth = 4000,
+		seats = 11,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 1.0556 -0.6556 2.1222,
+			radius = 0.55f,
+			width = 0.35f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -1.0556 -0.6556 2.1222,
+			radius = 0.55f,
+			width = 0.35f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 1.0556 -0.6556 -1.7778,
+			radius = 0.55f,
+			width = 0.35f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -1.0556 -0.6556 -1.7778,
+			radius = 0.55f,
+			width = 0.35f,
+		}
+
+		template = BUSHpmvPassengers,
+
+		passenger Driver
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Support
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew1
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew2
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew3
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew4
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew5
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew6
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew7
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew8
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Gunner
+		{
+			door = DoorFake,
+
+			position outside
+			{
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 0.0000 4.0444 1.6667 1.0000,
+		}
+
+		area Hatch
+		{
+			xywh = 0.0000 1.3556 1.4222 1.0000,
+		}
+
+		area RearDoor
+		{
+			xywh = 0.8111 -3.5111 1.2222 1.0000,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.8111 -3.5111 1.2222 1.0000,
+		}
+
+		area GasTank
+		{
+			xywh = 1.4556 0.0000 0.4222 0.4222,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 0.0000 0.0000 0.4222 0.4222,
+		}
+
+		area Storage1
+		{
+			xywh = 1.7444 -0.6889 1.0000 0.7778,
+		}
+
+		area Storage2
+		{
+			xywh = -1.7444 -0.8111 1.0000 0.7778,
+		}
+
+		area Storage3
+		{
+			xywh = -1.7444 -0.0333 1.0000 0.7778,
+		}
+
+		area Storage4
+		{
+			xywh = 1.7444 0.0889 1.0000 0.7778,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.6667 2.0778 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.6667 2.0778 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.6667 -1.7778 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.6667 -1.7778 0.4222 0.4222,
+		}
+
+		area WindowFrontLeft
+		{
+			xywh = 1.4556 1.3444 0.4222 0.7778,
+		}
+
+		area WindowFrontRight
+		{
+			xywh = -1.4556 1.3444 0.4222 0.7778,
+		}
+
+		area WindowMiddleLeft
+		{
+			xywh = 1.4556 -0.4222 0.4222 0.7778,
+		}
+
+		area WindowMiddleRight
+		{
+			xywh = -1.4556 -0.4222 0.4222 0.7778,
+		}
+
+		area WindowRearLeft
+		{
+			xywh = 1.4556 -1.9889 0.4222 0.7778,
+		}
+
+		area WindowRearRight
+		{
+			xywh = -1.4556 -1.6667 0.4222 0.7778,
+		}
+
+		template = runFlatTires,
+		template = centralTireInflation,
+		template = BUSHStoragepmv,
+		template = BUSHpmvSeats,
+		template = BUSHTires,
+		template = runFlatsModernFront,
+		template = runFlatsModernRear,
+		template = BUSHBullbars,
+		template = BUSHEngineDoor,
+		template = BUSHDoors,
+		template = BUSHMudflaps,
+		template = BUSHFenders/part/BUSHFenderLeft,
+		template = BUSHStorageLids/part/StorageLid1,
+		template = BUSHFenders/part/BUSHFenderRight,
+		template = BUSHStorageLids/part/StorageLid2,
+		template = BUSHLeftSideStorage,
+		template = BUSHRightSideStorage,
+		template = BUSHStorageLids/part/StorageLid3,
+		template = BUSHSpareTires,
+		template = BUSHRoofStorage,
+		template = BUSHGasTank,
+		template = BUSHCans,
+		template = DAMNGunrack,
+
+		part GloveBox
+		{
+			area = TrunkDoor,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			model bushInt
+			{
+				file = 97bushmasterInterior,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model bushBat
+			{
+				file = 97bushmasterBattery,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		template = Engine,
+		template = Muffler,
+
+		part Muffler
+		{
+			area = Storage3,
+
+			model bushExh
+			{
+				file = 97bushmasterExhaust,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part SuspensionFrontLeft
+		{
+			model susFL
+			{
+				file = 97bushmastersusFL,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		part SuspensionFrontRight
+		{
+			model susFR
+			{
+				file = 97bushmastersusFR,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		part SuspensionRearLeft
+		{
+			model susRL
+			{
+				file = 97bushmastersusRL,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		part SuspensionRearRight
+		{
+			model susRR
+			{
+				file = 97bushmastersusRR,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio_HAM,
+
+		part Radio
+		{
+			model bushRad
+			{
+				file = 97bushmasterRadio,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		template = Headlight,
+		template = BUSHWindshields,
+		template = BUSHWindows,
+		template = DAMNglobal,
+		template = DAMN97bushmaster,
+		useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 0.6667 0.2725,
+			extents = 2.4889 1.1333 6.5778,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.2702 -3.2667,
+			extents = 0.8000 0.1111 0.5111,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 1.7222 -0.8002,
+			extents = 1.8667 0.9778 4.4222,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 1.5827 1.6444,
+			extents = 1.8667 1.1778 0.6444,
+			rotate = -49.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 1.2566 2.7333,
+			extents = 1.8667 0.3778 1.4667,
+			rotate = 9.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.5333 -3.4667,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.5333 3.7889,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
+	vehicle 97bushmasterCyberMilitar
+	{
+		mechanicType = 2,
+		offRoadEfficiency = 1.25,
+		engineRepairLevel = 4,
+		playerDamageProtection = 1.3,
+
+		model
+		{
+			file = 97bushmasterBase,
+			scale = 0.9000,
+			offset = 0.0000 0.7333 0.0000,
+		}
+
+		skin
+		{
+			texture = Vehicles/Vehicles_97bushmaster_Shell_REFZ_CyberMilitar,
+		}
+
+		textureRust = Vehicles/Vehicles_97bushmaster_rust,
+		textureMask = Vehicles/Vehicles_97bushmaster_mask,
+		textureLights = Vehicles/Vehicles_97bushmaster_lights,
+		textureDamage1Shell = Vehicles/Vehicles_97bushmaster_damage1,
+		textureDamage2Shell = Vehicles/Vehicles_97bushmaster_damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_97bushmaster_blood,
+		textureDamage2Overlay = Vehicles/Vehicles_97bushmaster_blood,
+		textureShadow = Vehicles/Vehicles_97bushmaster_shadow,
+
+		sound
+		{
+			engine = VehicleEngineSUV,
+			engineStart = VehicleEngineSUV,
+			engineTurnOff = VehicleEngineSUV,
+			horn = VehicleHornStandard,
+			ignitionFail = VehicleIgnitionFailSUV,
+		}
+
+		extents = 2.4889 1.2000 6.5556,
+		mass = 1000,
+		physicsChassisShape = 2.4889 1.2000 6.5556,
+		centerOfMassOffset = 0.0000 0.7111 0.2667,
+		shadowExtents = 2.6874 6.9705,
+		shadowOffset = -0.0032 0.0636,
+		engineForce = 4850,
+		maxSpeed = 66f,
+		engineLoudness = 98,
+		engineQuality = 85,
+		brakingForce = 62,
+		stoppingMovementForce = 4.0f,
+		rollInfluence = 0.54f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 34,
+		suspensionCompression = 3.83,
+		suspensionDamping = 2.88,
+		maxSuspensionTravelCm = 12,
+		suspensionRestLength = 0.5,
+		wheelFriction = 2.0f,
+		frontEndHealth = 5000,
+		rearEndHealth = 4000,
+		seats = 11,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 1.0556 -0.6556 2.1222,
+			radius = 0.55f,
+			width = 0.35f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -1.0556 -0.6556 2.1222,
+			radius = 0.55f,
+			width = 0.35f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 1.0556 -0.6556 -1.7778,
+			radius = 0.55f,
+			width = 0.35f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -1.0556 -0.6556 -1.7778,
+			radius = 0.55f,
+			width = 0.35f,
+		}
+
+		template = BUSHpmvPassengers,
+
+		passenger Driver
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Support
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew1
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew2
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew3
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew4
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew5
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew6
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew7
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew8
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Gunner
+		{
+			door = DoorFake,
+
+			position outside
+			{
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 0.0000 4.0444 1.6667 1.0000,
+		}
+
+		area Hatch
+		{
+			xywh = 0.0000 1.3556 1.4222 1.0000,
+		}
+
+		area RearDoor
+		{
+			xywh = 0.8111 -3.5111 1.2222 1.0000,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.8111 -3.5111 1.2222 1.0000,
+		}
+
+		area GasTank
+		{
+			xywh = 1.4556 0.0000 0.4222 0.4222,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 0.0000 0.0000 0.4222 0.4222,
+		}
+
+		area Storage1
+		{
+			xywh = 1.7444 -0.6889 1.0000 0.7778,
+		}
+
+		area Storage2
+		{
+			xywh = -1.7444 -0.8111 1.0000 0.7778,
+		}
+
+		area Storage3
+		{
+			xywh = -1.7444 -0.0333 1.0000 0.7778,
+		}
+
+		area Storage4
+		{
+			xywh = 1.7444 0.0889 1.0000 0.7778,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.6667 2.0778 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.6667 2.0778 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.6667 -1.7778 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.6667 -1.7778 0.4222 0.4222,
+		}
+
+		area WindowFrontLeft
+		{
+			xywh = 1.4556 1.3444 0.4222 0.7778,
+		}
+
+		area WindowFrontRight
+		{
+			xywh = -1.4556 1.3444 0.4222 0.7778,
+		}
+
+		area WindowMiddleLeft
+		{
+			xywh = 1.4556 -0.4222 0.4222 0.7778,
+		}
+
+		area WindowMiddleRight
+		{
+			xywh = -1.4556 -0.4222 0.4222 0.7778,
+		}
+
+		area WindowRearLeft
+		{
+			xywh = 1.4556 -1.9889 0.4222 0.7778,
+		}
+
+		area WindowRearRight
+		{
+			xywh = -1.4556 -1.6667 0.4222 0.7778,
+		}
+
+		template = runFlatTires,
+		template = centralTireInflation,
+		template = BUSHStoragepmv,
+		template = BUSHpmvSeats,
+		template = BUSHTires,
+		template = runFlatsModernFront,
+		template = runFlatsModernRear,
+		template = BUSHBullbars,
+		template = BUSHEngineDoor,
+		template = BUSHDoors,
+		template = BUSHMudflaps,
+		template = BUSHFenders/part/BUSHFenderLeft,
+		template = BUSHStorageLids/part/StorageLid1,
+		template = BUSHFenders/part/BUSHFenderRight,
+		template = BUSHStorageLids/part/StorageLid2,
+		template = BUSHLeftSideStorage,
+		template = BUSHRightSideStorage,
+		template = BUSHStorageLids/part/StorageLid3,
+		template = BUSHSpareTires,
+		template = BUSHRoofStorage,
+		template = BUSHGasTank,
+		template = BUSHCans,
+		template = DAMNGunrack,
+
+		part GloveBox
+		{
+			area = TrunkDoor,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			model bushInt
+			{
+				file = 97bushmasterInterior,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model bushBat
+			{
+				file = 97bushmasterBattery,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		template = Engine,
+		template = Muffler,
+
+		part Muffler
+		{
+			area = Storage3,
+
+			model bushExh
+			{
+				file = 97bushmasterExhaust,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part SuspensionFrontLeft
+		{
+			model susFL
+			{
+				file = 97bushmastersusFL,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		part SuspensionFrontRight
+		{
+			model susFR
+			{
+				file = 97bushmastersusFR,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		part SuspensionRearLeft
+		{
+			model susRL
+			{
+				file = 97bushmastersusRL,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		part SuspensionRearRight
+		{
+			model susRR
+			{
+				file = 97bushmastersusRR,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio_HAM,
+
+		part Radio
+		{
+			model bushRad
+			{
+				file = 97bushmasterRadio,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		template = Headlight,
+		template = BUSHWindshields,
+		template = BUSHWindows,
+		template = DAMNglobal,
+		template = DAMN97bushmaster,
+		useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 0.6667 0.2725,
+			extents = 2.4889 1.1333 6.5778,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.2702 -3.2667,
+			extents = 0.8000 0.1111 0.5111,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 1.7222 -0.8002,
+			extents = 1.8667 0.9778 4.4222,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 1.5827 1.6444,
+			extents = 1.8667 1.1778 0.6444,
+			rotate = -49.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 1.2566 2.7333,
+			extents = 1.8667 0.3778 1.4667,
+			rotate = 9.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.5333 -3.4667,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.5333 3.7889,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
+	vehicle 97bushmasterAlek
+	{
+		mechanicType = 2,
+		offRoadEfficiency = 1.25,
+		engineRepairLevel = 4,
+		playerDamageProtection = 1.3,
+
+		model
+		{
+			file = 97bushmasterBase,
+			scale = 0.9000,
+			offset = 0.0000 0.7333 0.0000,
+		}
+
+		skin
+		{
+			texture = Vehicles/Vehicles_97bushmaster_Shell_Alek,
+		}
+
+		textureRust = Vehicles/Vehicles_97bushmaster_rust,
+		textureMask = Vehicles/Vehicles_97bushmaster_mask,
+		textureLights = Vehicles/Vehicles_97bushmaster_lights,
+		textureDamage1Shell = Vehicles/Vehicles_97bushmaster_damage1,
+		textureDamage2Shell = Vehicles/Vehicles_97bushmaster_damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_97bushmaster_blood,
+		textureDamage2Overlay = Vehicles/Vehicles_97bushmaster_blood,
+		textureShadow = Vehicles/Vehicles_97bushmaster_shadow,
+
+		sound
+		{
+			engine = VehicleEngineSUV,
+			engineStart = VehicleEngineSUV,
+			engineTurnOff = VehicleEngineSUV,
+			horn = VehicleHornStandard,
+			ignitionFail = VehicleIgnitionFailSUV,
+		}
+
+		extents = 2.4889 1.2000 6.5556,
+		mass = 1000,
+		physicsChassisShape = 2.4889 1.2000 6.5556,
+		centerOfMassOffset = 0.0000 0.7111 0.2667,
+		shadowExtents = 2.6874 6.9705,
+		shadowOffset = -0.0032 0.0636,
+		engineForce = 4850,
+		maxSpeed = 66f,
+		engineLoudness = 98,
+		engineQuality = 85,
+		brakingForce = 62,
+		stoppingMovementForce = 4.0f,
+		rollInfluence = 0.54f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 34,
+		suspensionCompression = 3.83,
+		suspensionDamping = 2.88,
+		maxSuspensionTravelCm = 12,
+		suspensionRestLength = 0.5,
+		wheelFriction = 2.0f,
+		frontEndHealth = 5000,
+		rearEndHealth = 4000,
+		seats = 11,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 1.0556 -0.6556 2.1222,
+			radius = 0.55f,
+			width = 0.35f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -1.0556 -0.6556 2.1222,
+			radius = 0.55f,
+			width = 0.35f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 1.0556 -0.6556 -1.7778,
+			radius = 0.55f,
+			width = 0.35f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -1.0556 -0.6556 -1.7778,
+			radius = 0.55f,
+			width = 0.35f,
+		}
+
+		template = BUSHpmvPassengers,
+
+		passenger Driver
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Support
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew1
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew2
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew3
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew4
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew5
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew6
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew7
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Crew8
+		{
+			position outside
+			{
+				area = RearDoor,
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger Gunner
+		{
+			door = DoorFake,
+
+			position outside
+			{
+				offset = 0.2000 -0.4444 -3.2111,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 0.0000 4.0444 1.6667 1.0000,
+		}
+
+		area Hatch
+		{
+			xywh = 0.0000 1.3556 1.4222 1.0000,
+		}
+
+		area RearDoor
+		{
+			xywh = 0.8111 -3.5111 1.2222 1.0000,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.8111 -3.5111 1.2222 1.0000,
+		}
+
+		area GasTank
+		{
+			xywh = 1.4556 0.0000 0.4222 0.4222,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 0.0000 0.0000 0.4222 0.4222,
+		}
+
+		area Storage1
+		{
+			xywh = 1.7444 -0.6889 1.0000 0.7778,
+		}
+
+		area Storage2
+		{
+			xywh = -1.7444 -0.8111 1.0000 0.7778,
+		}
+
+		area Storage3
+		{
+			xywh = -1.7444 -0.0333 1.0000 0.7778,
+		}
+
+		area Storage4
+		{
+			xywh = 1.7444 0.0889 1.0000 0.7778,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.6667 2.0778 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.6667 2.0778 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.6667 -1.7778 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.6667 -1.7778 0.4222 0.4222,
+		}
+
+		area WindowFrontLeft
+		{
+			xywh = 1.4556 1.3444 0.4222 0.7778,
+		}
+
+		area WindowFrontRight
+		{
+			xywh = -1.4556 1.3444 0.4222 0.7778,
+		}
+
+		area WindowMiddleLeft
+		{
+			xywh = 1.4556 -0.4222 0.4222 0.7778,
+		}
+
+		area WindowMiddleRight
+		{
+			xywh = -1.4556 -0.4222 0.4222 0.7778,
+		}
+
+		area WindowRearLeft
+		{
+			xywh = 1.4556 -1.9889 0.4222 0.7778,
+		}
+
+		area WindowRearRight
+		{
+			xywh = -1.4556 -1.6667 0.4222 0.7778,
+		}
+
+		template = runFlatTires,
+		template = centralTireInflation,
+		template = BUSHStoragepmv,
+		template = BUSHpmvSeats,
+		template = BUSHTires,
+		template = runFlatsModernFront,
+		template = runFlatsModernRear,
+		template = BUSHBullbars,
+		template = BUSHEngineDoor,
+		template = BUSHDoors,
+		template = BUSHMudflaps,
+		template = BUSHFenders/part/BUSHFenderLeft,
+		template = BUSHStorageLids/part/StorageLid1,
+		template = BUSHFenders/part/BUSHFenderRight,
+		template = BUSHStorageLids/part/StorageLid2,
+		template = BUSHLeftSideStorage,
+		template = BUSHRightSideStorage,
+		template = BUSHStorageLids/part/StorageLid3,
+		template = BUSHSpareTires,
+		template = BUSHRoofStorage,
+		template = BUSHGasTank,
+		template = BUSHCans,
+		template = DAMNGunrack,
+
+		part GloveBox
+		{
+			area = TrunkDoor,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			model bushInt
+			{
+				file = 97bushmasterInterior,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model bushBat
+			{
+				file = 97bushmasterBattery,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		template = Engine,
+		template = Muffler,
+
+		part Muffler
+		{
+			area = Storage3,
+
+			model bushExh
+			{
+				file = 97bushmasterExhaust,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part SuspensionFrontLeft
+		{
+			model susFL
+			{
+				file = 97bushmastersusFL,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		part SuspensionFrontRight
+		{
+			model susFR
+			{
+				file = 97bushmastersusFR,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		part SuspensionRearLeft
+		{
+			model susRL
+			{
+				file = 97bushmastersusRL,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		part SuspensionRearRight
+		{
+			model susRR
+			{
+				file = 97bushmastersusRR,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio_HAM,
+
+		part Radio
+		{
+			model bushRad
+			{
+				file = 97bushmasterRadio,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		template = Headlight,
+		template = BUSHWindshields,
+		template = BUSHWindows,
+		template = DAMNglobal,
+		template = DAMN97bushmaster,
+		useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 0.6667 0.2725,
+			extents = 2.4889 1.1333 6.5778,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.2702 -3.2667,
+			extents = 0.8000 0.1111 0.5111,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 1.7222 -0.8002,
+			extents = 1.8667 0.9778 4.4222,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 1.5827 1.6444,
+			extents = 1.8667 1.1778 0.6444,
+			rotate = -49.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 1.2566 2.7333,
+			extents = 1.8667 0.3778 1.4667,
+			rotate = 9.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.5333 -3.4667,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.5333 3.7889,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
+	// ---- '78 Lamborghini Countach - Vice Neon (glow skin, REFZ exclusive) ----
+
+	vehicle 78lamboCountachLP400SViceNeon
+	{
+		mechanicType = 3,
+		offRoadEfficiency = 0.80,
+		engineRepairLevel = 4,
+		playerDamageProtection = 1.0,
+
+		model
+		{
+			file = 78lamboCountachBase,
+			scale = 0.9000,
+			offset = 0.0000 0.4111 -0.0778,
+		}
+
+		skin
+		{
+			texture = Vehicles/Vehicles_78lamboCountachS_Shell_REFZ_ViceNeon,
+		}
+
+		textureRust = Vehicles/Vehicles_78lamboCountach_Rust,
+		textureMask = Vehicles/Vehicles_78lamboCountach_REFZ_ViceNeon_mask,
+		textureLights = Vehicles/Vehicles_78lamboCountach_REFZ_ViceNeon_lights,
+		textureDamage1Shell = Vehicles/Vehicles_78lamboCountach_Damage1,
+		textureDamage2Shell = Vehicles/Vehicles_78lamboCountach_Damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_78lamboCountach_Blood1,
+		textureDamage2Overlay = Vehicles/Vehicles_78lamboCountach_Blood1,
+		textureShadow = Vehicles/Vehicles_78lamboCountachS_Shadow,
+
+		sound
+		{
+			engine = VehicleEngineDefault,
+			engineStart = VehicleEngineDefault,
+			engineTurnOff = VehicleEngineDefault,
+			horn = VehicleHornStandard,
+			ignitionFail = VehicleIgnitionFailDefault,
+		}
+
+		extents = 1.8222 0.9111 4.2889,
+		mass = 690,
+		physicsChassisShape = 1.8222 0.9111 4.2889,
+		centerOfMassOffset = 0.0000 0.4889 0.0000,
+		shadowExtents = 2.1095 4.1371,
+		shadowOffset = 0.0000 -0.0143,
+		engineForce = 5650,
+		maxSpeed = 140f,
+		engineLoudness = 70,
+		engineQuality = 73,
+		brakingForce = 85,
+		stoppingMovementForce = 4.0f,
+		rollInfluence = 0.97f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 35,
+		suspensionCompression = 4.83,
+		suspensionDamping = 3.88,
+		maxSuspensionTravelCm = 18,
+		suspensionRestLength = 0.20f,
+		wheelFriction = 1.9f,
+		frontEndHealth = 255,
+		rearEndHealth = 160,
+		seats = 2,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 0.8000 -0.3444 1.2444,
+			radius = 0.30f,
+			width = 0.25f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -0.8000 -0.3444 1.2444,
+			radius = 0.30f,
+			width = 0.25f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 0.7778 -0.3444 -1.2667,
+			radius = 0.30f,
+			width = 0.32f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -0.7778 -0.3444 -1.2667,
+			radius = 0.30f,
+			width = 0.32f,
+		}
+
+		template = PassengerSeat2,
+
+		passenger FrontLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = 0.3778 -0.2889 0.1778,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.2222 -0.6222 -0.2778,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontLeft,
+			}
+		}
+
+		passenger FrontRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = -0.3778 -0.2889 0.1778,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.2111 -0.6222 -0.2444,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontRight,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 1.3000 -1.0222 0.7778 1.1111,
+		}
+
+		area Front
+		{
+			xywh = 1.3000 1.5889 0.7778 1.1111,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.0000 -2.5333 1.6000 0.7778,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 1.3000 0.2444 0.7778 1.2000,
+		}
+
+		area SeatFrontRight
+		{
+			xywh = -1.3000 0.2444 0.7778 1.2000,
+		}
+
+		area SeatRearRight
+		{
+			xywh = -1.3000 -0.7333 0.7778 0.7556,
+		}
+
+		area SeatRearLeft
+		{
+			xywh = 1.3000 -0.7333 0.7778 0.7556,
+		}
+
+		area GasTank
+		{
+			xywh = 1.3556 -0.7000 0.4222 0.4222,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.4778 1.1444 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.4778 1.1444 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.4778 -1.3556 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.4778 -1.3556 0.4222 0.4222,
+		}
+
+		area Roofrack
+		{
+			xywh = 0.0000 -0.0556 3.1333 1.9556,
+		}
+
+		template = LP400TrunkCompartment,
+		template = LP400Seats,
+		template = LP400BumpersS,
+		template = LP400Doors,
+		template = LP400EngineDoor,
+		template = LP400TrunkDoors,
+		template = LP400Armor,
+		template = LP400SpareTireS,
+		template = LP400Wipers,
+		template = LP400SpoilerS,
+		template = LP400SpoilerFrontS,
+		template = LP400HoodVentS,
+		template = LP400PopupLights,
+		template = LP400Roofracks,
+
+		part GloveBox
+		{
+			area = SeatFrontRight,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			model bodyfrontLP400S
+			{
+				file = 78lamboCountachLP400SFront,
+				scale = 1.0,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			model interiorLP400
+			{
+				file = 78lamboCountachInterior,
+				scale = 1.0,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = GasTank,
+
+		part GasTank
+		{
+			area = TruckBed,
+
+			install
+			{
+				skills = Mechanics:7,
+				recipes = Intermediate Mechanics,
+			}
+
+			uninstall
+			{
+				skills = Mechanics:7,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model batlamb
+			{
+				file = 78lamboCountachBattery,
+			}
+
+			area = Front,
+		}
+
+		template = Engine,
+		template = Muffler,
+
+		part Muffler
+		{
+			model muff
+			{
+				file = 78lamboCountachMuffler,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = LP400TiresS,
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio,
+
+		part Radio
+		{
+			area = TruckBed,
+		}
+
+		template = Headlight,
+
+		part HeadlightLeft
+		{
+			area = Front,
+		}
+
+		part HeadlightRight
+		{
+			area = Front,
+		}
+
+		part HeadlightRearLeft
+		{
+			area = Engine,
+		}
+
+		part HeadlightRearRight
+		{
+			area = Engine,
+		}
+
+		template = LP400Windows,
+		template = LP400Windshields,
+		template = DAMNglobal,
+		template = DAMN78lamboCountachLP400S,
+		useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 0.4706 -0.3111,
+			extents = 1.8222 0.8889 1.4889,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.4717 0.9333,
+			extents = 1.8000 0.4889 1.2444,
+			rotate = 20.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.5148 -1.5444,
+			extents = 1.8222 0.6000 1.1111,
+			rotate = -11.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.2889 1.7902,
+			extents = 1.8000 0.2000 0.6222,
+			rotate = 25.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.1815 0.0111,
+			extents = 1.8222 0.3111 3.8000,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.2556 -2.1000,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.2556 2.2889,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
+	vehicle 78lamboCountachLP400ScbViceNeon
+	{
+		mechanicType = 3,
+		offRoadEfficiency = 0.80,
+		engineRepairLevel = 4,
+		playerDamageProtection = 1.0,
+
+		model
+		{
+			file = 78lamboCountachBase,
+			scale = 0.9000,
+			offset = 0.0000 0.4111 -0.0778,
+		}
+
+		skin
+		{
+			texture = Vehicles/Vehicles_78lamboCountachS_Shell_REFZ_ViceNeon,
+		}
+
+		textureRust = Vehicles/Vehicles_78lamboCountach_Rust,
+		textureMask = Vehicles/Vehicles_78lamboCountach_REFZ_ViceNeon_mask,
+		textureLights = Vehicles/Vehicles_78lamboCountach_REFZ_ViceNeon_lights,
+		textureDamage1Shell = Vehicles/Vehicles_78lamboCountach_Damage1,
+		textureDamage2Shell = Vehicles/Vehicles_78lamboCountach_Damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_78lamboCountach_Blood1,
+		textureDamage2Overlay = Vehicles/Vehicles_78lamboCountach_Blood1,
+		textureShadow = Vehicles/Vehicles_78lamboCountachS_Shadow,
+
+		sound
+		{
+			engine = VehicleEngineDefault,
+			engineStart = VehicleEngineDefault,
+			engineTurnOff = VehicleEngineDefault,
+			horn = VehicleHornStandard,
+			ignitionFail = VehicleIgnitionFailDefault,
+		}
+
+		extents = 1.8222 0.9111 4.2889,
+		mass = 690,
+		physicsChassisShape = 1.8222 0.9111 4.2889,
+		centerOfMassOffset = 0.0000 0.4889 0.0000,
+		shadowExtents = 2.1095 4.1371,
+		shadowOffset = 0.0000 -0.0143,
+		engineForce = 5650,
+		maxSpeed = 140f,
+		engineLoudness = 70,
+		engineQuality = 73,
+		brakingForce = 85,
+		stoppingMovementForce = 4.0f,
+		rollInfluence = 0.97f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 35,
+		suspensionCompression = 4.83,
+		suspensionDamping = 3.88,
+		maxSuspensionTravelCm = 18,
+		suspensionRestLength = 0.20f,
+		wheelFriction = 1.9f,
+		frontEndHealth = 255,
+		rearEndHealth = 160,
+		seats = 2,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 0.8000 -0.3444 1.2444,
+			radius = 0.30f,
+			width = 0.25f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -0.8000 -0.3444 1.2444,
+			radius = 0.30f,
+			width = 0.25f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 0.7778 -0.3444 -1.2667,
+			radius = 0.30f,
+			width = 0.32f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -0.7778 -0.3444 -1.2667,
+			radius = 0.30f,
+			width = 0.32f,
+		}
+
+		template = PassengerSeat2,
+
+		passenger FrontLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = 0.3778 -0.2889 0.1778,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.2222 -0.6222 -0.2778,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontLeft,
+			}
+		}
+
+		passenger FrontRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = -0.3778 -0.2889 0.1778,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.2111 -0.6222 -0.2444,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontRight,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 1.3000 -1.0222 0.7778 1.1111,
+		}
+
+		area Front
+		{
+			xywh = 1.3000 1.5889 0.7778 1.1111,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.0000 -2.5333 1.6000 0.7778,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 1.3000 0.2444 0.7778 1.2000,
+		}
+
+		area SeatFrontRight
+		{
+			xywh = -1.3000 0.2444 0.7778 1.2000,
+		}
+
+		area SeatRearRight
+		{
+			xywh = -1.3000 -0.7333 0.7778 0.7556,
+		}
+
+		area SeatRearLeft
+		{
+			xywh = 1.3000 -0.7333 0.7778 0.7556,
+		}
+
+		area GasTank
+		{
+			xywh = 1.3556 -0.7000 0.4222 0.4222,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.4778 1.1444 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.4778 1.1444 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.4778 -1.3556 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.4778 -1.3556 0.4222 0.4222,
+		}
+
+		area Roofrack
+		{
+			xywh = 0.0000 -0.0556 3.1333 1.9556,
+		}
+
+		template = LP400TrunkCompartment,
+		template = LP400Seats,
+		template = LP400BumpersCB,
+		template = LP400Doors,
+		template = LP400EngineDoor,
+		template = LP400TrunkDoorsC,
+		template = LP400Armor,
+		template = LP400SpareTireS,
+		template = LP400Wipers,
+		template = LP400SpoilerC,
+		template = LP400SpoilerFrontC,
+		template = LP400HoodVentS,
+		template = LP400PopupLights,
+		template = LP400Roofracks,
+
+		part GloveBox
+		{
+			area = SeatFrontRight,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			model bodyfrontLP400S
+			{
+				file = 78lamboCountachLP400SFront,
+				scale = 1.0,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			model interiorLP400
+			{
+				file = 78lamboCountachInterior,
+				scale = 1.0,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = GasTank,
+
+		part GasTank
+		{
+			area = TruckBed,
+
+			install
+			{
+				skills = Mechanics:7,
+				recipes = Intermediate Mechanics,
+			}
+
+			uninstall
+			{
+				skills = Mechanics:7,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model batlamb
+			{
+				file = 78lamboCountachBattery,
+			}
+
+			area = Front,
+		}
+
+		template = Engine,
+		template = Muffler,
+
+		part Muffler
+		{
+			model muffcb
+			{
+				file = 78lamboCountachMufflerCB,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = LP400TiresS,
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio_HAM,
+
+		part Radio
+		{
+			model antcb
+			{
+				file = 78lamboCountachAnt,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			parent = TrunkDoor,
+			area = TruckBed,
+
+			table install
+			{
+				requireInstalled = TrunkDoor,
+			}
+		}
+
+		template = Headlight,
+
+		part HeadlightLeft
+		{
+			area = Front,
+		}
+
+		part HeadlightRight
+		{
+			area = Front,
+		}
+
+		part HeadlightRearLeft
+		{
+			area = Engine,
+		}
+
+		part HeadlightRearRight
+		{
+			area = Engine,
+		}
+
+		template = LP400Windows,
+		template = LP400Windshields,
+		template = DAMNglobal,
+		template = DAMN78lamboCountachLP400Scb,
+		useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 0.4706 -0.3111,
+			extents = 1.8222 0.8889 1.4889,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.4717 0.9333,
+			extents = 1.8000 0.4889 1.2444,
+			rotate = 20.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.5148 -1.5444,
+			extents = 1.8222 0.6000 1.1111,
+			rotate = -11.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.2889 1.7902,
+			extents = 1.8000 0.2000 0.6222,
+			rotate = 25.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.1815 0.0111,
+			extents = 1.8000 0.3111 3.8000,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.2556 -2.1000,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.2556 2.2889,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
+	// ---- '78 Lamborghini Countach - Miami (turquesa -> rosa, REFZ exclusive) ----
+
+	vehicle 78lamboCountachLP400SMiami
+	{
+		mechanicType = 3,
+		offRoadEfficiency = 0.80,
+		engineRepairLevel = 4,
+		playerDamageProtection = 1.0,
+
+		model
+		{
+			file = 78lamboCountachBase,
+			scale = 0.9000,
+			offset = 0.0000 0.4111 -0.0778,
+		}
+
+		skin
+		{
+			texture = Vehicles/Vehicles_78lamboCountachS_Shell_REFZ_Miami,
+		}
+
+		textureRust = Vehicles/Vehicles_78lamboCountach_Rust,
+		textureMask = Vehicles/Vehicles_78lamboCountach_Mask,
+		textureLights = Vehicles/Vehicles_78lamboCountach_Lights,
+		textureDamage1Shell = Vehicles/Vehicles_78lamboCountach_Damage1,
+		textureDamage2Shell = Vehicles/Vehicles_78lamboCountach_Damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_78lamboCountach_Blood1,
+		textureDamage2Overlay = Vehicles/Vehicles_78lamboCountach_Blood1,
+		textureShadow = Vehicles/Vehicles_78lamboCountachS_Shadow,
+
+		sound
+		{
+			engine = VehicleEngineDefault,
+			engineStart = VehicleEngineDefault,
+			engineTurnOff = VehicleEngineDefault,
+			horn = VehicleHornStandard,
+			ignitionFail = VehicleIgnitionFailDefault,
+		}
+
+		extents = 1.8222 0.9111 4.2889,
+		mass = 690,
+		physicsChassisShape = 1.8222 0.9111 4.2889,
+		centerOfMassOffset = 0.0000 0.4889 0.0000,
+		shadowExtents = 2.1095 4.1371,
+		shadowOffset = 0.0000 -0.0143,
+		engineForce = 5650,
+		maxSpeed = 140f,
+		engineLoudness = 70,
+		engineQuality = 73,
+		brakingForce = 85,
+		stoppingMovementForce = 4.0f,
+		rollInfluence = 0.97f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 35,
+		suspensionCompression = 4.83,
+		suspensionDamping = 3.88,
+		maxSuspensionTravelCm = 18,
+		suspensionRestLength = 0.20f,
+		wheelFriction = 1.9f,
+		frontEndHealth = 255,
+		rearEndHealth = 160,
+		seats = 2,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 0.8000 -0.3444 1.2444,
+			radius = 0.30f,
+			width = 0.25f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -0.8000 -0.3444 1.2444,
+			radius = 0.30f,
+			width = 0.25f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 0.7778 -0.3444 -1.2667,
+			radius = 0.30f,
+			width = 0.32f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -0.7778 -0.3444 -1.2667,
+			radius = 0.30f,
+			width = 0.32f,
+		}
+
+		template = PassengerSeat2,
+
+		passenger FrontLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = 0.3778 -0.2889 0.1778,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.2222 -0.6222 -0.2778,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontLeft,
+			}
+		}
+
+		passenger FrontRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = -0.3778 -0.2889 0.1778,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.2111 -0.6222 -0.2444,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontRight,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 1.3000 -1.0222 0.7778 1.1111,
+		}
+
+		area Front
+		{
+			xywh = 1.3000 1.5889 0.7778 1.1111,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.0000 -2.5333 1.6000 0.7778,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 1.3000 0.2444 0.7778 1.2000,
+		}
+
+		area SeatFrontRight
+		{
+			xywh = -1.3000 0.2444 0.7778 1.2000,
+		}
+
+		area SeatRearRight
+		{
+			xywh = -1.3000 -0.7333 0.7778 0.7556,
+		}
+
+		area SeatRearLeft
+		{
+			xywh = 1.3000 -0.7333 0.7778 0.7556,
+		}
+
+		area GasTank
+		{
+			xywh = 1.3556 -0.7000 0.4222 0.4222,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.4778 1.1444 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.4778 1.1444 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.4778 -1.3556 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.4778 -1.3556 0.4222 0.4222,
+		}
+
+		area Roofrack
+		{
+			xywh = 0.0000 -0.0556 3.1333 1.9556,
+		}
+
+		template = LP400TrunkCompartment,
+		template = LP400Seats,
+		template = LP400BumpersS,
+		template = LP400Doors,
+		template = LP400EngineDoor,
+		template = LP400TrunkDoors,
+		template = LP400Armor,
+		template = LP400SpareTireS,
+		template = LP400Wipers,
+		template = LP400SpoilerS,
+		template = LP400SpoilerFrontS,
+		template = LP400HoodVentS,
+		template = LP400PopupLights,
+		template = LP400Roofracks,
+
+		part GloveBox
+		{
+			area = SeatFrontRight,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			model bodyfrontLP400S
+			{
+				file = 78lamboCountachLP400SFront,
+				scale = 1.0,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			model interiorLP400
+			{
+				file = 78lamboCountachInterior,
+				scale = 1.0,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = GasTank,
+
+		part GasTank
+		{
+			area = TruckBed,
+
+			install
+			{
+				skills = Mechanics:7,
+				recipes = Intermediate Mechanics,
+			}
+
+			uninstall
+			{
+				skills = Mechanics:7,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model batlamb
+			{
+				file = 78lamboCountachBattery,
+			}
+
+			area = Front,
+		}
+
+		template = Engine,
+		template = Muffler,
+
+		part Muffler
+		{
+			model muff
+			{
+				file = 78lamboCountachMuffler,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = LP400TiresS,
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio,
+
+		part Radio
+		{
+			area = TruckBed,
+		}
+
+		template = Headlight,
+
+		part HeadlightLeft
+		{
+			area = Front,
+		}
+
+		part HeadlightRight
+		{
+			area = Front,
+		}
+
+		part HeadlightRearLeft
+		{
+			area = Engine,
+		}
+
+		part HeadlightRearRight
+		{
+			area = Engine,
+		}
+
+		template = LP400Windows,
+		template = LP400Windshields,
+		template = DAMNglobal,
+		template = DAMN78lamboCountachLP400S,
+		useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 0.4706 -0.3111,
+			extents = 1.8222 0.8889 1.4889,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.4717 0.9333,
+			extents = 1.8000 0.4889 1.2444,
+			rotate = 20.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.5148 -1.5444,
+			extents = 1.8222 0.6000 1.1111,
+			rotate = -11.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.2889 1.7902,
+			extents = 1.8000 0.2000 0.6222,
+			rotate = 25.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.1815 0.0111,
+			extents = 1.8222 0.3111 3.8000,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.2556 -2.1000,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.2556 2.2889,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
+	vehicle 78lamboCountachLP400ScbMiami
+	{
+		mechanicType = 3,
+		offRoadEfficiency = 0.80,
+		engineRepairLevel = 4,
+		playerDamageProtection = 1.0,
+
+		model
+		{
+			file = 78lamboCountachBase,
+			scale = 0.9000,
+			offset = 0.0000 0.4111 -0.0778,
+		}
+
+		skin
+		{
+			texture = Vehicles/Vehicles_78lamboCountachS_Shell_REFZ_Miami,
+		}
+
+		textureRust = Vehicles/Vehicles_78lamboCountach_Rust,
+		textureMask = Vehicles/Vehicles_78lamboCountach_Mask,
+		textureLights = Vehicles/Vehicles_78lamboCountach_Lights,
+		textureDamage1Shell = Vehicles/Vehicles_78lamboCountach_Damage1,
+		textureDamage2Shell = Vehicles/Vehicles_78lamboCountach_Damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_78lamboCountach_Blood1,
+		textureDamage2Overlay = Vehicles/Vehicles_78lamboCountach_Blood1,
+		textureShadow = Vehicles/Vehicles_78lamboCountachS_Shadow,
+
+		sound
+		{
+			engine = VehicleEngineDefault,
+			engineStart = VehicleEngineDefault,
+			engineTurnOff = VehicleEngineDefault,
+			horn = VehicleHornStandard,
+			ignitionFail = VehicleIgnitionFailDefault,
+		}
+
+		extents = 1.8222 0.9111 4.2889,
+		mass = 690,
+		physicsChassisShape = 1.8222 0.9111 4.2889,
+		centerOfMassOffset = 0.0000 0.4889 0.0000,
+		shadowExtents = 2.1095 4.1371,
+		shadowOffset = 0.0000 -0.0143,
+		engineForce = 5650,
+		maxSpeed = 140f,
+		engineLoudness = 70,
+		engineQuality = 73,
+		brakingForce = 85,
+		stoppingMovementForce = 4.0f,
+		rollInfluence = 0.97f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 35,
+		suspensionCompression = 4.83,
+		suspensionDamping = 3.88,
+		maxSuspensionTravelCm = 18,
+		suspensionRestLength = 0.20f,
+		wheelFriction = 1.9f,
+		frontEndHealth = 255,
+		rearEndHealth = 160,
+		seats = 2,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 0.8000 -0.3444 1.2444,
+			radius = 0.30f,
+			width = 0.25f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -0.8000 -0.3444 1.2444,
+			radius = 0.30f,
+			width = 0.25f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 0.7778 -0.3444 -1.2667,
+			radius = 0.30f,
+			width = 0.32f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -0.7778 -0.3444 -1.2667,
+			radius = 0.30f,
+			width = 0.32f,
+		}
+
+		template = PassengerSeat2,
+
+		passenger FrontLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = 0.3778 -0.2889 0.1778,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.2222 -0.6222 -0.2778,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontLeft,
+			}
+		}
+
+		passenger FrontRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = -0.3778 -0.2889 0.1778,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.2111 -0.6222 -0.2444,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontRight,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 1.3000 -1.0222 0.7778 1.1111,
+		}
+
+		area Front
+		{
+			xywh = 1.3000 1.5889 0.7778 1.1111,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.0000 -2.5333 1.6000 0.7778,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 1.3000 0.2444 0.7778 1.2000,
+		}
+
+		area SeatFrontRight
+		{
+			xywh = -1.3000 0.2444 0.7778 1.2000,
+		}
+
+		area SeatRearRight
+		{
+			xywh = -1.3000 -0.7333 0.7778 0.7556,
+		}
+
+		area SeatRearLeft
+		{
+			xywh = 1.3000 -0.7333 0.7778 0.7556,
+		}
+
+		area GasTank
+		{
+			xywh = 1.3556 -0.7000 0.4222 0.4222,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.4778 1.1444 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.4778 1.1444 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.4778 -1.3556 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.4778 -1.3556 0.4222 0.4222,
+		}
+
+		area Roofrack
+		{
+			xywh = 0.0000 -0.0556 3.1333 1.9556,
+		}
+
+		template = LP400TrunkCompartment,
+		template = LP400Seats,
+		template = LP400BumpersCB,
+		template = LP400Doors,
+		template = LP400EngineDoor,
+		template = LP400TrunkDoorsC,
+		template = LP400Armor,
+		template = LP400SpareTireS,
+		template = LP400Wipers,
+		template = LP400SpoilerC,
+		template = LP400SpoilerFrontC,
+		template = LP400HoodVentS,
+		template = LP400PopupLights,
+		template = LP400Roofracks,
+
+		part GloveBox
+		{
+			area = SeatFrontRight,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			model bodyfrontLP400S
+			{
+				file = 78lamboCountachLP400SFront,
+				scale = 1.0,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			model interiorLP400
+			{
+				file = 78lamboCountachInterior,
+				scale = 1.0,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = GasTank,
+
+		part GasTank
+		{
+			area = TruckBed,
+
+			install
+			{
+				skills = Mechanics:7,
+				recipes = Intermediate Mechanics,
+			}
+
+			uninstall
+			{
+				skills = Mechanics:7,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model batlamb
+			{
+				file = 78lamboCountachBattery,
+			}
+
+			area = Front,
+		}
+
+		template = Engine,
+		template = Muffler,
+
+		part Muffler
+		{
+			model muffcb
+			{
+				file = 78lamboCountachMufflerCB,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = LP400TiresS,
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio_HAM,
+
+		part Radio
+		{
+			model antcb
+			{
+				file = 78lamboCountachAnt,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			parent = TrunkDoor,
+			area = TruckBed,
+
+			table install
+			{
+				requireInstalled = TrunkDoor,
+			}
+		}
+
+		template = Headlight,
+
+		part HeadlightLeft
+		{
+			area = Front,
+		}
+
+		part HeadlightRight
+		{
+			area = Front,
+		}
+
+		part HeadlightRearLeft
+		{
+			area = Engine,
+		}
+
+		part HeadlightRearRight
+		{
+			area = Engine,
+		}
+
+		template = LP400Windows,
+		template = LP400Windshields,
+		template = DAMNglobal,
+		template = DAMN78lamboCountachLP400Scb,
+		useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 0.4706 -0.3111,
+			extents = 1.8222 0.8889 1.4889,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.4717 0.9333,
+			extents = 1.8000 0.4889 1.2444,
+			rotate = 20.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.5148 -1.5444,
+			extents = 1.8222 0.6000 1.1111,
+			rotate = -11.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.2889 1.7902,
+			extents = 1.8000 0.2000 0.6222,
+			rotate = 25.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.1815 0.0111,
+			extents = 1.8000 0.3111 3.8000,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.2556 -2.1000,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.2556 2.2889,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
+	// ---- '78 Lamborghini Countach - Miami Glow (turquesa -> rosa + friso que acende) ----
+
+	vehicle 78lamboCountachLP400SMiamiGlow
+	{
+		mechanicType = 3,
+		offRoadEfficiency = 0.80,
+		engineRepairLevel = 4,
+		playerDamageProtection = 1.0,
+
+		model
+		{
+			file = 78lamboCountachBase,
+			scale = 0.9000,
+			offset = 0.0000 0.4111 -0.0778,
+		}
+
+		skin
+		{
+			texture = Vehicles/Vehicles_78lamboCountachS_Shell_REFZ_MiamiGlow,
+		}
+
+		textureRust = Vehicles/Vehicles_78lamboCountach_Rust,
+		textureMask = Vehicles/Vehicles_78lamboCountach_REFZ_MiamiGlow_mask,
+		textureLights = Vehicles/Vehicles_78lamboCountach_REFZ_MiamiGlow_lights,
+		textureDamage1Shell = Vehicles/Vehicles_78lamboCountach_Damage1,
+		textureDamage2Shell = Vehicles/Vehicles_78lamboCountach_Damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_78lamboCountach_Blood1,
+		textureDamage2Overlay = Vehicles/Vehicles_78lamboCountach_Blood1,
+		textureShadow = Vehicles/Vehicles_78lamboCountachS_Shadow,
+
+		sound
+		{
+			engine = VehicleEngineDefault,
+			engineStart = VehicleEngineDefault,
+			engineTurnOff = VehicleEngineDefault,
+			horn = VehicleHornStandard,
+			ignitionFail = VehicleIgnitionFailDefault,
+		}
+
+		extents = 1.8222 0.9111 4.2889,
+		mass = 690,
+		physicsChassisShape = 1.8222 0.9111 4.2889,
+		centerOfMassOffset = 0.0000 0.4889 0.0000,
+		shadowExtents = 2.1095 4.1371,
+		shadowOffset = 0.0000 -0.0143,
+		engineForce = 5650,
+		maxSpeed = 140f,
+		engineLoudness = 70,
+		engineQuality = 73,
+		brakingForce = 85,
+		stoppingMovementForce = 4.0f,
+		rollInfluence = 0.97f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 35,
+		suspensionCompression = 4.83,
+		suspensionDamping = 3.88,
+		maxSuspensionTravelCm = 18,
+		suspensionRestLength = 0.20f,
+		wheelFriction = 1.9f,
+		frontEndHealth = 255,
+		rearEndHealth = 160,
+		seats = 2,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 0.8000 -0.3444 1.2444,
+			radius = 0.30f,
+			width = 0.25f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -0.8000 -0.3444 1.2444,
+			radius = 0.30f,
+			width = 0.25f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 0.7778 -0.3444 -1.2667,
+			radius = 0.30f,
+			width = 0.32f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -0.7778 -0.3444 -1.2667,
+			radius = 0.30f,
+			width = 0.32f,
+		}
+
+		template = PassengerSeat2,
+
+		passenger FrontLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = 0.3778 -0.2889 0.1778,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.2222 -0.6222 -0.2778,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontLeft,
+			}
+		}
+
+		passenger FrontRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = -0.3778 -0.2889 0.1778,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.2111 -0.6222 -0.2444,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontRight,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 1.3000 -1.0222 0.7778 1.1111,
+		}
+
+		area Front
+		{
+			xywh = 1.3000 1.5889 0.7778 1.1111,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.0000 -2.5333 1.6000 0.7778,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 1.3000 0.2444 0.7778 1.2000,
+		}
+
+		area SeatFrontRight
+		{
+			xywh = -1.3000 0.2444 0.7778 1.2000,
+		}
+
+		area SeatRearRight
+		{
+			xywh = -1.3000 -0.7333 0.7778 0.7556,
+		}
+
+		area SeatRearLeft
+		{
+			xywh = 1.3000 -0.7333 0.7778 0.7556,
+		}
+
+		area GasTank
+		{
+			xywh = 1.3556 -0.7000 0.4222 0.4222,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.4778 1.1444 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.4778 1.1444 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.4778 -1.3556 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.4778 -1.3556 0.4222 0.4222,
+		}
+
+		area Roofrack
+		{
+			xywh = 0.0000 -0.0556 3.1333 1.9556,
+		}
+
+		template = LP400TrunkCompartment,
+		template = LP400Seats,
+		template = LP400BumpersS,
+		template = LP400Doors,
+		template = LP400EngineDoor,
+		template = LP400TrunkDoors,
+		template = LP400Armor,
+		template = LP400SpareTireS,
+		template = LP400Wipers,
+		template = LP400SpoilerS,
+		template = LP400SpoilerFrontS,
+		template = LP400HoodVentS,
+		template = LP400PopupLights,
+		template = LP400Roofracks,
+
+		part GloveBox
+		{
+			area = SeatFrontRight,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			model bodyfrontLP400S
+			{
+				file = 78lamboCountachLP400SFront,
+				scale = 1.0,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			model interiorLP400
+			{
+				file = 78lamboCountachInterior,
+				scale = 1.0,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = GasTank,
+
+		part GasTank
+		{
+			area = TruckBed,
+
+			install
+			{
+				skills = Mechanics:7,
+				recipes = Intermediate Mechanics,
+			}
+
+			uninstall
+			{
+				skills = Mechanics:7,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model batlamb
+			{
+				file = 78lamboCountachBattery,
+			}
+
+			area = Front,
+		}
+
+		template = Engine,
+		template = Muffler,
+
+		part Muffler
+		{
+			model muff
+			{
+				file = 78lamboCountachMuffler,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = LP400TiresS,
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio,
+
+		part Radio
+		{
+			area = TruckBed,
+		}
+
+		template = Headlight,
+
+		part HeadlightLeft
+		{
+			area = Front,
+		}
+
+		part HeadlightRight
+		{
+			area = Front,
+		}
+
+		part HeadlightRearLeft
+		{
+			area = Engine,
+		}
+
+		part HeadlightRearRight
+		{
+			area = Engine,
+		}
+
+		template = LP400Windows,
+		template = LP400Windshields,
+		template = DAMNglobal,
+		template = DAMN78lamboCountachLP400S,
+		useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 0.4706 -0.3111,
+			extents = 1.8222 0.8889 1.4889,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.4717 0.9333,
+			extents = 1.8000 0.4889 1.2444,
+			rotate = 20.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.5148 -1.5444,
+			extents = 1.8222 0.6000 1.1111,
+			rotate = -11.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.2889 1.7902,
+			extents = 1.8000 0.2000 0.6222,
+			rotate = 25.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.1815 0.0111,
+			extents = 1.8222 0.3111 3.8000,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.2556 -2.1000,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.2556 2.2889,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
+	vehicle 78lamboCountachLP400ScbMiamiGlow
+	{
+		mechanicType = 3,
+		offRoadEfficiency = 0.80,
+		engineRepairLevel = 4,
+		playerDamageProtection = 1.0,
+
+		model
+		{
+			file = 78lamboCountachBase,
+			scale = 0.9000,
+			offset = 0.0000 0.4111 -0.0778,
+		}
+
+		skin
+		{
+			texture = Vehicles/Vehicles_78lamboCountachS_Shell_REFZ_MiamiGlow,
+		}
+
+		textureRust = Vehicles/Vehicles_78lamboCountach_Rust,
+		textureMask = Vehicles/Vehicles_78lamboCountach_REFZ_MiamiGlow_mask,
+		textureLights = Vehicles/Vehicles_78lamboCountach_REFZ_MiamiGlow_lights,
+		textureDamage1Shell = Vehicles/Vehicles_78lamboCountach_Damage1,
+		textureDamage2Shell = Vehicles/Vehicles_78lamboCountach_Damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_78lamboCountach_Blood1,
+		textureDamage2Overlay = Vehicles/Vehicles_78lamboCountach_Blood1,
+		textureShadow = Vehicles/Vehicles_78lamboCountachS_Shadow,
+
+		sound
+		{
+			engine = VehicleEngineDefault,
+			engineStart = VehicleEngineDefault,
+			engineTurnOff = VehicleEngineDefault,
+			horn = VehicleHornStandard,
+			ignitionFail = VehicleIgnitionFailDefault,
+		}
+
+		extents = 1.8222 0.9111 4.2889,
+		mass = 690,
+		physicsChassisShape = 1.8222 0.9111 4.2889,
+		centerOfMassOffset = 0.0000 0.4889 0.0000,
+		shadowExtents = 2.1095 4.1371,
+		shadowOffset = 0.0000 -0.0143,
+		engineForce = 5650,
+		maxSpeed = 140f,
+		engineLoudness = 70,
+		engineQuality = 73,
+		brakingForce = 85,
+		stoppingMovementForce = 4.0f,
+		rollInfluence = 0.97f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 35,
+		suspensionCompression = 4.83,
+		suspensionDamping = 3.88,
+		maxSuspensionTravelCm = 18,
+		suspensionRestLength = 0.20f,
+		wheelFriction = 1.9f,
+		frontEndHealth = 255,
+		rearEndHealth = 160,
+		seats = 2,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 0.8000 -0.3444 1.2444,
+			radius = 0.30f,
+			width = 0.25f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -0.8000 -0.3444 1.2444,
+			radius = 0.30f,
+			width = 0.25f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 0.7778 -0.3444 -1.2667,
+			radius = 0.30f,
+			width = 0.32f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -0.7778 -0.3444 -1.2667,
+			radius = 0.30f,
+			width = 0.32f,
+		}
+
+		template = PassengerSeat2,
+
+		passenger FrontLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = 0.3778 -0.2889 0.1778,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.2222 -0.6222 -0.2778,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontLeft,
+			}
+		}
+
+		passenger FrontRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = -0.3778 -0.2889 0.1778,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.2111 -0.6222 -0.2444,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontRight,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 1.3000 -1.0222 0.7778 1.1111,
+		}
+
+		area Front
+		{
+			xywh = 1.3000 1.5889 0.7778 1.1111,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.0000 -2.5333 1.6000 0.7778,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 1.3000 0.2444 0.7778 1.2000,
+		}
+
+		area SeatFrontRight
+		{
+			xywh = -1.3000 0.2444 0.7778 1.2000,
+		}
+
+		area SeatRearRight
+		{
+			xywh = -1.3000 -0.7333 0.7778 0.7556,
+		}
+
+		area SeatRearLeft
+		{
+			xywh = 1.3000 -0.7333 0.7778 0.7556,
+		}
+
+		area GasTank
+		{
+			xywh = 1.3556 -0.7000 0.4222 0.4222,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.4778 1.1444 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.4778 1.1444 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.4778 -1.3556 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.4778 -1.3556 0.4222 0.4222,
+		}
+
+		area Roofrack
+		{
+			xywh = 0.0000 -0.0556 3.1333 1.9556,
+		}
+
+		template = LP400TrunkCompartment,
+		template = LP400Seats,
+		template = LP400BumpersCB,
+		template = LP400Doors,
+		template = LP400EngineDoor,
+		template = LP400TrunkDoorsC,
+		template = LP400Armor,
+		template = LP400SpareTireS,
+		template = LP400Wipers,
+		template = LP400SpoilerC,
+		template = LP400SpoilerFrontC,
+		template = LP400HoodVentS,
+		template = LP400PopupLights,
+		template = LP400Roofracks,
+
+		part GloveBox
+		{
+			area = SeatFrontRight,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			model bodyfrontLP400S
+			{
+				file = 78lamboCountachLP400SFront,
+				scale = 1.0,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			model interiorLP400
+			{
+				file = 78lamboCountachInterior,
+				scale = 1.0,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = GasTank,
+
+		part GasTank
+		{
+			area = TruckBed,
+
+			install
+			{
+				skills = Mechanics:7,
+				recipes = Intermediate Mechanics,
+			}
+
+			uninstall
+			{
+				skills = Mechanics:7,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model batlamb
+			{
+				file = 78lamboCountachBattery,
+			}
+
+			area = Front,
+		}
+
+		template = Engine,
+		template = Muffler,
+
+		part Muffler
+		{
+			model muffcb
+			{
+				file = 78lamboCountachMufflerCB,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = LP400TiresS,
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio_HAM,
+
+		part Radio
+		{
+			model antcb
+			{
+				file = 78lamboCountachAnt,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			parent = TrunkDoor,
+			area = TruckBed,
+
+			table install
+			{
+				requireInstalled = TrunkDoor,
+			}
+		}
+
+		template = Headlight,
+
+		part HeadlightLeft
+		{
+			area = Front,
+		}
+
+		part HeadlightRight
+		{
+			area = Front,
+		}
+
+		part HeadlightRearLeft
+		{
+			area = Engine,
+		}
+
+		part HeadlightRearRight
+		{
+			area = Engine,
+		}
+
+		template = LP400Windows,
+		template = LP400Windshields,
+		template = DAMNglobal,
+		template = DAMN78lamboCountachLP400Scb,
+		useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 0.4706 -0.3111,
+			extents = 1.8222 0.8889 1.4889,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.4717 0.9333,
+			extents = 1.8000 0.4889 1.2444,
+			rotate = 20.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.5148 -1.5444,
+			extents = 1.8222 0.6000 1.1111,
+			rotate = -11.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.2889 1.7902,
+			extents = 1.8000 0.2000 0.6222,
+			rotate = 25.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.1815 0.0111,
+			extents = 1.8000 0.3111 3.8000,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.2556 -2.1000,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.2556 2.2889,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
 }
