@@ -74,11 +74,14 @@ local TAB_BG_OFF    = { r = 0,   g = 0,   b = 0,   a = 1 }
 local TAB_HOVER_OFF = { r = 0.3, g = 0.3, b = 0.3, a = 1 }
 local BORDER        = { r = COL_BORDER.r, g = COL_BORDER.g, b = COL_BORDER.b, a = 1 }
 
-local TABS = { "summary", "stock", "shop", "staff", "faction" }
+local TABS = { "summary", "stock", "shop", "depot", "staff", "faction" }
 local TAB_TEXT = {
     summary = "UI_ZRZ_OPM_TabSummary", stock = "UI_ZRZ_OPM_TabStock", shop = "UI_ZRZ_OPM_TabShop",
-    staff = "UI_ZRZ_OPM_TabStaff", faction = "UI_ZRZ_OPM_TabFaction",
+    depot = "UI_ZRZ_OPM_TabDepot", staff = "UI_ZRZ_OPM_TabStaff", faction = "UI_ZRZ_OPM_TabFaction",
 }
+local DEPOT_MODULE = "ZonesRefugioZOutpostDepot"
+local DEPOT_FLUID = "Petrol"
+local DEPOT_PART = "Base.ElectronicsScrap"
 
 local ICON_PATH = "media/ui/ZonesRefugioZ/Manager/"
 local icons = {}
@@ -290,7 +293,7 @@ function ZRZ_OutpostManagerPanel:createChildren()
     L.tabsY = y
     local contentY = y + BTN_H + GAP
     L.contentY = contentY
-    self.tabControls = { summary = {}, stock = {}, shop = {}, staff = {}, faction = {} }
+    self.tabControls = { summary = {}, stock = {}, shop = {}, depot = {}, staff = {}, faction = {} }
     local heights = {}
 
     -- Summary: two bars, the readouts, three actions.
@@ -350,6 +353,24 @@ function ZRZ_OutpostManagerPanel:createChildren()
     y = y + BTN_H
     self.tabControls.shop = { self.shopList, self.priceEntry, self.priceButton, self.buyOneButton, self.buyAllButton }
     heights.shop = y - contentY
+
+    -- Depot: petrol and electronics scrap for the keeper, two bars, the
+    -- keeper's line, a hint and the two hand-in buttons.
+    y = contentY
+    L.depotTitleY = y
+    y = y + LINE_H + GAP
+    L.depotFuelY = y
+    y = y + HGT + 4 + BAR_H + GAP
+    L.depotPartsY = y
+    y = y + HGT + 4 + BAR_H + GAP
+    L.depotRowsY = y
+    L.depotRows = 3
+    y = y + LINE_H * L.depotRows + GAP
+    self.depotFuelButton = newButton(self, PAD, y, halfW, ZRZ_OutpostManagerPanel.onDepositFuel)
+    self.depotPartsButton = newButton(self, PAD + halfW + BTN_GAP, y, innerW - halfW - BTN_GAP, ZRZ_OutpostManagerPanel.onDepositParts)
+    y = y + BTN_H
+    self.tabControls.depot = { self.depotFuelButton, self.depotPartsButton }
+    heights.depot = y - contentY
 
     -- Staff: keeper, clerk and mercenary, each a header row + hire/dismiss
     -- and the walk area side by side.
@@ -497,6 +518,7 @@ function ZRZ_OutpostManagerPanel:refresh()
     self:refreshSummary(v, snap, runtime, opts, loaded, needRuby, blocked, percent)
     self:refreshStock(v, runtime, loaded, blocked)
     self:refreshShop(v, snap, definition, runtime, loaded, blocked)
+    self:refreshDepot(v, snap, runtime, loaded, blocked)
     self:refreshStaff(v, snap, runtime, loaded, needRuby, blocked)
     self:refreshFaction(v, runtime, loaded, blocked, founder)
     -- Swapped in whole, so render() never sees a half-built view.
@@ -653,6 +675,87 @@ function ZRZ_OutpostManagerPanel:refreshShop(v, snap, definition, runtime, loade
     local buyWhy = (not loaded and getText("UI_ZRZ_OPM_WhyLoading")) or pick
     setAction(self.buyOneButton, getText("UI_ZRZ_OPM_BuyOne"), buyWhy)
     setAction(self.buyAllButton, getText("UI_ZRZ_OPM_BuyAll"), buyWhy)
+end
+
+-- What the player carries of one depot supply: litres of petrol (any
+-- container whose main fluid is petrol) or pieces of electronics scrap.
+local function carriedSupply(kind)
+    local player = getPlayer()
+    local inventory = player and player:getInventory() or nil
+    if inventory == nil then return 0 end
+    local total = 0
+    local function walk(container, depth)
+        local ok, list = pcall(function() return container:getItems() end)
+        if not ok or list == nil then return end
+        for index = 0, list:size() - 1 do
+            local item = list:get(index)
+            if item then
+                if kind == "fuel" then
+                    pcall(function()
+                        local fluid = item:getFluidContainer()
+                        local primary = fluid and fluid:getPrimaryFluid() or nil
+                        if primary and tostring(primary:getFluidTypeString()) == DEPOT_FLUID then
+                            total = total + (tonumber(fluid:getAmount()) or 0)
+                        end
+                    end)
+                elseif item:getFullType() == DEPOT_PART then
+                    total = total + 1
+                end
+                if depth < 3 and item.getInventory then
+                    local okInv, inner = pcall(function() return item:getInventory() end)
+                    if okInv and inner then walk(inner, depth + 1) end
+                end
+            end
+        end
+    end
+    walk(inventory, 0)
+    return total
+end
+
+local function litres(value) return string.format("%.1f", tonumber(value) or 0) end
+
+function ZRZ_OutpostManagerPanel:refreshDepot(v, snap, runtime, loaded, blocked)
+    local options = ZRZ.getOutpostNPCOptions()
+    local maxFuel = tonumber(options.depotMaxFuelLitres) or 40
+    local maxParts = num(options.depotMaxScrap)
+    local depot = runtime and runtime.depot or {}
+    local fuel = math.max(0, tonumber(depot.fuel) or 0)
+    local parts = num(depot.parts)
+
+    v.depotTitle = getText("UI_ZRZ_OPM_DepotTitle")
+    v.depotFuelText = getText("UI_ZRZ_OPM_DepotLitres", litres(fuel), litres(maxFuel))
+    v.depotFuelFrac = maxFuel > 0 and math.max(0, math.min(1, fuel / maxFuel)) or 0
+    v.depotFuelCol = (maxFuel > 0 and fuel >= maxFuel) and COL_GOOD or COL_ACCENT
+    v.depotPartsText = getText("UI_ZRZ_OPM_Count", tostring(parts), tostring(maxParts))
+    v.depotPartsFrac = maxParts > 0 and math.max(0, math.min(1, parts / maxParts)) or 0
+    v.depotPartsCol = (maxParts > 0 and parts >= maxParts) and COL_GOOD or COL_ACCENT
+
+    -- Who uses it: the keeper, at the thresholds the server set.
+    local keeper = N.clientAvailable() and N.clientHired and N.clientHired(self.outpostId, N.KIND_KEEPER) or nil
+    local innerW = self.width - PAD * 2
+    v.depotRows = {}
+    if keeper and options.generatorService then
+        v.depotRows[1] = { fit(getText("UI_ZRZ_OPM_DepotKeeper", tostring(keeper.name or "?")), innerW), COL_GOOD }
+    elseif keeper then
+        v.depotRows[1] = { fit(getText("UI_ZRZ_OPM_DepotServiceOff"), innerW), COL_BAD }
+    else
+        v.depotRows[1] = { fit(getText("UI_ZRZ_OPM_DepotNoKeeper"), innerW), COL_BAD }
+    end
+    v.depotRows[2] = { fit(getText("UI_ZRZ_OPM_DepotRefuel", pct(options.refuelBelowPercent)), innerW), COL_LABEL }
+    v.depotRows[3] = { fit(getText("UI_ZRZ_OPM_DepotRepair", pct(options.repairBelowPercent),
+        tostring(num(options.repairPerScrap))), innerW), COL_LABEL }
+
+    local why = blocked
+    if why == nil and not playerInside(snap, self.outpostId) then why = getText("UI_ZRZ_OPM_WhyInside") end
+    local fuelWhy, partsWhy = why, why
+    if fuelWhy == nil and maxFuel <= 0 then fuelWhy = getText("UI_ZRZ_OPM_WhyDepotOff") end
+    if fuelWhy == nil and fuel >= maxFuel - 0.001 then fuelWhy = getText("UI_ZRZ_OPM_WhyDepotFull") end
+    if fuelWhy == nil and carriedSupply("fuel") <= 0.001 then fuelWhy = getText("UI_ZRZ_OPM_WhyNoFuel") end
+    if partsWhy == nil and maxParts <= 0 then partsWhy = getText("UI_ZRZ_OPM_WhyDepotOff") end
+    if partsWhy == nil and parts >= maxParts then partsWhy = getText("UI_ZRZ_OPM_WhyDepotFull") end
+    if partsWhy == nil and carriedSupply("parts") <= 0 then partsWhy = getText("UI_ZRZ_OPM_WhyNoParts") end
+    setAction(self.depotFuelButton, getText("UI_ZRZ_OPM_DepositFuel"), fuelWhy, getText("UI_ZRZ_OPM_TipDepositFuel"))
+    setAction(self.depotPartsButton, getText("UI_ZRZ_OPM_DepositParts"), partsWhy, getText("UI_ZRZ_OPM_TipDepositParts"))
 end
 
 local STAFF_STATE = {
@@ -872,6 +975,17 @@ function ZRZ_OutpostManagerPanel:render()
     elseif tab == "shop" then
         drawPair(self, L.shopTitleY, v.shopTitle, v.shopPricing)
         drawEmpty(self, L.shopListY, LIST_H, v.shopEmpty)
+    elseif tab == "depot" then
+        drawPair(self, L.depotTitleY, v.depotTitle, "")
+        drawPair(self, L.depotFuelY, getText("UI_ZRZ_OPM_DepotFuel"), v.depotFuelText)
+        drawBar(self, L.depotFuelY + HGT + 4, v.depotFuelFrac, v.depotFuelCol)
+        drawPair(self, L.depotPartsY, getText("UI_ZRZ_OPM_DepotParts"), v.depotPartsText)
+        drawBar(self, L.depotPartsY + HGT + 4, v.depotPartsFrac, v.depotPartsCol)
+        drawDivider(self, L.depotRowsY - GAP / 2)
+        for index, row in ipairs(v.depotRows) do
+            self:drawText(row[1], PAD, L.depotRowsY + (index - 1) * LINE_H, row[2].r, row[2].g, row[2].b, 1, FONT)
+        end
+        drawDivider(self, L.depotRowsY + L.depotRows * LINE_H + GAP / 2)
     elseif tab == "staff" then
         local index = 0
         for _, kind in ipairs(N.KINDS) do
@@ -945,6 +1059,22 @@ end
 function ZRZ_OutpostManagerPanel:onGenerator()
     send("requestReplaceGenerator", { outpostId = self.outpostId })
 end
+
+function ZRZ_OutpostManagerPanel:deposit(kind)
+    local args = { outpostId = self.outpostId, kind = kind }
+    if isClient and isClient() and sendClientCommand then
+        sendClientCommand(DEPOT_MODULE, "requestDepositOutpostDepot", args)
+        return
+    end
+    -- Single player: the server half is in this same process.
+    local player = getSpecificPlayer and getSpecificPlayer(0)
+    if player and triggerEvent then
+        pcall(triggerEvent, "OnClientCommand", DEPOT_MODULE, "requestDepositOutpostDepot", player, args)
+    end
+end
+
+function ZRZ_OutpostManagerPanel:onDepositFuel() self:deposit("fuel") end
+function ZRZ_OutpostManagerPanel:onDepositParts() self:deposit("parts") end
 
 function ZRZ_OutpostManagerPanel:withStock(command, all)
     local row = selectedRow(self.stockList)

@@ -23,6 +23,7 @@ local profileCursor = 0
 -- "packet ObjectModData is not consistent" warnings. Cleared at the top of
 -- every OnTick so it only ever guards within a single tick.
 local removedThisTick = {}
+local removedThisTickCount = 0
 local runtime = nil
 local runtimeDirty = false
 local injectionTokens = 0
@@ -112,15 +113,25 @@ local function saveRuntime()
     runtimeDirty = false
 end
 
+local function readZombieId(zed)
+    if zed.getOnlineID then
+        local onlineId = zed:getOnlineID()
+        if onlineId ~= nil and tonumber(onlineId) and tonumber(onlineId) >= 0 then return onlineId end
+    end
+    if zed.getID then return zed:getID() end
+end
+
+-- Called for every loaded zombie on every pass: no closure per call.
 local function zombieId(zed)
-    local ok, value = pcall(function()
-        if zed.getOnlineID then
-            local onlineId = zed:getOnlineID()
-            if onlineId ~= nil and tonumber(onlineId) and tonumber(onlineId) >= 0 then return onlineId end
-        end
-        if zed.getID then return zed:getID() end
-    end)
+    local ok, value = pcall(readZombieId, zed)
     return ok and value ~= nil and tostring(value) or tostring(zed)
+end
+
+-- True when boundaryPass/trim already removed this zombie during the current
+-- OnTick.  Nothing removed (the usual case) answers without building the id.
+local function wasRemovedThisTick(zed)
+    if removedThisTickCount == 0 then return false end
+    return removedThisTick[zombieId(zed)] == true
 end
 
 -- Every modded NPC in Build 42 is an IsoZombie wearing a human face, so it
@@ -290,12 +301,39 @@ local function sandboxPopulationCurve()
     return base * (start + (peak - start) * progress)
 end
 
+-- Sum of the map's zombie intensity over a zone's chunks.  The intensity comes
+-- from the map data and never changes while the server runs, but the loop
+-- calls into the engine once per 10x10 chunk -- tens of thousands of calls for
+-- a big zone, on every population pass.  So the sum is kept per area layout
+-- (an edited zone gets a new key) and only the sandbox curve, which moves with
+-- the world day, is applied each time.  A sum read while some chunk had no map
+-- data yet is not kept.
+local vanillaChunkTotals = {}
+
+local function zoneAreasKey(zone)
+    local parts = {}
+    for _, area in ipairs(zone.areas or {}) do
+        parts[#parts + 1] = tostring(area.x1) .. "," .. tostring(area.y1) .. "," .. tostring(area.x2) .. "," .. tostring(area.y2)
+    end
+    return table.concat(parts, ";")
+end
+
+local function readChunkIntensity(meta)
+    return math.max(0, meta:getZombieIntensity(false))
+end
+
 local function vanillaExpected(zone)
     local world = getWorld and getWorld()
     local grid = world and world:getMetaGrid()
     if not grid or not grid.getChunkDataFromTile then
         return math.floor(horizontalArea(zone) / 100 * sandboxPopulationCurve() + 0.5)
     end
+    local cacheKey = zoneAreasKey(zone)
+    local cachedTotal = vanillaChunkTotals[cacheKey]
+    if cachedTotal then
+        return math.floor(cachedTotal * sandboxPopulationCurve() + 0.5)
+    end
+    local complete = true
     local total = 0
     local seen = {}
     for _, area in ipairs(zone.areas or {}) do
@@ -308,7 +346,12 @@ local function vanillaExpected(zone)
                     seen[key] = true
                     local meta = grid:getChunkDataFromTile(cx * 10, cy * 10)
                     local intensity = 1
-                    if meta then pcall(function() intensity = math.max(0, meta:getZombieIntensity(false)) end) end
+                    if meta then
+                        local ok, value = pcall(readChunkIntensity, meta)
+                        if ok then intensity = value else complete = false end
+                    else
+                        complete = false
+                    end
                     local ox = math.max(0, math.min(area.x2, cx * 10 + 9) - math.max(area.x1, cx * 10) + 1)
                     local oy = math.max(0, math.min(area.y2, cy * 10 + 9) - math.max(area.y1, cy * 10) + 1)
                     total = total + intensity * (ox * oy / 100)
@@ -316,6 +359,7 @@ local function vanillaExpected(zone)
             end
         end
     end
+    if complete then vanillaChunkTotals[cacheKey] = total end
     return math.floor(total * sandboxPopulationCurve() + 0.5)
 end
 
@@ -624,7 +668,9 @@ local function removeZombie(zed)
         local ok, person = pcall(ZRZ.isNPCBody, zed)
         if ok and person then return end
     end
-    removedThisTick[zombieId(zed)] = true
+    local removedId = zombieId(zed)
+    if not removedThisTick[removedId] then removedThisTickCount = removedThisTickCount + 1 end
+    removedThisTick[removedId] = true
     pcall(function() zed:removeFromWorld() end)
     pcall(function() zed:removeFromSquare() end)
 end
@@ -852,10 +898,26 @@ local function populationPass(players)
     local cell = players[1] and players[1]:getCell()
     local list = cell and cell:getZombieList()
     if not list then return end
+    -- Zombies do not move while this Lua pass runs, so each one's zone is
+    -- resolved once and reused by the counting, profile and trim loops (the
+    -- trim loop used to resolve the whole list again for every zone).
+    local resolvedZone, resolvedRules = {}, {}
+    local function zoneOf(zed)
+        local zone = resolvedZone[zed]
+        if zone == nil then
+            local rules
+            zone, rules = S.resolveGroup(zed:getX(), zed:getY(), zed:getZ(), "zombies")
+            resolvedZone[zed] = zone or false
+            resolvedRules[zed] = rules or false
+            return zone, rules
+        end
+        if zone == false then return nil, nil end
+        return zone, resolvedRules[zed] or nil
+    end
     for i = 0, list:size() - 1 do
         local zed = list:get(i)
         if zed then
-            local zone, rules = S.resolveGroup(zed:getX(), zed:getY(), zed:getZ(), "zombies")
+            local zone, rules = zoneOf(zed)
             if zone and active[zone.id] and not isBandit(zed) then
                 counts[zone.id] = (counts[zone.id] or 0) + 1
             end
@@ -870,8 +932,8 @@ local function populationPass(players)
     local index = listSize > 0 and (profileCursor % listSize) or 0
     while visited < listSize and profileBudget > 0 do
         local zed = list:get(index)
-        if zed and not removedThisTick[zombieId(zed)] then
-            local zone, rules = S.resolveGroup(zed:getX(), zed:getY(), zed:getZ(), "zombies")
+        if zed and not wasRemovedThisTick(zed) then
+            local zone, rules = zoneOf(zed)
             if zone and active[zone.id] and not isBandit(zed) then
                 local ok, speedProfile = pcall(applyProfile, zed, rules, false)
                 if ok and speedProfile then
@@ -921,7 +983,7 @@ local function populationPass(players)
                 if #toRemove >= needed then break end
                 local zed = list:get(i)
                 if zed then
-                    local effective = S.resolveGroup(zed:getX(), zed:getY(), zed:getZ(), "zombies")
+                    local effective = zoneOf(zed)
                     if effective == zone and not isBandit(zed) then toRemove[#toRemove + 1] = zed end
                 end
             end
@@ -1030,7 +1092,7 @@ local function injectionPass(players)
     local profileBudget = 20
     for i = 0, list:size() - 1 do
         local zed = list:get(i)
-        if zed and not removedThisTick[zombieId(zed)] then
+        if zed and not wasRemovedThisTick(zed) then
             local zone, rules = S.resolveGroup(zed:getX(), zed:getY(), zed:getZ(), "zombies")
             if zone and active[zone.id] and not isBandit(zed) then
                 counts[zone.id] = (counts[zone.id] or 0) + 1
@@ -1095,6 +1157,32 @@ local function injectionPass(players)
     saveRuntime()
 end
 
+-- A pass that takes long enough to be felt as a server hitch is logged with
+-- its duration and the loaded zombie count (at most once every few minutes
+-- per pass), so a slow one can be traced from the server log.
+local SLOW_PASS_LOG_MS = 100
+local SLOW_PASS_LOG_INTERVAL_MS = 5 * 60 * 1000
+local slowPassLoggedAt = {}
+
+local function runPass(name, pass, players, now)
+    local startedAt = getTimestampMs()
+    local ok, err = pcall(pass, players)
+    if not ok then ZRZ.log("ERROR", "Zombie " .. name .. " engine: " .. tostring(err)) end
+    local elapsed = getTimestampMs() - startedAt
+    if elapsed >= SLOW_PASS_LOG_MS and now - (slowPassLoggedAt[name] or 0) >= SLOW_PASS_LOG_INTERVAL_MS then
+        slowPassLoggedAt[name] = now
+        local cell = players[1] and players[1]:getCell()
+        local list = cell and cell:getZombieList()
+        ZRZ.log("WARN", "Slow zombie " .. name .. " pass: " .. tostring(elapsed) .. "ms zombies="
+            .. tostring(list and list:size() or 0) .. " players=" .. tostring(#players))
+    end
+end
+
+-- At most ONE pass per tick.  They used to line up (the 1 s injection pass
+-- falls on the 5 s boundary tick, and every 45 s on the population tick too),
+-- and each sweeps the whole loaded zombie list, so the sweeps piled up into a
+-- single long tick.  A pass that is due while another one ran simply runs on
+-- the next tick (one server tick later); its own schedule is unchanged.
 Events.OnTick.Add(function()
     if not S.isReady() then return end
     pruneOrphanedZoneRuntime()
@@ -1103,22 +1191,20 @@ Events.OnTick.Add(function()
     if #players == 0 then return end
     local now = getTimestampMs()
     local cfg = settings()
-    for k in pairs(removedThisTick) do removedThisTick[k] = nil end
+    if removedThisTickCount > 0 then
+        for k in pairs(removedThisTick) do removedThisTick[k] = nil end
+        removedThisTickCount = 0
+    end
     if now >= nextBoundaryRun then
         nextBoundaryRun = now + cfg.boundaryMs
         updateZoneSeenTimes(players)
-        local ok, err = pcall(boundaryPass, players)
-        if not ok then ZRZ.log("ERROR", "Zombie boundary engine: " .. tostring(err)) end
-    end
-    if now >= nextInjectionRun then
+        runPass("boundary", boundaryPass, players, now)
+    elseif now >= nextInjectionRun then
         nextInjectionRun = now + cfg.injectionTickMs
-        local ok, err = pcall(injectionPass, players)
-        if not ok then ZRZ.log("ERROR", "Zombie injection engine: " .. tostring(err)) end
-    end
-    if now >= nextPopulationRun then
+        runPass("injection", injectionPass, players, now)
+    elseif now >= nextPopulationRun then
         nextPopulationRun = now + cfg.populationMs
-        local ok, err = pcall(populationPass, players)
-        if not ok then ZRZ.log("ERROR", "Zombie population engine: " .. tostring(err)) end
+        runPass("population", populationPass, players, now)
     end
 end)
 

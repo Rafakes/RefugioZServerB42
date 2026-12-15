@@ -193,6 +193,14 @@ option ZonesRefugioZOutposts.Enabled
     translation = ZRZ_Outposts_Enabled,
 }
 
+option ZonesRefugioZOutposts.OwnerOnlyInteraction
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_OwnerOnlyInteraction,
+}
+
 option ZonesRefugioZOutposts.AllowMultipleOutpostsPerFaction
 {
     type = boolean,
@@ -544,6 +552,26 @@ option ZonesRefugioZOutposts.NPCKeeperRepairPerScrap
     translation = ZRZ_Outposts_NPCKeeperRepairPerScrap,
 }
 
+option ZonesRefugioZOutposts.DepotMaxFuelLitres
+{
+    type = integer,
+    min = 0,
+    max = 1000,
+    default = 40,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_DepotMaxFuelLitres,
+}
+
+option ZonesRefugioZOutposts.DepotMaxScrap
+{
+    type = integer,
+    min = 0,
+    max = 200,
+    default = 10,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_DepotMaxScrap,
+}
+
 option ZonesRefugioZOutposts.NPCAggressorBanGameHours
 {
     type = integer,
@@ -610,4 +638,210 @@ option ZonesRefugioZOutposts.NPCClerkUpkeepRubyPerDay
     default = 15,
     page = ZonesRefugioZOutposts,
     translation = ZRZ_Outposts_NPCClerkUpkeepRubyPerDay,
+}
+
+option ZonesRefugioZCommerce.Enabled
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_Enabled,
+}
+
+option ZonesRefugioZCommerce.AllowPlayerClaims
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_AllowPlayerClaims,
+}
+
+option ZonesRefugioZCommerce.OnlyInsideZone
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_OnlyInsideZone,
+}
+
+option ZonesRefugioZCommerce.BaseSize
+{
+    type = integer,
+    min = 2,
+    max = 16,
+    default = 4,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_BaseSize,
+}
+
+option ZonesRefugioZCommerce.MaxSize
+{
+    type = integer,
+    min = 2,
+    max = 64,
+    default = 12,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_MaxSize,
+}
+
+option ZonesRefugioZCommerce.MaxStallsPerPlayer
+{
+    type = integer,
+    min = 0,
+    max = 20,
+    default = 1,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_MaxStallsPerPlayer,
+}
+
+option ZonesRefugioZCommerce.MinGapTiles
+{
+    type = integer,
+    min = 0,
+    max = 10,
+    default = 1,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_MinGapTiles,
+}
+
+option ZonesRefugioZCommerce.ClaimCost
+{
+    type = integer,
+    min = 0,
+    max = 100000000,
+    default = 500,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_ClaimCost,
+}
+
+option ZonesRefugioZCommerce.ExpandCostPerTile
+{
+    type = integer,
+    min = 0,
+    max = 100000000,
+    default = 50,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_ExpandCostPerTile,
+}
+
+option ZonesRefugioZCommerce.UpkeepPerTilePerDay
+{
+    type = integer,
+    min = 0,
+    max = 100000000,
+    default = 2,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_UpkeepPerTilePerDay,
+}
+
+option ZonesRefugioZCommerce.PrepaidDaysOnClaim
+{
+    type = integer,
+    min = 0,
+    max = 365,
+    default = 3,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_PrepaidDaysOnClaim,
+}
+
+option ZonesRefugioZCommerce.MaxPrepaidDays
+{
+    type = integer,
+    min = 1,
+    max = 365,
+    default = 30,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_MaxPrepaidDays,
+}
+
+option ZonesRefugioZCommerce.GraceDays
+{
+    type = integer,
+    min = 0,
+    max = 60,
+    default = 2,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_GraceDays,
+}
+
+option ZonesRefugioZCommerce.InactiveDays
+{
+    type = integer,
+    min = 0,
+    max = 365,
+    default = 14,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_InactiveDays,
+}
+
+option ZonesRefugioZCommerce.MaxPartners
+{
+    type = integer,
+    min = 0,
+    max = 10,
+    default = 3,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_MaxPartners,
+}
+
+option ZonesRefugioZCommerce.KitEnabled
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_KitEnabled,
+}
+
+option ZonesRefugioZCommerce.KitHours
+{
+    type = integer,
+    min = 1,
+    max = 720,
+    default = 24,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_KitHours,
+}
+
+option ZonesRefugioZCommerce.KitCooldownHours
+{
+    type = integer,
+    min = 0,
+    max = 720,
+    default = 12,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_KitCooldownHours,
+}
+
+option ZonesRefugioZCommerce.KitAnywhere
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_KitAnywhere,
+}
+
+option ZonesRefugioZCommerce.FairHours
+{
+    type = integer,
+    min = 1,
+    max = 168,
+    default = 2,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_FairHours,
+}
+
+option ZonesRefugioZCommerce.FairFreeUpkeep
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_FairFreeUpkeep,
+}
+
+option ZonesRefugioZCommerce.OwnerCanBuild
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZCommerce,
+    translation = ZRZ_Commerce_OwnerCanBuild,
 }

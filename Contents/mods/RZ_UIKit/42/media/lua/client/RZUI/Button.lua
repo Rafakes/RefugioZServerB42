@@ -44,6 +44,17 @@ local function iconPx()
     return T.fontH.body > 16 and 24 or 16
 end
 
+--- Largura que mostra o titulo inteiro (com o icone, se houver) na fonte atual do jogador.
+--- Use para botoes cujo texto muda com o idioma: RZUI.Button.fitWidth(getText("..."), "clock").
+function B.fitWidth(title, icon)
+    title = title or ""
+    local w = T.space.sm * 2 + D.textW(title, "body")
+    if icon then
+        w = w + iconPx() + (title ~= "" and T.space.xs or 0)
+    end
+    return math.ceil(w)
+end
+
 function B:prerender()
     local w, h = self.width, self.height
     local enabled = self.enable ~= false

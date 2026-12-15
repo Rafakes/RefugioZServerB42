@@ -462,17 +462,16 @@ local function countZombiesForOwnedOutposts()
     return counts
 end
 
+
+-- Called for every object on up to 41x41 squares when an outpost looks for a
+-- generator, so it avoids building two closures per object.
 local function isGeneratorObject(obj)
     if not obj then return false end
-    local okClass, resultClass = pcall(function()
-        return instanceof(obj, "IsoGenerator")
-    end)
+    local okClass, resultClass = pcall(instanceof, obj, "IsoGenerator")
     if okClass and resultClass then
         return true
     end
-    local okName, objectName = pcall(function()
-        return obj:getObjectName()
-    end)
+    local okName, objectName = pcall(obj.getObjectName, obj)
     if okName and objectName then
         objectName = string.lower(tostring(objectName))
         if string.find(objectName, "generator", 1, true) then
@@ -4912,8 +4911,56 @@ function onDisconnect(player)
     end
 end
 
-function onTick()
+-- Helpers of the minute maintenance, kept in one table: this file is close to
+-- Lua's limit of 200 locals in one chunk.
+local Tick = {
+    -- When one pass takes long enough to be felt as a server hitch it logs
+    -- where the time went (at most once every few minutes), so a slow outpost
+    -- tick can be traced from the server log.
+    SLOW_LOG_MS = 100,
+    SLOW_LOG_INTERVAL_MS = 5 * 60 * 1000,
+    lastSlowLogAt = 0,
+}
+
+-- Runs fn(...) inside a faction batch: the native faction list and each
+-- faction's aliases are read once for the whole pass instead of once per
+-- lookup (see ZRZ_OutpostFaction.lua).  Falls back to a plain call.
+function Tick.withFactionBatch(fn, ...)
+    local faction = ZRZ.Outposts and ZRZ.Outposts.Faction or nil
+    if faction and faction.withBatch then return faction.withBatch(fn, ...) end
+    return fn(...)
+end
+
+function Tick.now()
+    return getTimestampMs and getTimestampMs() or 0
+end
+
+function Tick.newClock()
+    local now = Tick.now()
+    return { startedAt = now, last = now, parts = {} }
+end
+
+function Tick.mark(clock, name, elapsedMs)
+    local now = Tick.now()
+    if elapsedMs == nil then
+        elapsedMs = now - clock.last
+        clock.last = now
+    end
+    clock.parts[#clock.parts + 1] = name .. "=" .. tostring(elapsedMs)
+end
+
+function Tick.report(clock, extra)
+    local now = Tick.now()
+    local total = now - clock.startedAt
+    if total < Tick.SLOW_LOG_MS then return end
+    if Tick.lastSlowLogAt > 0 and now - Tick.lastSlowLogAt < Tick.SLOW_LOG_INTERVAL_MS then return end
+    Tick.lastSlowLogAt = now
+    ZRZ.log("WARN", "Slow outpost tick: " .. tostring(total) .. "ms [" .. table.concat(clock.parts, " ") .. "] " .. tostring(extra or ""))
+end
+
+function Tick.maintenance()
     if not ready then return end
+    local clock = Tick.newClock()
     local opts = ZRZ.getOutpostSandboxOptions()
     local nowMs = getTimestampMs and getTimestampMs() or 0
     expireStaleFuelSessions(nowMs)
@@ -4951,6 +4998,8 @@ function onTick()
     local zombieSampleStartedAt = getTimestampMs and getTimestampMs() or 0
     local zombieCounts = countZombiesForOwnedOutposts()
     local zombieSampleFinishedAt = getTimestampMs and getTimestampMs() or zombieSampleStartedAt
+    Tick.mark(clock, "zombies")
+    local ownedMs, lootMs, outpostCount = 0, 0, 0
     if zombieSampleFinishedAt - zombieSampleStartedAt >= 100 then
         local cell = getCell()
         local zombies = cell and cell:getZombieList()
@@ -4960,7 +5009,11 @@ function onTick()
     end
     for id, runtime in pairs(state.outposts or {}) do
         local definition = state.definitions and state.definitions[id] or nil
+        local stageStartedAt = Tick.now()
+        outpostCount = outpostCount + 1
         local publicChanged, _, stateTouched = processOwnedOutpostTick(definition, runtime, opts, nowMs, zombieCounts[id])
+        local lootStartedAt = Tick.now()
+        ownedMs = ownedMs + (lootStartedAt - stageStartedAt)
         if stateTouched then
             softDirty = true
             dirtyOutpostIds[id] = true
@@ -4973,6 +5026,7 @@ function onTick()
             end
         end
         local lootChanged, lootStateTouched = processLootGenerationTick(definition, runtime, opts)
+        lootMs = lootMs + (Tick.now() - lootStartedAt)
         if lootStateTouched then
             softDirty = true
             dirtyOutpostIds[id] = true
@@ -4982,19 +5036,28 @@ function onTick()
             dirtyOutpostIds[id] = true
         end
     end
+    Tick.mark(clock, "owned", ownedMs)
+    Tick.mark(clock, "loot", lootMs)
+    clock.last = Tick.now()
     if processOnlineRubyTick(opts) then
         softDirty = true
     end
+    Tick.mark(clock, "ruby")
     -- Context snapshots also carry the player's faction identity. Refresh them
     -- once per minute so faction joins/leaves take effect without a reconnect.
     trackOnlinePlayerContexts()
+    Tick.mark(clock, "contexts")
     validateFactionOwnerships(changedIds)
+    Tick.mark(clock, "owners")
     validateContestBids(changedIds)
+    Tick.mark(clock, "bids")
     for id in pairs(changedIds) do dirtyOutpostIds[id] = true end
     if pruneDeadFactionRuntime() then
         softDirty = true
     end
+    Tick.mark(clock, "prune")
     for factionId in pairs(factionsToBroadcast) do broadcastFactionUpdate(factionId) end
+    Tick.mark(clock, "broadcast")
     local hasPublicChanges = H.hasTableEntries(changedIds)
     if hasPublicChanges then
         state.stateRevision = state.stateRevision + 1
@@ -5022,6 +5085,14 @@ function onTick()
         lastSoftPersistMs = nowMs
         softDirty = false
     end
+    Tick.mark(clock, "publish")
+    local players = getOnlinePlayers()
+    Tick.report(clock, "outposts=" .. tostring(outpostCount)
+        .. " players=" .. tostring(players and players:size() or 0))
+end
+
+function onTick()
+    Tick.withFactionBatch(Tick.maintenance)
 end
 
 -- Native faction removal does not provide a reliable server-side Lua event in
@@ -5035,7 +5106,7 @@ local function pollFactionOwnership()
     lastFactionOwnershipPollAt = now
 
     local changedIds = {}
-    validateFactionOwnerships(changedIds)
+    Tick.withFactionBatch(validateFactionOwnerships, changedIds)
     for outpostId in pairs(changedIds) do
         commit("faction_ownership_reconciled", nil, outpostId, "poll")
     end
@@ -5332,6 +5403,11 @@ ZRZ.Outposts.Server.awardFactionRuby = function(factionId, amount, statKey)
 end
 -- The linked generator, for the keeper who refuels and repairs it:
 -- generator (or nil), observed (false: its ground is not loaded).
+-- For the depot (ZRZ_OutpostDepot.lua): who may hand supplies in, and where.
+ZRZ.Outposts.Server.getOutpostState = getOutpostState
+ZRZ.Outposts.Server.outpostsEnabled = outpostsEnabled
+ZRZ.Outposts.Server.canPlayerManageOutpost = canPlayerManageOutpost
+ZRZ.Outposts.Server.playerInsideOutpost = playerInsideOutpost
 ZRZ.Outposts.Server.findLinkedGenerator = function(runtime)
     if isAdminPowered(runtime) then return nil, false end
     return findGeneratorObjectAt(runtime)

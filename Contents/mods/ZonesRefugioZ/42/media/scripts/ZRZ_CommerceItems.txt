@@ -1,0 +1,19 @@
+module ZonesRefugioZ
+{
+    imports
+    {
+        Base
+    }
+
+    /* Kit de Banca: monta um ponto comercial temporario (clique direito no item). */
+    item StallKit
+    {
+        DisplayCategory = Tool,
+        ItemType = base:normal,
+        DisplayName = Stall Kit,
+        Icon = ZRZStallKit,
+        Weight = 4.0,
+        Tooltip = Tooltip_ZRZ_StallKit,
+        WorldStaticModel = Tarp,
+    }
+}

@@ -394,6 +394,11 @@ end
 -- does not get a brand new item every time.
 local madeFor = {}
 
+-- Types no item can be made from (the unarmed marker NPCZ.Unarmed, a weapon
+-- from a mod that is gone). The engine logs "Couldn't find item" on every
+-- try, and equip runs on every body refresh, so such a type is tried once.
+local unmakeable = {}
+
 -- The weapon in the body's hand, and the variables our AnimSet nodes read
 -- to hold it. Runs on every machine: the hand of a zombie is drawn from
 -- what each machine puts there.
@@ -416,7 +421,11 @@ function A.equip(zed, weaponType, bodyKey)
     local key = tostring(bodyKey or "")
     local item = madeFor[key]
     if item == nil or typeOf(item) ~= weaponType then
-        item = makeItem(weaponType)
+        item = nil
+        if not unmakeable[weaponType] then
+            item = makeItem(weaponType)
+            if item == nil then unmakeable[weaponType] = true end
+        end
         madeFor[key] = item
     end
     if item == nil then

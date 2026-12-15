@@ -407,7 +407,8 @@ end
 
 -- Quadro ------------------------------------------------------------------------------------------
 
-function P:dock()
+-- nao chamar de "dock": o ISUIElement do B42.22 define o.dock = ISDock.None na instancia
+function P:dockToPage()
     local page = self.page
     if not page or not page:getIsVisible() or page.isCollapsed then
         self:setVisible(false)
@@ -495,7 +496,7 @@ function P:update()
         return
     end
 
-    if self.stateUI.docked then self:dock() end
+    if self.stateUI.docked then self:dockToPage() end
     if self.width ~= self.layoutW or self.height ~= self.layoutH then self:layoutAll() end
     if not self:getIsVisible() then return end
 

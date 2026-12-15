@@ -50,6 +50,29 @@ local function protectionBlocked(square, key)
     return rules and rules[key] == true
 end
 
+-- Excecoes por jogador: outros sistemas (o comercio, por exemplo) liberam uma
+-- regra num tile para quem pode. fn(playerObj, x, y, z, key) -> true libera.
+ZRZ.Protection = ZRZ.Protection or {}
+ZRZ.Protection.exceptions = ZRZ.Protection.exceptions or {}
+function ZRZ.Protection.addException(fn)
+    if type(fn) == "function" then table.insert(ZRZ.Protection.exceptions, fn) end
+end
+
+local function excepted(playerObj, x, y, z, key)
+    if not playerObj or x == nil then return false end
+    for _, fn in ipairs(ZRZ.Protection.exceptions) do
+        local ok, yes = pcall(fn, playerObj, x, y, z or 0, key)
+        if ok and yes == true then return true end
+    end
+    return false
+end
+
+local function exceptedAt(playerObj, square, key)
+    if not square then return false end
+    local ok, x, y, z = pcall(function() return square:getX(), square:getY(), square:getZ() end)
+    return ok and excepted(playerObj, x, y, z, key)
+end
+
 local function isAdminBypass(playerObj)
     if not playerObj then return false end
     local ok, result = pcall(function()
@@ -233,7 +256,8 @@ if ISBuildingObject then
                 return false
             end
         else
-            if rules and rules.noBuilding == true and self.sledgehammer == nil and self.cacheObject == nil then
+            if rules and rules.noBuilding == true and self.sledgehammer == nil and self.cacheObject == nil
+                and not excepted(playerObj, x, y, z, "noBuilding") then
                 halo(playerObj, getText("UI_ZRZ_ProtectionSayNoBuild"))
                 return false
             end
@@ -249,7 +273,8 @@ if ISBuildingObject then
             return false
         end
         local key = self.selectedSqDrop and "noPlacing" or "noBuilding"
-        if protectionBlocked(square, key) and self.sledgehammer == nil and self.cacheObject == nil then
+        if protectionBlocked(square, key) and self.sledgehammer == nil and self.cacheObject == nil
+            and not exceptedAt(playerObj, square, key) then
             halo(playerObj, getText(self.selectedSqDrop and "UI_ZRZ_ProtectionSayNoPlacing" or "UI_ZRZ_ProtectionSayNoBuild"))
             return false
         end
@@ -265,7 +290,8 @@ if ISBuildIsoEntity then
             halo(playerObj, getText("UI_ZRZ_SyncFailed"))
             return false
         end
-        if protectionBlocked(square, "noBuilding") and self.sledgehammer == nil and self.cacheObject == nil then
+        if protectionBlocked(square, "noBuilding") and self.sledgehammer == nil and self.cacheObject == nil
+            and not exceptedAt(playerObj, square, "noBuilding") then
             halo(playerObj, getText("UI_ZRZ_ProtectionSayNoBuild"))
             return false
         end
@@ -281,7 +307,7 @@ if buildUtil then
         local square = args[2]
         local playerObj = args[1] and args[1].player and getSpecificPlayer(args[1].player) or getSpecificPlayer(0)
         local _, rules = protectionAtSquare(square)
-        if rules and rules.noBuilding == true then
+        if rules and rules.noBuilding == true and not exceptedAt(playerObj, square, "noBuilding") then
             halo(playerObj, getText("UI_ZRZ_ProtectionSayNoBuild"))
             return false
         end
@@ -317,7 +343,8 @@ if ISDestroyStuffAction and ISDestroyStuffAction.isValid then
     local oldDestroyStuffIsValid = ISDestroyStuffAction.isValid
     function ISDestroyStuffAction:isValid()
         local _, rules = effectiveProtectionForPlayer(self.character)
-        if rules and rules.noDestruction == true then
+        local here = self.character and self.character.getSquare and self.character:getSquare() or nil
+        if rules and rules.noDestruction == true and not exceptedAt(self.character, here, "noDestruction") then
             halo(self.character, getText("UI_ZRZ_ProtectionSayNoDestruction"))
             return false
         end
@@ -329,7 +356,7 @@ if ISDestroyCursor and ISDestroyCursor.isValid then
     local oldDestroyCursorIsValid = ISDestroyCursor.isValid
     function ISDestroyCursor:isValid(square)
         if not square then return false end
-        if protectionBlocked(square, "noDestruction") then
+        if protectionBlocked(square, "noDestruction") and not exceptedAt(self.character, square, "noDestruction") then
             halo(self.character, getText("UI_ZRZ_ProtectionSayNoDestruction"))
             return false
         end

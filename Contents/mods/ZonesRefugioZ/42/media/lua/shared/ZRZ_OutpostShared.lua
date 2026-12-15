@@ -146,6 +146,12 @@ function ZRZ.defaultOutpostRuntimeState(definition)
             cycleHours = 12,
             lastGenerationWorldHour = 0,
         },
+        -- What the members handed in for the keeper to run the generator:
+        -- petrol in litres and electronics scrap (ZRZ_OutpostDepot.lua).
+        depot = {
+            fuel = 0,
+            parts = 0,
+        },
         contest = {
             open = false,
             bids = {},

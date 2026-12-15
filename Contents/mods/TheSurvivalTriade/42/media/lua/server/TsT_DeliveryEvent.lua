@@ -32,6 +32,12 @@ local DEFAULT_REWARD_DESCRIPTION = "Quem contribuir com as entregas ganha a prem
 local REWARD_CLAIM_WINDOW_HOURS = 48
 local REWARD_CLAIM_WINDOW = REWARD_CLAIM_WINDOW_HOURS * 3600
 
+-- Once the goal is met the HUD shows "Concluido!" for this long and then the
+-- cycle closes on its own (onTick) - no admin click needed any more. Closing
+-- is what starts the 48h claim window and frees the slot for the next
+-- scheduled occurrence (TsT_ChallengeCalendar skips while one is active).
+local AUTO_CLOSE_AFTER_COMPLETE = 5 * 60
+
 local function addEventHandler(eventName, handler)
     local event = Events and Events[eventName] or nil
     if event and event.Add then
@@ -520,6 +526,20 @@ local function onTick()
             broadcastAnnounce(
                 (state.config.title or DEFAULT_TITLE) .. " expirou sem completar a entrega (" .. totalDelivered .. "/" .. totalNeeded .. ").",
                 200, 120, 120)
+            syncAllPlayersPersonalized()
+        end
+    end
+
+    -- Goal met: keep "Concluido!" on screen briefly, then close by itself.
+    -- Also rescues a cycle left stuck "concluido" by an older version.
+    if state.active and state.completed then
+        if not state.completedAt then state.completedAt = now end
+        if now >= (tonumber(state.completedAt) or now) + AUTO_CLOSE_AFTER_COMPLETE then
+            closeCycle(state, now)
+            local hasPending = not isEmptyTable(state.pendingRewards)
+            broadcastAnnounce((state.config.title or DEFAULT_TITLE) .. " encerrado automaticamente." ..
+                (hasPending and (" Quem tem premiacao pendente tem " .. tostring(REWARD_CLAIM_WINDOW_HOURS) ..
+                    "h para resgatar na aba Evento do mod de missoes.") or ""), 245, 205, 90)
             syncAllPlayersPersonalized()
         end
     end

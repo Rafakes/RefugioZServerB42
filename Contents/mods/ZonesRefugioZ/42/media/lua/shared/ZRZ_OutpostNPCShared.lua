@@ -419,6 +419,8 @@ function ZRZ.getOutpostNPCOptions()
     local refuelBelow = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "NPCKeeperRefuelBelowPercent")
     local repairBelow = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "NPCKeeperRepairBelowPercent")
     local repairPerScrap = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "NPCKeeperRepairPerScrap")
+    local depotFuel = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "DepotMaxFuelLitres")
+    local depotParts = ZRZ.getSandboxOption("ZonesRefugioZOutposts", "DepotMaxScrap")
     return {
         clerkHireRubyCost = math.floor(ZRZ.clamp(clerkHire, 0, 1000000, 150)),
         clerkUpkeepRubyPerDay = math.floor(ZRZ.clamp(clerkUpkeep, 0, 1000000, 15)),
@@ -438,6 +440,9 @@ function ZRZ.getOutpostNPCOptions()
         refuelBelowPercent = tonumber(ZRZ.clamp(refuelBelow, 1, 99, 30)) or 30,
         repairBelowPercent = tonumber(ZRZ.clamp(repairBelow, 1, 99, 60)) or 60,
         repairPerScrap = tonumber(ZRZ.clamp(repairPerScrap, 1, 50, 6)) or 6,
+        -- The outpost depot's ceilings (0 switches that supply off).
+        depotMaxFuelLitres = tonumber(ZRZ.clamp(depotFuel, 0, 1000, 40)) or 40,
+        depotMaxScrap = math.floor(ZRZ.clamp(depotParts, 0, 200, 10)),
     }
 end
 

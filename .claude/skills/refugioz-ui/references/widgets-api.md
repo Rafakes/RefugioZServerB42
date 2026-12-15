@@ -64,6 +64,7 @@ self:addChild(b)
 - `kind`: `neutral` (padrão) · `primary` (contorno vermelho; um por tela) · `danger` (contorno e texto `bad`) · `ghost` (sem corpo; aparece no hover; ótimo para botão só de ícone).
 - Clique, som, tooltip (`b.tooltip = ...`), `setEnable(false)`, `setRepeatWhilePressed` e joypad são os do `ISButton`. Só o desenho é do kit; corpo sempre neutro.
 - Título é truncado com "..." se não couber. `b:setKind(k)`, `b:setIcon(nome)`. Botão só de ícone: título `""`.
+- **Largura pelo texto:** `RZUI.Button.fitWidth(titulo, icone)` dá a largura que mostra o título inteiro na fonte atual do jogador. Use em barras de botões cujo texto muda com o idioma (em inglês e com fonte grande um botão de largura fixa corta o texto).
 
 ## Abas — `RZUI.TabBar` (deriva de `ISPanel`, altura `T.btnH`)
 

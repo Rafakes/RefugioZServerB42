@@ -23,7 +23,7 @@ Bridge.Queue = {}
 Bridge.Sequence = 0
 Bridge.Dropped = 0
 Bridge.BootId = tostring(os.time())
--- getFileWriter only accepts a whitelist of extensions; ".jsonl" is refused
+-- The file writer only accepts a whitelist of extensions; ".jsonl" is refused
 -- and returns nil, while ".txt" in the same directory works.  The content is
 -- still one JSON object per line.
 Bridge.FileName = "discord-queue.txt"
@@ -229,7 +229,7 @@ function Bridge.flush()
         Bridge.Queue = queue
     end
 
-    local path = "/" .. NoCheat.Log.Root .. "/" .. dayText() .. "/" .. Bridge.FileName
+    local path = NoCheat.Log.Root .. "/" .. dayText() .. "/" .. Bridge.FileName
     -- Reports the first few failures, then backs off: a broken path does not
     -- fix itself and the retry would otherwise flood the server log.
     local function noteFailure(reason)
@@ -243,9 +243,9 @@ function Bridge.flush()
         requeue()
     end
 
-    local okWriter, writer = pcall(getFileWriter, path, true, true)
-    if not okWriter or not writer then
-        noteFailure(okWriter and "getFileWriter returned nil" or writer)
+    local writer, openError = NoCheat.openFileWriter(path, true)
+    if not writer then
+        noteFailure(openError or "writer returned nil")
         return false
     end
 
