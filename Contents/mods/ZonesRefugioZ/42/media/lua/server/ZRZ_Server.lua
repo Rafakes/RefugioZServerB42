@@ -820,3 +820,7 @@ Events.OnTick.Add(onTick)
 if Events.OnDisconnect then Events.OnDisconnect.Add(onDisconnect) end
 
 ZRZ.log("INFO", "Server module v" .. ZRZ.VERSION .. " loaded")
+
+-- Player commerce (individual files). Required after the events above so
+-- the zone store is loaded before commerce mirrors its stalls into it.
+require "ZRZ_CommerceServer"

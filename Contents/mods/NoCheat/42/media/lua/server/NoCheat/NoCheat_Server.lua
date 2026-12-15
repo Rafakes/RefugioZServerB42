@@ -424,10 +424,10 @@ local function writeLines(category, lines)
     if type(lines) ~= "table" or #lines == 0 then
         return true
     end
-    local path = "/" .. NoCheat.Log.Root .. "/" .. dayText() .. "/" .. NoCheat.safeFilePart(category, 40) .. ".log"
-    local okWriter, writer = pcall(getFileWriter, path, true, true)
-    if not okWriter or not writer then
-        print("[NoCheat][ERROR] Unable to open log file '" .. path .. "': " .. tostring(writer))
+    local path = NoCheat.Log.Root .. "/" .. dayText() .. "/" .. NoCheat.safeFilePart(category, 40) .. ".log"
+    local writer, openError = NoCheat.openFileWriter(path, true)
+    if not writer then
+        print("[NoCheat][ERROR] Unable to open log file '" .. path .. "': " .. tostring(openError))
         return false
     end
 
@@ -2236,17 +2236,18 @@ end
 -- trace an item-spawning cheat leaves, whatever menu it uses and however much
 -- (or little, 0 kg vouchers) it weighs.
 --
--- Both lists live in Zomboid/Lua/NoCheat/ so the server owner edits them
+-- Both lists live in Zomboid/mod_storage/nocheat/NoCheat/ (older builds:
+-- Zomboid/Lua/NoCheat/, still read as a fallback) so the server owner edits them
 -- without republishing the mod; they are re-read every few minutes.
 
 local OriginFiles = {
-    origins = "/NoCheat/origens.txt",
-    tracked = "/NoCheat/itens_rastreados.txt"
+    origins = "NoCheat/origens.txt",
+    tracked = "NoCheat/itens_rastreados.txt"
 }
 
 local function readConfigLines(path)
-    local okReader, reader = pcall(getFileReader, path, false)
-    if not okReader or not reader then
+    local reader = NoCheat.openFileReader(path)
+    if not reader then
         return nil
     end
     local lines = {}
@@ -2262,9 +2263,9 @@ local function readConfigLines(path)
 end
 
 local function writeConfigLines(path, lines)
-    local okWriter, writer = pcall(getFileWriter, path, true, false)
-    if not okWriter or not writer then
-        print("[NoCheat][ERROR] Unable to create '" .. path .. "': " .. tostring(writer))
+    local writer, openError = NoCheat.openFileWriter(path, false)
+    if not writer then
+        print("[NoCheat][ERROR] Unable to create '" .. path .. "': " .. tostring(openError))
         return
     end
     pcall(function()
@@ -3708,7 +3709,7 @@ if NoCheat.isEnabled() then
         print("[NoCheat] Events.OnDisconnect indisponivel neste ambiente; usando limpeza periodica a cada " .. tostring(NoCheat.Const.StatePruneSeconds) .. "s.")
     end
     if NoCheatBridge and NoCheatBridge.Enabled then
-        print("[NoCheat] Discord bridge enabled. Queue: Zomboid/Lua/" .. NoCheat.Log.Root .. "/" .. dayText() .. "/" .. NoCheatBridge.FileName)
+        print("[NoCheat] Discord bridge enabled. Queue: Zomboid/mod_storage/nocheat/" .. NoCheat.Log.Root .. "/" .. dayText() .. "/" .. NoCheatBridge.FileName)
     end
     emit(nil, "system", "mod_loaded", "info", "NoCheat server logger loaded.", {
         version = "1.7.1"

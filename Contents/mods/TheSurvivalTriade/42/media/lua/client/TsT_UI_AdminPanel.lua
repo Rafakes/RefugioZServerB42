@@ -1292,7 +1292,7 @@ local function renderWeekendTab(cp)
 
     local y = addSection(cp, 0, "Status: " .. ellipsizeText(w.title or "Desafio Global", FONT_SECTION, cp:getWidth() - 160))
     local statusText
-    if w.active and w.completed then statusText = "EM ANDAMENTO - meta atingida, aguardando o admin encerrar"
+    if w.active and w.completed then statusText = "EM ANDAMENTO - meta atingida, encerra sozinho em 5 min"
     elseif w.active then statusText = "EM ANDAMENTO"
     else statusText = "PARADO" end
     y = addHint(cp, y, statusText)
@@ -1427,7 +1427,7 @@ local function renderFishingTab(cp)
 
     local y = addSection(cp, 0, "Status: " .. ellipsizeText(f.title or "Torneio de Pesca", FONT_SECTION, cp:getWidth() - 160))
     local statusText
-    if f.active and f.completed then statusText = "EM ANDAMENTO - meta atingida, aguardando o admin encerrar"
+    if f.active and f.completed then statusText = "EM ANDAMENTO - meta atingida, encerra sozinho em 5 min"
     elseif f.active then statusText = "EM ANDAMENTO"
     else statusText = "PARADO" end
     y = addHint(cp, y, statusText)
@@ -1563,7 +1563,7 @@ local function renderDeliveryTab(cp)
 
     local y = addSection(cp, 0, "Status: " .. ellipsizeText(d.title or "Entrega Global", FONT_SECTION, cp:getWidth() - 160))
     local statusText
-    if d.active and d.completed then statusText = "EM ANDAMENTO - tudo entregue, aguardando o admin encerrar"
+    if d.active and d.completed then statusText = "EM ANDAMENTO - tudo entregue, encerra sozinho em 5 min"
     elseif d.active then statusText = "EM ANDAMENTO"
     else statusText = "PARADO" end
     y = addHint(cp, y, statusText)
@@ -1679,7 +1679,7 @@ local function renderNpcHuntTab(cp)
 
     local y = addSection(cp, 0, "Status: " .. ellipsizeText(w.title or "Cacada Global", FONT_SECTION, cp:getWidth() - 160))
     local statusText
-    if w.active and w.completed then statusText = "EM ANDAMENTO - meta atingida, aguardando o admin encerrar"
+    if w.active and w.completed then statusText = "EM ANDAMENTO - meta atingida, encerra sozinho em 5 min"
     elseif w.active then statusText = "EM ANDAMENTO"
     else statusText = "PARADO" end
     y = addHint(cp, y, statusText)

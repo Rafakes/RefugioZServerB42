@@ -95,7 +95,7 @@ grants items from these mods, which must be enabled too (a missing one makes tha
 - **Spiffomon** (`SPF.SpiffoBox`, mod id `Spiffomon3DB42`): days 7, 14, 24;
 - **Survival Journal Z**: Basic Journal day 12, Advanced Journal day 21;
 - **RefugeZ Capes** (`RefugeZCapes.*`, mod id `RefugeZCapes`): Eclipse cape day 19, Demon Wings (red/black) day 28.
-- **Cold Arms Of China & TAC** (mod id `ColdArmsOfChina - TAC`, items in module `Base`): Combat Knife day 5,
+- **Cold Arms Of China & TAC** (mod id `ColdArmsOfChina-TAC`, items in module `Base`): Combat Knife day 5,
   Tactical Machete day 9, Tactical Axe + whetstone day 15, Combat Sword (one-handed) day 25. `grantItems` rolls the whole bundle back if any entry fails to spawn, so an
 unknown item type makes that day unclaimable (with a chat notice) rather than handing out a partial kit.
 

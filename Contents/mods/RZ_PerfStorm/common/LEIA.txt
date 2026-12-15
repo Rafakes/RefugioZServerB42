@@ -1,0 +1,1 @@
+Pasta exigida pelo Storm (catalogModDir procura <mod>/common).

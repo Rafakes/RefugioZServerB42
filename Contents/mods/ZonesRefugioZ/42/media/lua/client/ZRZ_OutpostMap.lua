@@ -25,6 +25,12 @@ ZRZ._outpostMapLoaded = true
 ZRZ.Outposts = ZRZ.Outposts or {}
 ZRZ.Outposts.Map = ZRZ.Outposts.Map or {}
 local Map = ZRZ.Outposts.Map
+-- Other map layers (player commerce pins) plug in here so they draw before
+-- the hover card instead of wrapping ISWorldMap.render on top of it:
+--   Map.overlays  fn(map)        drawn after the outpost icons
+--   Map.pickers   fn(mx, my)     -> card model | nil, tried before outposts
+Map.overlays = Map.overlays or {}
+Map.pickers = Map.pickers or {}
 
 local TEXTURE_DIR = "media/ui/ZonesRefugioZ/Outposts/"
 local KNOWN_TYPES = {
@@ -290,6 +296,15 @@ local function renderOutpostIcons(map)
     map:clearStencilRect()
 end
 
+--- Card under the mouse from any registered layer, else from the outposts.
+local function pickAny(mx, my)
+    for _, picker in ipairs(Map.pickers) do
+        local ok, model = pcall(picker, mx, my)
+        if ok and model then return model end
+    end
+    return Map.pick(mx, my)
+end
+
 --- Outpost icon under a point of the map panel (the nearest when two overlap)
 --- -> card model, or nil. Only icons drawn in the current frame count.
 function Map.pick(mx, my)
@@ -320,12 +335,19 @@ local function installOverlay()
             pcall(function() self:clearStencilRect() end)
             ZRZ.debug("Outpost map overlay error: " .. tostring(err))
         end
+        for _, overlay in ipairs(Map.overlays) do
+            local okLayer, errLayer = pcall(overlay, self)
+            if not okLayer then
+                pcall(function() self:clearStencilRect() end)
+                ZRZ.debug("Map layer error: " .. tostring(errLayer))
+            end
+        end
         -- Hover card, last so it sits over zones and icons. This wrap is the
         -- outermost of the mod (this file loads after ZRZ_Client.lua).
         local tip = ZRZ.MapTooltip
         if tip and tip.render then
             local entries = ZRZ.Client and ZRZ.Client.getMapOverlayEntries and ZRZ.Client.getMapOverlayEntries() or nil
-            tip.render(self, entries, Map.pick)
+            tip.render(self, entries, pickAny)
         end
     end
 end

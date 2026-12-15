@@ -11,7 +11,43 @@ local function safeCall(obj, methodName)
     return nil
 end
 
-local function factionObjectFromPlayer(player)
+-- Batch cache.  A server maintenance pass (the outpost minute tick, the
+-- ownership poll) asks about the same factions dozens of times: every owned
+-- outpost, every bid, every online player and every remembered faction record
+-- resolves through the native list, and each answer walked that whole list
+-- calling Java getters.  The native faction list cannot change while one Lua
+-- pass runs (faction packets are handled between ticks), so inside a batch the
+-- list, each faction's aliases/ids/members and each player's faction object are
+-- read once.  Outside a batch nothing is cached and every call reads the
+-- engine, exactly as before.
+local batch = nil
+
+local NIL = {}
+
+local function batchSlot(faction)
+    local slot = batch.byFaction[faction]
+    if not slot then
+        slot = {}
+        batch.byFaction[faction] = slot
+    end
+    return slot
+end
+
+-- Memoizes a single-value getter of a faction object for the current batch.
+local function cachedFactionValue(faction, field, compute)
+    if not batch or not faction then return compute(faction) end
+    local slot = batchSlot(faction)
+    local value = slot[field]
+    if value == nil then
+        value = compute(faction)
+        slot[field] = value == nil and NIL or value
+        return value
+    end
+    if value == NIL then return nil end
+    return value
+end
+
+local function readPlayerFaction(player)
     local ok, faction = pcall(function()
         return Faction and Faction.getPlayerFaction and Faction.getPlayerFaction(player)
     end)
@@ -19,7 +55,19 @@ local function factionObjectFromPlayer(player)
     return nil
 end
 
-local function nativeFactionIdFromObject(faction)
+local function factionObjectFromPlayer(player)
+    if not batch or not player then return readPlayerFaction(player) end
+    local faction = batch.byPlayer[player]
+    if faction == nil then
+        faction = readPlayerFaction(player)
+        batch.byPlayer[player] = faction == nil and NIL or faction
+        return faction
+    end
+    if faction == NIL then return nil end
+    return faction
+end
+
+local function readNativeFactionId(faction)
     if not faction then return nil end
     local id = safeCall(faction, "getID")
     if id ~= nil and tostring(id) ~= "" then
@@ -59,7 +107,11 @@ local function nativeFactionIdFromObject(faction)
     return nil
 end
 
-local function factionTagFromObject(faction)
+local function nativeFactionIdFromObject(faction)
+    return cachedFactionValue(faction, "nativeId", readNativeFactionId)
+end
+
+local function readFactionTag(faction)
     local id = safeCall(faction, "getTag")
     if id and tostring(id) ~= "" then
         return ZRZ.trim(id, 64)
@@ -67,7 +119,11 @@ local function factionTagFromObject(faction)
     return nil
 end
 
-local function factionNameFromObject(faction)
+local function factionTagFromObject(faction)
+    return cachedFactionValue(faction, "tag", readFactionTag)
+end
+
+local function readFactionName(faction)
     local name = safeCall(faction, "getName")
     if name and tostring(name) ~= "" then
         return ZRZ.trim(name, 64)
@@ -75,7 +131,11 @@ local function factionNameFromObject(faction)
     return nil
 end
 
-local function factionOwnerNameFromObject(faction)
+local function factionNameFromObject(faction)
+    return cachedFactionValue(faction, "name", readFactionName)
+end
+
+local function readFactionOwnerName(faction)
     local owner = safeCall(faction, "getOwner")
     if owner and tostring(owner) ~= "" then
         return ZRZ.trim(owner, 64)
@@ -87,7 +147,11 @@ local function factionOwnerNameFromObject(faction)
     return nil
 end
 
-local function listAllFactions()
+local function factionOwnerNameFromObject(faction)
+    return cachedFactionValue(faction, "owner", readFactionOwnerName)
+end
+
+local function readAllFactions()
     local ok, list = pcall(function()
         if Faction and Faction.getFactions then return Faction.getFactions() end
         return nil
@@ -113,6 +177,13 @@ local function listAllFactions()
     end
 
     return result
+end
+
+-- Callers only iterate the result, so inside a batch the same table is shared.
+local function listAllFactions()
+    if not batch then return readAllFactions() end
+    if not batch.factions then batch.factions = readAllFactions() end
+    return batch.factions
 end
 
 -- The native faction list is deserialized together with the map metagrid, which
@@ -155,7 +226,7 @@ local function aliasKey(prefix, value)
     return tostring(prefix) .. ":" .. string.lower(normalized)
 end
 
-local function collectFactionAliases(faction)
+local function readFactionAliases(faction)
     local aliases = {}
     local tag = factionTagFromObject(faction)
     local name = factionNameFromObject(faction)
@@ -171,6 +242,19 @@ local function collectFactionAliases(faction)
     if founderKey then aliases[founderKey] = true end
 
     return aliases, tag, name, founder
+end
+
+-- The alias table is only read by its callers, never changed, so it is safe to
+-- hand the same one out for the whole batch.
+local function collectFactionAliases(faction)
+    if not batch or not faction then return readFactionAliases(faction) end
+    local slot = batchSlot(faction)
+    if not slot.aliases then
+        local aliases, tag, name, founder = readFactionAliases(faction)
+        slot.aliases = { aliases, tag, name, founder }
+    end
+    local a = slot.aliases
+    return a[1], a[2], a[3], a[4]
 end
 
 local function applyAliases(registry, stableId, aliases)
@@ -287,7 +371,7 @@ local function resolveFactionById(factionId)
     return resolveStableFactionById(factionId)
 end
 
-local function collectFactionMemberNames(faction)
+local function readFactionMemberNames(faction)
     local out = {}
     local seen = {}
     if not faction then return out end
@@ -324,8 +408,47 @@ local function collectFactionMemberNames(faction)
     return out
 end
 
+-- Callers may keep or change the list they get, so each one gets its own copy.
+local function collectFactionMemberNames(faction)
+    if not batch or not faction then return readFactionMemberNames(faction) end
+    local slot = batchSlot(faction)
+    if not slot.members then slot.members = readFactionMemberNames(faction) end
+    local copy = {}
+    for i = 1, #slot.members do copy[i] = slot.members[i] end
+    return copy
+end
+
 ZRZ.Outposts = ZRZ.Outposts or {}
 ZRZ.Outposts.Faction = ZRZ.Outposts.Faction or {}
+
+-- Opens a batch (nested calls are counted).  Always pair with endBatch(), even
+-- when the work errors: ZRZ.Outposts.Faction.withBatch() does that for you.
+ZRZ.Outposts.Faction.beginBatch = function()
+    if batch then
+        batch.depth = batch.depth + 1
+    else
+        batch = { depth = 1, byFaction = {}, byPlayer = {}, factions = nil }
+    end
+end
+
+ZRZ.Outposts.Faction.endBatch = function()
+    if not batch then return end
+    batch.depth = batch.depth - 1
+    if batch.depth <= 0 then batch = nil end
+end
+
+-- Runs fn(...) inside a batch and closes it even when fn raises; the error is
+-- raised again afterwards with its original message.
+ZRZ.Outposts.Faction.withBatch = function(fn, ...)
+    ZRZ.Outposts.Faction.beginBatch()
+    local ok, err = pcall(fn, ...)
+    ZRZ.Outposts.Faction.endBatch()
+    if not ok then error(err, 0) end
+end
+
+ZRZ.Outposts.Faction.inBatch = function()
+    return batch ~= nil
+end
 
 ZRZ.Outposts.Faction.resolvePlayerFaction = function(player)
     local faction = factionObjectFromPlayer(player)

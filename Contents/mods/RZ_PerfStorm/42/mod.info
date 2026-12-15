@@ -1,0 +1,14 @@
+name=RZ Perf Storm
+id=RZ_PerfStorm
+description=Monitor de desempenho do SERVIDOR para admins (Build 42 + Storm). Mostra quais funcoes Lua de cada mod
+description=mais pesam no servidor, comandos cliente/servidor, Global ModData, carregamento de quadrados e
+description=TPS/tick/memoria, numa janela aberta pelo painel de admin.
+description=
+description=Lado Java: mod Storm (RZ_PerfStorm.jar nesta pasta), so no servidor. Cliente: Lua puro, sem ZombieBuddy
+description=nem Storm. Porte da parte de servidor do ZBGamePerf (P_menta / Zed, licenca MIT).
+author=Refugio Z
+require=RZ_UIKit
+tags=Build 42,Multiplayer,Admin
+pzversion=42
+versionMin=42.0.2
+modversion=1.0.0

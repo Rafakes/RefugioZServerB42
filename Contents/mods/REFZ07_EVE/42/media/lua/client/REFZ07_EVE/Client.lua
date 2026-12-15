@@ -1047,7 +1047,36 @@ function UI:renderCalendar(m)
             local chipGap = 3
             local chipX, chipW = x + T.space.xs, cellW - 2 * T.space.xs
             local listTop = y + T.space.xs + T.fontH.body + T.space.xs
-            local fit = max(1, floor((y + cellH - T.space.xs - listTop + chipGap) / (chipH + chipGap)))
+            -- Thumbnail of the day's featured event (first one still running or ahead,
+            -- else the first) between the day number and the chips: the art tells the
+            -- kind of event at a glance. Width of the chips, true aspect of the art;
+            -- skipped when the cell is too short to keep at least one chip under it.
+            local featured = dayEvents[1]
+            for _, event in ipairs(dayEvents) do
+                local endEpoch = eventEndEpoch(event)
+                if not (endEpoch and endEpoch < now) then featured = event; break end
+            end
+            local banner = eventBanner(featured)
+            if banner then
+                local tw, th = banner:getWidth(), banner:getHeight()
+                local bh = (tw and tw > 0) and floor(chipW * th / tw) or floor(chipW * 0.47)
+                if listTop + bh + T.space.xs + chipH <= y + cellH - T.space.xs then
+                    local fEnd = eventEndEpoch(featured)
+                    local fEnded = fEnd and fEnd < now
+                    self:drawTextureScaled(banner, chipX, listTop, chipW, bh, fEnded and 0.4 or 1, 1, 1, 1)
+                    D.outline(self, chipX, listTop, chipW, bh, "chip", "border", 0.8)
+                    if #dayEvents > 1 then
+                        -- event count over the art's corner, so a busy day reads as busy
+                        local badge = tostring(#dayEvents)
+                        local bw = D.textW(badge, "meta") + 2 * T.space.xs
+                        local bx, by = chipX + chipW - bw - 2, listTop + 2
+                        D.fill(self, bx, by, bw, chipH, "chip", "content", 0.85)
+                        D.text(self, badge, bx + floor(bw / 2), by + floor((chipH - T.fontH.meta) / 2), "text", "meta", "center")
+                    end
+                    listTop = listTop + bh + T.space.xs
+                end
+            end
+            local fit =max(1, floor((y + cellH - T.space.xs - listTop + chipGap) / (chipH + chipGap)))
             local shown = (#dayEvents > fit) and (fit - 1) or #dayEvents
             for index = 1, shown do
                 local event = dayEvents[index]

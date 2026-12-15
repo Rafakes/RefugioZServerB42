@@ -48,6 +48,12 @@ local DEFAULT_GOAL = 3000
 local REWARD_CLAIM_WINDOW_HOURS = 48
 local REWARD_CLAIM_WINDOW = REWARD_CLAIM_WINDOW_HOURS * 3600
 
+-- Once the goal is met the HUD shows "Concluido!" for this long and then the
+-- cycle closes on its own (onTick) - no admin click needed any more. Closing
+-- is what starts the 48h claim window and frees the slot for the next
+-- scheduled occurrence (TsT_ChallengeCalendar skips while one is active).
+local AUTO_CLOSE_AFTER_COMPLETE = 5 * 60
+
 -- Warns instead of failing silently: sibling modules (TsT_EventManager,
 -- TsT_FactionManager) already log "Events.X indisponivel neste ambiente" for
 -- events that do not exist server-side in this build, and this file was
@@ -689,10 +695,9 @@ local function purgeExpiredData(state, now)
     return removed, wiped
 end
 
--- Completion leaves state.active == true on purpose (same as before this
--- reform): the HUD keeps showing "concluido" until the admin explicitly
--- stops the cycle from the admin panel, which is when they'd also flip on
--- any manual bonus (e.g. double XP). Reward items are queued for manual claim
+-- Completion leaves state.active == true for AUTO_CLOSE_AFTER_COMPLETE so the
+-- HUD can show "concluido"; onTick then closes the cycle by itself (the admin
+-- can still close it sooner). Reward items are queued for manual claim
 -- (aba Evento, TsT_UI_MissionBoard.lua) rather than handed out immediately -
 -- so a contributor who logs off before claiming still gets it later.
 local function completeCycle(state)
@@ -707,7 +712,7 @@ local function completeCycle(state)
         or ""
     broadcastAnnounce(
         (state.config.title or DEFAULT_TITLE) .. " CONCLUIDO! " .. (state.progress.kills or 0) .. "/" .. (state.config.goal or DEFAULT_GOAL) ..
-        " zumbis eliminados." .. claimHint .. " Peca ao admin para encerrar e liberar o bonus combinado (ex.: XP em dobro)!",
+        " zumbis eliminados." .. claimHint .. "",
         245, 205, 90)
     syncAllPlayersPersonalized()
 end
@@ -777,6 +782,20 @@ local function onTick()
     -- Housekeeping first: expired rewards, and a closed cycle whose whole
     -- window has passed, are deleted here once a minute - so the signature
     -- check below already reflects the cleaned-up state.
+    -- Goal met: keep "Concluido!" on screen briefly, then close by itself.
+    -- Also rescues a cycle left stuck "concluido" by an older version.
+    if state.active and state.completed then
+        if not state.completedAt then state.completedAt = now end
+        if now >= (tonumber(state.completedAt) or now) + AUTO_CLOSE_AFTER_COMPLETE then
+            closeCycle(state, now)
+            local hasPending = not isEmptyTable(state.pendingRewards)
+            broadcastAnnounce((state.config.title or DEFAULT_TITLE) .. " encerrado automaticamente." ..
+                (hasPending and (" Quem tem premiacao pendente tem " .. tostring(REWARD_CLAIM_WINDOW_HOURS) ..
+                    "h para resgatar na aba Evento do mod de missoes.") or ""), 245, 205, 90)
+            syncAllPlayersPersonalized()
+        end
+    end
+
     purgeExpiredData(state, now)
 
     cachedCounting = state.active == true and state.completed ~= true

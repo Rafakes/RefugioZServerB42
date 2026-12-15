@@ -539,6 +539,65 @@ function NoCheat.safeFilePart(value, maxLen)
     return text
 end
 
+-- File access.  Current B42 builds route getFileReader/getFileWriter through
+-- the mod storage (Zomboid/mod_storage/nocheat/), which refuses absolute names:
+-- "/NoCheat/x.txt" throws "Invalid storage file name".  Names here are always
+-- relative ("NoCheat/origens.txt"); reading still falls back to the old copy in
+-- Zomboid/Lua/ when the mod storage has none, so edited lists are kept.
+local function storageName(name)
+    return (tostring(name or ""):gsub("\\", "/"):gsub("^/+", ""))
+end
+
+local function modStorage()
+    if type(getModStorage) ~= "function" then
+        return nil
+    end
+    local ok, storage = pcall(getModStorage)
+    if ok then
+        return storage
+    end
+    return nil
+end
+
+function NoCheat.openFileReader(name)
+    name = storageName(name)
+    local storage = modStorage()
+    if storage then
+        local ok, reader = pcall(function() return storage:reader(name) end)
+        if ok then
+            return reader
+        end
+        return nil, reader
+    end
+    local ok, reader = pcall(getFileReader, "/" .. name, false)
+    if ok then
+        return reader
+    end
+    return nil, reader
+end
+
+function NoCheat.openFileWriter(name, append)
+    name = storageName(name)
+    local storage = modStorage()
+    if storage then
+        local ok, writer = pcall(function()
+            if append then
+                return storage:appender(name)
+            end
+            return storage:writer(name)
+        end)
+        if ok then
+            return writer
+        end
+        return nil, writer
+    end
+    local ok, writer = pcall(getFileWriter, "/" .. name, true, append == true)
+    if ok then
+        return writer
+    end
+    return nil, writer
+end
+
 function NoCheat.boolText(value)
     if value == true or tostring(value) == "true" then
         return "true"

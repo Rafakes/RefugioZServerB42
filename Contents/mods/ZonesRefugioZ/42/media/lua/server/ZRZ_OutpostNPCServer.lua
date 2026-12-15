@@ -654,7 +654,8 @@ local function auditGenerator(tag, record, generator, extra)
     end
 end
 
--- The keeper looks after the linked generator with what the owners handed
+-- The keeper looks after the linked generator with what the owners left in
+-- the outpost depot (ZRZ_OutpostDepot.lua) first, then with what they handed
 -- them (NPCZ inventory, the kinds ZRZ_OutpostNPCShared registers): below
 -- NPCKeeperRefuelBelowPercent of fuel they fill it from the petrol they
 -- carry, below NPCKeeperRepairBelowPercent of condition they put electronics
@@ -671,7 +672,13 @@ local function tendGenerator(S, API, outpostId, runtime, record, options, hours)
     local okMax, maxFuel = pcall(function() return generator:getMaxFuel() end)
     fuel, maxFuel = tonumber(fuel) or 0, tonumber(maxFuel) or 0
     if okFuel and okMax and maxFuel > 0 and fuel < maxFuel * options.refuelBelowPercent / 100 then
-        local poured = API.drawFluid(record.id, N.GENERATOR_FLUID, maxFuel - fuel)
+        local Depot = ZRZ.Outposts.Depot
+        local fromDepot = Depot and Depot.drawFuel(runtime, maxFuel - fuel) or 0
+        local poured = fromDepot
+        if maxFuel - fuel - poured > 0.001 then
+            poured = poured + (tonumber(API.drawFluid(record.id, N.GENERATOR_FLUID, maxFuel - fuel - poured)) or 0)
+        end
+        if fromDepot > 0 then S.commit("depot_npc_fuel", nil, tostring(outpostId), string.format("%.2f", fromDepot)) end
         if poured > 0 then
             pcall(function()
                 generator:setFuel(fuel + poured)
@@ -691,11 +698,18 @@ local function tendGenerator(S, API, outpostId, runtime, record, options, hours)
     local okCond, condition = pcall(function() return generator:getCondition() end)
     condition = tonumber(condition) or 0
     if okCond and condition < options.repairBelowPercent then
-        local before, used = condition, 0
-        while condition < 100 and API.useCarried(record.id, N.GENERATOR_PART) do
+        local before, used, fromDepot = condition, 0, 0
+        local Depot = ZRZ.Outposts.Depot
+        while condition < 100 do
+            if Depot and Depot.usePart(runtime) then
+                fromDepot = fromDepot + 1
+            elseif not API.useCarried(record.id, N.GENERATOR_PART) then
+                break
+            end
             condition = math.min(100, condition + options.repairPerScrap)
             used = used + 1
         end
+        if fromDepot > 0 then S.commit("depot_npc_parts", nil, tostring(outpostId), tostring(fromDepot)) end
         if used > 0 then
             pcall(function()
                 generator:setCondition(math.floor(condition))

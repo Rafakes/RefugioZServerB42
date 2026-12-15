@@ -23,7 +23,7 @@
   "Sandbox_NoCheat_KickNonSteam": "Kick connections without Steam",
   "Sandbox_NoCheat_KickNonSteam_tooltip": "Requests an automatic kick for players whose server-side Steam id is -1. Only runs on Steam-mode servers.",
   "Sandbox_NoCheat_DiscordBridge": "Discord bridge",
-  "Sandbox_NoCheat_DiscordBridge_tooltip": "Writes alerts to discord-queue.jsonl so the external forwarder can post them to Discord.",
+  "Sandbox_NoCheat_DiscordBridge_tooltip": "Writes alerts to Zomboid/mod_storage/nocheat/NoCheatLogs/(date)/discord-queue.txt so the external forwarder can post them to Discord.",
   "Sandbox_NoCheat_DiscordMinSeverity": "Discord minimum severity",
   "Sandbox_NoCheat_DiscordMinSeverity_tooltip": "Only alerts at or above this severity are queued for Discord.",
   "Sandbox_NoCheat_DiscordSeverity_option1": "Info",

@@ -148,7 +148,7 @@ function TB:updateHint()
     local tab = self.hoverIndex and self.tabs[self.hoverIndex] or nil
     local want = (tab and iconOnly(self, tab) and self:isMouseOver()) and (tab.label or "") or nil
     if want == self.hintText then
-        if self.hint and want then self.hint:setDesc(want) end
+        if self.hint and want then self.hint:setDescription(want) end
         return
     end
     self.hintText = want
@@ -163,7 +163,7 @@ function TB:updateHint()
         self.hint:setOwner(self)
         self.hint:addToUIManager()
     end
-    self.hint:setDesc(want)
+    self.hint:setDescription(want)
 end
 
 function TB:removeFromUIManager()
