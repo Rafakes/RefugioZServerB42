@@ -1,0 +1,8 @@
+name=REFZ - Halloween Event Load Fix
+id=REFZ_HalloweenFix
+author=rafa_
+modversion=1.0.0
+versionMin=42.0.0
+require=HalloweenEvent
+description=Patch de desempenho para o Mattnetic's Halloween Event (3816642421), que continua trabalhando mesmo com o evento desligado. 1) Caixoes: o mod examinava todos os objetos de todo quadrado carregado (varias leituras por objeto); agora so le o nome do sprite e chama a rotina original nos quadrados que tem caixao. 2) Consulta de fantasias dos clientes (ResolveCostumeVisuals): o servidor percorria a lista inteira de zumbis a cada pedido; agora usa um indice por OnlineID e, para zumbis sem fantasia, responde direto, deixando a rotina original cuidar dos que tem. Nao altera os arquivos do mod original.
+poster=
