@@ -291,7 +291,7 @@ function MultiplayerZoneEditorMode_ZRZ:createDialog(x1, y1, x2, y2)
     panel:addChild(ISLabel:new(12, 87, 20, getText("UI_ZRZ_Danger"), 1, 1, 1, 1, UIFont.Small, true))
     panel.dangerCombo = ISComboBox:new(110, 83, 225, BUTTON_HGT, nil, nil)
     panel.dangerCombo:initialise()
-    for _, danger in ipairs({ "low", "medium", "high", "extreme", "commercial" }) do panel.dangerCombo:addOptionWithData(getText("UI_ZRZ_Danger_" .. danger), danger) end
+    for _, danger in ipairs(ZRZ.DANGER_ORDER) do panel.dangerCombo:addOptionWithData(getText("UI_ZRZ_Danger_" .. danger), danger) end
     panel.dangerCombo.selected = 1; panel:addChild(panel.dangerCombo)
 
     local create = ISButton:new(12, 135, 120, BUTTON_HGT, getText("UI_ZRZ_CreateZone"), panel, function(p)

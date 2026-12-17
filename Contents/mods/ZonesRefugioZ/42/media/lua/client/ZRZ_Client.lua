@@ -136,6 +136,12 @@ local BANNER_TEXTURE_PATHS = {
     high = "media/ui/ZonesRefugioZ/banner_high.png",
     extreme = "media/ui/ZonesRefugioZ/banner_extreme.png",
     commercial = "media/ui/ZonesRefugioZ/banner_commercial.png",
+    safe = "media/ui/ZonesRefugioZ/banner_safe.png",
+    camping = "media/ui/ZonesRefugioZ/banner_camping.png",
+    fishing = "media/ui/ZonesRefugioZ/banner_fishing.png",
+    hunting = "media/ui/ZonesRefugioZ/banner_hunting.png",
+    bar = "media/ui/ZonesRefugioZ/banner_bar.png",
+    radiation = "media/ui/ZonesRefugioZ/banner_radiation.png",
 }
 
 local function bannerTexture(danger)
@@ -197,9 +203,11 @@ local function showBanner(payload)
         end
 
         local riskText = getText("UI_ZRZ_BannerRisk_" .. self.danger)
-        local riskFont = fittingFont(riskText, math.floor(self.width * (228 / 1024)), UIFont.Small, UIFont.Small)
+        local riskMaxWidth = math.floor(self.width * (228 / 1024))
+        local riskFont = fittingFont(riskText, riskMaxWidth, UIFont.Small, UIFont.Small)
         local riskLineHeight = getTextManager():getFontHeight(UIFont.Small)
-        if self.danger == "commercial" then
+        local riskTooWide = getTextManager():MeasureStringX(UIFont.Small, riskText) > riskMaxWidth
+        if (self.danger == "commercial" or riskTooWide) and string.find(riskText, "%s") then
             local firstLine, secondLine = string.match(riskText, "^(%S+)%s+(.+)$")
             firstLine, secondLine = firstLine or riskText, secondLine or ""
             local firstWidth = getTextManager():MeasureStringX(UIFont.Small, firstLine)

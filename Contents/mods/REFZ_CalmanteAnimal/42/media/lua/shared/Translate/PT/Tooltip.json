@@ -1,6 +1,6 @@
 {
-  "Tooltip_REFZCalm_Herbal": "Camomila e capim-limão amassados. Clique com o botão direito em um animal estressado para acalmá-lo um pouco.",
-  "Tooltip_REFZCalm_Sedative": "Sedativo veterinário. Clique com o botão direito em um animal estressado para acalmá-lo bastante.",
+  "Tooltip_REFZCalm_Herbal": "Camomila e capim-limão amassados. Clique com o botão direito num animal estressado para acalmá-lo um pouco.",
+  "Tooltip_REFZCalm_Sedative": "Sedativo veterinário. Clique com o botão direito num animal estressado para acalmá-lo bastante.",
   "Tooltip_REFZCalm_NotStressed": "Este animal está calmo (estresse %1). Os calmantes só funcionam a partir de estresse %2.",
   "Tooltip_REFZCalm_Effect": "Estresse: %1 -> %2"
 }

@@ -1,6 +1,6 @@
 {
   "UI_RZSL_On": "Protecao de login ativada",
   "UI_RZSL_Off": "Protecao de login desativada",
-  "UI_RZSL_Waiting": "Protecao de login: mova-se para iniciar o tempo",
+  "UI_RZSL_Waiting": "Protecao de login: mexe-te para iniciar o tempo",
   "UI_RZSL_Countdown": "Protecao de login: %1s"
 }

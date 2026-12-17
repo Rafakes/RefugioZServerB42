@@ -292,7 +292,7 @@ function ZRZ_RulesEditor:createZonePage()
     y = y + ROW_H
 
     rowLabel(page, getText("UI_ZRZ_Danger"), x1, y)
-    self.zoneDanger = rowCombo(page, { "low", "medium", "high", "extreme", "commercial" }, p.danger, x2, y, FIELD_W, dangerLabel)
+    self.zoneDanger = rowCombo(page, ZRZ.DANGER_ORDER, p.danger, x2, y, FIELD_W, dangerLabel)
     y = y + ROW_H + 4
 
     self.showBanner = rowTick(page, getText("UI_ZRZ_ShowEnterBanner"), p.showBanner ~= false, x2, y, 260)
@@ -1066,7 +1066,7 @@ function ZRZ_RulesEditor:createTemplatesPage()
     y = y + ROW_H + 10
 
     rowLabel(page, getText("UI_ZRZ_ApplyTemplateDanger"), x1, y)
-    self.templateDangerCombo = rowCombo(page, { "low", "medium", "high", "extreme", "commercial" }, (self.rules.presentation or {}).danger or "low", x2, y, FIELD_W, dangerLabel)
+    self.templateDangerCombo = rowCombo(page, ZRZ.DANGER_ORDER, (self.rules.presentation or {}).danger or "low", x2, y, FIELD_W, dangerLabel)
     y = y + ROW_H + 6
 
     self.applyTemplateDangerButton = ISButton:new(x2, y, FIELD_W, 26, getText("UI_ZRZ_ApplyTemplateDangerButton"), self, self.onApplyTemplateToDanger)

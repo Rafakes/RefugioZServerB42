@@ -1,11 +1,11 @@
 {
   "IGUI_RZPadlock_TitleSet": "Definir senha",
-  "IGUI_RZPadlock_TitleEnter": "Digite a senha",
+  "IGUI_RZPadlock_TitleEnter": "Escreva a senha",
   "IGUI_RZPadlock_PromptSet": "Nova senha do cadeado",
   "IGUI_RZPadlock_PromptEnter": "Senha do cadeado",
   "IGUI_RZPadlock_Hint": "Só números, de %1 a %2 dígitos",
   "IGUI_RZPadlock_Empty": "- - - -",
-  "IGUI_RZPadlock_Checking": "Conferindo...",
+  "IGUI_RZPadlock_Checking": "A verificar...",
   "IGUI_RZPadlock_Confirm": "Confirmar",
   "IGUI_RZPadlock_Cancel": "Cancelar",
   "IGUI_RZPadlock_Clear": "Limpar",
@@ -23,11 +23,11 @@
   "IGUI_RZPadlock_Err_has": "Esta porta já tem cadeado",
   "IGUI_RZPadlock_Err_barricaded": "Remova a barricada da porta primeiro",
   "IGUI_RZPadlock_Err_code": "Senha inválida: use só números, no tamanho pedido",
-  "IGUI_RZPadlock_Err_noitem": "Você não tem um cadeado com senha",
+  "IGUI_RZPadlock_Err_noitem": "Não tens um cadeado com código",
   "IGUI_RZPadlock_Err_cant": "Não foi possível trancar esta porta",
-  "IGUI_RZPadlock_Err_denied": "Você precisa da senha deste cadeado",
-  "IGUI_RZPadlock_Err_safehouse": "Você não pode instalar cadeado na safehouse de outro jogador",
-  "IGUI_RZPadlock_Err_commercial": "Local comercial: só é permitido instalar cadeado dentro da sua safehouse",
-  "IGUI_RZPadlock_Err_onlysafe": "Cadeado só pode ser instalado dentro da sua safehouse",
-  "IGUI_RZPadlock_Err_limit": "Você atingiu o limite de cadeados instalados"
+  "IGUI_RZPadlock_Err_denied": "Precisas do código deste cadeado",
+  "IGUI_RZPadlock_Err_safehouse": "Não podes instalar um cadeado na safehouse de outro jogador",
+  "IGUI_RZPadlock_Err_commercial": "Local comercial: só é permitido instalar cadeados dentro da tua safehouse",
+  "IGUI_RZPadlock_Err_onlysafe": "O cadeado só pode ser instalado dentro da tua safehouse",
+  "IGUI_RZPadlock_Err_limit": "Atingiste o limite de cadeados instalados"
 }
