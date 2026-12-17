@@ -22,7 +22,7 @@
   "UI_RankingZ_Tooltip_NPCs": "Hostile NPCs from NPC events killed (bandits and their leader). Outpost NPCs and other NPCs do NOT count. The kill goes to whoever landed the last hit or shot. Does not reset when your character dies.",
   "UI_RankingZ_Tab_Comercio": "Trade",
   "UI_RankingZ_Title_Comercio": "Top Traders",
-  "UI_RankingZ_Tooltip_Comercio": "Money received from sales in player shops (Local Trade). Counts what reached the owner, without the fee. Does not reset when your character dies.",
+  "UI_RankingZ_Tooltip_Comercio": "Money received from sales in the Survivor Shop (market listings, orders and player shops). Counts what reached the owner, without the fee. Does not reset when your character dies.",
   "UI_RankingZ_Tab_Tempo": "Time",
   "UI_RankingZ_Title_Tempo": "Survival Time (current life)",
   "UI_RankingZ_Tooltip_Tempo": "Hours survived by your current character. Resets when your character dies.",

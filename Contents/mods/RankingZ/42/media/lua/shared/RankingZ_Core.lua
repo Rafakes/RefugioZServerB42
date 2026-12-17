@@ -194,15 +194,15 @@ RankingZ.Categories = {
         tooltipFallback = "NPCs hostis dos eventos de NPC eliminados (bandidos e o lider do bando). NPCs dos postos avancados e outros NPCs NAO contam. A morte vai para quem deu o ultimo golpe ou tiro. Nao zera quando o personagem morre.",
     },
     {
-        -- Fed by server/RankingZ_Local_Bridge.lua (Comercio Local do Survivor
-        -- Shop). Without that mod the provider is unavailable and the tab hides.
+        -- Fed by server/RankingZ_Local_Bridge.lua (Survivor Shop: mercado +
+        -- Comercio Local). Without that mod the provider is unavailable and the tab hides.
         id = "comercio",
         requires = "comercio_vendas",
         kind = "money",
         tabKey = "UI_RankingZ_Tab_Comercio",       tabFallback = "Comercio",
         titleKey = "UI_RankingZ_Title_Comercio",   titleFallback = "Maiores Comerciantes",
         tooltipKey = "UI_RankingZ_Tooltip_Comercio",
-        tooltipFallback = "Dinheiro recebido com vendas nas lojas dos jogadores (Comercio Local). Conta o que entrou para o dono, sem a taxa. Nao zera quando o personagem morre.",
+        tooltipFallback = "Dinheiro recebido com vendas no Survivor Shop (anuncios, pedidos e lojas dos jogadores). Conta o que entrou para o dono, sem a taxa. Nao zera quando o personagem morre.",
     },
     {
         id = "tempo",

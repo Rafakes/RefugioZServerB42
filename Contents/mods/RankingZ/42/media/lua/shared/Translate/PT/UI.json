@@ -22,7 +22,7 @@
   "UI_RankingZ_Tooltip_NPCs": "NPCs hostis dos eventos de NPC eliminados (bandidos e o lider do bando). NPCs dos postos avancados e outros NPCs NAO contam. A morte conta para quem deu o ultimo golpe ou tiro. Nao reinicia quando a personagem morre.",
   "UI_RankingZ_Tab_Comercio": "Comércio",
   "UI_RankingZ_Title_Comercio": "Maiores Comerciantes",
-  "UI_RankingZ_Tooltip_Comercio": "Dinheiro recebido com vendas nas lojas dos jogadores (Comércio Local). Conta o que entrou para o dono, sem a taxa. Não reinicia quando a personagem morre.",
+  "UI_RankingZ_Tooltip_Comercio": "Dinheiro recebido com vendas no Survivor Shop (anúncios, pedidos e lojas dos jogadores). Conta o que entrou para o dono, sem a taxa. Não reinicia quando a personagem morre.",
   "UI_RankingZ_Tab_Tempo": "Tempo",
   "UI_RankingZ_Title_Tempo": "Tempo de Sobrevivência (vida atual)",
   "UI_RankingZ_Tooltip_Tempo": "Horas sobrevividas pela personagem atual. Reinicia quando a personagem morre.",
