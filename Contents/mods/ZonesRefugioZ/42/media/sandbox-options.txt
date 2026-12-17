@@ -201,6 +201,22 @@ option ZonesRefugioZOutposts.OwnerOnlyInteraction
     translation = ZRZ_Outposts_OwnerOnlyInteraction,
 }
 
+option ZonesRefugioZOutposts.ProtectFloorItems
+{
+    type = boolean,
+    default = false,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_ProtectFloorItems,
+}
+
+option ZonesRefugioZOutposts.FreeFloorItems
+{
+    type = string,
+    default = Base.PropaneTank,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_FreeFloorItems,
+}
+
 option ZonesRefugioZOutposts.AllowMultipleOutpostsPerFaction
 {
     type = boolean,

@@ -4,7 +4,10 @@
 -- faccao dona e a staff podem
 --   * pegar, colocar, girar ou desmontar moveis (ISMoveablesAction);
 --   * tirar ou guardar itens nos conteineres do outpost;
---   * pegar itens do chao (ISGrabItemAction e transferencia do "chao");
+--   * pegar itens do chao (ISGrabItemAction e transferencia do "chao"), so
+--     com a sandbox ProtectFloorItems ligada (padrao: desligada) e menos os
+--     itens da sandbox FreeFloorItems (padrao: botijao de propano, que
+--     recarrega na bomba);
 --   * destruir com marreta (ISDestroyStuffAction).
 -- Ficam livres para todos: o proprio inventario, largar itens no chao,
 -- veiculos (porta-malas etc.), corpos e as lojas/bombas do outpost.
@@ -113,6 +116,43 @@ local function worldItemSquare(item)
     return ok and square or nil
 end
 
+-- Itens do chao que qualquer um pode pegar dentro do outpost. Vem da sandbox
+-- ZonesRefugioZOutposts.FreeFloorItems (tipos completos separados por ";",
+-- padrao Base.PropaneTank: o botijao e recarregado na bomba do posto, entao
+-- o jogador precisa poder pegar o proprio botijao de volta do chao).
+local DEFAULT_FREE_FLOOR_ITEMS = "Base.PropaneTank"
+local freeFloorRaw, freeFloorSet = nil, {}
+
+function P.freeFloorItems()
+    local raw = ZRZ.getSandboxOption and ZRZ.getSandboxOption("ZonesRefugioZOutposts", "FreeFloorItems")
+    if raw == nil then raw = DEFAULT_FREE_FLOOR_ITEMS end
+    raw = tostring(raw)
+    if raw ~= freeFloorRaw then
+        freeFloorRaw, freeFloorSet = raw, {}
+        for token in string.gmatch(raw, "[^;,%s]+") do
+            local fullType = token
+            if not string.find(fullType, ".", 1, true) then fullType = "Base." .. fullType end
+            freeFloorSet[fullType] = true
+        end
+    end
+    return freeFloorSet
+end
+
+-- Sandbox ZonesRefugioZOutposts.ProtectFloorItems (padrao: nao). Desligada,
+-- todo item do chao do outpost fica livre; so moveis, conteineres e marreta
+-- continuam travados.
+function P.protectFloorItems()
+    local value = ZRZ.getSandboxOption and ZRZ.getSandboxOption("ZonesRefugioZOutposts", "ProtectFloorItems")
+    return value == true or value == 1 or value == "true"
+end
+
+local function isFreeFloorItem(item)
+    if not P.protectFloorItems() then return true end
+    local ok, fullType = pcall(function() return item and item.getFullType and item:getFullType() or nil end)
+    return ok and fullType ~= nil and P.freeFloorItems()[fullType] == true
+end
+P.isFreeFloorItem = isFreeFloorItem
+
 --- O tile que este conteiner protege, ou nil se ele nao e do outpost.
 -- Conteineres de veiculo e de corpo sao livres; o "chao" protege o tile
 -- do item so quando ele sai do chao (largar no chao e livre).
@@ -120,7 +160,8 @@ local function protectedSquare(container, item, isSource)
     if not container then return nil end
     local okType, kind = pcall(function() return container:getType() end)
     if okType and kind == "floor" then
-        return isSource and worldItemSquare(item) or nil
+        if not isSource or isFreeFloorItem(item) then return nil end
+        return worldItemSquare(item)
     end
     local parent = container.getParent and container:getParent() or nil
     if parent and instanceof and (instanceof(parent, "BaseVehicle") or instanceof(parent, "IsoDeadBody")) then
@@ -171,6 +212,8 @@ local function installGrabHook()
     ZRZ._outpostGrabHook = true
     local oldIsValid = ISGrabItemAction.isValid
     function ISGrabItemAction:isValid()
+        local okItem, inner = pcall(function() return self.item and self.item.getItem and self.item:getItem() or nil end)
+        if okItem and isFreeFloorItem(inner) then return oldIsValid(self) end
         local square = objectSquare(self.item)
         if square and not guard(self.character, square) then return false end
         return oldIsValid(self)
