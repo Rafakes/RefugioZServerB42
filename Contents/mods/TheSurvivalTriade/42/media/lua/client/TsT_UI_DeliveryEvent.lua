@@ -13,8 +13,10 @@ require "ISUI/ISPanel"
 require "ISUI/ISCollapsableWindow"
 require "ISUI/ISButton"
 require "TsT_UI_Style"
+require "TsT_UI_EventInfo"
 
 local S = TsT_Style
+local E = TsT_EventInfo
 
 local MODULE = "TsT_Delivery"
 local ICON_SIZE = 44
@@ -24,9 +26,9 @@ local GAP = 8
 local DOCK_GAP = 8
 local HIDDEN_Y = -1000
 
-local INFO_W = 440
+local INFO_W = E.W
 local INFO_H = 360
-local PANEL_PAD = 16
+local PANEL_PAD = E.PAD
 local PANEL_GAP = 12
 local SECTION_PAD = 12
 local SECTION_GAP = 8
@@ -317,25 +319,14 @@ function TsT_DeliveryInfo:createChildren()
         if tab == "ranking" then requestRanking() end
     end
 
-    local tabY = self:titleBarHeight() + TAB_TOP_GAP
-    local tabW = math.floor((self:getWidth() - PANEL_PAD * 2 - GAP) / 2)
+    self.tabInfoBtn, self.tabRankingBtn = E.makeTabs(self, function() setTab("info") end, function() setTab("ranking") end)
 
-    self.tabInfoBtn = S.button(PANEL_PAD, tabY, tabW, TAB_H, "Informacoes", self, function() setTab("info") end)
-    self.tabInfoBtn:initialise()
-    self.tabInfoBtn:instantiate()
-    self:addChild(self.tabInfoBtn)
-
-    self.tabRankingBtn = S.button(PANEL_PAD + tabW + GAP, tabY, tabW, TAB_H, "Ranking", self, function() setTab("ranking") end)
-    self.tabRankingBtn:initialise()
-    self.tabRankingBtn:instantiate()
-    self:addChild(self.tabRankingBtn)
-
-    self.deliverBtn = S.button(PANEL_PAD, 0, self:getWidth() - PANEL_PAD * 2, DELIVER_BTN_H, "ENTREGAR ITENS", self, function()
+    self.deliverBtn = S.button(E.PAD, 0, self:getWidth() - E.PAD * 2, DELIVER_BTN_H, "ENTREGAR ITENS", self, function()
         local player = getPlayer()
         if player and isClient() then
             sendClientCommand(player, MODULE, "Deliver", {})
         end
-    end)
+    end, { kind = "primary", icon = "check" })
     self.deliverBtn:initialise()
     self.deliverBtn:instantiate()
     self:addChild(self.deliverBtn)
@@ -352,242 +343,78 @@ function TsT_DeliveryInfo:updateTabStyles()
     style(self.tabRankingBtn, self.activeTab == "ranking")
 end
 
-function TsT_DeliveryInfo:drawSection(title, lines, y)
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local lineH = fontHeight(FONT_BODY)
-    local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + (#lines * lineH)
-
-    S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-    local tx = PANEL_PAD + SECTION_PAD
-    local ty = y + SECTION_PAD
-    self:drawText(title, tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
-    ty = ty + headerH + SECTION_GAP
-    for _, line in ipairs(lines) do
-        self:drawText(line, tx, ty, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
-        ty = ty + lineH
-    end
-    return y + boxH + PANEL_GAP
-end
-
--- Requested items: icon, name, delivered/needed and how many the player holds.
-function TsT_DeliveryInfo:drawRequiredSection(y)
-    local items = DeliveryState.requiredItems or {}
-    if #items == 0 then return y end
-
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local rowH = math.max(ITEM_ICON_SIZE, fontHeight(FONT_BODY)) + 6
-    local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + (#items * rowH)
-
-    S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-    local tx = PANEL_PAD + SECTION_PAD
-    local ty = y + SECTION_PAD
-    self:drawText("ITENS PEDIDOS", tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
-    ty = ty + headerH + SECTION_GAP
-
-    local player = getPlayer()
-    local inv = player and player:getInventory() or nil
-    local rightX = PANEL_PAD + innerW - SECTION_PAD
-
-    for _, it in ipairs(items) do
-        local tex = TsT.getItemIconTexture and TsT.getItemIconTexture(it.type)
-        if tex then
-            self:drawTextureScaled(tex, tx, ty, ITEM_ICON_SIZE, ITEM_ICON_SIZE, 1)
-        else
-            S.quiet(self, tx, ty, ITEM_ICON_SIZE, ITEM_ICON_SIZE)
-        end
-        local done = (it.delivered or 0) >= (it.count or 0)
-        local color = done and C_GREEN or C_TEXT
-        local textY = ty + math.floor((ITEM_ICON_SIZE - fontHeight(FONT_BODY)) / 2)
-        local name = (TsT.getItemDisplayName and TsT.getItemDisplayName(it.type)) or tostring(it.type)
-
-        local progressTxt = tostring(it.delivered or 0) .. " / " .. tostring(it.count or 0)
-        local progressW = getTextManager():MeasureStringX(FONT_BODY, progressTxt)
-        self:drawText(progressTxt, rightX - progressW, textY, color.r, color.g, color.b, 1, FONT_BODY)
-
-        local holdTxt = ""
-        if inv and not done then
-            local ok, have = pcall(function() return TsT.getItemCount(inv, it.type) end)
-            if ok and have and have > 0 then holdTxt = "  (voce tem " .. tostring(have) .. ")" end
-        end
-        local nameMaxW = rightX - progressW - 12 - (tx + ITEM_ICON_SIZE + 8)
-        self:drawText(ellipsizeText(name .. holdTxt, FONT_BODY, nameMaxW), tx + ITEM_ICON_SIZE + 8, textY,
-            color.r, color.g, color.b, 1, FONT_BODY)
-        ty = ty + rowH
-    end
-    return y + boxH + PANEL_GAP
-end
-
-function TsT_DeliveryInfo:drawRewardItemsSection(y)
-    local items = DeliveryState.rewardItems or {}
-    if #items == 0 then return y end
-
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local lineH = fontHeight(FONT_BODY)
-    local rowH = math.max(ITEM_ICON_SIZE, fontHeight(FONT_BODY)) + 6
-    local noteLines = wrapText(
-        "Resgate na aba Evento do mod de missoes. A premiacao continua disponivel mesmo depois do evento encerrar, " ..
-        "por ate " .. tostring(DeliveryState.claimWindowHours or 48) .. "h a partir do encerramento - depois disso ela e perdida.",
-        FONT_BODY, innerW - SECTION_PAD * 2)
-    local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + (#items * rowH) + SECTION_GAP + (#noteLines * lineH)
-
-    S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-    local tx = PANEL_PAD + SECTION_PAD
-    local ty = y + SECTION_PAD
-    self:drawText("ITENS DE PREMIACAO", tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
-    ty = ty + headerH + SECTION_GAP
-
-    for _, it in ipairs(items) do
-        local tex = TsT.getItemIconTexture and TsT.getItemIconTexture(it.type)
-        if tex then
-            self:drawTextureScaled(tex, tx, ty, ITEM_ICON_SIZE, ITEM_ICON_SIZE, 1)
-        else
-            S.quiet(self, tx, ty, ITEM_ICON_SIZE, ITEM_ICON_SIZE)
-        end
-        local name = (TsT.getItemDisplayName and TsT.getItemDisplayName(it.type)) or tostring(it.type)
-        local label = name .. "  x" .. tostring(it.count or 1) .. (it.top3Only and "  (TOP 3)" or "")
-        local labelColor = it.top3Only and C_GOLD or C_TEXT
-        self:drawText(label, tx + ITEM_ICON_SIZE + 8, ty + math.floor((ITEM_ICON_SIZE - fontHeight(FONT_BODY)) / 2),
-            labelColor.r, labelColor.g, labelColor.b, 1, FONT_BODY)
-        ty = ty + rowH
-    end
-
-    ty = ty + SECTION_GAP
-    for _, line in ipairs(noteLines) do
-        self:drawText(line, tx, ty, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
-        ty = ty + lineH
-    end
-    return y + boxH + PANEL_GAP
-end
-
-function TsT_DeliveryInfo:drawRankingSection(y)
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local lineH = fontHeight(FONT_BODY)
-    local contributors = DeliveryState.topContributors or {}
-    local rowCount = math.max(1, #contributors)
-    local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + (rowCount * lineH)
-        + SECTION_GAP + 1 + SECTION_GAP + lineH
-
-    S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-    local tx = PANEL_PAD + SECTION_PAD
-    local ty = y + SECTION_PAD
-    self:drawText("MAIORES CONTRIBUINTES (ITENS)", tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
-    ty = ty + headerH + SECTION_GAP
-
-    local player = getPlayer()
-    local myUsername = player and player.getUsername and player:getUsername()
-    local nameMaxW = innerW - SECTION_PAD * 2 - 80
-
-    if #contributors == 0 then
-        self:drawText("Ninguem entregou ainda neste ciclo.", tx, ty, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
-        ty = ty + lineH
-    else
-        for i, c in ipairs(contributors) do
-            local isMe = myUsername and string.lower(myUsername) == string.lower(tostring(c.username or ""))
-            local color = isMe and C_GOLD or C_TEXT
-            local label = ellipsizeText(tostring(i) .. ". " .. tostring(c.username) .. (isMe and " (voce)" or ""), FONT_BODY, nameMaxW)
-            self:drawText(label, tx, ty, color.r, color.g, color.b, 1, FONT_BODY)
-            self:drawText(tostring(c.delivered or 0), tx + nameMaxW + 10, ty, color.r, color.g, color.b, 1, FONT_BODY)
-            ty = ty + lineH
-        end
-    end
-
-    ty = ty + SECTION_GAP
-    S.divider(self, tx, ty, innerW - SECTION_PAD * 2)
-    ty = ty + 1 + SECTION_GAP
-
-    if DeliveryState.selfRank then
-        local total = DeliveryState.totalContributors or DeliveryState.selfRank
-        local label = ellipsizeText("Sua posicao: #" .. tostring(DeliveryState.selfRank) .. " de " .. tostring(total), FONT_BODY, nameMaxW)
-        self:drawText(label, tx, ty, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_BODY)
-        self:drawText(tostring(DeliveryState.selfDelivered or 0), tx + nameMaxW + 10, ty, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_BODY)
-    else
-        self:drawText("Sua posicao: voce ainda nao entregou neste ciclo.", tx, ty, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
-    end
-    ty = ty + lineH
-
-    return y + boxH + PANEL_GAP
-end
-
+-- Body drawn by TsT_UI_EventInfo.lua (compact cards shared by every event).
 function TsT_DeliveryInfo:render()
     S.WindowBase.render(self)
-
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local textW = innerW - SECTION_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local lineH = fontHeight(FONT_BODY)
-    local y = self:titleBarHeight() + TAB_TOP_GAP + TAB_H + PANEL_GAP
+    local st = DeliveryState
+    local y = E.top(self)
 
     local showDeliver = false
     if self.activeTab == "ranking" then
-        y = self:drawRankingSection(y)
+        local rows = {}
+        for _, c in ipairs(st.topContributors or {}) do
+            table.insert(rows, { name = c.username, value = tostring(c.delivered or 0) .. " itens" })
+        end
+        y = E.rankingCard(self, y, {
+            title = "MAIORES ENTREGADORES", icon = "trophy", rows = rows,
+            empty = "Ninguem entregou ainda neste ciclo.",
+            selfRank = st.selfRank, total = st.totalContributors,
+            selfValue = tostring(st.selfDelivered or 0) .. " itens",
+            selfEmpty = "Voce ainda nao entregou neste ciclo.",
+        })
     else
-        y = self:drawSection("COMO FUNCIONA", wrapText(DeliveryState.description, FONT_BODY, textW), y)
-        y = self:drawRequiredSection(y)
+        local goal = st.goal or 0
+        local progress = math.min(st.progress or 0, goal)
+        y = E.progressCard(self, y, {
+            icon = "backpack",
+            value = tostring(progress),
+            goal = "/ " .. tostring(goal) .. " itens",
+            frac = (goal > 0) and (progress / goal) or nil,
+            completed = st.completed,
+            timeRemaining = ((st.timeLimitHours or 0) > 0) and (st.timeRemaining or 0) or nil,
+            self = st.selfRank and ("Voce: " .. tostring(st.selfDelivered or 0) .. " itens  -  #" .. tostring(st.selfRank)
+                .. " de " .. tostring(st.totalContributors or st.selfRank)) or nil,
+        })
 
-        local rewardLines = wrapText(DeliveryState.rewardDescription, FONT_BODY, textW)
-        if (DeliveryState.minDeliveredForReward or 0) > 0 then
-            local reqLines = wrapText("Requisito: entregar pelo menos " .. tostring(DeliveryState.minDeliveredForReward) .. " itens neste ciclo para receber a premiacao.", FONT_BODY, textW)
-            for _, line in ipairs(reqLines) do table.insert(rewardLines, line) end
+        -- Requested items: delivered/needed and how many the player holds.
+        local player = getPlayer()
+        local inv = player and player:getInventory() or nil
+        local rows = {}
+        for _, it in ipairs(st.requiredItems or {}) do
+            local done = (it.delivered or 0) >= (it.count or 0)
+            local label = E.itemName(it.type)
+            if inv and not done then
+                local ok, have = pcall(function() return TsT.getItemCount(inv, it.type) end)
+                if ok and have and have > 0 then label = label .. "  (voce tem " .. tostring(have) .. ")" end
+            end
+            table.insert(rows, {
+                type = it.type, label = label,
+                right = tostring(it.delivered or 0) .. " / " .. tostring(it.count or 0),
+                color = done and S.c.green or nil,
+            })
         end
-        y = self:drawSection("RECOMPENSA", rewardLines, y)
-        y = self:drawRewardItemsSection(y)
+        y = E.itemRowsCard(self, y, "backpack", "ITENS PEDIDOS", rows)
 
-        local goal = DeliveryState.goal or 0
-        local progress = math.min(DeliveryState.progress or 0, goal)
-        local statusText = DeliveryState.completed
-            and ("Meta atingida! " .. tostring(progress) .. " / " .. tostring(goal) .. " itens")
-            or (tostring(progress) .. " / " .. tostring(goal) .. " itens entregues")
-        local hasTimeLimit = (DeliveryState.timeLimitHours or 0) > 0
-        local statusLines = wrapText(statusText, FONT_BODY, textW)
-        local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + lineH * (#statusLines + (hasTimeLimit and 1 or 0)) + SECTION_GAP + BAR_H
-
-        S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-        local tx = PANEL_PAD + SECTION_PAD
-        local ty = y + SECTION_PAD
-        self:drawText("PROGRESSO", tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
-        ty = ty + headerH + SECTION_GAP
-
-        local statusColor = DeliveryState.completed and C_GREEN or C_TEXT
-        for _, line in ipairs(statusLines) do
-            self:drawText(line, tx, ty, statusColor.r, statusColor.g, statusColor.b, 1, FONT_BODY)
-            ty = ty + lineH
-        end
-        if hasTimeLimit then
-            local timeColor = (DeliveryState.timeRemaining or 0) <= 0 and S.c.red or C_MUTED
-            self:drawText("Tempo restante: " .. formatDuration(DeliveryState.timeRemaining), tx, ty, timeColor.r, timeColor.g, timeColor.b, 1, FONT_BODY)
-            ty = ty + lineH
-        end
-        ty = ty + SECTION_GAP
-
-        if goal > 0 then
-            S.bar(self, tx, ty, textW, BAR_H, progress / goal, DeliveryState.completed and C_GREEN or C_GOLD)
-        end
-        y = y + boxH + PANEL_GAP
-        showDeliver = DeliveryState.active and not DeliveryState.completed
+        y = E.rulesCard(self, y, {
+            description = st.description,
+            reward = st.rewardDescription,
+            requirement = ((st.minDeliveredForReward or 0) > 0)
+                and ("Minimo de " .. tostring(st.minDeliveredForReward) .. " itens entregues neste ciclo para receber a premiacao.") or nil,
+        })
+        y = E.rewardsCard(self, y, st.rewardItems, st.claimWindowHours, "evento")
+        showDeliver = st.active and not st.completed
     end
 
     if self.deliverBtn then
         self.deliverBtn:setVisible(showDeliver)
         if showDeliver then
             self.deliverBtn:setY(y)
-            y = y + DELIVER_BTN_H
-        else
-            y = y - PANEL_GAP
+            y = y + DELIVER_BTN_H + E.GAP
         end
     end
 
-    local targetH = y + PANEL_PAD
-    if math.abs(self:getHeight() - targetH) > 1 then self:setHeight(targetH) end
-    self.title = DeliveryState.title or "Entrega Global"
+    E.finish(self, y)
+    self.title = st.title or "Entrega Global"
 end
 
 function TsT_DeliveryInfo:close()
@@ -609,6 +436,8 @@ openInfoPanel = function()
     ui:bringToTop()
     TsT_DeliveryInfo.instance = ui
     requestSync()
+    -- the progress card shows the player's own position too
+    requestRanking()
 end
 
 local function ensureWidget()

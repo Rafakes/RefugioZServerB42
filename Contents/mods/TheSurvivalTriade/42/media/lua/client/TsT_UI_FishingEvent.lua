@@ -22,8 +22,10 @@ require "ISUI/ISPanel"
 require "ISUI/ISCollapsableWindow"
 require "ISUI/ISButton"
 require "TsT_UI_Style"
+require "TsT_UI_EventInfo"
 
 local S = TsT_Style
+local E = TsT_EventInfo
 
 local MODULE = "TsT_Fishing"
 local ICON_SIZE = 44
@@ -36,9 +38,9 @@ local GAP = 8
 local DOCK_GAP = 8
 local HIDDEN_Y = -1000
 
-local INFO_W = 420
+local INFO_W = E.W
 local INFO_H = 320
-local PANEL_PAD = 16
+local PANEL_PAD = E.PAD
 local PANEL_GAP = 12
 local SECTION_PAD = 12
 local SECTION_GAP = 8
@@ -353,18 +355,7 @@ function TsT_FishingInfo:createChildren()
         if tab == "ranking" then requestRanking() end
     end
 
-    local tabY = self:titleBarHeight() + TAB_TOP_GAP
-    local tabW = math.floor((self:getWidth() - PANEL_PAD * 2 - GAP) / 2)
-
-    self.tabInfoBtn = S.button(PANEL_PAD, tabY, tabW, TAB_H, "Informacoes", self, function() setTab("info") end)
-    self.tabInfoBtn:initialise()
-    self.tabInfoBtn:instantiate()
-    self:addChild(self.tabInfoBtn)
-
-    self.tabRankingBtn = S.button(PANEL_PAD + tabW + GAP, tabY, tabW, TAB_H, "Ranking", self, function() setTab("ranking") end)
-    self.tabRankingBtn:initialise()
-    self.tabRankingBtn:instantiate()
-    self:addChild(self.tabRankingBtn)
+    self.tabInfoBtn, self.tabRankingBtn = E.makeTabs(self, function() setTab("info") end, function() setTab("ranking") end)
 
     self:updateTabStyles()
 end
@@ -378,264 +369,77 @@ function TsT_FishingInfo:updateTabStyles()
     style(self.tabRankingBtn, self.activeTab == "ranking")
 end
 
-function TsT_FishingInfo:drawSection(title, lines, y)
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local lineH = fontHeight(FONT_BODY)
-    local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + (#lines * lineH)
-
-    S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-    local tx = PANEL_PAD + SECTION_PAD
-    local ty = y + SECTION_PAD
-    self:drawText(title, tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
-    ty = ty + headerH + SECTION_GAP
-    for _, line in ipairs(lines) do
-        self:drawText(line, tx, ty, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
-        ty = ty + lineH
-    end
-
-    return y + boxH + PANEL_GAP
-end
-
-function TsT_FishingInfo:drawRewardItemsSection(y)
-    local items = FishingState.rewardItems or {}
-    if #items == 0 then return y end
-
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local lineH = fontHeight(FONT_BODY)
-    local rowH = math.max(ITEM_ICON_SIZE, fontHeight(FONT_BODY)) + 6
-    local noteLines = wrapText(
-        "Resgate na aba Evento do mod de missoes. A premiacao continua disponivel mesmo depois do torneio encerrar, " ..
-        "por ate " .. tostring(FishingState.claimWindowHours or 48) .. "h a partir do encerramento - depois disso ela e perdida.",
-        FONT_BODY, innerW - SECTION_PAD * 2)
-    local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + (#items * rowH) + SECTION_GAP + (#noteLines * lineH)
-
-    S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-    local tx = PANEL_PAD + SECTION_PAD
-    local ty = y + SECTION_PAD
-    self:drawText("ITENS DE PREMIACAO", tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
-    ty = ty + headerH + SECTION_GAP
-
-    for _, it in ipairs(items) do
-        local tex = TsT.getItemIconTexture and TsT.getItemIconTexture(it.type)
-        if tex then
-            self:drawTextureScaled(tex, tx, ty, ITEM_ICON_SIZE, ITEM_ICON_SIZE, 1)
-        else
-            S.quiet(self, tx, ty, ITEM_ICON_SIZE, ITEM_ICON_SIZE)
-        end
-        local name = (TsT.getItemDisplayName and TsT.getItemDisplayName(it.type)) or tostring(it.type)
-        local label = name .. "  x" .. tostring(it.count or 1) .. (it.top3Only and "  (TOP 3)" or "")
-        local labelColor = it.top3Only and C_GOLD or C_TEXT
-        self:drawText(label, tx + ITEM_ICON_SIZE + 8, ty + math.floor((ITEM_ICON_SIZE - fontHeight(FONT_BODY)) / 2),
-            labelColor.r, labelColor.g, labelColor.b, 1, FONT_BODY)
-        ty = ty + rowH
-    end
-
-    ty = ty + SECTION_GAP
-    for _, line in ipairs(noteLines) do
-        self:drawText(line, tx, ty, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
-        ty = ty + lineH
-    end
-
-    return y + boxH + PANEL_GAP
-end
-
--- Cycle-record section: the biggest single fish landed so far this cycle,
--- one line per metric (weight and length) since they don't always agree on
--- the same fish. Own bordered box, drawn only once someone has actually
--- caught something - both FishingState.cycleRecordWeight/Length stay nil
--- until then.
 -- record.species may already come pre-dressed with its own length suffix
--- (e.g. "Robalo Grande - 32cm" - see TsT_FishingEvent.lua's fishLabel), so
--- appending "- Xcm" unconditionally used to print it twice; only append it
--- here when it's not already in there.
-local function formatRecordLine(prefix, record)
-    if not record then return nil end
+-- (e.g. "Robalo Grande - 32cm" - see TsT_FishingEvent.lua's fishLabel), so the
+-- length is only appended when it's not already in there.
+local function recordWhat(record)
     local species = tostring(record.species or "Peixe")
     local lengthTxt = ""
     if record.lengthCm and not string.find(species, tostring(record.lengthCm) .. "cm", 1, true) then
         lengthTxt = " - " .. tostring(record.lengthCm) .. "cm"
     end
-    return prefix .. tostring(record.username or "?") .. ": " .. species .. lengthTxt ..
-        "  (" .. formatKg(record.weightKg) .. "kg)"
+    return species .. lengthTxt .. "  (" .. formatKg(record.weightKg) .. " kg)"
 end
 
-function TsT_FishingInfo:drawCycleRecordSection(y)
-    local weightRecord = FishingState.cycleRecordWeight
-    local lengthRecord = FishingState.cycleRecordLength
-    if not weightRecord and not lengthRecord then return y end
-
-    local rawLines = {}
-    if weightRecord then table.insert(rawLines, formatRecordLine("Mais pesado - ", weightRecord)) end
-    if lengthRecord then table.insert(rawLines, formatRecordLine("Mais comprido - ", lengthRecord)) end
-
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local textW = innerW - SECTION_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local lineH = fontHeight(FONT_BODY)
-
-    -- Wrapped instead of ellipsized: ellipsizeText cuts from the tail, which
-    -- is exactly where the "(Ykg)" / "Xcm" figures live, so a long username
-    -- or species used to eat the very numbers this section exists to show.
-    local lines = {}
-    for _, raw in ipairs(rawLines) do
-        for _, wrapped in ipairs(wrapText(raw, FONT_BODY, textW)) do
-            table.insert(lines, wrapped)
-        end
-    end
-
-    local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + lineH * #lines
-
-    S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-    local tx = PANEL_PAD + SECTION_PAD
-    local ty = y + SECTION_PAD
-    self:drawText("RECORDES DO CICLO", tx, ty, C_BLUE.r, C_BLUE.g, C_BLUE.b, 1, FONT_SECTION)
-    ty = ty + headerH + SECTION_GAP
-
-    for _, line in ipairs(lines) do
-        self:drawText(line, tx, ty, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
-        ty = ty + lineH
-    end
-
-    return y + boxH + PANEL_GAP
-end
-
-function TsT_FishingInfo:drawRankingSection(y)
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local lineH = fontHeight(FONT_BODY)
-    local contributors = FishingState.topContributors or {}
-    local rowCount = math.max(1, #contributors)
-    local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + (rowCount * lineH)
-        + SECTION_GAP + 1 + SECTION_GAP + lineH
-
-    S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-    local tx = PANEL_PAD + SECTION_PAD
-    local ty = y + SECTION_PAD
-    self:drawText("MAIORES CONTRIBUINTES (KG)", tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
-    ty = ty + headerH + SECTION_GAP
-
-    local player = getPlayer()
-    local myUsername = player and player.getUsername and player:getUsername()
-    local nameMaxW = innerW - SECTION_PAD * 2 - 110
-
-    if #contributors == 0 then
-        self:drawText("Ninguem contribuiu ainda neste ciclo.", tx, ty, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
-        ty = ty + lineH
-    else
-        for i, c in ipairs(contributors) do
-            local isMe = myUsername and string.lower(myUsername) == string.lower(tostring(c.username or ""))
-            local color = isMe and C_GOLD or C_TEXT
-            local label = ellipsizeText(tostring(i) .. ". " .. tostring(c.username) .. (isMe and " (voce)" or ""), FONT_BODY, nameMaxW)
-            self:drawText(label, tx, ty, color.r, color.g, color.b, 1, FONT_BODY)
-            self:drawText(formatKg(c.weightKg) .. "kg (" .. tostring(c.catches or 0) .. ")", tx + nameMaxW + 10, ty, color.r, color.g, color.b, 1, FONT_BODY)
-            ty = ty + lineH
-        end
-    end
-
-    ty = ty + SECTION_GAP
-    S.divider(self, tx, ty, innerW - SECTION_PAD * 2)
-    ty = ty + 1 + SECTION_GAP
-
-    if FishingState.selfRank then
-        local total = FishingState.totalContributors or FishingState.selfRank
-        local label = ellipsizeText("Sua posicao: #" .. tostring(FishingState.selfRank) .. " de " .. tostring(total), FONT_BODY, nameMaxW)
-        self:drawText(label, tx, ty, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_BODY)
-        self:drawText(formatKg(FishingState.selfWeightKg or 0) .. "kg (" .. tostring(FishingState.selfCatches or 0) .. ")", tx + nameMaxW + 10, ty, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_BODY)
-    else
-        self:drawText("Sua posicao: voce ainda nao pontuou neste ciclo.", tx, ty, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
-    end
-    ty = ty + lineH
-
-    return y + boxH + PANEL_GAP
-end
-
+-- Body drawn by TsT_UI_EventInfo.lua (compact cards shared by every event).
 function TsT_FishingInfo:render()
     S.WindowBase.render(self)
-
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local textW = innerW - SECTION_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local lineH = fontHeight(FONT_BODY)
-    local y = self:titleBarHeight() + TAB_TOP_GAP + TAB_H + PANEL_GAP
+    local st = FishingState
+    local y = E.top(self)
 
     if self.activeTab == "ranking" then
-        y = self:drawRankingSection(y)
+        local rows = {}
+        for _, c in ipairs(st.topContributors or {}) do
+            table.insert(rows, { name = c.username,
+                value = formatKg(c.weightKg) .. " kg  (" .. tostring(c.catches or 0) .. ")" })
+        end
+        y = E.rankingCard(self, y, {
+            title = "MAIORES PESCADORES (KG)", icon = "trophy", rows = rows,
+            empty = "Ninguem pescou ainda neste ciclo.",
+            selfRank = st.selfRank, total = st.totalContributors,
+            selfValue = formatKg(st.selfWeightKg or 0) .. " kg  (" .. tostring(st.selfCatches or 0) .. ")",
+            selfEmpty = "Voce ainda nao pontuou neste ciclo.",
+        })
     else
-        y = self:drawSection("COMO FUNCIONA", wrapText(FishingState.description, FONT_BODY, textW), y)
+        -- goal <= 0 means "sem meta" (see TsT_FishingEvent.lua's applyConfig):
+        -- no fraction, no bar; the cycle closes by time limit or admin stop.
+        local goal = st.goal or 0
+        local hasGoal = goal > 0
+        local progress = hasGoal and math.min(st.progress or 0, goal) or (st.progress or 0)
+        y = E.progressCard(self, y, {
+            icon = "scale",
+            value = formatKg(progress) .. " kg",
+            goal = hasGoal and ("/ " .. tostring(goal) .. " kg") or "pescados",
+            frac = hasGoal and (progress / goal) or nil,
+            completed = st.completed,
+            timeRemaining = ((st.timeLimitHours or 0) > 0) and (st.timeRemaining or 0) or nil,
+            self = st.selfRank and ("Voce: " .. formatKg(st.selfWeightKg or 0) .. " kg  -  #" .. tostring(st.selfRank)
+                .. " de " .. tostring(st.totalContributors or st.selfRank)) or nil,
+            note = (not hasGoal) and "Sem meta de peso: vale pelo ranking ate o torneio encerrar." or nil,
+        })
 
-        local rewardLines = wrapText(FishingState.rewardDescription, FONT_BODY, textW)
-        if (FishingState.minWeightForReward or 0) > 0 then
-            local reqLines = wrapText("Requisito: pelo menos " .. formatKg(FishingState.minWeightForReward) .. "kg pessoais neste ciclo para receber a premiacao.", FONT_BODY, textW)
-            for _, line in ipairs(reqLines) do table.insert(rewardLines, line) end
+        local records = {}
+        if st.cycleRecordWeight then
+            table.insert(records, { icon = "scale", label = "Mais pesado",
+                who = tostring(st.cycleRecordWeight.username or "?"), what = recordWhat(st.cycleRecordWeight) })
         end
-        y = self:drawSection("RECOMPENSA", rewardLines, y)
-        y = self:drawRewardItemsSection(y)
-        y = self:drawCycleRecordSection(y)
-
-        -- goal <= 0 means "sem meta" (torneio guiado so por tempo/admin - see
-        -- TsT_FishingEvent.lua's applyConfig): no fraction to show, no bar,
-        -- and "completed" never becomes true for this cycle shape (it closes
-        -- via time limit or admin stop instead - see that file's closeCycle).
-        local hasGoal = (FishingState.goal or 0) > 0
-        local hasTimeLimit = (FishingState.timeLimitHours or 0) > 0
-        local extraLine = hasTimeLimit and 1 or 0
-
-        local statusText
-        if hasGoal then
-            local goal = FishingState.goal
-            local progress = math.min(FishingState.progress or 0, goal)
-            statusText = FishingState.completed
-                and ("Meta atingida! " .. formatKg(progress) .. " / " .. tostring(goal) .. " kg")
-                or (formatKg(progress) .. " / " .. tostring(goal) .. " kg de peixe pescado")
-        else
-            statusText = "Sem meta de peso - " .. formatKg(FishingState.progress or 0) .. " kg pescados. Vale pelo ranking ate o torneio encerrar."
+        if st.cycleRecordLength then
+            table.insert(records, { icon = "chart", label = "Mais comprido",
+                who = tostring(st.cycleRecordLength.username or "?"), what = recordWhat(st.cycleRecordLength) })
         end
-        -- "Sem meta" wording grows with the progress figure and can exceed
-        -- one line at this panel width - wrap it like every other section
-        -- instead of letting drawText run past the box (and the window).
-        local statusLines = wrapText(statusText, FONT_BODY, textW)
-        local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + lineH * (#statusLines + extraLine) + SECTION_GAP
-            + (hasGoal and BAR_H or 0)
+        y = E.recordsCard(self, y, "RECORDES DO CICLO", records)
 
-        S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-        local tx = PANEL_PAD + SECTION_PAD
-        local ty = y + SECTION_PAD
-        self:drawText("PROGRESSO", tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
-        ty = ty + headerH + SECTION_GAP
-
-        local statusColor = FishingState.completed and C_GREEN or C_TEXT
-        for _, line in ipairs(statusLines) do
-            self:drawText(line, tx, ty, statusColor.r, statusColor.g, statusColor.b, 1, FONT_BODY)
-            ty = ty + lineH
-        end
-
-        if hasTimeLimit then
-            local timeColor = (FishingState.timeRemaining or 0) <= 0 and S.c.red or C_MUTED
-            self:drawText("Tempo restante: " .. formatDuration(FishingState.timeRemaining), tx, ty, timeColor.r, timeColor.g, timeColor.b, 1, FONT_BODY)
-            ty = ty + lineH
-        end
-        ty = ty + SECTION_GAP
-
-        if hasGoal then
-            local pct = math.min(FishingState.progress or 0, FishingState.goal) / FishingState.goal
-            local barW = textW
-            local fill = FishingState.completed and C_GREEN or C_GOLD
-            S.bar(self, tx, ty, barW, BAR_H, pct, fill)
-        end
-
-        y = y + boxH
+        y = E.rulesCard(self, y, {
+            description = st.description,
+            reward = st.rewardDescription,
+            requirement = ((st.minWeightForReward or 0) > 0)
+                and ("Minimo de " .. formatKg(st.minWeightForReward) .. " kg pessoais neste ciclo para receber a premiacao.") or nil,
+        })
+        y = E.rewardsCard(self, y, st.rewardItems, st.claimWindowHours, "torneio")
     end
 
-    local targetH = y + PANEL_PAD
-    if math.abs(self:getHeight() - targetH) > 1 then self:setHeight(targetH) end
-    self.title = FishingState.title or "Torneio de Pesca"
+    E.finish(self, y)
+    self.title = st.title or "Torneio de Pesca"
 end
 
 function TsT_FishingInfo:close()
@@ -657,6 +461,8 @@ openInfoPanel = function()
     ui:bringToTop()
     TsT_FishingInfo.instance = ui
     requestSync()
+    -- the progress card shows the player's own position too
+    requestRanking()
 end
 
 local function ensureWidget()

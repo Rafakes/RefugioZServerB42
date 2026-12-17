@@ -13,8 +13,10 @@ require "ISUI/ISPanel"
 require "ISUI/ISCollapsableWindow"
 require "ISUI/ISButton"
 require "TsT_UI_Style"
+require "TsT_UI_EventInfo"
 
 local S = TsT_Style
+local E = TsT_EventInfo
 
 local MODULE = "TsT_NpcHunt"
 local ICON_SIZE = 44
@@ -24,9 +26,9 @@ local GAP = 8
 local DOCK_GAP = 8
 local HIDDEN_Y = -1000
 
-local INFO_W = 440
+local INFO_W = E.W
 local INFO_H = 360
-local PANEL_PAD = 16
+local PANEL_PAD = E.PAD
 local PANEL_GAP = 12
 local SECTION_PAD = 12
 local SECTION_GAP = 8
@@ -317,18 +319,7 @@ function TsT_NpcHuntInfo:createChildren()
         if tab == "ranking" then requestRanking() end
     end
 
-    local tabY = self:titleBarHeight() + TAB_TOP_GAP
-    local tabW = math.floor((self:getWidth() - PANEL_PAD * 2 - GAP) / 2)
-
-    self.tabInfoBtn = S.button(PANEL_PAD, tabY, tabW, TAB_H, "Informacoes", self, function() setTab("info") end)
-    self.tabInfoBtn:initialise()
-    self.tabInfoBtn:instantiate()
-    self:addChild(self.tabInfoBtn)
-
-    self.tabRankingBtn = S.button(PANEL_PAD + tabW + GAP, tabY, tabW, TAB_H, "Ranking", self, function() setTab("ranking") end)
-    self.tabRankingBtn:initialise()
-    self.tabRankingBtn:instantiate()
-    self:addChild(self.tabRankingBtn)
+    self.tabInfoBtn, self.tabRankingBtn = E.makeTabs(self, function() setTab("info") end, function() setTab("ranking") end)
 
     self:updateTabStyles()
 end
@@ -342,188 +333,54 @@ function TsT_NpcHuntInfo:updateTabStyles()
     style(self.tabRankingBtn, self.activeTab == "ranking")
 end
 
-function TsT_NpcHuntInfo:drawSection(title, lines, y)
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local lineH = fontHeight(FONT_BODY)
-    local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + (#lines * lineH)
-
-    S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-    local tx = PANEL_PAD + SECTION_PAD
-    local ty = y + SECTION_PAD
-    self:drawText(title, tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
-    ty = ty + headerH + SECTION_GAP
-    for _, line in ipairs(lines) do
-        self:drawText(line, tx, ty, C_TEXT.r, C_TEXT.g, C_TEXT.b, 1, FONT_BODY)
-        ty = ty + lineH
-    end
-    return y + boxH + PANEL_GAP
-end
-
-function TsT_NpcHuntInfo:drawRewardItemsSection(y)
-    local items = HuntState.rewardItems or {}
-    if #items == 0 then return y end
-
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local lineH = fontHeight(FONT_BODY)
-    local rowH = math.max(ITEM_ICON_SIZE, fontHeight(FONT_BODY)) + 6
-    local noteLines = wrapText(
-        "Resgate na aba Evento do mod de missoes. A premiacao continua disponivel mesmo depois do evento encerrar, " ..
-        "por ate " .. tostring(HuntState.claimWindowHours or 48) .. "h a partir do encerramento - depois disso ela e perdida.",
-        FONT_BODY, innerW - SECTION_PAD * 2)
-    local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + (#items * rowH) + SECTION_GAP + (#noteLines * lineH)
-
-    S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-    local tx = PANEL_PAD + SECTION_PAD
-    local ty = y + SECTION_PAD
-    self:drawText("ITENS DE PREMIACAO", tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
-    ty = ty + headerH + SECTION_GAP
-
-    for _, it in ipairs(items) do
-        local tex = TsT.getItemIconTexture and TsT.getItemIconTexture(it.type)
-        if tex then
-            self:drawTextureScaled(tex, tx, ty, ITEM_ICON_SIZE, ITEM_ICON_SIZE, 1)
-        else
-            S.quiet(self, tx, ty, ITEM_ICON_SIZE, ITEM_ICON_SIZE)
-        end
-        local name = (TsT.getItemDisplayName and TsT.getItemDisplayName(it.type)) or tostring(it.type)
-        local label = name .. "  x" .. tostring(it.count or 1) .. (it.top3Only and "  (TOP 3)" or "")
-        local labelColor = it.top3Only and C_GOLD or C_TEXT
-        self:drawText(label, tx + ITEM_ICON_SIZE + 8, ty + math.floor((ITEM_ICON_SIZE - fontHeight(FONT_BODY)) / 2),
-            labelColor.r, labelColor.g, labelColor.b, 1, FONT_BODY)
-        ty = ty + rowH
-    end
-
-    ty = ty + SECTION_GAP
-    for _, line in ipairs(noteLines) do
-        self:drawText(line, tx, ty, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
-        ty = ty + lineH
-    end
-    return y + boxH + PANEL_GAP
-end
-
-function TsT_NpcHuntInfo:drawRankingSection(y)
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local lineH = fontHeight(FONT_BODY)
-    local contributors = HuntState.topContributors or {}
-    local rowCount = math.max(1, #contributors)
-    local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + (rowCount * lineH)
-        + SECTION_GAP + 1 + SECTION_GAP + lineH
-
-    S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-    local tx = PANEL_PAD + SECTION_PAD
-    local ty = y + SECTION_PAD
-    self:drawText("MAIORES CACADORES (BANDIDOS)", tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
-    ty = ty + headerH + SECTION_GAP
-
-    local player = getPlayer()
-    local myUsername = player and player.getUsername and player:getUsername()
-    local nameMaxW = innerW - SECTION_PAD * 2 - 80
-
-    if #contributors == 0 then
-        self:drawText("Ninguem abateu bandidos ainda neste ciclo.", tx, ty, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
-        ty = ty + lineH
-    else
-        for i, c in ipairs(contributors) do
-            local isMe = myUsername and string.lower(myUsername) == string.lower(tostring(c.username or ""))
-            local color = isMe and C_GOLD or C_TEXT
-            local label = ellipsizeText(tostring(i) .. ". " .. tostring(c.username) .. (isMe and " (voce)" or ""), FONT_BODY, nameMaxW)
-            self:drawText(label, tx, ty, color.r, color.g, color.b, 1, FONT_BODY)
-            self:drawText(tostring(c.kills or 0), tx + nameMaxW + 10, ty, color.r, color.g, color.b, 1, FONT_BODY)
-            ty = ty + lineH
-        end
-    end
-
-    ty = ty + SECTION_GAP
-    S.divider(self, tx, ty, innerW - SECTION_PAD * 2)
-    ty = ty + 1 + SECTION_GAP
-
-    if HuntState.selfRank then
-        local total = HuntState.totalContributors or HuntState.selfRank
-        local label = ellipsizeText("Sua posicao: #" .. tostring(HuntState.selfRank) .. " de " .. tostring(total), FONT_BODY, nameMaxW)
-        self:drawText(label, tx, ty, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_BODY)
-        self:drawText(tostring(HuntState.selfKills or 0), tx + nameMaxW + 10, ty, C_GOLD.r, C_GOLD.g, C_GOLD.b, 1, FONT_BODY)
-    else
-        self:drawText("Sua posicao: voce ainda nao abateu bandidos neste ciclo.", tx, ty, C_MUTED.r, C_MUTED.g, C_MUTED.b, 1, FONT_BODY)
-    end
-    ty = ty + lineH
-
-    return y + boxH + PANEL_GAP
-end
-
+-- Body drawn by TsT_UI_EventInfo.lua (compact cards shared by every event).
 function TsT_NpcHuntInfo:render()
     S.WindowBase.render(self)
-
-    local innerW = self:getWidth() - PANEL_PAD * 2
-    local textW = innerW - SECTION_PAD * 2
-    local headerH = fontHeight(FONT_SECTION)
-    local lineH = fontHeight(FONT_BODY)
-    local y = self:titleBarHeight() + TAB_TOP_GAP + TAB_H + PANEL_GAP
+    local st = HuntState
+    local y = E.top(self)
 
     if self.activeTab == "ranking" then
-        y = self:drawRankingSection(y)
+        local rows = {}
+        for _, c in ipairs(st.topContributors or {}) do
+            table.insert(rows, { name = c.username, value = tostring(c.kills or 0) .. " bandidos" })
+        end
+        y = E.rankingCard(self, y, {
+            title = "MAIORES CACADORES", icon = "trophy", rows = rows,
+            empty = "Ninguem abateu bandidos ainda neste ciclo.",
+            selfRank = st.selfRank, total = st.totalContributors,
+            selfValue = tostring(st.selfKills or 0) .. " bandidos",
+            selfEmpty = "Voce ainda nao abateu bandidos neste ciclo.",
+        })
     else
-        y = self:drawSection("COMO FUNCIONA", wrapText(HuntState.description, FONT_BODY, textW), y)
-        if not HuntState.npczInstalled then
-            y = self:drawSection("AVISO", wrapText("O mod NPCZ nao esta ativo no servidor: nenhuma morte sera contada.", FONT_BODY, textW), y)
+        if not st.npczInstalled then
+            y = E.textCard(self, y, "warning", "AVISO",
+                "O mod NPCZ nao esta ativo no servidor: nenhuma morte sera contada.", S.c.orange)
         end
-
-        local rewardLines = wrapText(HuntState.rewardDescription, FONT_BODY, textW)
-        if (HuntState.minKillsForReward or 0) > 0 then
-            local reqLines = wrapText("Requisito: abater pelo menos " .. tostring(HuntState.minKillsForReward) .. " bandidos neste ciclo para receber a premiacao.", FONT_BODY, textW)
-            for _, line in ipairs(reqLines) do table.insert(rewardLines, line) end
-        end
-        y = self:drawSection("RECOMPENSA", rewardLines, y)
-        y = self:drawRewardItemsSection(y)
-
-        local goal = HuntState.goal or 0
-        local progress = math.min(HuntState.progress or 0, goal)
-        local statusText
-        if goal <= 0 then
-            progress = HuntState.progress or 0
-            statusText = "Sem meta - " .. tostring(progress) .. " bandidos abatidos. Vale pelo ranking ate a cacada encerrar."
-        elseif HuntState.completed then
-            statusText = "Meta atingida! " .. tostring(progress) .. " / " .. tostring(goal) .. " bandidos"
-        else
-            statusText = tostring(progress) .. " / " .. tostring(goal) .. " bandidos abatidos"
-        end
-        local hasTimeLimit = (HuntState.timeLimitHours or 0) > 0
-        local statusLines = wrapText(statusText, FONT_BODY, textW)
-        local boxH = SECTION_PAD * 2 + headerH + SECTION_GAP + lineH * (#statusLines + (hasTimeLimit and 1 or 0)) + SECTION_GAP + ((goal > 0) and BAR_H or 0)
-
-        S.frame(self, PANEL_PAD, y, innerW, boxH)
-
-        local tx = PANEL_PAD + SECTION_PAD
-        local ty = y + SECTION_PAD
-        self:drawText("PROGRESSO", tx, ty, C_TITLE.r, C_TITLE.g, C_TITLE.b, 1, FONT_SECTION)
-        ty = ty + headerH + SECTION_GAP
-
-        local statusColor = HuntState.completed and C_GREEN or C_TEXT
-        for _, line in ipairs(statusLines) do
-            self:drawText(line, tx, ty, statusColor.r, statusColor.g, statusColor.b, 1, FONT_BODY)
-            ty = ty + lineH
-        end
-        if hasTimeLimit then
-            local timeColor = (HuntState.timeRemaining or 0) <= 0 and S.c.red or C_MUTED
-            self:drawText("Tempo restante: " .. formatDuration(HuntState.timeRemaining), tx, ty, timeColor.r, timeColor.g, timeColor.b, 1, FONT_BODY)
-            ty = ty + lineH
-        end
-        ty = ty + SECTION_GAP
-
-        if goal > 0 then
-            S.bar(self, tx, ty, textW, BAR_H, progress / goal, HuntState.completed and C_GREEN or C_GOLD)
-        end
-        y = y + boxH
+        local goal = st.goal or 0
+        local hasGoal = goal > 0
+        local progress = hasGoal and math.min(st.progress or 0, goal) or (st.progress or 0)
+        y = E.progressCard(self, y, {
+            icon = "crosshair",
+            value = tostring(progress),
+            goal = hasGoal and ("/ " .. tostring(goal) .. " bandidos") or "bandidos abatidos",
+            frac = hasGoal and (progress / goal) or nil,
+            completed = st.completed,
+            timeRemaining = ((st.timeLimitHours or 0) > 0) and (st.timeRemaining or 0) or nil,
+            self = st.selfRank and ("Voce: " .. tostring(st.selfKills or 0) .. " bandidos  -  #" .. tostring(st.selfRank)
+                .. " de " .. tostring(st.totalContributors or st.selfRank)) or nil,
+            note = (not hasGoal) and "Sem meta: vale pelo ranking ate a cacada encerrar." or nil,
+        })
+        y = E.rulesCard(self, y, {
+            description = st.description,
+            reward = st.rewardDescription,
+            requirement = ((st.minKillsForReward or 0) > 0)
+                and ("Minimo de " .. tostring(st.minKillsForReward) .. " bandidos abatidos neste ciclo para receber a premiacao.") or nil,
+        })
+        y = E.rewardsCard(self, y, st.rewardItems, st.claimWindowHours, "evento")
     end
 
-    local targetH = y + PANEL_PAD
-    if math.abs(self:getHeight() - targetH) > 1 then self:setHeight(targetH) end
-    self.title = HuntState.title or "Cacada Global"
+    E.finish(self, y)
+    self.title = st.title or "Cacada Global"
 end
 
 function TsT_NpcHuntInfo:close()
@@ -545,6 +402,8 @@ openInfoPanel = function()
     ui:bringToTop()
     TsT_NpcHuntInfo.instance = ui
     requestSync()
+    -- the progress card shows the player's own position too
+    requestRanking()
 end
 
 local function ensureWidget()
