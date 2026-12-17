@@ -38,5 +38,11 @@
     "UI_RZAL_CtxDelete": "Eliminar esta conta",
     "UI_RZAL_SteamBanned": "SteamID banido",
     "UI_RZAL_IpBanned": "IP banido",
-    "UI_RZAL_SummaryBanned": "%1 SteamID(s) banido(s)"
+    "UI_RZAL_SummaryBanned": "%1 SteamID(s) banido(s)",
+    "UI_RZAL_CtxAllowExtra": "Permitir contas extra...",
+    "UI_RZAL_AllowExtraFor": "Contas de jogador permitidas para o SteamID %1 (1 = predefinido, sem excecao)",
+    "UI_RZAL_AllowSet": "SteamID %1 autorizado para %2 contas.",
+    "UI_RZAL_AllowRemoved": "Autorizacao do SteamID %1 removida.",
+    "UI_RZAL_AllowInvalid": "SteamID ou numero invalido.",
+    "UI_RZAL_Allowed": "Autorizado: %1 contas"
 }

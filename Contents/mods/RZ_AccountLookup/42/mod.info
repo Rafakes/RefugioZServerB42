@@ -1,5 +1,7 @@
 name=RZ Account Lookup
 id=RZ_AccountLookup
 description=Admin panel tool for Build 42: find every account (whitelist user) linked to a SteamID, spot multi-accounts, bulk delete extras and reset the main account password.
+description=
+description=Server (Storm, RZ_AccountLookup.jar): one player account per SteamID (staff accounts do not count; admins can allow more per SteamID in the panel), and a player who forgot the password logs in with the same username and any new password when the SteamID matches. Without Storm the panel still works.
 poster=
-version=0.2.0
+version=0.3.0

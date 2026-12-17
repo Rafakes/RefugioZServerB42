@@ -183,6 +183,10 @@ function Panel:new(x, y, w, h)
     o.statusMsg = nil
     o.statusUntil = 0
     o.refreshAt = nil
+    -- Filled by the Storm side (RZ_AccountLookup.jar) on the server: { [steamid] = player accounts allowed }.
+    -- guardOnline stays false when the server runs without Storm / the jar.
+    o.limits = {}
+    o.guardOnline = false
     Panel.instance = o
     return o
 end
@@ -303,6 +307,7 @@ function Panel:computeColumns()
     end
     statusW = math.max(statusW, TM:MeasureStringX(UIFont.Small, getText("UI_RZAL_SteamBanned")))
     statusW = math.max(statusW, TM:MeasureStringX(UIFont.Small, getText("UI_RZAL_IpBanned")))
+    statusW = math.max(statusW, TM:MeasureStringX(UIFont.Small, getText("UI_RZAL_Allowed", 8)))
     statusW = snap4(statusW + gap * 2)
 
     local rest = math.max(160, listW - x - steamW - lastW - roleW - statusW)
@@ -446,9 +451,12 @@ function Panel:rebuild()
             e.groupCount = #g.entries
             e.firstInGroup = idx == 1
             e.block = blockReason(e)
+            e.limit = isValidSteamId(e.steamid) and self.limits[e.steamid] or nil
 
             local steamText = isValidSteamId(e.steamid) and e.steamid or getText("UI_RZAL_NoSteamId")
-            if e.groupCount >= 2 then
+            if e.limit then
+                steamText = steamText .. " (" .. e.groupCount .. "/" .. e.limit .. ")"
+            elseif e.groupCount >= 2 then
                 steamText = steamText .. " (" .. e.groupCount .. ")"
             end
             local statusText = ""
@@ -460,6 +468,8 @@ function Panel:rebuild()
                 statusText = getText(BLOCK_TEXT[e.block])
             elseif e.online then
                 statusText = getText("UI_RZAL_Online")
+            elseif e.limit then
+                statusText = getText("UI_RZAL_Allowed", e.limit)
             end
             e.cell = {
                 user = fit(e.username, cols.userW, font),
@@ -640,6 +650,8 @@ function Panel.drawRow(list, y, item, alt)
     local sc
     if e.steamBanned then
         sc = Panel.COL_DANGER
+    elseif e.limit and e.groupCount <= e.limit then
+        sc = Panel.COL_ONLINE
     elseif e.groupCount >= 2 then
         sc = Panel.COL_ACCENT
     elseif isValidSteamId(e.steamid) then
@@ -656,7 +668,7 @@ function Panel.drawRow(list, y, item, alt)
     local stc
     if e.steamBanned or e.ipBanned then
         stc = Panel.COL_DANGER
-    elseif e.online then
+    elseif e.online or e.limit then
         stc = Panel.COL_ONLINE
     else
         stc = Panel.COL_DIM
@@ -677,6 +689,9 @@ function Panel:openContextMenu(e)
         context:addOption(getText("UI_RZAL_CtxCopySteam"), self, Panel.onCtxCopy, e.steamid)
     end
     context:addOption(getText("UI_RZAL_CtxCopyUser"), self, Panel.onCtxCopy, e.username)
+    if isValidSteamId(e.steamid) and canModify() and self.guardOnline then
+        context:addOption(getText("UI_RZAL_CtxAllowExtra"), self, Panel.onCtxAllowExtra, e)
+    end
     if canSetPassword(e) then
         context:addOption(getText("UI_RZAL_SetPassword"), self, Panel.onCtxSetPassword, e)
     end
@@ -704,6 +719,27 @@ function Panel:onCtxSetPassword(e)
     self:askPassword(e.username)
 end
 
+function Panel:onCtxAllowExtra(e)
+    local current = self.limits[e.steamid] or 1
+    local modal = ISTextBox:new(0, 0, 320, 180, getText("UI_RZAL_AllowExtraFor", e.steamid), tostring(current), self, Panel.onAllowExtraEntered, nil, e.steamid)
+    modal:initialise()
+    modal:addToUIManager()
+    modal.entry:setOnlyNumbers(true)
+end
+
+function Panel:onAllowExtraEntered(button, steamid)
+    if button.internal ~= "OK" then
+        return
+    end
+    local n = tonumber(button.parent.entry:getInternalText())
+    if not n then
+        return
+    end
+    n = math.floor(n)
+    sendClientCommand(RZ_AccountLookup.GUARD_MODULE, "set", { steamid = steamid, limit = n })
+    self:setStatus(n <= 1 and getText("UI_RZAL_AllowRemoved", steamid) or getText("UI_RZAL_AllowSet", steamid, n))
+end
+
 function Panel:onCtxDelete(e)
     if e.block then
         return
@@ -717,6 +753,7 @@ end
 
 function Panel:onRefresh()
     requestUsers()
+    sendClientCommand(RZ_AccountLookup.GUARD_MODULE, "get", {})
     self:rebuild()
 end
 
@@ -896,6 +933,7 @@ function RZ_AccountLookup.OpenPanel(query)
         ui.searchEntry:setText(tostring(query))
     end
     requestUsers()
+    sendClientCommand(RZ_AccountLookup.GUARD_MODULE, "get", {})
     ui:rebuild()
     return ui
 end
@@ -907,3 +945,29 @@ local function onNetworkUsersReceived()
 end
 
 Events.OnNetworkUsersReceived.Add(onNetworkUsersReceived)
+
+-- Storm side (rz.accountguard.Handlers): answers "get" / "set" with the allowed-SteamID table.
+RZ_AccountLookup.GUARD_MODULE = "RZAccountGuard"
+
+local function onServerCommand(module, command, args)
+    if module ~= RZ_AccountLookup.GUARD_MODULE or command ~= "limits" or type(args) ~= "table" then
+        return
+    end
+    local panel = Panel.instance
+    if not panel then
+        return
+    end
+    panel.guardOnline = true
+    panel.limits = {}
+    if type(args.limits) == "table" then
+        for sid, n in pairs(args.limits) do
+            panel.limits[tostring(sid)] = tonumber(n)
+        end
+    end
+    if args.status == "invalid" then
+        panel:setStatus(getText("UI_RZAL_AllowInvalid"))
+    end
+    panel:rebuild()
+end
+
+Events.OnServerCommand.Add(onServerCommand)

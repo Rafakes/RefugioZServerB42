@@ -38,5 +38,11 @@
     "UI_RZAL_CtxDelete": "Delete this account",
     "UI_RZAL_SteamBanned": "SteamID banned",
     "UI_RZAL_IpBanned": "IP banned",
-    "UI_RZAL_SummaryBanned": "%1 banned SteamID(s)"
+    "UI_RZAL_SummaryBanned": "%1 banned SteamID(s)",
+    "UI_RZAL_CtxAllowExtra": "Allow extra accounts...",
+    "UI_RZAL_AllowExtraFor": "Player accounts allowed for SteamID %1 (1 = default, no exception)",
+    "UI_RZAL_AllowSet": "SteamID %1 allowed %2 accounts.",
+    "UI_RZAL_AllowRemoved": "Exception for SteamID %1 removed.",
+    "UI_RZAL_AllowInvalid": "Invalid SteamID or number.",
+    "UI_RZAL_Allowed": "Allowed: %1 accounts"
 }
