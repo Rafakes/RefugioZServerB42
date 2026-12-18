@@ -93,6 +93,22 @@ local pendentesAtivos = nil
 -- quadrados carregados com resto de planta a remover no proximo tick
 local fila = {}
 
+-- Antes do OnServerStarted a rede ainda nao existe: o removeLuaObject do jogo
+-- tenta avisar os clientes e da NullPointerException (udpEngine nulo) a cada
+-- planta. Sem ninguem conectado nao ha quem avisar; quem entrar depois ja
+-- recebe o sistema sem a planta.
+local servidorPronto = false
+Events.OnServerStarted.Add(function() servidorPronto = true end)
+
+local function tirarDoSistema(sys, obj)
+    if servidorPronto then
+        sys:removeLuaObject(obj)
+        return
+    end
+    if obj.aboutToRemoveFromSystem then obj:aboutToRemoveFromSystem() end
+    sys.system:removeObject(obj.globalObject)
+end
+
 local function limparFarming()
     if farmingFeito or not LIMPAR_FARMING then return end
     local sys = SFarmingSystem and SFarmingSystem.instance
@@ -120,7 +136,7 @@ local function limparFarming()
         end
         -- se nao havia objeto no chao, o removeObject nao tira do sistema
         if sys:getLuaObjectAt(obj.x, obj.y, obj.z) then
-            sys:removeLuaObject(obj)
+            tirarDoSistema(sys, obj)
         end
     end
 
