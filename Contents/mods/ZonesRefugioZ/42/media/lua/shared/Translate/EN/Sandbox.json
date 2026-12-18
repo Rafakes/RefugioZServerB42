@@ -50,6 +50,8 @@
   "Sandbox_ZRZ_Outposts_AllowMultipleOutpostsPerFaction_tooltip": "When disabled, each faction can own only one outpost at a time.",
   "Sandbox_ZRZ_Outposts_OwnerOnlyInteraction": "Only the owner faction touches the outpost",
   "Sandbox_ZRZ_Outposts_OwnerOnlyInteraction_tooltip": "Inside an owned outpost, only members of the owner faction (and staff) can pick up, place or scrap furniture, use its containers or use a sledgehammer (and pick up floor items, if that option is on). Unowned outposts stay open.",
+  "Sandbox_ZRZ_Outposts_ProtectContainers": "Protect outpost containers",
+  "Sandbox_ZRZ_Outposts_ProtectContainers_tooltip": "When on, only the owner faction (and staff) can take or store items in the containers (shelves, cabinets) of an owned outpost. When off, containers are free for everyone; furniture and sledgehammer stay protected.",
   "Sandbox_ZRZ_Outposts_ProtectFloorItems": "Protect outpost floor items",
   "Sandbox_ZRZ_Outposts_ProtectFloorItems_tooltip": "When on, only the owner faction (and staff) can pick up items from the floor of an owned outpost, except the free floor items list. When off, floor items are free for everyone; furniture, containers and sledgehammer stay protected.",
   "Sandbox_ZRZ_Outposts_FreeFloorItems": "Floor items anyone can pick up",

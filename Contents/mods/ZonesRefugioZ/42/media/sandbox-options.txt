@@ -201,6 +201,14 @@ option ZonesRefugioZOutposts.OwnerOnlyInteraction
     translation = ZRZ_Outposts_OwnerOnlyInteraction,
 }
 
+option ZonesRefugioZOutposts.ProtectContainers
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_ProtectContainers,
+}
+
 option ZonesRefugioZOutposts.ProtectFloorItems
 {
     type = boolean,

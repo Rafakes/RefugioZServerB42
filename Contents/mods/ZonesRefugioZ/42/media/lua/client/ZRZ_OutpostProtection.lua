@@ -3,7 +3,8 @@
 -- Dentro da area de um outpost com dono (status "owned"), so os membros da
 -- faccao dona e a staff podem
 --   * pegar, colocar, girar ou desmontar moveis (ISMoveablesAction);
---   * tirar ou guardar itens nos conteineres do outpost;
+--   * tirar ou guardar itens nos conteineres do outpost, com a sandbox
+--     ProtectContainers ligada (padrao: ligada);
 --   * pegar itens do chao (ISGrabItemAction e transferencia do "chao"), so
 --     com a sandbox ProtectFloorItems ligada (padrao: desligada) e menos os
 --     itens da sandbox FreeFloorItems (padrao: botijao de propano, que
@@ -146,6 +147,14 @@ function P.protectFloorItems()
     return value == true or value == 1 or value == "true"
 end
 
+-- Sandbox ZonesRefugioZOutposts.ProtectContainers (padrao: sim). Desligada,
+-- qualquer um tira e guarda itens nos conteineres (prateleiras, armarios) do
+-- outpost; moveis e marreta continuam travados.
+function P.protectContainers()
+    local value = ZRZ.getSandboxOption and ZRZ.getSandboxOption("ZonesRefugioZOutposts", "ProtectContainers")
+    return not (value == false or value == 0 or value == "false")
+end
+
 local function isFreeFloorItem(item)
     if not P.protectFloorItems() then return true end
     local ok, fullType = pcall(function() return item and item.getFullType and item:getFullType() or nil end)
@@ -163,6 +172,7 @@ local function protectedSquare(container, item, isSource)
         if not isSource or isFreeFloorItem(item) then return nil end
         return worldItemSquare(item)
     end
+    if not P.protectContainers() then return nil end
     local parent = container.getParent and container:getParent() or nil
     if parent and instanceof and (instanceof(parent, "BaseVehicle") or instanceof(parent, "IsoDeadBody")) then
         return nil
