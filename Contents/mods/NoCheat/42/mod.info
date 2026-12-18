@@ -2,4 +2,4 @@ name=NoCheat
 id=nocheat
 author=RefugioZ
 description=Focused server-side anti-cheat evidence logger for Project Zomboid Build 42 dedicated servers.
-modversion=1.7.1
+modversion=1.7.2

@@ -67,10 +67,18 @@ NoCheat.Const = {
     -- the levels arrived.  Measured on production (2026-09-26): the most
     -- developed legitimate character had 11 skills at 10 and 204 levels in
     -- total after 446 hours; the cheater had all 42 at 10 (420) at hour zero.
+    -- 2026-12-18: a legitimate veteran reached 20 at 10 (267) after 626 h, so
+    -- the profile alone is not proof.  It only counts as impossible when the
+    -- levels also outpace the character's age: more than
+    -- SkillProfileLevelsPerHour levels per hour survived (veteran: 0.43/h,
+    -- cheater: 420 at ~0 h).  Above the profile but within the pace it is
+    -- logged as veteran_skill_profile, without a ban.
     SkillProfileMaxLevel = 10,
     SkillProfileMaxedCount = 20,
     SkillProfileTotalLevels = 300,
+    SkillProfileLevelsPerHour = 1.0,
     SkillProfileRepeatSeconds = 600,
+    SkillProfileVeteranRepeatSeconds = 21600,
 
     -- A Steam-mode server stores the Steam-authenticated id on the player; a
     -- connection that reads -1/0 there got in without Steam and cannot be
@@ -206,13 +214,22 @@ NoCheat.Const = {
     -- zero (Base.Lime seen down to -0.18 kg).  Food no lighter than this is not
     -- reported; cancelling a carried load takes far more.  The injector's helper
     -- types (cherry, candy package) get no tolerance.
+    -- 2026-12-18: vanilla Base.Flour2 used in portions read -0.70 kg, so the
+    -- tolerance also stretches to the item's own script weight: a leftover can
+    -- not undercut more than the item weighed whole, while cancelling a load
+    -- (the helper's whole purpose) needs many kilos.
     RuntimeNegativeFoodToleranceKg = 0.5,
     -- Position: its tile walker only ever stands on tile centres (x.5, y.5),
     -- one tile at a time.  Standing at a centre is common (spawns, admin
     -- teleports, click-to-move stops); hopping from one centre to another,
     -- four times in two minutes, is not.
+    -- 2026-12-18: timed actions that walk to a square (farming, looting,
+    -- building) also stop on centres a few tiles apart, sample after sample
+    -- (legit player flagged).  The walker moves 8-19 tiles/s, which no one
+    -- reaches on foot, so a hop only counts at RuntimeAlignedMinSpeed or more.
     RuntimeAlignedTolerance = 0.002,
     RuntimeAlignedMinMove = 2,
+    RuntimeAlignedMinSpeed = 8,
     RuntimeAlignedHits = 4,
     RuntimeAlignedWindowSeconds = 120,
     RuntimeAlignedRepeatSeconds = 300,

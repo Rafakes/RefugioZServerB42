@@ -59,6 +59,16 @@ option NoCheat.SkillProfileTotalLevels
     translation = NoCheat_SkillProfileTotalLevels,
 }
 
+option NoCheat.SkillProfileLevelsPerHour
+{
+    type = double,
+    min = 0.1,
+    max = 20.0,
+    default = 1.0,
+    page = NoCheat,
+    translation = NoCheat_SkillProfileLevelsPerHour,
+}
+
 option NoCheat.CarryAlertPercent
 {
     type = integer,

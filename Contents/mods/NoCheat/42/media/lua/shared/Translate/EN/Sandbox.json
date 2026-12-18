@@ -12,6 +12,8 @@
   "Sandbox_NoCheat_SkillProfileMaxedCount_tooltip": "How many skills at level 10 at once make a character impossible and request an automatic ban. The most developed legitimate character measured had 11.",
   "Sandbox_NoCheat_SkillProfileTotalLevels": "Impossible profile: total levels",
   "Sandbox_NoCheat_SkillProfileTotalLevels_tooltip": "Sum of all skill levels that makes a character impossible and requests an automatic ban. The most developed legitimate character measured had 204.",
+  "Sandbox_NoCheat_SkillProfileLevelsPerHour": "Impossible profile: levels per hour",
+  "Sandbox_NoCheat_SkillProfileLevelsPerHour_tooltip": "The profile above only requests a ban when the total levels also exceed this many per hour survived. A legitimate veteran had 267 levels at 626 h (0.43/h); a cheater had 420 at hour zero.",
   "Sandbox_NoCheat_CarryAlertPercent": "Overweight log (% of capacity)",
   "Sandbox_NoCheat_CarryAlertPercent_tooltip": "Inventory weight, as a percentage of the 50 kg hard capacity, above which every item received is also logged. Log only: weight alone never reaches Discord; see the item origin options.",
   "Sandbox_NoCheat_OriginWeightKg": "Item origin: weight (kg)",

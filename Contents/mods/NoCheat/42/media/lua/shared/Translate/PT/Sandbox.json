@@ -12,6 +12,8 @@
   "Sandbox_NoCheat_SkillProfileMaxedCount_tooltip": "Quantas skills no nivel 10 ao mesmo tempo tornam a personagem impossivel e pedem ban automatico. A personagem legitima mais evoluida medida tinha 11.",
   "Sandbox_NoCheat_SkillProfileTotalLevels": "Perfil impossivel: soma dos niveis",
   "Sandbox_NoCheat_SkillProfileTotalLevels_tooltip": "Soma de todos os niveis de skill que torna a personagem impossivel e pede ban automatico. A personagem legitima mais evoluida medida tinha 204.",
+  "Sandbox_NoCheat_SkillProfileLevelsPerHour": "Perfil impossivel: niveis por hora",
+  "Sandbox_NoCheat_SkillProfileLevelsPerHour_tooltip": "O perfil acima so pede ban quando a soma dos niveis tambem passa deste valor por hora sobrevivida. Uma veterana legitima tinha 267 niveis com 626 h (0,43/h); um cheater tinha 420 na hora zero.",
   "Sandbox_NoCheat_CarryAlertPercent": "Log de excesso de peso (% da capacidade)",
   "Sandbox_NoCheat_CarryAlertPercent_tooltip": "Peso do inventario, em porcentagem da capacidade de 50 kg, a partir do qual cada item recebido tambem vai para o log. So log: peso sozinho nunca vai para o Discord; veja as opcoes de origem dos itens.",
   "Sandbox_NoCheat_OriginWeightKg": "Origem dos itens: peso (kg)",

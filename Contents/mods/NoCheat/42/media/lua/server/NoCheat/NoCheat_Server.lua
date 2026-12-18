@@ -384,6 +384,12 @@ local function applySandboxConfig()
     if vars.SkillProfileTotalLevels then
         NoCheat.Const.SkillProfileTotalLevels = tonumber(vars.SkillProfileTotalLevels) or NoCheat.Const.SkillProfileTotalLevels
     end
+    if vars.SkillProfileLevelsPerHour then
+        local rate = tonumber(vars.SkillProfileLevelsPerHour)
+        if rate and rate > 0 then
+            NoCheat.Const.SkillProfileLevelsPerHour = rate
+        end
+    end
     if vars.CarryAlertPercent then
         local percent = tonumber(vars.CarryAlertPercent)
         if percent and percent >= 100 then
@@ -1697,13 +1703,36 @@ local function checkSkillProfile(playerObj, levels, firstSample)
     if #maxed < NoCheat.Const.SkillProfileMaxedCount and total < NoCheat.Const.SkillProfileTotalLevels then
         return
     end
+    local okHours, hours = pcall(function() return playerObj:getHoursSurvived() end)
+    hours = okHours and tonumber(hours) or nil
+
+    -- A high profile reached at a believable pace is a veteran, not a cheat.
+    local rate = NoCheat.Const.SkillProfileLevelsPerHour
+    local allowedTotal = (hours or 0) * rate
+    if hours and total <= allowedTotal then
+        if not effectLogReady(playerObj, "veteran_skill_profile", NoCheat.Const.SkillProfileVeteranRepeatSeconds) then
+            return
+        end
+        table.sort(maxed)
+        emit(playerObj, "skill_level", "veteran_skill_profile", "info",
+            "High skill profile, but consistent with hours survived; no ban.",
+            {
+                maxedSkills = #maxed,
+                totalLevels = total,
+                hoursSurvived = string.format("%.1f", hours),
+                levelsPerHour = string.format("%.2f", total / math.max(hours, 1)),
+                rateThreshold = string.format("%.2f", rate),
+                maxedList = table.concat(maxed, ",")
+            }
+        )
+        return
+    end
+
     if not effectLogReady(playerObj, "impossible_skill_profile", NoCheat.Const.SkillProfileRepeatSeconds) then
         return
     end
 
     table.sort(maxed)
-    local okHours, hours = pcall(function() return playerObj:getHoursSurvived() end)
-    hours = okHours and tonumber(hours) or nil
 
     emit(playerObj, "skill_level", "impossible_skill_profile", "evidence",
         "Skill profile beyond any legitimate character; automatic ban requested.",
@@ -1714,6 +1743,8 @@ local function checkSkillProfile(playerObj, levels, firstSample)
             maxedThreshold = NoCheat.Const.SkillProfileMaxedCount,
             totalThreshold = NoCheat.Const.SkillProfileTotalLevels,
             hoursSurvived = hours and string.format("%.1f", hours) or nil,
+            levelsPerHour = hours and string.format("%.2f", total / math.max(hours, 1)) or nil,
+            rateThreshold = string.format("%.2f", rate),
             firstSample = NoCheat.boolText(firstSample),
             maxedList = table.concat(maxed, ","),
             autoBan = true,
@@ -3126,9 +3157,16 @@ local RuntimeHelperTypes = {
 }
 
 local function isLeftoverFoodWeight(item, weight)
-    return weight >= -NoCheat.Const.RuntimeNegativeFoodToleranceKg
-        and instanceof(item, "Food")
-        and not RuntimeHelperTypes[item:getFullType()]
+    if not instanceof(item, "Food") or RuntimeHelperTypes[item:getFullType()] then
+        return false
+    end
+    local tolerance = NoCheat.Const.RuntimeNegativeFoodToleranceKg
+    local okScript, scriptWeight = pcall(function() return item:getScriptItem():getActualWeight() end)
+    scriptWeight = okScript and tonumber(scriptWeight) or nil
+    if scriptWeight and scriptWeight > tolerance then
+        tolerance = scriptWeight
+    end
+    return weight >= -tolerance
 end
 
 local function scanInventoryTree(container, depth, acc)
@@ -3353,11 +3391,18 @@ local function inspectInjectedMovement()
                 -- Click-to-move ends exactly on a tile centre, so one aligned
                 -- stop is normal.  The injected walker is aligned at both ends
                 -- of every hop, so the previous sample must be aligned too.
-                if aligned and last and last.aligned
-                    and NoCheat.distance2d(last.x, last.y, x, y) >= const.RuntimeAlignedMinMove then
-                    state.hits[#state.hits + 1] = at
+                -- Walking to a square for a timed action (farming, looting)
+                -- also ends on a centre, so the hop must also be faster than
+                -- anyone moves on foot.
+                if aligned and last and last.aligned then
+                    local hop = NoCheat.distance2d(last.x, last.y, x, y)
+                    local elapsed = at - (last.at or at)
+                    if hop >= const.RuntimeAlignedMinMove and elapsed > 0
+                        and (hop / elapsed) >= const.RuntimeAlignedMinSpeed then
+                        state.hits[#state.hits + 1] = at
+                    end
                 end
-                state.last = { x = x, y = y, aligned = aligned }
+                state.last = { x = x, y = y, aligned = aligned, at = at }
 
                 local fresh = {}
                 for h = 1, #state.hits do
