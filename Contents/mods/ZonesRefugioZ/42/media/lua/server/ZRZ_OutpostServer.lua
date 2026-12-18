@@ -2555,8 +2555,10 @@ local function resolvePlayerBankAccountForCharge(player, bridge, requiredAmount)
 
     -- Some dedicated-server sessions briefly expose getSteamIDString() as
     -- "0" after login, even though getSteamID() already has the stable ID.
+    -- Com o RZ_AccountLookup (Storm) a chave steam: ja vem resolvida em primaryKey;
+    -- a chave crua com perda poderia ser de outro SteamID, entao so entra sem ele.
     local okSteam, numericSteamId = pcall(function() return player:getSteamID() end)
-    if okSteam and numericSteamId and tostring(numericSteamId) ~= "0" then
+    if not RZ_SteamIdForKey and okSteam and numericSteamId and tostring(numericSteamId) ~= "0" then
         addCandidate("steam:" .. tostring(numericSteamId))
     end
     if username ~= "" then addCandidate("user:" .. username) end

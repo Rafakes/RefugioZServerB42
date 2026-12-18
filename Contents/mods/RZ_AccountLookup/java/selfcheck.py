@@ -31,7 +31,9 @@ def main():
         if r.returncode != 0:
             sys.exit(r.returncode)
         # Roda da pasta do jogo (natives e arquivos que o jogo procura relativos a ela).
-        r = subprocess.run([os.path.join(jdk, "bin", "java"), "-Xverify:all", "-cp",
+        # RZ_KEYFIXTURE=arquivo com "steamid=chave do Lua" confere o formato com chaves reais.
+        props = ["-Drz.keyfixture=" + os.environ["RZ_KEYFIXTURE"]] if os.environ.get("RZ_KEYFIXTURE") else []
+        r = subprocess.run([os.path.join(jdk, "bin", "java"), "-Xverify:all"] + props + ["-cp",
                             os.pathsep.join([tmp] + cp), "rz.accountguard.SelfCheck"], cwd=a.pz)
         sys.exit(r.returncode)
 

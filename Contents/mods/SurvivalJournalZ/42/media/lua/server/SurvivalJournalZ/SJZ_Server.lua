@@ -403,6 +403,115 @@ local function isMediaXPSource()
     return basename == "ISRadioInteractions"
 end
 
+-- Journal recipes are stored packed: ledger.recipeNames is a shared list of
+-- recipe ids (only ever appended to) and journal.recipeList holds 2 printable
+-- characters per recipe, its index in that list in base 92. A plain set of
+-- names was ~23 bytes per recipe and the bulk of the ledger (~5 MB for 531
+-- journals); packed it is 2. Read through getJournalRecipes (returns a set,
+-- never mutate it) and write through setJournalRecipes. A journal that still
+-- has a journal.recipes table (legacy, or an index past the packing range)
+-- is read as is.
+local RECIPE_PACK_VERSION = 1
+local PACK_BASE = 92
+local PACK_FIRST = 35 -- "#" .. "~"
+local PACK_CAPACITY = PACK_BASE * PACK_BASE
+
+local function recipePackRuntime(ledger)
+    local names = ledger.recipeNames
+    if type(names) ~= "table" then
+        names = {}
+        ledger.recipeNames = names
+    end
+    local rt = Server.runtime.recipePack
+    if not rt or rt.names ~= names then
+        rt = { names = names, index = {}, count = 0, cache = {} }
+        Server.runtime.recipePack = rt
+    end
+    local i = rt.count + 1
+    while names[i] ~= nil do
+        rt.index[tostring(names[i])] = i
+        i = i + 1
+    end
+    rt.count = i - 1
+    return rt
+end
+
+local function packIndex(i)
+    local n = i - 1
+    return string.char(PACK_FIRST + math.floor(n / PACK_BASE), PACK_FIRST + (n % PACK_BASE))
+end
+
+local EMPTY_RECIPES = {}
+
+local function getJournalRecipes(journal)
+    if type(journal) ~= "table" then return EMPTY_RECIPES end
+    if type(journal.recipes) == "table" then return journal.recipes end
+    local packed = journal.recipeList
+    if type(packed) ~= "string" or packed == "" then return EMPTY_RECIPES end
+    local rt = recipePackRuntime(ModData.getOrCreate(SJZ.LEDGER_KEY))
+    local cacheKey = tostring(journal.uuid)
+    local cached = rt.cache[cacheKey]
+    if cached and cached.packed == packed then return cached.set end
+    local set = {}
+    for p = 1, #packed - 1, 2 do
+        local hi = string.byte(packed, p) - PACK_FIRST
+        local lo = string.byte(packed, p + 1) - PACK_FIRST
+        local name = rt.names[hi * PACK_BASE + lo + 1]
+        if name ~= nil then set[tostring(name)] = true end
+    end
+    rt.cache[cacheKey] = { packed = packed, set = set }
+    return set
+end
+
+local function setJournalRecipes(ledger, journal, set)
+    local rt = recipePackRuntime(ledger)
+    local names = {}
+    for name, enabled in pairs(set or {}) do
+        if enabled then names[#names + 1] = tostring(name) end
+    end
+    table.sort(names)
+    local parts = {}
+    for _, name in ipairs(names) do
+        local i = rt.index[name]
+        if not i then
+            i = rt.count + 1
+            rt.names[i] = name
+            rt.index[name] = i
+            rt.count = i
+        end
+        if i > PACK_CAPACITY then
+            -- out of packing range: keep this journal as a plain set
+            local plain = {}
+            for _, n in ipairs(names) do plain[n] = true end
+            journal.recipes = plain
+            journal.recipeList = nil
+            rt.cache[tostring(journal.uuid)] = nil
+            return
+        end
+        parts[#parts + 1] = packIndex(i)
+    end
+    journal.recipeList = table.concat(parts)
+    journal.recipes = nil
+    rt.cache[tostring(journal.uuid)] = nil
+end
+
+local function packLegacyJournalRecipes(ledger)
+    local packed, before, after = 0, 0, 0
+    for _, journal in pairs(ledger.journals) do
+        if type(journal) == "table" and type(journal.recipes) == "table" then
+            for name, enabled in pairs(journal.recipes) do
+                if enabled then before = before + #tostring(name) + 5 end
+            end
+            setJournalRecipes(ledger, journal, journal.recipes)
+            after = after + #(journal.recipeList or "")
+            packed = packed + 1
+        end
+    end
+    print("[SurvivalJournalZ][ledger-compacted] packedRecipeJournals=" .. tostring(packed)
+        .. " recipeNames=" .. tostring(recipePackRuntime(ledger).count)
+        .. " bytesBefore~" .. tostring(before) .. " bytesAfter~" .. tostring(after))
+end
+
 function Server.getLedger()
     local ledger = ModData.getOrCreate(SJZ.LEDGER_KEY)
     ledger.schema = SJZ.SCHEMA
@@ -433,6 +542,10 @@ function Server.getLedger()
         compactLedger(ledger)
         ledger.compactVersion = LEDGER_COMPACT_VERSION
         logLedgerStats(ledger, "after-compact")
+    end
+    if (tonumber(ledger.recipePackVersion) or 0) < RECIPE_PACK_VERSION then
+        packLegacyJournalRecipes(ledger)
+        ledger.recipePackVersion = RECIPE_PACK_VERSION
     end
     return ledger
 end
@@ -620,7 +733,7 @@ local function ensureJournal(player, item)
             author = "",
             uses = 0,
             skills = {},
-            recipes = {},
+            recipeList = "",
             claims = {},
             writers = {},
             destroyed = false,
@@ -640,7 +753,7 @@ local function ensureJournal(player, item)
     journal.schema = SJZ.SCHEMA
     journal.fullType = journal.fullType or item:getFullType()
     journal.skills = journal.skills or {}
-    journal.recipes = journal.recipes or {}
+    if journal.recipes == nil and journal.recipeList == nil then journal.recipeList = "" end
     journal.claims = journal.claims or {}
     journal.writers = journal.writers or {}
     journal.uses = tonumber(journal.uses) or 0
@@ -733,7 +846,7 @@ local function syncJournalTooltipSummary(item, journal)
     SJZ.setJournalTooltipSummary(item, {
         recordedActualTotal = SJZ.round(getJournalRecordedActualTotal(journal), 2),
         recordedSkillCount = getJournalRecordedSkillCount(journal),
-        recordedRecipeCount = SJZ.countSet(journal.recipes),
+        recordedRecipeCount = SJZ.countSet(getJournalRecipes(journal)),
         lastRecordedText = journal.lastRecordedText or "",
         uses = tonumber(journal.uses) or 0,
         maxUses = getMaxRecoveries(journal),
@@ -1038,7 +1151,7 @@ local function buildRecordPlan(player, character, journal, context)
     end
 
     if journal then
-        plan.identical = journalSkillsEqual(journal.skills, plan.skills) and journalRecipesEqual(journal.recipes, plan.recipes)
+        plan.identical = journalSkillsEqual(journal.skills, plan.skills) and journalRecipesEqual(getJournalRecipes(journal), plan.recipes)
     end
     return plan
 end
@@ -1180,7 +1293,7 @@ local function calculateRecovery(player, character, journal, context)
 
     if SJZ.getSandbox("RecoverRecipes") then
         local known = getKnownRecipesCached(player, context)
-        for recipeId, recorded in pairs(journal.recipes or {}) do
+        for recipeId, recorded in pairs(getJournalRecipes(journal)) do
             if recorded then
                 result.hasEligibleContent = true
                 if not known[recipeId] then
@@ -1244,7 +1357,7 @@ local function sortedRecipeSnapshot(player, journal, context)
     local known = getKnownRecipesCached(player, context)
     local rows = {}
     local recipesEnabled = SJZ.getSandbox("RecoverRecipes")
-    for recipeId, recorded in pairs(journal.recipes) do
+    for recipeId, recorded in pairs(getJournalRecipes(journal)) do
         if recorded then
             table.insert(rows, {
                 id = recipeId,
@@ -1507,7 +1620,7 @@ local function makeSnapshot(player, item, journal, character, reason)
         sameLife = sameLife,
         alreadyKnown = recovery.alreadyKnown,
         recordedSkillCount = countRecordedSkills(journal.skills),
-        recordedRecipeCount = SJZ.countSet(journal.recipes),
+        recordedRecipeCount = SJZ.countSet(getJournalRecipes(journal)),
         lastRecordedAt = journal.lastRecordedAt or 0,
         lastRecordedText = journal.lastRecordedText or "",
         characterName = getPlayerCharacterName(player),
@@ -1793,7 +1906,7 @@ local function commitRecord(player, args)
             mediaActual = row.mediaActual,
         }
     end
-    journal.recipes = copySet(plan.recipes)
+    setJournalRecipes(Server.getLedger(), journal, plan.recipes)
     -- Always captured regardless of the RecoverSurvivalTime/RecoverZombieKills
     -- sandbox options: those toggles only gate whether a later recovery
     -- applies the value, not whether it gets recorded.
@@ -2128,7 +2241,7 @@ function Server.isJournalItemPristine(item)
     if journal.destroyed == true then return false, "destroyed" end
     if journal.adminReleasePending == true then return false, "adminRelease" end
     if journal.lastRecordedAt or journal.lastRecoveredAt then return false, "used" end
-    if hasEntries(journal.skills) or hasEntries(journal.recipes) then return false, "content" end
+    if hasEntries(journal.skills) or hasEntries(getJournalRecipes(journal)) then return false, "content" end
     if hasEntries(journal.claims) or hasEntries(journal.writers) then return false, "claims" end
     return true
 end

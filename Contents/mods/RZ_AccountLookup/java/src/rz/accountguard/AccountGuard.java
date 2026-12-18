@@ -16,6 +16,7 @@ public class AccountGuard implements ZomboidMod {
     @Override
     public void registerEventHandlers() {
         StormEventDispatcher.registerEventHandler(Handlers.class);
+        StormEventDispatcher.registerEventHandler(SteamKeys.class);
     }
 
     @Override

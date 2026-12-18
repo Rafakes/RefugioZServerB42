@@ -56,6 +56,11 @@ local function getPlayerIdentity(player)
     local okSteam, rawSteamId = pcall(function() return player:getSteamID() end)
     if okSteam and rawSteamId and tonumber(rawSteamId) and tonumber(rawSteamId) ~= 0 then
         steamId = tostring(rawSteamId)
+        -- RZ_AccountLookup (Storm, servidor): a mesma chave de hoje, ou o SteamID exato quando essa chave ja pertence a outro SteamID (getSteamID() perde digitos no Lua).
+        if RZ_SteamIdForKey then
+            local okKey, part = pcall(RZ_SteamIdForKey, player)
+            if okKey and part then steamId = tostring(part) end
+        end
     end
     return { username = username, usernameLower = usernameLower, steamId = steamId }
 end

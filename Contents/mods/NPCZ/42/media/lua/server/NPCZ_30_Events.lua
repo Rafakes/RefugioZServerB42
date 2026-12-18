@@ -1003,7 +1003,14 @@ local function creditKill(user, record)
         if NPCZ.usernameOf(player) == row.u then
             -- The same Steam id reading Ranking Z makes, so the rows meet.
             local steamId = NPCZ.invoke(player, "getSteamID")
-            if tonumber(steamId) and tonumber(steamId) ~= 0 then row.s = tostring(steamId) end
+            if tonumber(steamId) and tonumber(steamId) ~= 0 then
+                row.s = tostring(steamId)
+                -- RZ_AccountLookup (Storm, servidor): a mesma chave de hoje, ou o SteamID exato quando essa chave ja pertence a outro SteamID (getSteamID() perde digitos no Lua).
+                if RZ_SteamIdForKey then
+                    local okKey, part = pcall(RZ_SteamIdForKey, player)
+                    if okKey and part then row.s = tostring(part) end
+                end
+            end
             local what = record.meta and record.meta.leader and "Lider do bando eliminado" or "Bandido eliminado"
             Server.toast(player, what .. " (total: " .. row.n .. ").", 200, 230, 255)
             break

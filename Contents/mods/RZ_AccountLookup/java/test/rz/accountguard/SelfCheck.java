@@ -32,6 +32,7 @@ public final class SelfCheck {
     public static void main(String[] args) throws Exception {
         checkTransformer();
         checkRules();
+        checkSteamKeys();
         if (fails > 0) {
             System.out.println("FALHOU: " + fails);
             System.exit(1);
@@ -162,6 +163,72 @@ public final class SelfCheck {
             check("limite 1 tira a liberacao", Limits.get(S1) == 1 && Limits.all().isEmpty());
         } finally {
             lim.delete();
+        }
+    }
+
+    /**
+     * Chaves SteamID ({@link SteamKeys}). Com -Drz.keyfixture=ARQUIVO (linhas "steamid=chave que o Lua
+     * gravou"), confere tambem o formato contra chaves reais do jogo.
+     */
+    private static void checkSteamKeys() throws Exception {
+        String fixture = System.getProperty("rz.keyfixture");
+        if (fixture != null && new File(fixture).isFile()) {
+            int n = 0;
+            int bad = 0;
+            for (String line : java.nio.file.Files.readAllLines(new File(fixture).toPath())) {
+                int eq = line.indexOf('=');
+                if (eq <= 0) continue;
+                n++;
+                long id = Long.parseUnsignedLong(line.substring(0, eq).trim());
+                if (!SteamKeys.lossy(id).equals(line.substring(eq + 1).trim())) {
+                    if (bad++ < 3) System.out.println("    difere: " + line + " -> " + SteamKeys.lossy(id));
+                }
+            }
+            check("formato igual ao do Lua em " + n + " chaves reais", n > 0 && bad == 0);
+        } else {
+            System.out.println("  (sem -Drz.keyfixture: formato nao conferido com chaves reais)");
+        }
+
+        long a = 76561198000000000L;
+        long b = 0L;
+        for (long k = 1; k < 64 && b == 0L; k++) {
+            if (SteamKeys.lossy(a + k).equals(SteamKeys.lossy(a))) b = a + k;
+        }
+        check("existem SteamIDs vizinhos com a mesma chave com perda", b != 0L);
+        long c3 = 76561199900000000L;
+
+        File f = File.createTempFile("rzsteamkeys", ".txt");
+        f.delete();
+        SteamKeys.fileOverride = f;
+        SteamKeys.worldOverride = WORLD;
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite::memory:")) {
+            try (Statement st = c.createStatement()) {
+                st.execute("CREATE TABLE [whitelist] ([id] INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,"
+                        + "[world] TEXT DEFAULT '' NULL,[username] TEXT NULL, [password] TEXT NULL,"
+                        + " [role] INTEGER NOT NULL, [authType] INTEGER NULL DEFAULT 1, [steamid] TEXT NULL)");
+            }
+            // b (mais nova) colide com a; a conta de a e mais antiga
+            add(c, "Antigo", ROLE_USER, 1, Long.toUnsignedString(a));
+            add(c, "Novo", ROLE_USER, 1, Long.toUnsignedString(b));
+            SteamKeys.connOverride = c;
+            SteamKeys.reset();
+
+            check("dono antigo mantem a chave de hoje", SteamKeys.lossy(a).equals(SteamKeys.keyPart(a, "Antigo")));
+            check("quem colide recebe o SteamID exato", Long.toUnsignedString(b).equals(SteamKeys.keyPart(b, "Novo")));
+            check("SteamID sem conta no banco fica com a chave de hoje", SteamKeys.lossy(c3).equals(SteamKeys.keyPart(c3, "X")));
+            check("sem SteamID devolve nil", SteamKeys.keyPart(0L, "Y") == null);
+
+            // O arquivo vence o banco: mesmo se a conta antiga sumir, o dono nao muda.
+            try (Statement st = c.createStatement()) {
+                st.execute("DELETE FROM whitelist WHERE username = 'Antigo'");
+            }
+            SteamKeys.reset();
+            check("arquivo guarda o dono depois de apagar a conta", Long.toUnsignedString(b).equals(SteamKeys.keyPart(b, "Novo")));
+            check("arquivo gravado", f.isFile());
+        } finally {
+            SteamKeys.connOverride = null;
+            SteamKeys.fileOverride = null;
+            f.delete();
         }
     }
 
