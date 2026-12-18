@@ -198,6 +198,20 @@ function ZRZ.SaveEditableTemplates(state)
     return saveFileTable(ZRZ.EDITABLE_TEMPLATES_FILE, "Zones Refugio Z templates", state.templates or {})
 end
 
+-- Backups of the admin-edited zone data, in rotating slot files next to the
+-- editable files (mod_storage/<mod>/ZonesRefugioZ_backup_<slot>.ini).
+local function backupPath(slot)
+    return "ZonesRefugioZ_backup_" .. tostring(math.floor(tonumber(slot) or 0)) .. ".ini"
+end
+
+function ZRZ.WriteBackupFile(slot, data)
+    return saveFileTable(backupPath(slot), "Zones Refugio Z backup", data or {})
+end
+
+function ZRZ.ReadBackupFile(slot)
+    return readFileTable(backupPath(slot))
+end
+
 function ZRZ.SaveEditablePresets(state)
     if not state then return false end
     return saveFileTable(ZRZ.EDITABLE_PRESETS_FILE, "Zones Refugio Z loot presets", state.lootPresets or {})

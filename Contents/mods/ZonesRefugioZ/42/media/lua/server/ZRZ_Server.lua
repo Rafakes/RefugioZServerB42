@@ -18,6 +18,11 @@ local BUCKET_SIZE = 300
 local MAX_BUCKETS_PER_ZONE = 1024
 local MAX_SORTED_CACHE_KEYS = 2048
 local EMPTY_CANDIDATES = {}
+local AUDIT_LIMIT = 200
+local BACKUP_SLOTS = 10
+local BACKUP_COALESCE_MS = 10 * 60 * 1000
+local BACKUP_STORE_KEY = "ZonesRefugioZ_Backups"
+local autoBackup -- defined with the backups, used earlier by applyTemplateToDanger
 
 local function normalizeTemplatePayload(payload)
     local source = type(payload) == "table" and payload or {}
@@ -216,9 +221,45 @@ local function appendAudit(action, player, zoneId, detail)
         action = ZRZ.trim(action, 40),
         actor = usernameOf(player),
         zoneId = zoneId,
-        detail = ZRZ.trim(detail, 160),
+        detail = ZRZ.trim(detail, 240),
     }
-    while #state.audit > 100 do table.remove(state.audit, 1) end
+    while #state.audit > AUDIT_LIMIT do table.remove(state.audit, 1) end
+end
+
+local function deepEqual(a, b)
+    if a == b then return true end
+    if type(a) ~= "table" or type(b) ~= "table" then return false end
+    for key, value in pairs(a) do
+        if not deepEqual(value, b[key]) then return false end
+    end
+    for key in pairs(b) do
+        if a[key] == nil then return false end
+    end
+    return true
+end
+
+-- Short "what changed" text for the history: "name, areas, rules: loot, pvp".
+local function zoneChangeSummary(old, new)
+    if not old or not new then return "" end
+    local parts = {}
+    if old.name ~= new.name then parts[#parts + 1] = "name: " .. tostring(old.name) .. " -> " .. tostring(new.name) end
+    if old.enabled ~= new.enabled then parts[#parts + 1] = "enabled" end
+    if old.priority ~= new.priority then parts[#parts + 1] = "priority" end
+    if old.preset ~= new.preset then parts[#parts + 1] = "preset" end
+    if not deepEqual(old.areas, new.areas) then parts[#parts + 1] = "areas" end
+    local groups = {}
+    local oldRules, newRules = old.rules or {}, new.rules or {}
+    local seen = {}
+    for key in pairs(oldRules) do seen[key] = true end
+    for key in pairs(newRules) do seen[key] = true end
+    local keys = {}
+    for key in pairs(seen) do keys[#keys + 1] = key end
+    table.sort(keys, function(x, y) return tostring(x) < tostring(y) end)
+    for _, key in ipairs(keys) do
+        if not deepEqual(oldRules[key], newRules[key]) then groups[#groups + 1] = tostring(key) end
+    end
+    if #groups > 0 then parts[#parts + 1] = "rules: " .. table.concat(groups, ", ") end
+    return table.concat(parts, "; ")
 end
 
 local function persist()
@@ -432,9 +473,11 @@ local function commitMetadata(action, player, detail, kind)
     broadcastMetadata()
 end
 
-local function commitZoneUpsert(action, player, zone)
+local function commitZoneUpsert(action, player, zone, changes)
     state.stateRevision = state.stateRevision + 1
-    appendAudit(action, player, zone and zone.id or nil, zone and zone.name or "")
+    local detail = zone and zone.name or ""
+    if changes and changes ~= "" then detail = detail .. " | " .. changes end
+    appendAudit(action, player, zone and zone.id or nil, detail)
     updateZoneInSpatial(zone)
     persistZone(zone)
     if ZRZ.MarkPvPDirty then ZRZ.MarkPvPDirty() end
@@ -451,6 +494,7 @@ local function applyTemplateToDanger(player, args)
     if not template then reject(player, "template_not_found"); return end
     if not ZRZ.DANGER[danger] then reject(player, "invalid_danger"); return end
 
+    autoBackup("template_danger", player)
     local applied = 0
     for _, zone in pairs(state.zones or {}) do
         local presentation = zone and zone.rules and zone.rules.presentation or {}
@@ -492,6 +536,150 @@ local function revisionMatches(args, player)
     return true
 end
 
+-- Backups ------------------------------------------------------------------
+-- Only zones edited by the staff (ownership.source "admin") are saved and
+-- restored: commerce stalls/districts and zones made by other mods through the
+-- API are rebuilt by their own systems and are left as they are on restore.
+
+local function isAdminZone(zone)
+    local source = zone and zone.ownership and zone.ownership.source or "admin"
+    return source == "admin" or source == ""
+end
+
+local function countEntries(value)
+    local count = 0
+    for _ in pairs(value or {}) do count = count + 1 end
+    return count
+end
+
+local function backupStore()
+    local store = ModData.getOrCreate(BACKUP_STORE_KEY)
+    if type(store.list) ~= "table" then store.list = {} end
+    store.seq = math.floor(tonumber(store.seq) or 0)
+    return store
+end
+
+local function backupList()
+    local out = {}
+    for _, entry in ipairs(backupStore().list) do out[#out + 1] = ZRZ.deepCopy(entry) end
+    return out
+end
+
+-- reason: "manual", "import", "reload", "template_danger", "delete", "restore".
+-- Automatic backups with the same reason within BACKUP_COALESCE_MS are
+-- skipped: the earlier one already holds everything the later steps change.
+-- -> entry or nil, error
+local function createBackup(reason, player, force)
+    if not state or not ZRZ.WriteBackupFile then return nil, "backup_unavailable" end
+    local store = backupStore()
+    local now = getTimestampMs and getTimestampMs() or 0
+    local last = store.list[#store.list]
+    if not force and last and last.reason == reason and now - (tonumber(last.at) or 0) < BACKUP_COALESCE_MS then
+        return last, nil
+    end
+    local zones = {}
+    for id, zone in pairs(state.zones or {}) do
+        if isAdminZone(zone) then zones[id] = ZRZ.deepCopy(zone) end
+    end
+    local seq = store.seq + 1
+    local slot = ((seq - 1) % BACKUP_SLOTS) + 1
+    local entry = {
+        id = seq,
+        slot = slot,
+        at = now,
+        reason = ZRZ.trim(reason, 32),
+        actor = usernameOf(player),
+        zones = countEntries(zones),
+        templates = countEntries(state.templates),
+        presets = countEntries(state.lootPresets),
+    }
+    local ok = ZRZ.WriteBackupFile(slot, {
+        backupId = seq,
+        info = entry,
+        zones = zones,
+        templates = ZRZ.deepCopy(state.templates or {}),
+        lootPresets = ZRZ.deepCopy(state.lootPresets or {}),
+    })
+    if not ok then
+        ZRZ.log("WARN", "Backup failed (" .. tostring(reason) .. ")")
+        return nil, "backup_write_failed"
+    end
+    store.seq = seq
+    local kept = {}
+    for _, old in ipairs(store.list) do
+        if old.slot ~= slot then kept[#kept + 1] = old end
+    end
+    kept[#kept + 1] = entry
+    while #kept > BACKUP_SLOTS do table.remove(kept, 1) end
+    store.list = kept
+    ZRZ.log("INFO", "Backup #" .. tostring(seq) .. " (" .. tostring(reason) .. ") by " .. entry.actor
+        .. ": " .. tostring(entry.zones) .. " zones")
+    return entry, nil
+end
+
+-- Automatic backup before a destructive change. A failed write only warns the
+-- admin: the change still goes through, as before backups existed.
+autoBackup = function(reason, player)
+    local entry, err = createBackup(reason, player, false)
+    if not entry then sendOne(player, "info", { message = "Aviso: backup automatico falhou (" .. tostring(err) .. ")." }) end
+end
+
+local function sendHistory(player)
+    sendOne(player, "history", {
+        now = getTimestampMs and getTimestampMs() or 0,
+        audit = ZRZ.deepCopy(state.audit or {}),
+        backups = backupList(),
+        stateRevision = state.stateRevision,
+    })
+end
+
+local function restoreBackup(player, args)
+    if not revisionMatches(args, player) then return end
+    local id = math.floor(tonumber(args.backupId) or 0)
+    local entry = nil
+    for _, candidate in ipairs(backupStore().list) do
+        if candidate.id == id then entry = candidate end
+    end
+    if not entry or not ZRZ.ReadBackupFile then reject(player, "backup_not_found"); return end
+    local data, err = ZRZ.ReadBackupFile(entry.slot)
+    if not data then reject(player, "backup_read_failed", tostring(err)); return end
+    if math.floor(tonumber(data.backupId) or -1) ~= id then reject(player, "backup_not_found"); return end
+
+    local restoredZones = {}
+    for zoneId, raw in pairs(type(data.zones) == "table" and data.zones or {}) do
+        local zone, zoneErr = ZRZ.normalizeZone(raw, tostring(zoneId))
+        if not zone then reject(player, "backup_invalid", tostring(zoneId) .. ": " .. tostring(zoneErr)); return end
+        restoredZones[zone.id] = zone
+    end
+
+    local before, beforeErr = createBackup("restore", player, true)
+    if not before then reject(player, "backup_write_failed", tostring(beforeErr)); return end
+
+    local nextZones = {}
+    for zoneId, zone in pairs(state.zones or {}) do
+        if not isAdminZone(zone) then nextZones[zoneId] = zone end
+    end
+    for zoneId, zone in pairs(restoredZones) do
+        if nextZones[zoneId] == nil then
+            local current = state.zones[zoneId]
+            local base = math.max(tonumber(current and current.revision) or 0, tonumber(data.zones[zoneId].revision) or 0)
+            zone.revision = base + 1
+            nextZones[zoneId] = zone
+        end
+    end
+    state.zones = nextZones
+    if type(data.templates) == "table" then state.templates = ZRZ.deepCopy(data.templates) end
+    if type(data.lootPresets) == "table" then state.lootPresets = ZRZ.deepCopy(data.lootPresets) end
+
+    commit("backup_restore", player, nil, "#" .. tostring(id) .. " (" .. tostring(entry.reason) .. ")")
+    if ZRZ.SaveEditableData then ZRZ.SaveEditableData(state) end
+    if ZRZ.Server and ZRZ.Server.refreshZombieProfiles then
+        pcall(ZRZ.Server.refreshZombieProfiles, nil)
+    end
+    sendOne(player, "info", { message = "Backup #" .. tostring(id) .. " restaurado. Backup do estado anterior: #" .. tostring(before.id) .. "." })
+    sendHistory(player)
+end
+
 local function createZone(player, args)
     if not revisionMatches(args, player) then return end
     local raw = ZRZ.deepCopy(args.zone)
@@ -523,7 +711,7 @@ local function updateZone(player, args)
     if not zone then reject(player, err); return end
     zone.revision = existing.revision + 1
     state.zones[id] = zone
-    commitZoneUpsert("update", player, zone)
+    commitZoneUpsert("update", player, zone, zoneChangeSummary(existing, zone))
 end
 
 local function deleteZone(player, args)
@@ -535,6 +723,7 @@ local function deleteZone(player, args)
     if expectedZone == nil or expectedZone ~= existing.revision then
         reject(player, "stale_zone_revision"); sendSnapshot(player); return
     end
+    if isAdminZone(existing) then autoBackup("delete", player) end
     state.zones[id] = nil
     commitZoneDelete("delete", player, id, existing.name)
 end
@@ -676,6 +865,7 @@ local function onClientCommand(module, command, player, args)
         commitZoneUpsert("loot_preset_apply", player, zone)
     elseif command == "reloadEditableData" then
         if ZRZ.ReloadEditableData then
+            autoBackup("reload", player)
             local callOk, reloadOk, result = pcall(ZRZ.ReloadEditableData, state)
             if not callOk then
                 result = "runtime_error: " .. tostring(reloadOk)
@@ -723,7 +913,20 @@ local function onClientCommand(module, command, player, args)
         local ok,info=ZRZ.ExportConfig(); sendOne(player,ok and "info" or "rejected",{message=tostring(info)})
     elseif command == "importConfig" then
         if not revisionMatches(args,player) then return end
+        autoBackup("import", player)
         local ok,info=ZRZ.ImportConfig(args.replace==true); if not ok then reject(player,"import_failed",info) end
+    elseif command == "requestHistory" then
+        sendHistory(player)
+    elseif command == "createBackup" then
+        local entry, err = createBackup("manual", player, true)
+        if entry then
+            sendOne(player, "info", { message = "Backup #" .. tostring(entry.id) .. " criado (" .. tostring(entry.zones) .. " zonas)." })
+        else
+            reject(player, "backup_write_failed", tostring(err))
+        end
+        sendHistory(player)
+    elseif command == "restoreBackup" then
+        restoreBackup(player, args)
     elseif command == "requestDiagnostics" then
         local x = math.floor(ZRZ.clamp(args.x, -10000000, 10000000, 0))
         local y = math.floor(ZRZ.clamp(args.y, -10000000, 10000000, 0))
