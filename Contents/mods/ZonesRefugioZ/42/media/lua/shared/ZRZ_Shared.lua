@@ -1044,6 +1044,48 @@ function ZRZ.compareZones(a, b)
     return tostring(a.id) > tostring(b.id)
 end
 
+function ZRZ.rectsOverlap(a, b)
+    return a.x1 <= b.x2 and b.x1 <= a.x2
+       and a.y1 <= b.y2 and b.y1 <= a.y2
+       and (a.minZ or 0) <= (b.maxZ or 7) and (b.minZ or 0) <= (a.maxZ or 7)
+end
+
+-- Enabled zones whose areas touch `candidate`'s, sorted by name.
+-- Each entry: { id, name, candidateWins } where candidateWins tells whether
+-- `candidate` rules the shared tiles (same order as ZRZ.compareZones).
+function ZRZ.zoneOverlaps(zones, candidate)
+    local out = {}
+    if not candidate or candidate.enabled == false or type(candidate.areas) ~= "table" then return out end
+    for id, other in pairs(zones or {}) do
+        if id ~= candidate.id and other.enabled ~= false and type(other.areas) == "table" then
+            local touches = false
+            for _, a in ipairs(candidate.areas) do
+                for _, b in ipairs(other.areas) do
+                    if ZRZ.rectsOverlap(a, b) then touches = true; break end
+                end
+                if touches then break end
+            end
+            if touches then
+                out[#out + 1] = { id = id, name = other.name, candidateWins = ZRZ.compareZones(candidate, other) }
+            end
+        end
+    end
+    table.sort(out, function(x, y) return string.lower(tostring(x.name)) < string.lower(tostring(y.name)) end)
+    return out
+end
+
+-- Overlaps of `after` that are new compared with `before` (nil for a new
+-- zone): zones it did not touch before, or where the winner changed.
+function ZRZ.newZoneOverlaps(zones, before, after)
+    local old = {}
+    for _, entry in ipairs(ZRZ.zoneOverlaps(zones, before)) do old[entry.id] = entry.candidateWins end
+    local out = {}
+    for _, entry in ipairs(ZRZ.zoneOverlaps(zones, after)) do
+        if old[entry.id] == nil or old[entry.id] ~= entry.candidateWins then out[#out + 1] = entry end
+    end
+    return out
+end
+
 function ZRZ.getZonesAt(zones, x, y, z)
     local result = {}
     for _, zone in pairs(zones or {}) do

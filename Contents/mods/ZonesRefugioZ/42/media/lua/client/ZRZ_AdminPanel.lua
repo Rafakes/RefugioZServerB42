@@ -185,7 +185,11 @@ function ZRZ_AdminZonePicker:createZonesTab(y, bottomY)
 
     self.editButton = self:own(T, addButton(self, pad, buttonY, "UI_ZRZ_AdminEditRules", self.onEditRules, 120))
     self.gotoButton = self:own(T, addButton(self, self.editButton:getRight() + pad, buttonY, "UI_ZRZ_AdminGoTo", self.onGoTo, 100))
-    self.refreshButton = self:own(T, addButton(self, self.gotoButton:getRight() + pad, buttonY, "UI_servers_refresh", self.onRefresh, 100))
+    self.duplicateButton = self:own(T, addButton(self, self.gotoButton:getRight() + pad, buttonY, "UI_ZRZ_Duplicate", self.onDuplicate, 100))
+    if self.duplicateButton.setTooltip then
+        self.duplicateButton:setTooltip(getText("UI_ZRZ_Duplicate_Tip"))
+    end
+    self.refreshButton = self:own(T, addButton(self, self.duplicateButton:getRight() + pad, buttonY, "UI_servers_refresh", self.onRefresh, 100))
     if self.refreshButton.setTooltip then
         self.refreshButton:setTooltip(getText("UI_ZRZ_AdminReloadTooltip"))
     end
@@ -271,6 +275,58 @@ function ZRZ_AdminZonePicker:onGoTo()
         player:setX(x); player:setY(y); player:setZ(z)
         if player.setLx then player:setLx(x); player:setLy(y); player:setLz(z) end
     end)
+end
+
+-- Only staff-made zones: commerce and other mods rebuild their own zones.
+local function canDuplicate(zone)
+    local source = zone and zone.ownership and zone.ownership.source or "admin"
+    return zone ~= nil and (source == "admin" or source == "")
+end
+
+-- The copy starts disabled on the same area, so it never fights the original
+-- until it is moved in the zone editor and switched on.
+function ZRZ_AdminZonePicker:onDuplicate()
+    local zone = self:getSelectedZone()
+    if not canDuplicate(zone) then return end
+    local width, height = 420, 170
+    local core = getCore()
+    local dialog = ISPanel:new((core:getScreenWidth() - width) / 2, (core:getScreenHeight() - height) / 2, width, height)
+    dialog:initialise()
+    dialog.backgroundColor = { r = 0, g = 0, b = 0, a = 0.95 }
+    dialog.borderColor = { r = 0.60, g = 0.18, b = 0.18, a = 1 }
+    dialog.moveWithMouse = true
+    dialog:addToUIManager()
+    dialog:setAlwaysOnTop(true)
+
+    local pad = UI_BORDER_SPACING
+    local title = ISLabel:new(pad, pad, 20, getText("UI_ZRZ_Duplicate_Title", tostring(zone.name or "")), 1, 1, 1, 1, UIFont.Medium, true)
+    title:initialise()
+    dialog:addChild(title)
+    local nameLabel = addLabel(dialog, pad, title:getBottom() + 14, getText("UI_ZRZ_Name"), 1, 1, 1)
+    local entry = ISTextEntryBox:new(getText("UI_ZRZ_Duplicate_DefaultName", tostring(zone.name or "")),
+        nameLabel:getRight() + 8, title:getBottom() + 10, width - nameLabel:getRight() - 8 - pad, BUTTON_HGT)
+    entry:initialise()
+    entry:instantiate()
+    dialog:addChild(entry)
+    addLabel(dialog, pad, entry:getBottom() + 10, getText("UI_ZRZ_Duplicate_Note1"), 0.8, 0.85, 0.8)
+    addLabel(dialog, pad, entry:getBottom() + 12 + FONT_HGT_SMALL, getText("UI_ZRZ_Duplicate_Note2"), 0.8, 0.85, 0.8)
+
+    local buttonY = height - pad - BUTTON_HGT
+    local create = addButton(dialog, pad, buttonY, "UI_ZRZ_Duplicate", function()
+        local name = ZRZ.trim(entry:getText() or "", 80)
+        if name == "" then name = getText("UI_ZRZ_Duplicate_DefaultName", tostring(zone.name or "")) end
+        local copy = ZRZ.deepCopy(zone)
+        copy.id = nil
+        copy.revision = nil
+        copy.lifecycle = nil
+        copy.ownership = nil
+        copy.enabled = false
+        copy.name = name
+        C.sendRequest("createZone", { expectedStateRevision = C.getSnapshot().stateRevision, zone = copy })
+        dialog:removeFromUIManager()
+    end, 110)
+    local cancel = addButton(dialog, 0, buttonY, "UI_Cancel", function() dialog:removeFromUIManager() end, 100)
+    cancel:setX(width - pad - cancel:getWidth())
 end
 
 function ZRZ_AdminZonePicker:onRefresh()
@@ -471,6 +527,7 @@ function ZRZ_AdminZonePicker:prerender()
         local zone = self:getSelectedZone()
         self.editButton:setEnable(zone ~= nil)
         self.gotoButton:setEnable(zone ~= nil)
+        self.duplicateButton:setEnable(canDuplicate(zone))
         if #self.listbox.items == 0 then
             self:drawTextCentre(getText("UI_ZRZ_AdminNoZones"), self.width / 2, self.listbox.y + 12, 0.8, 0.85, 0.8, 1, UIFont.Small)
         end

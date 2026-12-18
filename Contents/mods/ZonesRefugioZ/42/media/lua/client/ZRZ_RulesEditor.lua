@@ -1310,13 +1310,16 @@ function ZRZ_RulesEditor:onSave()
     local zone = snapshot.zones[self.zoneId]
     if not zone then return end
     local updated = self:collectZone()
-    C.sendRequest("updateZone", {
-        expectedStateRevision = snapshot.stateRevision,
-        expectedZoneRevision = zone.revision,
-        zoneId = zone.id,
-        zone = updated
-    })
-    self:onClose()
+    -- Priority or on/off changes decide who rules shared spots.
+    C.confirmOverlaps(updated.name or zone.name, ZRZ.newZoneOverlaps(snapshot.zones, zone, updated), function()
+        C.sendRequest("updateZone", {
+            expectedStateRevision = C.getSnapshot().stateRevision,
+            expectedZoneRevision = zone.revision,
+            zoneId = zone.id,
+            zone = updated
+        })
+        if ZRZ_RulesEditor.instance == self then self:onClose() end
+    end)
 end
 
 function ZRZ_RulesEditor:onClose()

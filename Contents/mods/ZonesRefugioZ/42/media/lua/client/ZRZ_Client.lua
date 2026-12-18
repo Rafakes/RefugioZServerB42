@@ -46,6 +46,34 @@ ZRZ.Client.getSnapshot = function() return snapshot end
 ZRZ.Client.isSynchronized = function() return synchronized == true end
 ZRZ.Client.sendRequest = sendRequest
 
+-- Runs `onConfirm` right away when `conflicts` (from ZRZ.newZoneOverlaps) is
+-- empty; otherwise asks the admin first, listing who rules each shared spot.
+local OVERLAP_LIST_LIMIT = 8
+ZRZ.Client.confirmOverlaps = function(zoneName, conflicts, onConfirm)
+    if not conflicts or #conflicts == 0 then onConfirm(); return end
+    local lines = { getText("UI_ZRZ_Overlap_Title", tostring(zoneName or "")), "" }
+    for index, entry in ipairs(conflicts) do
+        if index > OVERLAP_LIST_LIMIT then
+            lines[#lines + 1] = getText("UI_ZRZ_Overlap_More", tostring(#conflicts - OVERLAP_LIST_LIMIT))
+            break
+        end
+        local who = entry.candidateWins and getText("UI_ZRZ_Overlap_ThisWins") or getText("UI_ZRZ_Overlap_OtherWins")
+        lines[#lines + 1] = "- " .. tostring(entry.name or entry.id) .. ": " .. who
+    end
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = getText("UI_ZRZ_Overlap_Hint")
+    lines[#lines + 1] = getText("UI_ZRZ_Overlap_Confirm")
+    local core = getCore()
+    local w, h = 460, 200
+    local modal = ISModalDialog:new((core:getScreenWidth() - w) / 2, (core:getScreenHeight() - h) / 2, w, h,
+        table.concat(lines, "\n"), true, nil, function(_, button)
+            if button and button.internal == "YES" then onConfirm() end
+        end)
+    modal:initialise()
+    modal:addToUIManager()
+    modal:setAlwaysOnTop(true)
+end
+
 local function halo(text, r, g, b)
     local player = getPlayer()
     if player and player.setHaloNote then

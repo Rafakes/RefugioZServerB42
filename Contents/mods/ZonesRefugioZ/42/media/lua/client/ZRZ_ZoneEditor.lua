@@ -47,17 +47,20 @@ local function sendCreate(name, danger, x1, y1, x2, y2)
     local preset = "neutral"
     local rules = ZRZ.defaultRules(preset)
     rules.presentation.danger = danger
-    C.sendRequest("createZone", {
-        expectedStateRevision = snapshot.stateRevision,
-        zone = {
-            name = name,
-            enabled = true,
-            preset = preset,
-            priority = 0,
-            areas = { { x1 = x1, y1 = y1, x2 = x2, y2 = y2, minZ = 0, maxZ = 7 } },
-            rules = rules,
-        },
-    })
+    local zone = {
+        name = name,
+        enabled = true,
+        preset = preset,
+        priority = 0,
+        areas = { { x1 = x1, y1 = y1, x2 = x2, y2 = y2, minZ = 0, maxZ = 7 } },
+        rules = rules,
+    }
+    C.confirmOverlaps(name, ZRZ.newZoneOverlaps(snapshot.zones, nil, zone), function()
+        C.sendRequest("createZone", {
+            expectedStateRevision = C.getSnapshot().stateRevision,
+            zone = zone,
+        })
+    end)
 end
 
 MultiplayerZoneEditorMode_ZRZ = MultiplayerZoneEditorMode:derive("MultiplayerZoneEditorMode_ZRZ")
@@ -254,7 +257,9 @@ function MultiplayerZoneEditorMode_ZRZ:onMouseUp(x, y)
             local updated = ZRZ.deepCopy(zone)
             updated.areas = { { x1 = x1, y1 = y1, x2 = x2, y2 = y2, minZ = 0, maxZ = 7 } }
             local snapshot = C.getSnapshot()
-            C.sendRequest("updateZone", { expectedStateRevision = snapshot.stateRevision, expectedZoneRevision = zone.revision, zoneId = zone.id, zone = updated })
+            C.confirmOverlaps(zone.name, ZRZ.newZoneOverlaps(snapshot.zones, zone, updated), function()
+                C.sendRequest("updateZone", { expectedStateRevision = C.getSnapshot().stateRevision, expectedZoneRevision = zone.revision, zoneId = zone.id, zone = updated })
+            end)
         end
         self.resizer:endResizing()
         return true
