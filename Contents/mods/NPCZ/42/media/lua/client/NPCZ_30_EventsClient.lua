@@ -82,19 +82,6 @@ local function compass(dx, dy)
     return east and "sudeste" or "sudoeste"
 end
 
--- "cerca de 420 m a nordeste de voce", or that they are already inside.
-local function whereFrom(playerObj, m)
-    local px, py = NPCZ.invoke(playerObj, "getX"), NPCZ.invoke(playerObj, "getY")
-    if px == nil or m.mx == nil then return "Veja a area marcada no mapa." end
-    local dx, dy = m.mx - px, m.my - py
-    local distance = math.sqrt(dx * dx + dy * dy)
-    if distance <= (tonumber(m.mr) or 0) then
-        return "Voce esta DENTRO da area marcada!"
-    end
-    local rounded = math.floor(distance / 10 + 0.5) * 10
-    return "Cerca de " .. rounded .. " m a " .. compass(dx, dy) .. " de voce."
-end
-
 -- Real time left ("12 h", "40 min"): the hours the server said were left,
 -- minus what has passed here since. nil when the server did not say.
 local function timeLeftText(hours)
@@ -128,6 +115,7 @@ local FALLBACK_COLOR = {
     dim = { 0.50, 0.50, 0.54 },     -- rzui-lint: ok (fallback sem o kit)
     good = { 0.36, 0.78, 0.42 },    -- rzui-lint: ok (fallback sem o kit)
     warn = { 0.95, 0.78, 0.25 },    -- rzui-lint: ok (fallback sem o kit)
+    bad = { 0.95, 0.28, 0.26 },     -- rzui-lint: ok (fallback sem o kit)
     window = { 0.10, 0.10, 0.12 },  -- rzui-lint: ok (fallback sem o kit)
 }
 
@@ -152,73 +140,214 @@ local function fontH(name)
 end
 
 -- ---------------------------------------------------------------- banner
+--
+-- A card at the top of the screen, in the kit's look:
+--
+--   [!]  ALERTA: NPCs hostis avistados!                    x
+--        Evento de NPCs - clique para fechar
+--   ------------------------------------------------------------
+--   (skull)  Dificuldade   [ Extremo ]  milicia fortemente armada
+--   (users)  Grupo         6 NPCs
+--   (pin)    Distancia     ~2380 m ao sul        <- live, as you walk
+--   (clock)  No mapa       por 12 h (tempo real)
+--   (!)      Eles perseguem quem entrar na area. Cuidado!
+--   ============================================ (time left to close)
+--
+-- The difficulty colour (game data, not a token) outlines the card and
+-- tints the badge and the chip. Without the kit: the same rows, plain.
 
 local Banner = nil
 local banner = nil
 local BANNER_MS = 15000
-local BANNER_PAD = 12
-local BANNER_ICON = 16
+local BANNER_W = 460
+local BANNER_TOP = 70
 
--- A line's colour: "tier" (the event's difficulty colour, game data), or a token name.
-local function lineColor(line, tier)
-    if line.tone == "tier" then return tier[1], tier[2], tier[3] end
-    return tok(line.tone or "text")
+local function sp(name)
+    if kitOn() and RZUI.T.space then return RZUI.T.space[name] end
+    return ({ xs = 4, sm = 8, md = 12, lg = 16 })[name]   -- rzui-lint: ok (fallback sem o kit)
+end
+
+-- r, g, b of a token name or of an {r, g, b} table.
+local function rgbOf(color)
+    if type(color) == "table" then return color.r, color.g, color.b end
+    return tok(color)
+end
+
+local function snap(n)
+    return math.ceil(n / 4) * 4
+end
+
+local function rowH()
+    return snap(fontH("body") + 8)
+end
+
+local function badgeSize()
+    return math.max(36, snap(fontH("title") + fontH("meta") + 4))
+end
+
+-- The rows of an event (m): { icon, label, value [, tone] [, chip] }.
+-- The distance one is rebuilt every frame (the player walks).
+local function distanceRow(playerObj, m)
+    local px, py = NPCZ.invoke(playerObj, "getX"), NPCZ.invoke(playerObj, "getY")
+    if px == nil or m.mx == nil then
+        return { icon = "map_pin", label = "Local", value = "veja a area marcada no mapa" }
+    end
+    local dx, dy = m.mx - px, m.my - py
+    local distance = math.sqrt(dx * dx + dy * dy)
+    if distance <= (tonumber(m.mr) or 0) then
+        return { icon = "warning", label = "Local", value = "Voce esta DENTRO da area!", tone = "bad" }
+    end
+    local rounded = math.floor(distance / 10 + 0.5) * 10
+    return { icon = "map_pin", label = "Distancia", value = "~" .. rounded .. " m ao " .. compass(dx, dy) }
+end
+
+local function eventRows(m)
+    local tier = tierOf(m)
+    local n = tonumber(m.n)
+    local rows = {
+        { icon = "skull", label = "Dificuldade", chip = tier.name, value = tier.blurb, tone = "label" },
+        { icon = "users", label = "Grupo", value = n and (n .. (n == 1 and " NPC" or " NPCs")) or "? NPCs" },
+        { distance = true },
+    }
+    local left = hoursLeft(m)
+    rows[#rows + 1] = { icon = "clock", label = "No mapa",
+        value = left and ("por " .. left .. " (tempo real)") or "area marcada no mapa" }
+    return rows
 end
 
 local function defineBanner()
     if Banner or ISPanel == nil then return Banner end
     Banner = ISPanel:derive("NPCZEventBanner")
 
-    function Banner:new(lines, color)
-        local height = BANNER_PAD * 2 - 3
-        for index = 1, #lines do
-            height = height + fontH(index == 1 and "title" or "body") + 3
-        end
-        local width = math.min(640, getCore():getScreenWidth() - 32)
+    function Banner:new(m)
+        local tier = tierOf(m)
+        local rows = eventRows(m)
+        local pad = sp("md")
+        local height = pad + badgeSize() + sp("sm") + 1 + sp("sm")
+            + #rows * rowH() + rowH() + pad
+        local width = math.min(BANNER_W, getCore():getScreenWidth() - 32)
         local x = math.floor((getCore():getScreenWidth() - width) / 2)
-        local o = ISPanel:new(x, 70, width, height)
+        local o = ISPanel:new(x, BANNER_TOP, width, height)
         setmetatable(o, self)
         self.__index = self
-        o.lines = lines
-        o.tier = color
-        if kitOn() then
-            o.background = false
-            o.borderColor = { r = 0, g = 0, b = 0, a = 0 }
-        else
-            local wr, wg, wb = tok("window")
-            o.backgroundColor = { r = wr, g = wg, b = wb, a = 0.9 }
-            o.borderColor = { r = color[1], g = color[2], b = color[3], a = 1 }
-        end
-        o.untilMs = NPCZ.msNow() + BANNER_MS
+        o.event = m
+        o.rows = rows
+        o.tierColor = { r = tier.color[1], g = tier.color[2], b = tier.color[3], a = 1 }
+        o.background = false
+        o.borderColor = { r = 0, g = 0, b = 0, a = 0 }
+        o.bornMs = NPCZ.msNow()
+        o.untilMs = o.bornMs + BANNER_MS
         o.moveWithMouse = false
         return o
     end
 
+    -- Fill + outline: the kit's rounded card, or plain rects without it.
+    function Banner:box(x, y, w, h, shape, fill, fillAlpha, line)
+        if kitOn() then
+            if fill then RZUI.Draw.fill(self, x, y, w, h, shape, fill, fillAlpha) end
+            if line then RZUI.Draw.outline(self, x, y, w, h, shape, line) end
+            return
+        end
+        if fill then
+            local r, g, b = rgbOf(fill)
+            self:drawRect(x, y, w, h, (fillAlpha or 1) * 0.92, r, g, b)
+        end
+        if line then
+            local r, g, b = rgbOf(line)
+            self:drawRectBorder(x, y, w, h, 1, r, g, b)
+        end
+    end
+
+    function Banner:icon(name, x, y, size, color)
+        if kitOn() and RZUI.Icons then RZUI.Icons.draw(self, name, x, y, size, color) end
+    end
+
+    function Banner:text(str, x, y, color, fontName)
+        local r, g, b = rgbOf(color or "text")
+        self:drawText(str, x, y, r, g, b, 1, fontOf(fontName or "body"))
+    end
+
     function Banner:prerender()
-        if not kitOn() then return ISPanel.prerender(self) end
-        local D = RZUI.Draw
-        D.fill(self, 0, 0, self.width, self.height, "window", "window")
-        -- The outline is the difficulty colour: an alert, not a decoration.
-        D.outline(self, 0, 0, self.width, self.height, "window",
-            { r = self.tier[1], g = self.tier[2], b = self.tier[3], a = 1 })
+        self:box(0, 0, self.width, self.height, "window", "window", nil, self.tierColor)
     end
 
     function Banner:render()
-        local y = BANNER_PAD - 3
-        for index = 1, #self.lines do
-            local line = self.lines[index]
-            local fontName = index == 1 and "title" or "body"
-            local r, g, b = lineColor(line, self.tier)
-            local cx = self.width / 2
-            if index == 1 and kitOn() and RZUI.Icons then
-                -- The warning icon sits left of the headline: the alert is not only a colour.
-                local tw = getTextManager():MeasureStringX(fontOf("title"), line.text)
-                local ix = math.floor(cx - tw / 2) - BANNER_ICON - 8
-                RZUI.Icons.draw(self, "warning", ix, y + math.floor((fontH("title") - BANNER_ICON) / 2), BANNER_ICON,
-                    { r = r, g = g, b = b, a = 1 })
+        local pad = sp("md")
+        local tm = getTextManager()
+        local tc = self.tierColor
+        local w = self.width
+
+        -- Header: the badge (warning icon on the difficulty colour), title, hint, close.
+        local bs = badgeSize()
+        self:box(pad, pad, bs, bs, "card", tc, 0.18, tc)
+        self:icon("warning", pad + math.floor((bs - 24) / 2), pad + math.floor((bs - 24) / 2), 24, tc)
+        local tx = pad + bs + sp("md")
+        local titleY = pad + math.floor((bs - fontH("title") - fontH("meta") - 2) / 2)
+        self:text("ALERTA: NPCs hostis avistados!", tx, titleY, tc, "title")
+        self:text("Evento de NPCs  -  clique para fechar", tx, titleY + fontH("title") + 2, "dim", "meta")
+        self:icon("close", w - pad - 16, pad, 16, "dim")
+
+        -- Divider: the brand's red detail.
+        local y = pad + bs + sp("sm")
+        if kitOn() then
+            RZUI.Draw.accentLine(self, pad, y, 48)
+            RZUI.Draw.rect(self, pad + 48, y, w - pad * 2 - 48, 1, "border")
+        else
+            local r, g, b = tok("dim")
+            self:drawRect(pad, y, w - pad * 2, 1, 1, r, g, b)
+        end
+        y = y + 1 + sp("sm")
+
+        -- Rows: icon, label column, value (or a chip with the difficulty).
+        local rh = rowH()
+        local labelX = pad + 16 + sp("sm")
+        local valueX = labelX
+        for _, row in ipairs(self.rows) do
+            if not row.distance then
+                valueX = math.max(valueX, labelX + tm:MeasureStringX(fontOf("body"), row.label) + sp("md"))
             end
-            self:drawTextCentre(line.text, cx, y, r, g, b, 1, fontOf(fontName))
-            y = y + fontH(fontName) + 3
+        end
+        valueX = math.max(valueX, labelX + tm:MeasureStringX(fontOf("body"), "Distancia") + sp("md"))
+        local playerObj = getSpecificPlayer and getSpecificPlayer(0)
+        for _, row in ipairs(self.rows) do
+            if row.distance then row = distanceRow(playerObj, self.event) end
+            local iy = y + math.floor((rh - 16) / 2)
+            local ty = y + math.floor((rh - fontH("body")) / 2)
+            local tone = row.tone or "text"
+            self:icon(row.icon, pad, iy, 16, row.tone == "bad" and "bad" or "label")
+            self:text(row.label, labelX, ty, "label")
+            local vx = valueX
+            if row.chip then
+                if kitOn() and RZUI.Draw.chip then
+                    local cw, ch = RZUI.Draw.chip(self, vx, y + math.floor((rh - snap(fontH("body") + 4)) / 2), row.chip, tc)
+                    vx = vx + cw + sp("sm")
+                else
+                    self:text(row.chip, vx, ty, tc)
+                    vx = vx + tm:MeasureStringX(fontOf("body"), row.chip) + sp("sm")
+                end
+            end
+            local room = w - pad - vx
+            local value = tostring(row.value or "")
+            if kitOn() and RZUI.Draw.truncate then value = RZUI.Draw.truncate(value, room, "body") end
+            self:text(value, vx, ty, tone)
+            y = y + rh
+        end
+
+        -- The warning: state colour with its icon.
+        local ty = y + math.floor((rh - fontH("body")) / 2)
+        self:icon("warning", pad, y + math.floor((rh - 16) / 2), 16, "warn")
+        self:text("Eles perseguem quem entrar na area. Cuidado!", labelX, ty, "warn")
+
+        -- Time left before it closes: a thin bar along the bottom.
+        local frac = 1 - (NPCZ.msNow() - self.bornMs) / BANNER_MS
+        if frac > 0 then
+            local bw = math.floor((w - pad * 2) * math.min(1, frac))
+            if kitOn() then
+                RZUI.Draw.rect(self, pad, self.height - 4, w - pad * 2, 2, "content")
+                RZUI.Draw.rect(self, pad, self.height - 4, bw, 2, tc, 0.8)
+            else
+                self:drawRect(pad, self.height - 4, bw, 2, 0.8, tc.r, tc.g, tc.b)
+            end
         end
     end
 
@@ -242,10 +371,10 @@ local function defineBanner()
     return Banner
 end
 
-local function showBanner(lines, color)
+local function showBanner(m)
     if defineBanner() == nil then return end
     if banner then banner:close() end
-    banner = Banner:new(lines, color)
+    banner = Banner:new(m)
     banner:initialise()
     banner:addToUIManager()
     banner:setAlwaysOnTop(true)
@@ -284,17 +413,7 @@ C.on("evStart", function(args)
     addMarker(m)
     local playerObj = getSpecificPlayer and getSpecificPlayer(0)
     if playerObj == nil then return end
-    local tier = tierOf(m)
-    local c = tier.color
-    showBanner({
-        { text = "ALERTA: NPCs hostis avistados!", tone = "tier" },
-        { text = "Dificuldade: " .. tier.name .. " (" .. tier.blurb .. ") - " .. tostring(m.n or "?") .. " NPC(s)",
-          tone = "text" },
-        { text = whereFrom(playerObj, m), tone = "text" },
-        { text = "A area esta marcada no mapa" .. (hoursLeft(m) and (" por " .. hoursLeft(m) .. " (tempo real)") or "")
-            .. ". Eles perseguem quem entrar na area. Cuidado!",
-          tone = "label" },
-    }, c)
+    showBanner(m)
     playAlert()
 end)
 

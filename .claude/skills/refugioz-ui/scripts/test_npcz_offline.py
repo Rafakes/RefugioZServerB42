@@ -820,8 +820,24 @@ check(lua.eval(f"{bn} ~= nil and {bn}.Type == 'NPCZEventBanner'"), "o alerta de 
 o = frame(bn)
 t = texts(o)
 check(any(x.startswith("ALERTA") for x in t), "titulo do alerta ausente")
-check(any("Cerca de" in x or "DENTRO" in x for x in t), "linha de direcao/distancia ausente")
+check("~200 m ao leste" in t, f"linha de distancia/direcao ausente: {t}")
 check(any(op[0] == "tex" and "warning" in op[1] for op in o), "o alerta deveria ter o icone de aviso (nao so cor)")
+for icon in ("skull", "users", "map_pin", "clock"):
+    check(any(op[0] == "tex" and icon in op[1] for op in o), f"linha do alerta sem o icone {icon}")
+check(lua.eval("NPCZ.Events.TIERS[2].name") in t and "4 NPCs" in t and "por 2 h (tempo real)" in t,
+      f"chip do tier, grupo ou tempo no mapa ausentes: {t}")
+check(any("Cuidado" in x for x in t), "aviso de perseguicao ausente")
+# a distancia acompanha o jogador; dentro da area vira aviso em 'bad'
+lua.execute("__player.getX = function() return 280 end")
+t2 = texts(frame(bn))
+check("Voce esta DENTRO da area!" in t2, f"dentro da area deveria avisar: {t2}")
+lua.execute("__player.getX = function() return 100 end")
+# a barra do tempo encolhe
+def _bar_w():
+    bars = [op[3] for op in frame(bn) if op[0] == "rect" and op[4] == 2]
+    return bars[-1] if bars else 0   # o ultimo e o preenchimento (o primeiro, o trilho)
+w0 = _bar_w(); advance(7500); w1 = _bar_w()
+check(0 < w1 < w0, f"a barra de tempo deveria encolher: {w0} -> {w1}")
 check(lua.eval(f"{bn}.width") <= K.SCREEN_W - 32, "alerta mais largo que a tela")
 tier_col = lua.eval("NPCZ.Events.TIERS[2].color[1]")
 check(any(op[0] == "text" and op[1].startswith("ALERTA") and abs(op[4] - tier_col) < 0.01 for op in o),
@@ -856,8 +872,12 @@ lua.execute("""
   __fb = __lastAdded
   RZUI = __savedRZUI
 """)
-check(lua.eval("__fb.Type") == "NPCZEventBanner" and lua.eval("__fb.backgroundColor ~= nil"),
-      "sem o kit o alerta deveria usar o fundo vanilla de fallback")
+check(lua.eval("__fb.Type") == "NPCZEventBanner", "sem o kit o alerta deveria aparecer")
+lua.execute("__savedRZUI = RZUI; RZUI = nil")
+fb = frame("__fb")
+lua.execute("RZUI = __savedRZUI")
+check(any(x.startswith("ALERTA") for x in texts(fb)) and not any(op[0] == "tex" for op in fb),
+      "sem o kit: texto sim, icone do kit nao")
 lua.execute("__fb:close()")
 print("7b) alerta de evento (kit e fallback, icone, cor do tier, fecha ao clicar), aviso de fim e rotulos do mapa")
 
