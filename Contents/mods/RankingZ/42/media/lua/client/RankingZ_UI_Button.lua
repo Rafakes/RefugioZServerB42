@@ -27,6 +27,7 @@ RankingZ.UIKIT_ID = RankingZ.UIKIT_ID or "RZ_UIKit"
 
 if RankingZ.isModActive(RankingZ.UIKIT_ID) ~= false then
     pcall(require, "RZUI/Draw")
+    pcall(require, "RZUI/HudDock")
 end
 
 if not (RZUI and RZUI.Draw and RZUI.T) then
@@ -231,7 +232,31 @@ end
 
 local hudButton = nil
 
+-- With the kit's HUD bar (RZUI.HudDock, Mod Options "hud_dock") the ranking joins the
+-- shared bar instead of floating on its own; the standalone button below is the fallback.
+local function dockAvailable()
+    return RZUI.HudDock ~= nil and RZUI.HudDock.enabled()
+end
+
+local function registerInDock()
+    RZUI.HudDock.register({
+        id = "rankingz",
+        order = 10,
+        texture = ICON_PATH,
+        inset = 0.16,
+        fallback = "RZ",
+        tooltip = RankingZ.txt("UI_RankingZ_Dock_Tooltip", "Ranking Z"),
+        onClick = function()
+            if RankingZ_Window then RankingZ_Window.toggle() end
+        end,
+    })
+end
+
 function RankingZ.createHUDButton()
+    if dockAvailable() then
+        registerInDock()
+        return
+    end
     if hudButton and hudButton.javaObject then
         hudButton:bringToTop()
         return
@@ -244,6 +269,7 @@ function RankingZ.createHUDButton()
 end
 
 function RankingZ.removeHUDButton()
+    if RZUI.HudDock then RZUI.HudDock.unregister("rankingz") end
     if hudButton and hudButton.javaObject then
         hudButton:removeFromUIManager()
     end

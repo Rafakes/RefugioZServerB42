@@ -21,7 +21,7 @@ I.names = {
     "close", "minus", "plus", "check", "info", "warning", "search", "filter", "sort", "refresh",
     "edit", "trash", "lock", "pin", "chevron_up", "chevron_down", "chevron_left", "chevron_right",
     "heart", "drop", "clock", "coin", "user", "users", "home", "map_pin", "wrench", "gear", "bell",
-    "mail", "star", "star_o", "grip", "trophy", "car", "chat",
+    "mail", "star", "star_o", "grip", "apps", "trophy", "car", "chat",
     "figure", "hanger", "shirt", "eye", "eye_off", "link", "unlink", "hand", "backpack", "swap",
     "engine", "battery", "tire", "fuel", "door", "window", "bulb", "seat", "trunk", "brake", "suspension", "exhaust",
     "gift", "calendar", "megaphone", "ticket",

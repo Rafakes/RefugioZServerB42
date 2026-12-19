@@ -440,7 +440,33 @@ openInfoPanel = function()
     requestRanking()
 end
 
+-- With the kit's HUD bar (RZUI.HudDock) this event shows as one icon in the shared bar
+-- (state outline, progress strip, title and count in the tooltip) instead of the
+-- floating icon + box above; see TsT_Style.dockEvent.
+local dockedId = nil
+
 local function ensureWidget()
+    if dockedId then return end
+    if S.dockEvent({
+        id = "tst_delivery", order = 130,
+        -- No dedicated texture: the first requested item's own icon, as before.
+        texture = function()
+            local first = DeliveryState.requiredItems and DeliveryState.requiredItems[1]
+            return first and TsT.getItemIconTexture and TsT.getItemIconTexture(first.type) or nil
+        end,
+        inset = 0.14, fallback = "ENTREGA",
+        visible = shouldShow,
+        completed = function() return DeliveryState.completed == true end,
+        title = function() return DeliveryState.title or "Entrega Global" end,
+        line = function()
+            return tostring(DeliveryState.progress or 0) .. " / " .. tostring(DeliveryState.goal or 0) .. " itens"
+        end,
+        progress = function() return DeliveryState.progress, DeliveryState.goal end,
+        onClick = function() openInfoPanel() end,
+    }) then
+        dockedId = "tst_delivery"
+        return
+    end
     if widget and widget.javaObject then return end
     widget = TsT_DeliveryIcon:new()
     widget:initialise()
@@ -450,6 +476,10 @@ end
 
 TsT.DeliveryUI = TsT.DeliveryUI or {}
 function TsT.DeliveryUI.getIconRect()
+    if dockedId then
+        if not shouldShow() then return nil end
+        return RZUI.HudDock.getItemRect(dockedId)
+    end
     if not (shouldShow() and widget) then return nil end
     return widget:getX(), widget:getY(), ICON_SIZE, ICON_SIZE
 end

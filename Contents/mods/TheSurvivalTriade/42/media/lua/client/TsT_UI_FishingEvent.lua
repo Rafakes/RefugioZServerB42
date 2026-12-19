@@ -465,7 +465,30 @@ openInfoPanel = function()
     requestRanking()
 end
 
+-- With the kit's HUD bar (RZUI.HudDock) this event shows as one icon in the shared bar
+-- (state outline, progress strip, title and count in the tooltip) instead of the
+-- floating icon + box above; see TsT_Style.dockEvent.
+local dockedId = nil
+
 local function ensureWidget()
+    if dockedId then return end
+    if S.dockEvent({
+        id = "tst_fishing", order = 120,
+        texture = "media/textures/UI/TsT_FishingIcon.png", fallback = "PESCA",
+        visible = shouldShow,
+        completed = function() return FishingState.completed == true end,
+        title = function() return FishingState.title or "Torneio de Pesca" end,
+        line = function()
+            return (FishingState.goal or 0) > 0
+                and (formatKg(FishingState.progress) .. " / " .. tostring(FishingState.goal) .. " kg")
+                or (formatKg(FishingState.progress) .. " kg pescados")
+        end,
+        progress = function() return FishingState.progress, FishingState.goal end,
+        onClick = function() openInfoPanel() end,
+    }) then
+        dockedId = "tst_fishing"
+        return
+    end
     if widget and widget.javaObject then return end
     widget = TsT_FishingIcon:new()
     widget:initialise()
@@ -476,6 +499,10 @@ end
 -- Lets TsT_UI_DeliveryEvent.lua dock above this icon while it is showing.
 TsT.FishingUI = TsT.FishingUI or {}
 function TsT.FishingUI.getIconRect()
+    if dockedId then
+        if not shouldShow() then return nil end
+        return RZUI.HudDock.getItemRect(dockedId)
+    end
     if not (shouldShow() and widget) then return nil end
     return widget:getX(), widget:getY(), ICON_SIZE, ICON_SIZE
 end

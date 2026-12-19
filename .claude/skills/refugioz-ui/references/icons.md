@@ -11,6 +11,7 @@ Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ause
 | Direção | `chevron_up` `chevron_down` `chevron_left` `chevron_right` | acordeão, paginação, ordenar |
 | Estado / vida | `heart` `drop` `clock` `lock` `pin` | saúde, sede, cooldown, bloqueado, fixado |
 | Economia / favoritos | `coin` `trophy` `star` `star_o` | loja, ranking, fama; `star` = favorito, `star_o` (vazada) = marcar como favorito |
+| Atalhos | `apps` | grade 2x2: barra de ícones do HUD minimizada (`RZUI.HudDock`) |
 | Arrastar | `grip` | alça de arrastar/reordenar (mostrada no hover do item arrastável) |
 | Social / mundo | `user` `users` `home` `map_pin` `mail` `bell` `chat` | jogador, facção, safehouse, local, caixa de entrada, avisos, chat |
 | Mecânica | `engine` `battery` `tire` `fuel` `door` `window` `bulb` `seat` `trunk` `brake` `suspension` `exhaust` | categorias e peças do veículo (janela de mecânica) |

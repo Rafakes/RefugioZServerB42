@@ -2,7 +2,9 @@
 
 Ranking de jogadores para Project Zomboid Build 42, pensado para servidores com 30+ jogadores.
 
-Abre por um botão arrastável no HUD (o quadrado "RZ"). A janela é média/pequena, com abas.
+Abre por um botão arrastável no HUD (o quadrado "RZ"). Com o RZ_UIKit 0.9+ e a opção "Agrupar ícones do HUD numa barra"
+(Mod Options, ligada por padrão) o botão entra na **barra de ícones do kit** (`RZUI.HudDock`), junto com Facções, NPCs,
+Missões e eventos; sem a barra volta o botão solto. A janela é média/pequena, com abas.
 
 ## Abas
 

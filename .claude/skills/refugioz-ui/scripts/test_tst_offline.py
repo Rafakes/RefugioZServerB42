@@ -300,6 +300,8 @@ def make_player(stage="advanced", active=False, daily=False):
 
 # ---------- 2) HUD -------------------------------------------------------------------------------------------------
 make_player()
+# Icone solto (barra do kit desligada em Mod Options); a barra e conferida em 2b.
+lua.execute('PZAPI.ModOptions:getOptions("RZ_UIKit"):getOption("hud_dock").value = false')
 lua.execute("TsT.Client.criarHUD()")
 hud = "__lastAdded"
 check(lua.eval(f"{hud} ~= nil and {hud}.Type ~= nil") or lua.eval(f"{hud} ~= nil"), "o icone do HUD nao foi criado")
@@ -310,6 +312,39 @@ check(lua.eval("TsT.Client.getHUDIconRect() ~= nil"), "retangulo do HUD")
 lua.execute(f"{hud}:onMouseDown(5, 5); {hud}:onMouseMove(6, 0); {hud}:onMouseUp(5, 5)")
 check(not lua.eval("TsT_MissionBoard.instance ~= nil"), "arrastar o HUD nao deveria abrir o quadro")
 print("2) HUD: icone proprio mantido, dica, arrastar nao abre")
+
+# ---------- 2b) barra de icones do kit (RZUI.HudDock) ------------------------------------------------------------
+lua.execute('''
+  PZAPI.ModOptions:getOptions("RZ_UIKit"):getOption("hud_dock").value = true
+  package.loaded["TsT_Client"] = nil; require "TsT_Client"
+  RZUI.HudDock.remove(); RZUI.HudDock.items = {}
+  TsT_MissionBoard.instance = nil
+  TsT.Client.criarHUD()
+''')
+check(lua.eval("RZUI.HudDock.has('tst_missions')"), "com a barra ligada as missoes deveriam se registrar nela")
+check(lua.eval("RZUI.HudDock.instance ~= nil"), "a barra deveria existir")
+dock = "RZUI.HudDock.instance"
+o = frame(dock)
+check(any(op[0] == "tex" and "TsT_MissionsIcon" in op[1] for op in o), "o icone das missoes deveria aparecer na barra")
+check(not any(op[0] == "text" and op[1] == "Clique aqui!" for op in o), "na barra o balao 'Clique aqui!' vira um ponto, sem texto")
+check(lua.eval("RZUI.HudDock.items.tst_missions.attention()") is True, "ponto de atencao antes do primeiro clique")
+rect = lua.eval("(function() local x, y, w, h = TsT.Client.getHUDIconRect(); return x ~= nil and w == 36 end)()")
+check(rect, "getHUDIconRect deveria apontar o botao na barra")
+# espiao no lugar do quadro: abrir o quadro de verdade aqui mudaria o estado que a secao 3 espera
+lua.execute("""
+  __toggled = 0; __realToggle = TsT_MissionBoard.togglePanel
+  TsT_MissionBoard.togglePanel = function() __toggled = __toggled + 1 end
+  RZUI.HudDock.items.tst_missions.onClick()
+  TsT_MissionBoard.togglePanel = __realToggle
+""")
+check(lua.eval("__toggled") == 1, "clicar no botao da barra deveria abrir o quadro")
+check(lua.eval("RZUI.HudDock.items.tst_missions.attention()") is False, "o ponto some depois do primeiro clique")
+lua.execute('''
+  RZUI.HudDock.remove(); RZUI.HudDock.items = {}
+  PZAPI.ModOptions:getOptions("RZ_UIKit"):getOption("hud_dock").value = false
+  package.loaded["TsT_Client"] = nil; require "TsT_Client"
+''')
+print("2b) barra do kit: missoes registradas, ponto no lugar do balao, clique abre o quadro")
 
 # ---------- 3) quadro, estagio avancado --------------------------------------------------------------------------
 B = "TsT_MissionBoard.instance"

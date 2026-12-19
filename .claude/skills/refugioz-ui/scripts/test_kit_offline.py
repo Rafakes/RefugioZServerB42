@@ -159,6 +159,8 @@ function ISUIElement:getWidth() return self.width end
 function ISUIElement:getHeight() return self.height end
 function ISUIElement:absX() return (self.parent and self.parent:absX() or 0) + self.x end
 function ISUIElement:absY() return (self.parent and self.parent:absY() or 0) + self.y end
+function ISUIElement:getAbsoluteX() return self:absX() end
+function ISUIElement:getAbsoluteY() return self:absY() end
 function ISUIElement:getMouseX() return __mouse.x - self:absX() end
 function ISUIElement:getMouseY() return __mouse.y - self:absY() end
 function ISUIElement:isMouseOver()

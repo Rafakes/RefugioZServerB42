@@ -260,6 +260,7 @@ end
 NPCZ.UIKIT_ID = "RZ_UIKit"
 if NPCZ.isModActive(NPCZ.UIKIT_ID) ~= false then
     pcall(require, "RZUI/Draw")
+    pcall(require, "RZUI/HudDock")
 end
 Roster.kit = RZUI ~= nil and RZUI.Draw ~= nil and RZUI.T ~= nil
 
@@ -430,11 +431,49 @@ function NPCZ_RosterButton:onMouseUpOutside(x, y)
 end
 
 local button = nil
+local docked = false
+
+local function buttonWanted()
+    return NPCZ.enabled() and (#rows > 0 or staff) and true or false
+end
+
+-- With the kit's HUD bar (RZUI.HudDock) the NPCs button joins the shared bar: it is
+-- registered once and its `visible` callback does what syncButton does below (shown
+-- only while there is somebody to watch, or for staff).
+local function dockAvailable()
+    return RZUI.HudDock ~= nil and RZUI.HudDock.enabled()
+end
+
+local function registerInDock()
+    RZUI.HudDock.register({
+        id = "npcz_roster",
+        order = 30,
+        texture = ICON_PATH,
+        inset = 0.12,
+        fallback = "NPC",
+        tooltip = "NPCs",
+        visible = buttonWanted,
+        badge = function()
+            local colorName = BADGE[Roster.worst()]
+            if not colorName then return 0 end
+            return Roster.attentionCount(), colorName
+        end,
+        onClick = function()
+            if NPCZ.RosterUI then NPCZ.RosterUI.toggle() end
+        end,
+    })
+    docked = true
+end
 
 -- Shown while there is somebody to watch (or the player is staff); hidden
 -- otherwise, so a player with no NPCs never sees it.
 function Roster.syncButton()
-    local wanted = NPCZ.enabled() and (#rows > 0 or staff)
+    if docked then return end
+    if dockAvailable() then
+        registerInDock()
+        return
+    end
+    local wanted = buttonWanted()
     if wanted and button == nil then
         local x, y = startPosition()
         button = NPCZ_RosterButton:new(x, y)

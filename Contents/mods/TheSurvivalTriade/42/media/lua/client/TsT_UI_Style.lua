@@ -43,6 +43,7 @@ if isModActive(KIT_ID) ~= false then
     pcall(require, "RZUI/Window")
     pcall(require, "RZUI/Button")
     pcall(require, "RZUI/Icons")
+    pcall(require, "RZUI/HudDock")
 end
 
 S.kit = (RZUI ~= nil and RZUI.T ~= nil and RZUI.Draw ~= nil and RZUI.Window ~= nil and RZUI.Button ~= nil) and true or false
@@ -391,6 +392,50 @@ end
 function S.titleH(win)
     if win.titleBarHeight then return win:titleBarHeight() end
     return 16
+end
+
+-- ------------------------------------------------------------
+-- HUD bar of the kit (RZUI.HudDock): when it is on, the mission icon and the event
+-- icons join the shared bar instead of floating on their own. nil = keep the old icons.
+-- ------------------------------------------------------------
+function S.dock()
+    if not S.kit then return nil end
+    local dock = RZUI and RZUI.HudDock
+    if dock and dock.enabled() then return dock end
+    return nil
+end
+
+--- Registers one event icon in the bar. spec: id, order, texture (path or function),
+--- icon (kit icon name), fallback, visible(), completed(), title(), line(), progress()
+--- -> value, goal (goal <= 0 = no bar), onClick(). Returns true when registered.
+function S.dockEvent(spec)
+    local dock = S.dock()
+    if not dock then return false end
+    local function stateColor() return spec.completed() and "good" or "gold" end
+    dock.register({
+        id = spec.id,
+        group = "events",
+        order = spec.order,
+        texture = spec.texture,
+        icon = spec.icon,
+        inset = spec.inset or 0.06,
+        fallback = spec.fallback,
+        visible = spec.visible,
+        border = stateColor,
+        progress = function()
+            local value, goal = spec.progress()
+            goal = tonumber(goal) or 0
+            if goal <= 0 then return nil end
+            return (tonumber(value) or 0) / goal, stateColor()
+        end,
+        tooltip = function()
+            local title = spec.title()
+            if spec.completed() then title = title .. " - Concluido!" end
+            return title .. "\n" .. spec.line()
+        end,
+        onClick = spec.onClick,
+    })
+    return true
 end
 
 return S

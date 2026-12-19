@@ -109,6 +109,27 @@ RZUI.Options.onToggled("skin_inventory", function(on) ... end) -- polling leve (
 ```
 Cada mod registra suas chaves (as traduções ficam no mod dono). O kit registra `toasts`.
 
+## Barra de ícones do HUD — `RZUI.HudDock`
+
+```lua
+if RZUI.HudDock and RZUI.HudDock.enabled() then          -- opção "hud_dock" (Mod Options), lida ao criar
+    RZUI.HudDock.register({
+        id = "meumod", order = 50,                          -- grupo "main" (padrão) ou group = "events"
+        texture = "media/ui/MeuMod/Icone.png", inset = 0.12, -- ou icon = "trophy"; texture pode ser função
+        tooltip = "Meu mod",                                 -- string ou função ("linha 1\nlinha 2")
+        onClick = function() MeuMod.toggle() end,
+        visible = function() return true end,                -- opcional
+        badge = function() return n, "accent" end,           -- opcional: accent | warn | bad
+        attention = function() return true end,              -- opcional: ponto vermelho
+        progress = function() return 0.6, "gold" end,        -- opcional: barrinha no botão
+        border = function() return "gold" end,               -- opcional: contorno de estado
+    })
+else
+    -- botão solto antigo (reserva)
+end
+```
+Botões de 36 px com 4 px de espaço; uma alça arrasta a barra toda (posição, minimizada e vertical/horizontal em `getModData().RZUI_HudDock`); a seta minimiza num botão `apps` com a soma dos selos e a pior cor. `getItemRect(id)` dá o botão na tela (nil oculto/minimizado); `unregister(id)`, `setCollapsed(b)`, `summary()`. Callback com erro é ignorado e avisado uma vez no console.
+
 ## Ainda não existe (próximas fases)
 
-`Grid` virtual, `Field` (campo de texto, combo, tickbox, slider), `Card`, `Badge` avulso, `Tooltip`, `Progress`, `Dock`, skins das janelas vanilla. Até lá, desenhe com `Draw` e tokens como faz `Demo.lua`.
+`Grid` virtual, `Field` (campo de texto, combo, tickbox, slider), `Card`, `Badge` avulso, `Tooltip`, `Progress`, skins das janelas vanilla. Até lá, desenhe com `Draw` e tokens como faz `Demo.lua`.

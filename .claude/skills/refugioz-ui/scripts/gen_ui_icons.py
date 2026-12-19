@@ -182,6 +182,9 @@ def grip(c):
     for x in (9, 15):                       # alca de arrastar: 2 x 3 pontos
         for y in (6, 12, 18):
             c.dot((x, y), 1.8)
+def apps(c):
+    for x0, y0 in ((4, 4), (13, 4), (4, 13), (13, 13)):   # grade 2x2: barra de atalhos
+        c.rrect(x0, y0, x0 + 7, y0 + 7, 1.6)
 def trophy(c):
     c.poly([(7, 4), (17, 4), (16.4, 11), (12, 14.6), (7.6, 11)])
     c.line([(7, 5.6), (3.8, 5.6), (3.8, 8), (7.6, 10.6)], 1.8); c.line([(17, 5.6), (20.2, 5.6), (20.2, 8), (16.4, 10.6)], 1.8)
@@ -424,7 +427,7 @@ ICONS = {
     "lock": lock, "pin": pin, "chevron_up": chev_up, "chevron_down": chev_down,
     "chevron_left": chev_left, "chevron_right": chev_right, "heart": heart, "drop": drop,
     "clock": clock, "coin": coin, "user": user, "users": users, "home": home, "map_pin": map_pin,
-    "wrench": wrench, "gear": gear, "bell": bell, "mail": mail, "star": star, "star_o": star_o, "grip": grip, "trophy": trophy,
+    "wrench": wrench, "gear": gear, "bell": bell, "mail": mail, "star": star, "star_o": star_o, "grip": grip, "apps": apps, "trophy": trophy,
     "car": car, "chat": chat,
     "figure": figure, "hanger": hanger, "shirt": shirt, "eye": eye, "eye_off": eye_off, "link": link,
     "unlink": unlink, "hand": hand, "backpack": backpack, "swap": swap,

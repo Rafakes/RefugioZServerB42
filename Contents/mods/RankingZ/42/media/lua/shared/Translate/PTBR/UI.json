@@ -1,6 +1,7 @@
 {
   "UI_RankingZ_Window_Title": "Ranking Z",
   "UI_RankingZ_Button_Tooltip": "Ranking Z - clique para abrir, arraste para mover",
+  "UI_RankingZ_Dock_Tooltip": "Ranking Z",
   "UI_RankingZ_Refresh": "Atualizar",
   "UI_RankingZ_Loading": "Carregando ranking...",
   "UI_RankingZ_Empty": "Nenhum jogador no ranking ainda.",

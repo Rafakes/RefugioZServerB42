@@ -17,6 +17,7 @@ FactionsZ.UIKIT_ID = FactionsZ.UIKIT_ID or "RZ_UIKit"
 if FactionsZ.isModActive(FactionsZ.UIKIT_ID) ~= false then
     pcall(require, "RZUI/Draw")
     pcall(require, "RZUI/Icons")
+    pcall(require, "RZUI/HudDock")
 end
 
 if not (RZUI and RZUI.Draw and RZUI.T and RZUI.Icons) then
@@ -169,7 +170,35 @@ end
 
 local hudButton = nil
 
+-- With the kit's HUD bar (RZUI.HudDock) the factions button joins the shared bar,
+-- keeping the unread-mail badge; the standalone button above is the fallback.
+local function dockAvailable()
+    return RZUI.HudDock ~= nil and RZUI.HudDock.enabled()
+end
+
+local function registerInDock()
+    RZUI.HudDock.register({
+        id = "factionsz",
+        order = 20,
+        texture = ICON_PATH,
+        inset = 0.14,
+        fallback = "FZ",
+        tooltip = FactionsZ.txt("UI_FactionsZ_Dock_Tooltip", "Faccoes"),
+        badge = function()
+            local unread = FactionsZ.Client and FactionsZ.Client.unread or 0
+            return unread, "accent"
+        end,
+        onClick = function()
+            if FactionsZ_Window then FactionsZ_Window.toggle() end
+        end,
+    })
+end
+
 function FactionsZ.createHUDButton()
+    if dockAvailable() then
+        registerInDock()
+        return
+    end
     if hudButton and hudButton.javaObject then
         hudButton:bringToTop()
         return
@@ -182,6 +211,7 @@ function FactionsZ.createHUDButton()
 end
 
 function FactionsZ.removeHUDButton()
+    if RZUI.HudDock then RZUI.HudDock.unregister("factionsz") end
     if hudButton and hudButton.javaObject then hudButton:removeFromUIManager() end
     hudButton = nil
 end

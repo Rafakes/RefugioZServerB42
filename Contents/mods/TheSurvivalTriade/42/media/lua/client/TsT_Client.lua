@@ -484,7 +484,34 @@ function TsT_HUDIcon:onMouseUpOutside(x, y)
     if moved then saveIconPosition(self) end
 end
 
+-- With the kit's HUD bar (RZUI.HudDock) the mission icon joins the shared bar; the
+-- "Clique aqui!" balloon becomes a red dot on the icon until the first click.
+local DOCK_ID = "tst_missions"
+local docked = false
+
+local function registerInDock()
+    local dock = TsT_Style.dock and TsT_Style.dock()
+    if not dock then return false end
+    dock.register({
+        id = DOCK_ID,
+        order = 40,
+        texture = "media/textures/UI/TsT_MissionsIcon.png",
+        inset = 0.05,
+        fallback = "TsT",
+        tooltip = "Missoes (F9)",
+        attention = function() return not hintDismissed end,
+        onClick = function()
+            hintDismissed = true
+            routeHudOpen()
+        end,
+    })
+    docked = true
+    return true
+end
+
 function TsT.Client.criarHUD()
+    if docked then return end
+    if registerInDock() then return end
     if hudIcon and hudIcon.javaObject then return end
     local x, y = defaultIconPosition()
     hudIcon = TsT_HUDIcon:new(x, y)
@@ -495,6 +522,7 @@ function TsT.Client.criarHUD()
 end
 
 function TsT.Client.mostrarHUD()
+    if docked then return end
     if not hudIcon or not hudIcon.javaObject then
         TsT.Client.criarHUD()
     else
@@ -508,6 +536,7 @@ end
 -- must re-read it every frame rather than caching a constant.
 -- Returns nil while the icon does not exist.
 function TsT.Client.getHUDIconRect()
+    if docked then return RZUI.HudDock.getItemRect(DOCK_ID) end
     if not hudIcon or not hudIcon.javaObject then return nil end
     return hudIcon:getX(), hudIcon:getY(), ICON_SIZE, ICON_SIZE
 end

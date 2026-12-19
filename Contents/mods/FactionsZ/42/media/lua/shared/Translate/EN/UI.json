@@ -1,6 +1,7 @@
 {
   "UI_FactionsZ_Window_Title": "Factions",
   "UI_FactionsZ_Button_Tooltip": "Factions - click to open, drag to move",
+  "UI_FactionsZ_Dock_Tooltip": "Factions",
   "UI_FactionsZ_Tab_ranking": "Ranking",
   "UI_FactionsZ_Tab_faction": "Faction",
   "UI_FactionsZ_Tab_manage": "Manage",

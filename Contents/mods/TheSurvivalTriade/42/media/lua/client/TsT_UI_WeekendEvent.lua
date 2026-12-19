@@ -474,7 +474,28 @@ openInfoPanel = function()
     requestRanking()
 end
 
+-- With the kit's HUD bar (RZUI.HudDock) this event shows as one icon in the shared bar
+-- (state outline, progress strip, title and count in the tooltip) instead of the
+-- floating icon + box above; see TsT_Style.dockEvent.
+local dockedId = nil
+
 local function ensureWidget()
+    if dockedId then return end
+    if S.dockEvent({
+        id = "tst_weekend", order = 110,
+        texture = "media/textures/UI/TsT_WeekendIcon.png", fallback = "2X",
+        visible = shouldShow,
+        completed = function() return WeekendState.completed == true end,
+        title = function() return WeekendState.title or "Desafio Global" end,
+        line = function()
+            return tostring(WeekendState.progress) .. " / " .. tostring(WeekendState.goal) .. " zumbis"
+        end,
+        progress = function() return WeekendState.progress, WeekendState.goal end,
+        onClick = function() openInfoPanel() end,
+    }) then
+        dockedId = "tst_weekend"
+        return
+    end
     if widget and widget.javaObject then return end
     widget = TsT_WeekendIcon:new()
     widget:initialise()
@@ -489,6 +510,10 @@ end
 -- icon down the stack instead of docking above an invisible one.
 TsT.WeekendUI = TsT.WeekendUI or {}
 function TsT.WeekendUI.getIconRect()
+    if dockedId then
+        if not shouldShow() then return nil end
+        return RZUI.HudDock.getItemRect(dockedId)
+    end
     if not (shouldShow() and widget) then return nil end
     return widget:getX(), widget:getY(), ICON_SIZE, ICON_SIZE
 end

@@ -235,6 +235,9 @@ acrescentam regras com `API.addViewer` (o ZonesRefugioZ libera a facção dona
 do posto). O botão só aparece quando há algum NPC para acompanhar e ganha um
 selo amarelo (acabando em menos de 24 h de jogo ou vida baixa), laranja (com
 fome) ou vermelho (faminto).
+Com o RZ_UIKit 0.9+ e a opção "Agrupar ícones do HUD numa barra" ligada, o
+botão entra na **barra de ícones do kit** (`RZUI.HudDock`, 3ª posição), com o
+mesmo selo e a mesma regra de quando aparece; sem ela, volta o botão solto.
 
 A janela lista por urgência, com filtro "Atenção" e busca, e mostra vida,
 comida, água, despensa, quanto tempo a comida e a água duram, quando um NPC

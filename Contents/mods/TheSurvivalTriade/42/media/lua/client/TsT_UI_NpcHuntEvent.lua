@@ -406,7 +406,30 @@ openInfoPanel = function()
     requestRanking()
 end
 
+-- With the kit's HUD bar (RZUI.HudDock) this event shows as one icon in the shared bar
+-- (state outline, progress strip, title and count in the tooltip) instead of the
+-- floating icon + box above; see TsT_Style.dockEvent.
+local dockedId = nil
+
 local function ensureWidget()
+    if dockedId then return end
+    if S.dockEvent({
+        id = "tst_npchunt", order = 140,
+        icon = "users", fallback = "NPC",
+        visible = shouldShow,
+        completed = function() return HuntState.completed == true end,
+        title = function() return HuntState.title or "Cacada Global" end,
+        line = function()
+            return (HuntState.goal or 0) > 0
+                and (tostring(HuntState.progress or 0) .. " / " .. tostring(HuntState.goal) .. " bandidos")
+                or (tostring(HuntState.progress or 0) .. " bandidos abatidos")
+        end,
+        progress = function() return HuntState.progress, HuntState.goal end,
+        onClick = function() openInfoPanel() end,
+    }) then
+        dockedId = "tst_npchunt"
+        return
+    end
     if widget and widget.javaObject then return end
     widget = TsT_NpcHuntIcon:new()
     widget:initialise()
@@ -416,6 +439,10 @@ end
 
 TsT.NpcHuntUI = TsT.NpcHuntUI or {}
 function TsT.NpcHuntUI.getIconRect()
+    if dockedId then
+        if not shouldShow() then return nil end
+        return RZUI.HudDock.getItemRect(dockedId)
+    end
     if not (shouldShow() and widget) then return nil end
     return widget:getX(), widget:getY(), ICON_SIZE, ICON_SIZE
 end
