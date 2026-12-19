@@ -23,6 +23,11 @@ UI = "media/lua/client/ISUI/"
 
 # (arquivo, trecho esperado, para que a skin usa)
 CHECKS = [
+    # --- ISEquippedItem (Skin/Sidebar.lua, skin sidebar; campos conferidos um a um em test_sidebar_offline.py) ---
+    (UI + "ISEquippedItem.lua", "function ISEquippedItem:prerender()", "wrap do prerender"),
+    (UI + "ISEquippedItem.lua", "self.healthBtn:setImage(self.heartIconOn);", "imagem escolhida pelo campo a cada quadro"),
+    (UI + "ISEquippedItem.lua", "o.heartIconOff = getTexture(\"media/ui/Sidebar/\" .. TEXTURE_WIDTH .. \"/Heart_Off_\" .. TEXTURE_WIDTH .. \".png\");", "largura pela textura da saude"),
+    (UI + "ISEquippedItem.lua", "self.mapBtn:setImage(self.mapIconOff);", "mapa so recebe a imagem ao criar"),
     # --- ISUserPanelUI + ISTickBox (Skin/UserPanel.lua, skin panels) ---
     (UI + "UserPanel/ISUserPanelUI.lua", "function ISUserPanelUI:render()", "wrap do render (titulo)"),
     (UI + "UserPanel/ISUserPanelUI.lua", "self:drawText(getText(\"UI_mainscreen_userpanel\"), (self.width - getTextManager():MeasureStringX(UIFont.Medium", "titulo em Medium"),

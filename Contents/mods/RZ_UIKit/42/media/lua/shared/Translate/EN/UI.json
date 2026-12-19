@@ -30,6 +30,8 @@
   "UI_RZUI_Opt_skin_panels_tip": "User panel, faction, safehouse, trading, text boxes, journal, map symbols, minimap and admin panels in the Refugio Z theme. Off restores the original game look.",
   "UI_RZUI_Opt_skin_admin": "Organized admin panel",
   "UI_RZUI_Opt_skin_admin_tip": "Groups the admin panel buttons into sections (Players, World and zones, Server, Refugio Z, Other mods) in the Refugio Z theme. Click a button's star to pin it to Favorites, at the top; inside Favorites, drag the buttons to change their order. Buttons and permissions are unchanged. Off restores the original game grid.",
+  "UI_RZUI_Opt_skin_sidebar": "Side bar icons in the server theme",
+  "UI_RZUI_Opt_skin_sidebar_tip": "Health, crafting, building, furniture, search, animal zones, map, CLIENT and ADMIN icons of the left bar drawn in the Refugio Z theme. Buttons and menus are unchanged. Off restores the original game icons.",
   "UI_RZUI_Admin_Players": "Players",
   "UI_RZUI_Admin_World": "World and zones",
   "UI_RZUI_Admin_Server": "Server",
