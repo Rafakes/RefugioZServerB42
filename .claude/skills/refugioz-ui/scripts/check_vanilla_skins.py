@@ -23,6 +23,14 @@ UI = "media/lua/client/ISUI/"
 
 # (arquivo, trecho esperado, para que a skin usa)
 CHECKS = [
+    # --- ISUserPanelUI + ISTickBox (Skin/UserPanel.lua, skin panels) ---
+    (UI + "UserPanel/ISUserPanelUI.lua", "function ISUserPanelUI:render()", "wrap do render (titulo)"),
+    (UI + "UserPanel/ISUserPanelUI.lua", "self:drawText(getText(\"UI_mainscreen_userpanel\"), (self.width - getTextManager():MeasureStringX(UIFont.Medium", "titulo em Medium"),
+    (UI + "UserPanel/ISUserPanelUI.lua", "local y = FONT_HGT_MEDIUM + UI_BORDER_SPACING*2 + 1;", "1o botao abaixo da faixa de titulo"),
+    (UI + "ISTickBox.lua", "self:drawRect(self.leftMargin, y+boxDY, self.boxSize, self.boxSize, 1.0, 0.3, 0.3, 0.3);", "caixa com o mouse em cima"),
+    (UI + "ISTickBox.lua", "self:drawRectBorder(self.leftMargin, y+boxDY, self.boxSize, self.boxSize, self.borderColor.a", "contorno da caixa"),
+    (UI + "ISTickBox.lua", "self:drawRectBorder(self.leftMargin - 2, y, self.width + 4, self.itemHgt, 1.0, 0.6, 0.6, 0.6);", "foco do joypad"),
+    (UI + "ISTickBox.lua", "self:drawTextureScaled(self.tickTexture, self.leftMargin + 2, y+boxDY+2, self.boxSize-4, self.boxSize-4", "visto"),
     # --- ISInventoryPage (skin inventory) ---
     (UI + "ISInventoryPage.lua", "function ISInventoryPage:prerender()", "wrap do prerender"),
     (UI + "ISInventoryPage.lua", "function ISInventoryPage:render()", "wrap do render"),
