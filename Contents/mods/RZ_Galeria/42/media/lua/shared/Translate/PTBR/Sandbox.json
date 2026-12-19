@@ -1,0 +1,5 @@
+{
+  "Sandbox_RZGaleria": "Galeria (pinturas)",
+  "Sandbox_RZGaleria_MaxPorDia": "Quadros por jogador por dia",
+  "Sandbox_RZGaleria_MaxPorDia_tooltip": "Quantos quadros cada jogador pode pintar por dia real (o dia vira à meia-noite UTC). 0 = sem limite. Admin e moderador não têm limite. Padrão 5."
+}

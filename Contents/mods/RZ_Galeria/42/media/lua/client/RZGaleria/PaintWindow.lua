@@ -8,8 +8,10 @@
         onCancel = function(window) ... end,        -- opcional
     })
 
-    Etapa 1: quem abre e o comando de debug (Debug.lua). Na etapa 2 o onSave passa a mandar o
-    sendClientCommand ao servidor; a janela nao muda.
+    Quem abre: Client.lua (clique direito na tela em branco > Pintar) e Debug.lua (rascunho local).
+    Para esperar o servidor sem perder o desenho: o onSave chama window:setBusy(true) e devolve false;
+    a resposta do servidor fecha a janela (ok) ou chama setBusy(false) (erro). Sem resposta em
+    W.BUSY_TIMEOUT_MS o botao volta sozinho.
 
     Layout: [ferramentas] [tela 32x32, 12 px por pixel] [paleta, dica, Salvar/Cancelar]
                           [titulo da obra                ]
@@ -32,6 +34,7 @@ local W = RZGaleriaPaintWindow
 
 W.CELL = 12
 W.TOOL = 32           -- lado dos botoes de ferramenta
+W.BUSY_TIMEOUT_MS = 15000
 
 local TOOLS = {
     { id = "brush",  icon = "brush",  tip = "UI_RZGaleria_Pincel" },
@@ -65,6 +68,8 @@ function W:new(x, y, opts)
     o.L = L
     o.opts = opts
     o.confirmDiscard = false
+    o.busy = false
+    o.busyAt = 0
     return o
 end
 
@@ -140,7 +145,28 @@ end
 function W:refreshButtons()
     self.undoBtn:setEnable(self.editor:canUndo())
     self.clearBtn:setEnable(not self.editor:isBlank())
-    self.saveBtn:setEnable(not self.editor:isBlank())
+    self.saveBtn:setEnable(not self.busy and not self.editor:isBlank())
+end
+
+local function nowMs()
+    if getTimestampMs then return getTimestampMs() end
+    return os.time() * 1000
+end
+
+--- Esperando o servidor: Salvar desligado e com outro texto.
+function W:setBusy(on)
+    self.busy = on and true or false
+    self.busyAt = nowMs()
+    self.saveBtn:setTitle(getText(self.busy and "UI_RZGaleria_Enviando" or "UI_RZGaleria_Salvar"))
+    self:refreshButtons()
+end
+
+function W:update()
+    RZUI.Window.update(self)
+    if self.busy and nowMs() - self.busyAt > W.BUSY_TIMEOUT_MS then
+        self:setBusy(false)
+        RZUI.Toast.show(getText("UI_RZGaleria_SemResposta"), "warn")
+    end
 end
 
 function W:resetDiscard()
@@ -184,6 +210,7 @@ function W:onCanvasChanged()
 end
 
 function W:onSave()
+    if self.busy then return end
     local art = self.editor:toArt()
     art.titulo = self.titleEntry:getText()
     local valid, err = A.validate(art)

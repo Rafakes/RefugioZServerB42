@@ -1,0 +1,5 @@
+{
+  "Sandbox_RZGaleria": "Gallery (paintings)",
+  "Sandbox_RZGaleria_MaxPorDia": "Paintings per player per day",
+  "Sandbox_RZGaleria_MaxPorDia_tooltip": "How many paintings each player can make per real day (the day changes at midnight UTC). 0 = no limit. Admins and moderators have no limit. Default 5."
+}

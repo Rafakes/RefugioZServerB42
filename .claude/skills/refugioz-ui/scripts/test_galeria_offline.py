@@ -5,6 +5,9 @@ Confere:
   1. Art (formato): RLE ida e volta, entradas ruins recusadas, hash igual ao djb2 do Python,
      titulo limpo e cortado em 40 caracteres sem partir UTF-8, validate na forma canonica;
   2. Editor: traco sem buracos (Bresenham), balde, conta-gotas, borracha, limpar, desfazer (limite 20);
+  6. etapa 2 (cliente e servidor em laco): tela -> quadro, autor/id/data do servidor, Ver pintura
+     (mesmo desenho, so leitura, cache, outro jogador), recusas, limite por dia, admin apaga,
+     estado "Enviando" e erro/timeout liberando o Salvar;
   3. Janela: abre pelo debug, pinta com o mouse (esquerdo pinta, direito apaga), troca cor e ferramenta,
      Salvar desligado com a tela vazia, Cancelar com desenho pede 2o clique, Salvar grava o rascunho
      e reabrir mostra o MESMO desenho com o mesmo titulo;
@@ -183,6 +186,12 @@ def frame():
     return list(ops)
 
 
+def frame_el(expr):
+    ops.clear()
+    lua.execute(f"__frame({expr})")
+    return list(ops)
+
+
 def win_xy():
     return lua.eval(f"{WIN}:getX()"), lua.eval(f"{WIN}:getY()")
 
@@ -323,12 +332,240 @@ print("3) janela: menu debug, pintar/apagar com o mouse, paleta, balde, desfazer
 # ---------------------------------------------------------------------------------------------------
 keys = set()
 for f in GAL_CLIENT.rglob("*.lua"):
-    keys |= set(re.findall(r'"(UI_RZGaleria_[A-Za-z_]+)"', f.read_text(encoding="utf-8")))
+    keys |= {k for k in re.findall(r'"(UI_RZGaleria_[A-Za-z_]+)"', f.read_text(encoding="utf-8")) if not k.endswith("_")}
+# motivos de erro: todo codigo que o servidor ou o validate devolve precisa de texto
+srv = (GAL / "media" / "lua" / "server" / "RZGaleria" / "Server.lua").read_text(encoding="utf-8")
+art = (GAL_SHARED / "RZGaleria" / "Art.lua").read_text(encoding="utf-8")
+codes = set(re.findall(r'fail\(player, "\w+", "(\w+)"\)', srv)) | set(re.findall(r'return nil, "(\w+)"', art))
+codes = {"px" if c.startswith("px_") else c for c in codes}
+check(len(codes) >= 10, f"deveria achar os motivos de erro: {codes}")
+keys |= {"UI_RZGaleria_Motivo_" + c for c in codes}
 for lang, table in strings.items():
     missing = sorted(k for k in keys if k not in table)
     check(not missing, f"chaves sem traducao {lang}: {missing}")
 check(set(strings["PTBR"]) == set(strings["EN"]), "PTBR e EN com chaves diferentes")
 print(f"4) {len(keys)} chaves de texto com PT-BR e EN")
+
+
+# ---------------------------------------------------------------------------------------------------
+# 6) Etapa 2: itens + servidor + "Ver pintura" (cliente e servidor ligados em laco, como jogo solo)
+# ---------------------------------------------------------------------------------------------------
+GAL_SERVER = GAL / "media" / "lua" / "server"
+lua.execute(f'''
+package.path = "{GAL_SERVER.as_posix()}/?.lua;" .. package.path
+function isClient() return false end
+function isServer() return false end
+function instanceof(o, cls) return type(o) == "table" and o.__item == true and cls == "InventoryItem" end
+SandboxVars = {{ RZGaleria = {{ MaxPorDia = 5 }} }}
+__moddata = {{}}
+ModData = {{ getOrCreate = function(k) __moddata[k] = __moddata[k] or {{}}; return __moddata[k] end }}
+Events.OnClientCommand = {{ Add = function(f) __handlers.clientCmd = f end }}
+Events.OnServerCommand = {{ Add = function(f) __handlers.serverCmd = f end }}
+Events.OnFillInventoryObjectContextMenu = {{ Add = function(f) __handlers.invMenu = f end }}
+
+__nextId = 100
+function __newItem(ft)
+  __nextId = __nextId + 1
+  local it = {{ __item = true, id = __nextId, ft = ft, md = {{}} }}
+  function it:getID() return self.id end
+  function it:getFullType() return self.ft end
+  function it:getModData() return self.md end
+  function it:getContainer() return self.container end
+  function it:setName(n) self.name = n end
+  function it:setCustomName(b) self.custom = b end
+  return it
+end
+function __newContainer()
+  local c = {{ items = {{}} }}
+  function c:AddItem(ft) local it = __newItem(ft); it.container = self; table.insert(self.items, it); return it end
+  function c:Remove(it) for i, v in ipairs(self.items) do if v == it then table.remove(self.items, i); it.container = nil; return end end end
+  function c:getItemWithIDRecursiv(id) for _, v in ipairs(self.items) do if v.id == id then return v end end return nil end
+  function c:count(ft) local n = 0 for _, v in ipairs(self.items) do if v.ft == ft then n = n + 1 end end return n end
+  function c:first(ft) for _, v in ipairs(self.items) do if v.ft == ft then return v end end return nil end
+  return c
+end
+local function newPlayer(name, admin)
+  local p = {{ name = name, admin = admin, inv = __newContainer(), md = {{}} }}
+  function p:getUsername() return self.name end
+  function p:getInventory() return self.inv end
+  function p:getModData() return self.md end
+  function p:getAccessLevel() return self.admin and "Admin" or "None" end
+  function p:isAccessLevel(l) return self.admin and (l == "Admin") or false end
+  return p
+end
+__player = newPlayer("Ana", false)
+__player2 = newPlayer("Beto", false)
+__admin = newPlayer("Chefe", true)
+__queue = nil              -- nil = entrega na hora; tabela = segura os comandos (servidor lento)
+__replies = {{}}
+function sendClientCommand(p, module, cmd, args)
+  if __queue then table.insert(__queue, {{ p, module, cmd, args }}) return end
+  __handlers.clientCmd(module, cmd, p, args)
+end
+function sendServerCommand(p, module, cmd, args)
+  table.insert(__replies, {{ who = p:getUsername(), cmd = cmd, args = args }})
+  if p == getPlayer() then __handlers.serverCmd(module, cmd, args) end
+end
+function __flush()
+  local q = __queue; __queue = nil
+  for _, c in ipairs(q or {{}}) do __handlers.clientCmd(c[2], c[3], c[1], c[4]) end
+end
+function __menuFor(item)
+  local opts = {{}}
+  local ctx = {{ addOption = function(self, name, target, fn) table.insert(opts, {{ name = name, target = target, fn = fn }}) end }}
+  __handlers.invMenu(0, ctx, {{ {{ items = {{ item, item }} }} }})
+  return opts
+end
+function __lastReply(who) for i = #__replies, 1, -1 do if __replies[i].who == who then return __replies[i] end end end
+''')
+lua.execute('require "RZGaleria/Server"; require "RZGaleria/Client"')
+lua.execute("RZGaleria.Server.SAVE_COOLDOWN_MS = 0; RZGaleria.Server.VIEW_COOLDOWN_MS = 0")
+lua.execute("__listened = {}; RZGaleria.Server.addListener(function(obra, p) table.insert(__listened, obra.id) end)")
+P = strings["PTBR"]
+
+
+def menu_names(item_expr):
+    lua.execute(f"__opts = __menuFor({item_expr})")
+    return [lua.eval(f"__opts[{i}].name") for i in range(1, lua.eval("#__opts") + 1)]
+
+
+def menu_pick(name):
+    lua.execute(f'for _, o in ipairs(__opts) do if o.name == "{name}" then o.fn(o.target) end end')
+
+
+def last(who="Ana"):
+    r = lua.eval(f'__lastReply("{who}")')
+    return (r.cmd, r.args) if r else (None, None)
+
+
+def paint_sun(title):
+    lua.execute(f"""
+      local ed = {WIN}.editor
+      for y = 3, 9 do for x = 22, 28 do if (x - 25) ^ 2 + (y - 6) ^ 2 <= 9 then ed:set(x, y, 7) end end end
+      for x = 1, 32 do for y = 26, 32 do ed:set(x, y, 9) end end
+      ed.dirty = true
+      {WIN}:refreshButtons()
+      {WIN}.titleEntry:setText("{title}")
+    """)
+
+
+# a) pintar pela tela em branco
+lua.execute(f'__tela = __player.inv:AddItem("RZGaleria.TelaEmBranco")')
+check(menu_names("__tela") == [P["UI_RZGaleria_Menu_Pintar"]], f"menu da tela: {menu_names('__tela')}")
+menu_pick(P["UI_RZGaleria_Menu_Pintar"])
+check(lua.eval(f"{WIN} ~= nil"), "Pintar deveria abrir a janela")
+paint_sun("Pôr do sol")
+sun_px = [lua.eval(f"{WIN}.editor.px[{i}]") for i in range(1, 1025)]
+lua.execute("__queue = {}")                         # servidor "lento": ver o estado Enviando
+click_el(f"{WIN}.saveBtn")
+check(lua.eval(f"{WIN} ~= nil and {WIN}.busy"), "depois de Salvar a janela deveria esperar o servidor")
+check(not lua.eval(f"{WIN}.saveBtn.enable") and lua.eval(f"{WIN}.saveBtn.title") == P["UI_RZGaleria_Enviando"],
+      "Salvar deveria ficar desligado mostrando 'Enviando...'")
+click_el(f"{WIN}.saveBtn")
+check(lua.eval("#__queue") == 1, "clicar de novo enquanto espera nao deveria mandar outro comando")
+lua.execute("__flush()")
+check(lua.eval(f"{WIN} == nil"), "resposta 'salvo' deveria fechar a janela")
+cmd, args = last()
+check(cmd == "salvo", f"servidor deveria responder salvo: {cmd} {args and args.motivo}")
+check(lua.eval('__player.inv:count("RZGaleria.TelaEmBranco")') == 0 and lua.eval('__player.inv:count("RZGaleria.QuadroPintado")') == 1,
+      "a tela deveria virar 1 quadro pintado")
+lua.execute('__quadro = __player.inv:first("RZGaleria.QuadroPintado")')
+art_id = lua.eval("__quadro.md.rzArtId")
+check(art_id and art_id.startswith("srv-") and lua.eval("__quadro.name") == "Pôr do sol" and lua.eval("__quadro.md.rzAutor") == "Ana",
+      "quadro deveria ter id do servidor, nome = titulo e autor")
+obra = lua.eval(f'__moddata.RZGaleria.obras["{art_id}"]')
+check(obra.autor == "Ana" and obra.hash and obra.data and len(obra.px) < 200, "obra gravada no ModData global")
+check(lua.eval("#__listened") == 1 and lua.eval("__listened[1]") == art_id, "gancho da etapa 3 deveria ser chamado")
+print(f"6a) tela -> quadro: id {art_id}, {len(obra.px)} bytes no servidor; item guarda so o id")
+
+# b) ver pintura (pede ao servidor, depois usa o cache)
+check(menu_names("__quadro") == [P["UI_RZGaleria_Menu_Ver"]], f"menu do quadro (sem admin): {menu_names('__quadro')}")
+n_before = lua.eval("#__replies")
+menu_pick(P["UI_RZGaleria_Menu_Ver"])
+V = "RZGaleriaViewWindow.instance"
+check(lua.eval(f"{V} ~= nil"), "Ver pintura deveria abrir a janela de visualizacao")
+check([lua.eval(f"{V}.editor.px[{i}]") for i in range(1, 1025)] == sun_px, "a obra vista deveria ser o MESMO desenho")
+check(lua.eval(f"{V}.title") == "Pôr do sol", "titulo da janela = titulo da obra")
+menu_pick(P["UI_RZGaleria_Menu_Ver"])
+check(lua.eval("#__replies") == n_before + 1, "2a vez deveria usar o cache, sem pedir de novo")
+lua.execute(f"__mousemove({{{V}}}, {V}.canvas:absX() + 20, {V}.canvas:absY() + 20)")
+before = lua.eval(f"{V}.editor.px[1]")
+lua.execute(f"{V}.canvas:onMouseDown(20, 20); {V}.canvas:onRightMouseDown(20, 20)")
+check(lua.eval(f"{V}.editor.px[1]") == before and lua.eval(f"#{V}.editor.undoStack") == 0, "janela de ver nao pode editar")
+
+# c) outro jogador ve a mesma obra
+lua.execute(f'RZGaleria.Server.ver(__player2, {{ id = "{art_id}" }})')
+cmd, args = last("Beto")
+check(cmd == "obra" and args.px == obra.px and args.autor == "Ana", "outro jogador deveria receber a mesma obra")
+print("6b) Ver pintura: mesma imagem, so leitura, cache; outro jogador recebe a mesma obra")
+
+# d) recusas do servidor
+def salvar(extra, who="__player"):
+    lua.execute(f'RZGaleria.Server.salvar({who}, {{ {extra} }})')
+    return last(lua.eval(f"{who}:getUsername()"))
+
+
+lua.execute('__t2 = __player.inv:AddItem("RZGaleria.TelaEmBranco")')
+good = 'w = 32, h = 32, pal = 1, px = "a512b512"'
+check(salvar(f'itemId = 99999, {good}')[1].motivo == "item", "item que nao esta com o jogador")
+check(salvar(f'itemId = __quadro.id, {good}')[1].motivo == "item", "quadro pintado nao pode ser pintado de novo")
+check(salvar('itemId = __t2.id, w = 32, h = 32, pal = 1, px = "a1024"')[1].motivo == "vazio", "tela vazia")
+check(salvar('itemId = __t2.id, w = 32, h = 32, pal = 1, px = "zz"')[1].motivo.startswith("px_"), "px adulterado")
+check(salvar('itemId = __t2.id, w = 64, h = 64, pal = 1, px = "a4096"')[1].motivo == "tamanho", "tamanho")
+cmd, args = salvar(f'itemId = __t2.id, {good}, autor = "Hacker", data = 1, id = "srv-falso", titulo = "x"')
+check(cmd == "salvo" and args.id != "srv-falso", "id deve vir do servidor")
+forged = lua.eval(f'__moddata.RZGaleria.obras["{args.id}"]')
+check(forged.autor == "Ana" and forged.data != 1, "autor e data devem vir do servidor, nao do cliente")
+lua.execute('__t3 = __player2.inv:AddItem("RZGaleria.TelaEmBranco")')
+check(salvar(f'itemId = __t3.id, {good}')[1].motivo == "item", "nao pode pintar a tela de OUTRO jogador")
+
+# e) limite por dia
+lua.execute("SandboxVars.RZGaleria.MaxPorDia = 2")
+lua.execute('__t4 = __player.inv:AddItem("RZGaleria.TelaEmBranco")')
+check(salvar(f'itemId = __t4.id, {good}')[1].motivo == "limite", "Ana ja fez 2 hoje: deveria bater no limite")
+check(lua.eval('__player.inv:count("RZGaleria.TelaEmBranco")') == 1, "recusa nao pode tirar a tela")
+lua.execute('__ta = __admin.inv:AddItem("RZGaleria.TelaEmBranco"); __ta2 = __admin.inv:AddItem("RZGaleria.TelaEmBranco"); __ta3 = __admin.inv:AddItem("RZGaleria.TelaEmBranco")')
+for t in ("__ta", "__ta2", "__ta3"):
+    check(salvar(f'itemId = {t}.id, {good}', "__admin")[0] == "salvo", "admin nao tem limite")
+lua.execute("SandboxVars.RZGaleria.MaxPorDia = 0")
+check(salvar(f'itemId = __t4.id, {good}')[0] == "salvo", "0 = sem limite")
+lua.execute("SandboxVars.RZGaleria.MaxPorDia = 5")
+print("6c) recusas: item alheio/ausente, quadro, vazio, px, tamanho, autor/id/data forjados, limite por dia, admin")
+
+# f) erro com a janela aberta: volta a deixar salvar e mostra o motivo
+lua.execute('__t5 = __player.inv:AddItem("RZGaleria.TelaEmBranco")')
+lua.execute("RZGaleria.Client.paint(__t5)")
+paint_sun("Outro")
+lua.execute("__queue = {}")
+click_el(f"{WIN}.saveBtn")
+lua.execute('__player.inv:Remove(__t5)')     # largou a tela antes do servidor processar
+lua.execute("RZUI.Toast.list = {}")
+lua.execute("__flush()")
+check(lua.eval(f"{WIN} ~= nil and not {WIN}.busy and {WIN}.saveBtn.enable"), "erro do servidor deveria liberar o Salvar de novo")
+check(lua.eval(f"{WIN}.saveBtn.title") == P["UI_RZGaleria_Salvar"], "titulo do botao deveria voltar a Salvar")
+toasts = [" ".join(lua.eval(f"RZUI.Toast.list[{i}].lines[{j}]") for j in range(1, lua.eval(f"#RZUI.Toast.list[{i}].lines") + 1))
+          for i in range(1, lua.eval("#RZUI.Toast.list") + 1)]
+check(P["UI_RZGaleria_Motivo_item"] in toasts, f"deveria avisar o motivo: {toasts}")
+# sem resposta: o botao volta sozinho
+lua.execute(f"{WIN}:setBusy(true); {WIN}.busyAt = __now - 20000; {WIN}:update()")
+check(lua.eval(f"not {WIN}.busy"), "sem resposta em 15 s o botao deveria voltar")
+lua.execute(f"{WIN}:destroy()")
+print("6d) erro do servidor e falta de resposta liberam o Salvar, com aviso")
+
+# g) admin apaga
+check(lua.eval(f'(function() RZGaleria.Server.apagar(__player, {{ id = "{art_id}" }}); return __lastReply("Ana").args.motivo end)()') == "sem_permissao",
+      "jogador comum nao pode apagar")
+lua.execute("getPlayer = function() return __admin end")
+check(P["UI_RZGaleria_Menu_Apagar"] in menu_names("__quadro"), "admin deveria ver 'Apagar obra'")
+lua.execute(f'RZGaleria.Client.cache["{art_id}"] = {{ id = "{art_id}" }}')
+menu_pick(P["UI_RZGaleria_Menu_Apagar"])
+check(last("Chefe")[0] == "apagada" and lua.eval(f'RZGaleria.Client.cache["{art_id}"] == nil'), "admin apagou e o cache limpou")
+gone = lua.eval(f'__moddata.RZGaleria.obras["{art_id}"]')
+check(gone.apagada and gone.px is None and gone.autor == "Ana" and gone.apagadaPor == "Chefe", "registro fica, desenho some")
+lua.execute(f'RZGaleria.Server.ver(__player2, {{ id = "{art_id}" }})')
+check(last("Beto")[1].motivo == "apagada", "ver obra apagada deveria recusar")
+lua.execute("getPlayer = function() return __player end")
+print("6e) admin apaga (registro fica, desenho some); jogador comum nao pode")
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -356,6 +593,13 @@ def previews(outdir):
     lua.execute(f"{WIN}.canvas.showGrid = false; {WIN}.editor:setTool('brush'); {WIN}.editor:setColor(5)")
     move(*cell_center(12, 14))
     shot("galeria_sem_grade.png", outdir)
+    lua.execute(f"{WIN}:destroy()")
+    lua.execute(f"""RZGaleriaViewWindow.open({{ id = "x", w = 32, h = 32, pal = 1, px = '{draft.px}',
+                     titulo = "Pôr do sol", autor = "Ana" }})""")
+    o2 = frame_el("RZGaleriaViewWindow.instance")
+    vx, vy = lua.eval("RZGaleriaViewWindow.instance:getX()"), lua.eval("RZGaleriaViewWindow.instance:getY()")
+    vw, vh = lua.eval("RZGaleriaViewWindow.instance.width"), lua.eval("RZGaleriaViewWindow.instance.height")
+    K.rasterize(o2, "galeria_ver.png", outdir, crop=(int(vx) - 8, int(vy) - 8, int(vx + vw) + 8, int(vy + vh) + 8), scale=1)
 
 
 def main():

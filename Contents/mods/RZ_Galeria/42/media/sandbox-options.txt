@@ -1,0 +1,8 @@
+VERSION = 1,
+
+option RZGaleria.MaxPorDia
+{
+    type = integer, min = 0, max = 100, default = 5,
+    page = RZGaleria,
+    translation = RZGaleria_MaxPorDia,
+}

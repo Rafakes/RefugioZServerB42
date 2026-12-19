@@ -1,0 +1,29 @@
+module RZGaleria
+{
+    imports
+    {
+        Base
+    }
+
+    /* Tela em branco: clique direito > Pintar. Origem (loot/receita/Lifestyle) a decidir. */
+    item TelaEmBranco
+    {
+        DisplayCategory = Junk,
+        ItemType = base:normal,
+        DisplayName = Blank Canvas,
+        Icon = RZGaleriaTela,
+        Weight = 0.6,
+        Tooltip = Tooltip_RZGaleria_Tela,
+    }
+
+    /* Quadro pintado: o desenho fica no servidor; o item guarda so o id (modData.rzArtId). */
+    item QuadroPintado
+    {
+        DisplayCategory = Junk,
+        ItemType = base:normal,
+        DisplayName = Painting,
+        Icon = RZGaleriaQuadro,
+        Weight = 0.6,
+        Tooltip = Tooltip_RZGaleria_Quadro,
+    }
+}

@@ -55,6 +55,7 @@ function RZGaleriaCanvas:new(x, y, editor, cell)
     o.editor = editor
     o.cell = cell
     o.showGrid = true
+    o.readOnly = false     -- true = so mostra (janela "Ver pintura")
     o.background = false
     o.held = nil           -- 0 = esquerdo, 1 = direito, durante um traco
     o.onChange = nil       -- function(target) chamada quando a tela muda
@@ -110,7 +111,7 @@ function RZGaleriaCanvas:prerender()
     end
 
     -- previa da ferramenta na celula sob o mouse
-    if self:isMouseOver() then
+    if not self.readOnly and self:isMouseOver() then
         local hx, hy = self:cellAt(self:getMouseX(), self:getMouseY())
         if hx then
             local x0, y0 = 1 + (hx - 1) * c, 1 + (hy - 1) * c
@@ -134,6 +135,7 @@ function RZGaleriaCanvas:update()
 end
 
 function RZGaleriaCanvas:start(x, y, button, toolOverride)
+    if self.readOnly then return end
     local cx, cy = self:cellAt(x, y)
     if not cx then return end
     if self.held ~= nil then self:finish() end
