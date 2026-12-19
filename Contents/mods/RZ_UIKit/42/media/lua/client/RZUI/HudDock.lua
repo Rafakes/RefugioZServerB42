@@ -29,7 +29,7 @@
     botao antigo. A opcao vale ao entrar no jogo (os mods decidem na criacao).
 
     Estado por jogador em getModData().RZUI_HudDock = { x, y, collapsed, horizontal }.
-    Clique = abre; arrastar (mais de 4 px) = move a barra toda; botao direito na alca ou na
+    Clique = abre; arrastar (mais de 6 px) = move a barra toda; botao direito na alca ou na
     seta = gira (vertical/horizontal). A barra cresce para o lado do centro da tela quando um
     item aparece/some, para nao invadir o chat nem sair da tela.
 ]]
@@ -56,7 +56,7 @@ local GRIP = 12        -- alca de arrastar (altura na vertical, largura na horiz
 local TOGGLE = 16      -- seta de minimizar
 local SEP = 4          -- espaco extra do divisor entre grupos
 local BAR_H = 3        -- barrinha de progresso dentro do botao
-local DRAG_PX = 4      -- quanto o mouse anda antes de virar arrasto
+local DRAG_PX = 6      -- quanto o mouse anda antes de virar arrasto
 local RESERVED = 42 * 6 -- canto dos botoes CLIENT/ADMIN do jogo (mesma regra dos mods)
 local MODDATA = "RZUI_HudDock"
 
@@ -126,11 +126,34 @@ local function keepOut(x, y)
     return x, RESERVED
 end
 
+-- A barra lateral do jogo (ISEquippedItem) fica por cima da nossa e cresce com os botoes
+-- (zona de animais, mapa, CLIENT/ADMIN...). Se a barra ficar por baixo dela, os cliques vao
+-- para o vanilla e a alca de arrastar some atras dos icones: empurra para baixo ou para o lado.
+local function sidebarRect()
+    local sb = ISEquippedItem and ISEquippedItem.instance
+    if not (sb and sb.javaObject and sb:isVisible()) then return nil end
+    return sb:getAbsoluteX(), sb:getAbsoluteY(), sb:getWidth(), sb:getHeight()
+end
+
+local function avoidSidebar(x, y, w, h, sw, sh)
+    local bx, by, bw, bh = sidebarRect()
+    if not bx then return x, y end
+    if x >= bx + bw or x + w <= bx or y >= by + bh or y + h <= by then return x, y end
+    local below = by + bh + GAP
+    local right = bx + bw + GAP
+    local canBelow = below + h <= sh
+    local canRight = right + w <= sw
+    if canBelow and (not canRight or below - y <= right - x) then return x, below end
+    if canRight then return right, y end
+    return x, y
+end
+
 local function clamp(x, y, w, h)
     local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
     x = max(0, min(sw - w, x))
     y = max(0, min(sh - h, y))
-    return keepOut(x, y)
+    x, y = keepOut(x, y)
+    return avoidSidebar(x, y, w, h, sw, sh)
 end
 
 -- Lista ordenada dos itens visiveis ----------------------------------------------------------
@@ -198,6 +221,8 @@ function P:layout()
     local function add(kind, len, extra)
         local c = extra or {}
         c.kind = kind
+        -- A lista de celulas e refeita a cada quadro: compare celulas pela chave, nunca pela tabela.
+        c.key = c.def and ("item:" .. c.def.id) or kind
         if horiz then
             c.x, c.y, c.w, c.h = pos, PAD, len, TILE
         else
@@ -412,7 +437,7 @@ function P:render()
     local press = self.press
     for _, c in ipairs(self.cells) do
         local hovered = self.hoverCell == c
-        local pressed = press and press.cell == c and not press.moved
+        local pressed = press and press.key ~= nil and press.key == c.key and not press.moved
         if c.kind == "grip" then
             local s = 12
             I.draw(self, "grip", c.x + floor((c.w - s) / 2), c.y + floor((c.h - s) / 2), s,
@@ -446,21 +471,28 @@ end
 
 function P:onMouseDown(x, y)
     if self.empty then return false end
-    self.press = { cell = self:cellAt(x, y), dx = 0, dy = 0, moved = false }
+    local cell = self:cellAt(x, y)
+    -- Posicoes absolutas do mouse: o arrasto nao depende de somar os dx/dy do jogo.
+    self.press = { key = cell and cell.key, sx = getMouseX(), sy = getMouseY(),
+                   ox = self:getX(), oy = self:getY(), moved = false }
     return true
+end
+
+-- Clique rapido em seguida chega como duplo clique: trata como um clique normal.
+function P:onMouseDoubleClick(x, y)
+    return self:onMouseDown(x, y)
 end
 
 function P:onMouseMove(dx, dy)
     local press = self.press
     if not press then return end
-    press.dx, press.dy = press.dx + dx, press.dy + dy
-    if not press.moved and abs(press.dx) + abs(press.dy) > DRAG_PX then
+    local mx, my = getMouseX() - press.sx, getMouseY() - press.sy
+    if not press.moved and abs(mx) + abs(my) > DRAG_PX then
         press.moved = true
-        dx, dy = press.dx, press.dy
     end
     if press.moved then
-        self:setX(self:getX() + dx)
-        self:setY(self:getY() + dy)
+        self:setX(press.ox + mx)
+        self:setY(press.oy + my)
     end
 end
 
@@ -482,12 +514,13 @@ function P:finishPress()
         saveState({ x = floor(x), y = floor(y) })
         return nil
     end
-    return press.cell
+    return press.key
 end
 
 function P:onMouseUp(x, y)
-    local cell = self:finishPress()
-    if not cell or cell ~= self:cellAt(x, y) then return true end
+    local key = self:finishPress()
+    local cell = self:cellAt(x, y)
+    if not key or not cell or cell.key ~= key then return true end
     if cell.kind == "item" then
         playClick()
         call(cell.def.onClick)

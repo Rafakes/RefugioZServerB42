@@ -5,7 +5,7 @@ Carrega o Lua REAL do kit + HudDock sobre o motor de UI simulado e confere:
 
   1. registro: itens em ordem (grupo "main" antes de "events", depois `order`), divisor entre grupos,
      itens com visible() = false ficam de fora, tamanho da barra segue a lista;
-  2. clique abre (onClick), arrastar (> 4 px) move a barra toda e NAO abre, posicao salva no modData;
+  2. clique abre (onClick), arrastar (> 6 px) move a barra toda e NAO abre, posicao salva no modData;
   3. minimizar: um botao so (apps) com a soma dos selos e a pior cor; clique no lancador reabre;
   4. girar: botao direito na alca deixa a barra horizontal; salvo no modData;
   5. canto reservado (CLIENT/ADMIN) e bordas da tela: a barra nunca fica la;
@@ -88,6 +88,9 @@ def cells(kind=None):
     return out
 
 
+lua.execute("getMouseX = function() return __mouse.x end; getMouseY = function() return __mouse.y end")
+
+
 def mouse(x, y):
     lua.execute(f"__mousemove({{RZUI.HudDock.instance}}, {x}, {y})")
 
@@ -101,11 +104,17 @@ def press(cell, dx=0, dy=0, right=False):
         lua.execute(f"RZUI.HudDock.instance:onRightMouseUp({cx}, {cy})")
         return
     lua.execute(f"RZUI.HudDock.instance:onMouseDown({cx}, {cy})")
+    # Quadros no meio do clique, como no jogo: a lista de celulas e refeita a cada prerender.
+    tick()
     if dx or dy:
         steps = 4
-        for _ in range(steps):
+        for i in range(1, steps + 1):
+            # O jogo move o mouse de verdade; a barra le a posicao absoluta.
+            lua.execute(f"__mouse.x, __mouse.y = {ax + cx + dx * i / steps}, {ay + cy + dy * i / steps}")
             lua.execute(f"RZUI.HudDock.instance:onMouseMove({dx / steps}, {dy / steps})")
-    lua.execute(f"RZUI.HudDock.instance:onMouseUp({cx}, {cy})")
+            tick()
+    ux, uy = lua.eval("RZUI.HudDock.instance:getMouseX()"), lua.eval("RZUI.HudDock.instance:getMouseY()")
+    lua.execute(f"RZUI.HudDock.instance:onMouseUp({ux}, {uy})")
 
 
 def reset():
@@ -189,7 +198,7 @@ check((x1 - x0, y1 - y0) == (60, 40), f"a barra deveria andar 60,40 (andou {x1 -
 check(lua.eval("__modData.RZUI_HudDock.x") == 460 and lua.eval("__modData.RZUI_HudDock.y") == 240,
       "posicao deveria ficar salva no modData")
 press(items["npcz"], dx=2, dy=1)
-check(list(lua.eval("__clicks").values())[-1] == "npcz", "tremida de ate 4 px ainda e clique")
+check(list(lua.eval("__clicks").values())[-1] == "npcz", "tremida de ate 6 px ainda e clique")
 print("2) clique abre, arrastar move a barra toda e salva, tremida pequena conta como clique")
 
 # ---------- 3) minimizar -------------------------------------------------------------------------
@@ -233,7 +242,27 @@ tick()
 x, y = lua.eval("RZUI.HudDock.instance.x"), lua.eval("RZUI.HudDock.instance.y")
 w, h = lua.eval("RZUI.HudDock.instance.width"), lua.eval("RZUI.HudDock.instance.height")
 check(x + w <= K.SCREEN_W and y + h <= K.SCREEN_H, "a barra deveria ficar dentro da tela")
-print("5) canto CLIENT/ADMIN e bordas da tela respeitados")
+# Barra lateral do jogo (ISEquippedItem em x=10, y=10, cresce com os botoes): por cima da nossa,
+# tapava a alca e roubava os cliques. A barra tem de sair de baixo dela.
+lua.execute("""
+  ISEquippedItem = { instance = { javaObject = true,
+    isVisible = function() return true end,
+    getAbsoluteX = function() return 10 end, getAbsoluteY = function() return 10 end,
+    getWidth = function() return 48 end, getHeight = function() return 470 end } }
+""")
+lua.execute("RZUI.HudDock.instance:setX(10); RZUI.HudDock.instance:setY(440)")
+tick()
+x, y = lua.eval("RZUI.HudDock.instance.x"), lua.eval("RZUI.HudDock.instance.y")
+w, h = lua.eval("RZUI.HudDock.instance.width"), lua.eval("RZUI.HudDock.instance.height")
+check(x >= 58 or y >= 480, f"a barra nao pode ficar por baixo da barra lateral do jogo ({x},{y})")
+check(x + w <= K.SCREEN_W and y + h <= K.SCREEN_H, "fugindo da barra lateral, continua dentro da tela")
+grip = cells("grip")[0]
+press(grip, dx=0, dy=-60)
+tick()
+y2 = lua.eval("RZUI.HudDock.instance.y")
+check(x >= 58 or y2 >= 480, "soltar em cima da barra lateral do jogo empurra de volta")
+lua.execute("ISEquippedItem = nil")
+print("5) canto CLIENT/ADMIN, barra lateral do jogo e bordas da tela respeitados")
 
 # ---------- 6) cresce para o centro --------------------------------------------------------------
 lua.execute("__event = false")
