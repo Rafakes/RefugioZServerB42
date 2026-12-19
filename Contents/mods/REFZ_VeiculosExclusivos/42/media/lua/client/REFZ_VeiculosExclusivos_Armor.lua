@@ -18,6 +18,7 @@ require "DAMN_Armor_Shared";
 
 -- 92nissanGTR (R32.activeArmor)
 DAMN.Armor:add("Base.92nissanGTRExclusive", R32.activeArmor);
+DAMN.Armor:add("Base.92nissanGTRAlek", R32.activeArmor);
 DAMN.Armor:add("Base.92nissanGTRMilitar", R32.activeArmor);
 DAMN.Armor:add("Base.92nissanGTRExclusive1", R32.activeArmor);
 DAMN.Armor:add("Base.92nissanGTRPulseGlow", R32.activeArmor);
@@ -108,6 +109,9 @@ DAMN.Armor:add("Base.93fordF350pdTakahashi", F3502.activeArmor);
 
 -- KI5campers Scamp13 Takahashi (KI5CR.activeArmor)
 DAMN.Armor:add("Base.Trailer87Scamp13Takahashi", KI5CR.activeArmor);
+
+-- 96lancerEVO (EVO4.activeArmor)
+DAMN.Armor:add("Base.96lancerEVOTakahashi", EVO4.activeArmor);
 
 -- 69mini (MINI69.activeArmor)
 DAMN.Armor:add("Base.69miniIJ_Gigi", MINI69.activeArmor);

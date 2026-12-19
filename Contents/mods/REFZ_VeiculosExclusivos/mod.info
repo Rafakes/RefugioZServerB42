@@ -8,5 +8,5 @@ description=original vehicle mod are copied -- only referenced by name -- but th
 description=installed as a dependency. Spawn the exclusive ID directly (admin/event) to get it.
 author=Rafa
 versionMin=42.0
-modversion=1.0.0
-require=KI5campers,damnlib,91geoMetro,73nissanGTR,84merc,70fordEscort,92nissanGTR,89trooper,87fordB700,84gageV300,62daimlerFerret,88chevyS10,92amgeneralM998,63Type2Van,63beetle,69fordMustang,93fordF350,69mini,93chevySuburban,97bushmaster,78lamboCountach
+modversion=1.0.1
+require=KI5campers,damnlib,91geoMetro,73nissanGTR,84merc,70fordEscort,92nissanGTR,89trooper,87fordB700,84gageV300,62daimlerFerret,88chevyS10,92amgeneralM998,63Type2Van,63beetle,69fordMustang,93fordF350,69mini,93chevySuburban,97bushmaster,78lamboCountach,96lancerEVO

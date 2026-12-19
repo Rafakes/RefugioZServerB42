@@ -24,6 +24,7 @@
 -- ISCarMechanicsOverlay.CarList["Base.<NovoVeiculo>Exclusive"] = {imgPrefix = "<prefixoOriginal>_", x=10, y=30};
 
 ISCarMechanicsOverlay.CarList["Base.92nissanGTRExclusive"] = {imgPrefix = "92nissanGTR_", x=10, y=30};
+ISCarMechanicsOverlay.CarList["Base.92nissanGTRAlek"] = {imgPrefix = "92nissanGTR_", x=10, y=30};
 ISCarMechanicsOverlay.CarList["Base.92nissanGTRExclusive1"] = {imgPrefix = "92nissanGTR_", x=10, y=30};
 ISCarMechanicsOverlay.CarList["Base.92nissanGTRMilitar"] = {imgPrefix = "92nissanGTR_", x=10, y=30};
 ISCarMechanicsOverlay.CarList["Base.92nissanGTRPulseGlow"] = {imgPrefix = "92nissanGTR_", x=10, y=30};
@@ -78,6 +79,7 @@ ISCarMechanicsOverlay.CarList["Base.Trailer61Bambi16CacadorNFAAlek"] = {imgPrefi
 ISCarMechanicsOverlay.CarList["Base.69fordMustangTBCAlek"] = {imgPrefix = "69fordMustang_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.69fordMustangUBCAlek"] = {imgPrefix = "69fordMustang_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.93fordF350pdTakahashi"] = {imgPrefix = "93fordF350_", x=10, y=10};
+ISCarMechanicsOverlay.CarList["Base.96lancerEVOTakahashi"] = {imgPrefix = "96lancerEVO_", x=10, y=10};
 ISCarMechanicsOverlay.CarList["Base.69miniIJ_Gigi"] = {imgPrefix = "69mini_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.93chevySilveradoXClongRangerAlek"] = {imgPrefix = "93chevySilveradoXClong_", x=10, y=10};
 ISCarMechanicsOverlay.CarList["Base.97bushmasterCyber"] = {imgPrefix = "97bushmaster_", x=10, y=30};

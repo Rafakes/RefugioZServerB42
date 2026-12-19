@@ -235,8 +235,6 @@ module Base
 		}
 
 		template = R32TrunkCompartment,
-		template = R32Windows,
-		template = R32Windshields,
 		template = R32Seats,
 		template = R32BumpersFront,
 		template = R32BumpersRear,
@@ -383,6 +381,8 @@ module Base
 		}
 
 		template = Headlight,
+		template = R32Windows,
+		template = R32Windshields,
         template = DAMNglobal,
 		template = DAMN92nissanGTR,
 
@@ -636,8 +636,6 @@ module Base
 		}
 
 		template = R32TrunkCompartment,
-		template = R32Windows,
-		template = R32Windshields,
 		template = R32Seats,
 		template = R32BumpersFront,
 		template = R32BumpersRear,
@@ -784,6 +782,8 @@ module Base
 		}
 
 		template = Headlight,
+		template = R32Windows,
+		template = R32Windshields,
         template = DAMNglobal,
 		template = DAMN92nissanGTR,
 
@@ -1037,8 +1037,6 @@ module Base
 		}
 
 		template = R32TrunkCompartment,
-		template = R32Windows,
-		template = R32Windshields,
 		template = R32Seats,
 		template = R32BumpersFront,
 		template = R32BumpersRear,
@@ -1185,6 +1183,8 @@ module Base
 		}
 
 		template = Headlight,
+		template = R32Windows,
+		template = R32Windshields,
         template = DAMNglobal,
 		template = DAMN92nissanGTR,
 
@@ -1438,8 +1438,6 @@ module Base
 		}
 
 		template = R32TrunkCompartment,
-		template = R32Windows,
-		template = R32Windshields,
 		template = R32Seats,
 		template = R32BumpersFront,
 		template = R32BumpersRear,
@@ -1586,6 +1584,8 @@ module Base
 		}
 
 		template = Headlight,
+		template = R32Windows,
+		template = R32Windshields,
         template = DAMNglobal,
 		template = DAMN92nissanGTR,
 
@@ -3112,7 +3112,6 @@ module Base
 		template = KI5CRStorageScamp13,
 		template = KI5CRBumpersS13,
 		template = KI5CRDoorsS16,
-		template = KI5CRWindowsS13,
 		template = KI5CRAwning,
 		template = KI5CRVentsS13,
 		template = KI5CRJack,
@@ -3167,6 +3166,7 @@ module Base
 		{
 			area = SeatFrontRight,
 		}
+		template = KI5CRWindowsS13,
 
 		useChassisPhysicsCollision = false,
 
@@ -13748,2494 +13748,2638 @@ module Base
     }
 
 	vehicle 92amgeneralM998AlekMilitar
-	{
-		mechanicType = 2,
-		offRoadEfficiency = 1.22,
-		engineRepairLevel = 4,
-		playerDamageProtection = 1.3,
+    {
+        mechanicType = 2,
+        offRoadEfficiency = 1.20,
+        engineRepairLevel = 4,
+        playerDamageProtection = 1.3,
 
-		model
-		{
-			file = 92amgeneralM998Base,
-			scale = 0.9000,
-			offset = 0.0000 0.7111 0.0000,
-		}
+        model
+        {
+            file = 92amgeneralM998Base,
+            scale = 0.9000,
+            offset = 0.0000 0.7111 0.0000,
+        }
 
 		skin
 		{
 			texture = Vehicles/Vehicles_92amgeneralM998_Shell_AlekMilitar,
 		}
 
-		textureRust = Vehicles/92amgeneralM998_rust,
-		textureMask = Vehicles/92amgeneralM998_mask,
-		textureLights = Vehicles/92amgeneralM998_lights,
-		textureDamage1Shell = Vehicles/92amgeneralM998_damage,
-		textureDamage2Shell = Vehicles/92amgeneralM998_damage2,
-		textureDamage1Overlay = Vehicles/92amgeneralM998_blood,
-		textureDamage2Overlay = Vehicles/92amgeneralM998_blood,
+        textureRust = Vehicles/92amgeneralM998_rust,
+        textureMask = Vehicles/92amgeneralM998_mask,
+        textureLights = Vehicles/92amgeneralM998_lights,
+        textureDamage1Shell = Vehicles/92amgeneralM998_damage,
+        textureDamage2Shell = Vehicles/92amgeneralM998_damage2,
+        textureDamage1Overlay = Vehicles/92amgeneralM998_blood,
+        textureDamage2Overlay = Vehicles/92amgeneralM998_blood,
 
-		sound
-		{
-			engine = VehicleEngineSUV,
-			engineStart = VehicleEngineSUV,
-			engineTurnOff = VehicleEngineSUV,
-			horn = VehicleHornStandard,
-			ignitionFail = VehicleIgnitionFailSUV,
-		}
+        sound
+        {
+            engine = VehicleEngineSUV,
+            engineStart = VehicleEngineSUV,
+            engineTurnOff = VehicleEngineSUV,
+            horn = VehicleHornStandard,
+            ignitionFail = VehicleIgnitionFailSUV,
+        }
 
-		extents = 2.2222 1.4000 4.6222,
-		mass = 850,
-		physicsChassisShape = 2.2222 1.4000 4.6222,
-		centerOfMassOffset = 0.0000 0.8889 0.0778,
-		shadowExtents = 2.2540 4.9926,
-		shadowOffset = -0.0032 0.1301,
-		engineForce = 4451,
-		gearRatioCount = 4,
-		gearRatioR = 14.4,
-		gearRatio1 = 13.3,
-		gearRatio2 = 9.6,
-		gearRatio3 = 5.93,
-		gearRatio4 = 3.94,
-		maxSpeed = 85f,
-		engineLoudness = 100,
-		engineQuality = 80,
-		brakingForce = 55,
-		stoppingMovementForce = 4.0f,
-		rollInfluence = 0.97f,
-		steeringIncrement = 0.04,
-		steeringClamp = 0.3,
-		suspensionStiffness = 39,
-		suspensionCompression = 3.83,
-		suspensionDamping = 2.88,
-		maxSuspensionTravelCm = 14,
-		suspensionRestLength = 0.20f,
-		wheelFriction = 1.4f,
-		frontEndHealth = 1500,
-		rearEndHealth = 1350,
-		seats = 4,
+        extents = 2.2222 1.4000 4.6222,
+        mass = 850,
+        physicsChassisShape = 2.2222 1.4000 4.6222,
+        centerOfMassOffset = 0.0000 0.8889 0.0778,
+        shadowExtents = 2.2540 4.9926,
+        shadowOffset = -0.0032 0.1301,
+        engineForce = 4451,
+        gearRatioCount = 4,
+        gearRatioR = 14.4,
+        gearRatio1 = 13.3,
+        gearRatio2 = 9.6,
+        gearRatio3 = 5.93,
+        gearRatio4 = 3.94,
+        maxSpeed = 85f,
+        engineLoudness = 100,
+        engineQuality = 80,
+        brakingForce = 55,
+        stoppingMovementForce = 4.0f,
+        rollInfluence = 0.97f,
+        steeringIncrement = 0.04,
+        steeringClamp = 0.3,
+        suspensionStiffness = 39,
+        suspensionCompression = 3.83,
+        suspensionDamping = 2.88,
+        maxSuspensionTravelCm = 14,
+        suspensionRestLength = 0.20f,
+        wheelFriction = 1.4f,
+        frontEndHealth = 1500,
+        rearEndHealth = 1350,
+        seats = 4,
 
-		wheel FrontLeft
-		{
-			front = true,
-			offset = 0.9111 -0.6333 1.8333,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel FrontLeft
+        {
+            front = true,
+            offset = 0.9111 -0.6333 1.8333,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel FrontRight
-		{
-			front = true,
-			offset = -0.9111 -0.6333 1.8333,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel FrontRight
+        {
+            front = true,
+            offset = -0.9111 -0.6333 1.8333,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel RearLeft
-		{
-			front = false,
-			offset = 0.9111 -0.6778 -1.3778,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel RearLeft
+        {
+            front = false,
+            offset = 0.9111 -0.6778 -1.3778,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel RearRight
-		{
-			front = false,
-			offset = -0.9111 -0.6778 -1.3778,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel RearRight
+        {
+            front = false,
+            offset = -0.9111 -0.6778 -1.3778,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		template = PassengerSeat4,
+        template = PassengerSeat4,
 
-		passenger FrontLeft
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger FrontLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = 0.6889 -0.0667 0.2333,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = 0.6889 -0.0667 0.2556,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = 1.4222 -0.9444 -0.0667,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatFrontLeft,
-			}
-		}
+            position outside
+            {
+                offset = 1.4222 -1.0556 -0.0667,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatFrontLeft,
+            }
+        }
 
-		passenger FrontRight
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger FrontRight
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = -0.6889 -0.0667 0.2333,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = -0.6889 -0.0667 0.2333,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = -1.4667 -0.9444 -0.0556,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatFrontRight,
-			}
-		}
+            position outside
+            {
+                offset = -1.4667 -1.0556 -0.0556,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatFrontRight,
+            }
+        }
 
-		passenger RearLeft
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger RearLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = 0.6889 -0.0667 -0.6000,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = 0.6889 -0.0667 -0.6000,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = 1.4111 -0.8667 -0.6778,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatRearLeft,
-			}
-		}
+            position outside
+            {
+                offset = 1.4111 -0.9778 -0.6778,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatRearLeft,
+            }
+        }
 
-		passenger RearRight
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger RearRight
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = -0.6889 -0.0667 -0.6000,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = -0.6889 -0.0667 -0.6000,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = -1.4222 -0.8667 -0.6222,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatRearRight,
-			}
-		}
+            position outside
+            {
+                offset = -1.4222 -0.9778 -0.6222,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatRearRight,
+            }
+        }
 
-		area Engine
-		{
-			xywh = 1.5000 1.7889 0.7778 1.0000,
-		}
+        area Engine
+        {
+            xywh = 1.5000 1.7889 0.7778 1.0000,
+        }
 
-		area TruckBed
-		{
-			xywh = 0.0000 -2.5667 1.3778 0.6667,
-		}
+        area TruckBed
+        {
+            xywh = 0.0000 -2.5667 1.3778 0.6667,
+        }
 
-		area Roofrack
-		{
-			xywh = 0.0000 -0.9333 3.2222 3.7111,
-		}
+        area Roofrack
+        {
+            xywh = 0.0000 -0.9333 3.2222 3.7111,
+        }
 
-		area SpareTire
-		{
-			xywh = -0.3222 -3.0000 0.4222 0.4222,
-		}
+        area SpareTire
+        {
+            xywh = -0.3222 -3.0000 0.4222 0.4222,
+        }
 
-		area Mudflaps
-		{
-			xywh = 0.4778 -2.6889 0.4222 0.4222,
-		}
+        area Mudflaps
+        {
+            xywh = 0.4778 -2.6889 0.4222 0.4222,
+        }
 
-		area SeatFrontLeft
-		{
-			xywh = 1.5000 0.3889 0.7778 0.7778,
-		}
+        area SeatFrontLeft
+        {
+            xywh = 1.5000 0.3889 0.7778 0.7778,
+        }
 
-		area SeatFrontRight
-		{
-			xywh = -1.5000 0.3889 0.7778 0.7778,
-		}
+        area SeatFrontRight
+        {
+            xywh = -1.5000 0.3889 0.7778 0.7778,
+        }
 
-		area SeatRearRight
-		{
-			xywh = -1.5000 -0.3778 0.7778 0.7333,
-		}
+        area SeatRearRight
+        {
+            xywh = -1.5000 -0.3778 0.7778 0.7333,
+        }
 
-		area SeatRearLeft
-		{
-			xywh = 1.5000 -0.3778 0.7778 0.7333,
-		}
+        area SeatRearLeft
+        {
+            xywh = 1.5000 -0.3778 0.7778 0.7333,
+        }
 
-		area GasTank
-		{
-			xywh = -1.3222 -1.0222 0.4222 0.4222,
-		}
+        area GasTank
+        {
+            xywh = -1.3222 -1.0222 0.4222 0.4222,
+        }
 
-		area TireFrontLeft
-		{
-			xywh = 1.6111 1.7778 0.4222 0.4222,
-		}
+        area TireFrontLeft
+        {
+            xywh = 1.6111 1.7778 0.4222 0.4222,
+        }
 
-		area TireFrontRight
-		{
-			xywh = -1.6111 1.7778 0.4222 0.4222,
-		}
+        area TireFrontRight
+        {
+            xywh = -1.6111 1.7778 0.4222 0.4222,
+        }
 
-		area TireRearLeft
-		{
-			xywh = 1.6111 -1.4444 0.4222 0.4222,
-		}
+        area TireRearLeft
+        {
+            xywh = 1.6111 -1.4444 0.4222 0.4222,
+        }
 
-		area TireRearRight
-		{
-			xywh = -1.6111 -1.4444 0.4222 0.4222,
-		}
+        area TireRearRight
+        {
+            xywh = -1.6111 -1.4444 0.4222 0.4222,
+        }
 
-		template = runFlatTires,
-		template = centralTireInflation,
-		template = M998TrunkCompartment,
-		template = M998RoofrackCompartment,
-		template = M998SpareTire,
-		template = M998Mudflaps,
-		template = M998TrunkDoor,
-		template = M998TrunkBarriers,
-		template = M998BackCovers,
-		template = M998Seats,
-		template = M998Mufflers,
-		template = M998EngineDoor,
-		template = M998Windshield,
-		template = M998Windows,
-		template = M998Doors,
-		template = M998Armor,
-		template = M998Bumpers,
-		template = M998Tires,
-		template = DAMNGunrack,
+        template = runFlatTires,
+        template = centralTireInflation,
+        template = M998TrunkCompartment,
+        template = M998RoofrackCompartment,
+        template = M998SpareTire,
+        template = M998Mudflaps,
+        template = M998TrunkDoor,
+        template = M998TrunkBarriers,
+        template = M998BackCovers,
+        template = M998Seats,
+        template = M998Mufflers,
+        template = M998EngineDoor,
+        template = M998Doors,
+        template = M998Armor,
+        template = M998Bumpers,
+        template = M998Tires,
+        template = DAMNGunrack,
 
-		part GloveBox
-		{
-			model InteriorM998
-			{
-				file = 92amgeneralM998interior,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
+        part GloveBox
+        {
+            model InteriorM998
+            {
+                file = 92amgeneralM998interior,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
 
-			area = SeatFrontRight,
-			itemType = Base.GloveBox,
-			mechanicRequireKey = true,
+            area = SeatFrontRight,
+            itemType = Base.GloveBox,
+            mechanicRequireKey = true,
 
-			container
-			{
-				capacity = 7,
-				test = Vehicles.ContainerAccess.GloveBox,
-			}
+            container
+            {
+                capacity = 7,
+                test = Vehicles.ContainerAccess.GloveBox,
+            }
 
-			lua
-			{
-				create = Vehicles.Create.Default,
-			}
-		}
+            lua
+            {
+                create = Vehicles.Create.Default,
+            }
+        }
 
-		template = GasTank,
+        template = GasTank,
 
-		part GasTank
-		{
-			container
-			{
-				conditionAffectsCapacity = false,
-				capacity = 95,
-			}
+        part GasTank
+        {
+            container
+            {
+                conditionAffectsCapacity = false,
+                capacity = 95,
+            }
 
-			install
-			{
-				skills = Mechanics:7,
-				recipes = Intermediate Mechanics,
-			}
+            install
+            {
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+            }
 
-			uninstall
-			{
-				skills = Mechanics:7,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            uninstall
+            {
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Battery,
+        template = Battery,
 
-		part Battery
-		{
-			model M998BatteryTIS
-			{
-				file = 92amgeneralM998battery,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
-		}
+        part Battery
+        {
+            model M998BatteryTIS
+            {
+                file = 92amgeneralM998battery,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
+        }
 
-		template = Engine,
+        template = Engine,
 
-		part Heater
-		{
-			category = engine,
+        part Heater
+        {
+            category = engine,
 
-			lua
-			{
-				update = Vehicles.Update.Heater,
-			}
-		}
+            lua
+            {
+                update = Vehicles.Update.Heater,
+            }
+        }
 
-		part PassengerCompartment
-		{
-			category = nodisplay,
+        part PassengerCompartment
+        {
+            category = nodisplay,
 
-			lua
-			{
-				update = Vehicles.Update.PassengerCompartment,
-			}
-		}
+            lua
+            {
+                update = Vehicles.Update.PassengerCompartment,
+            }
+        }
 
-		template = Brake,
+        template = Brake,
 
-		part Brake*
-		{
-			table install
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
+        part Brake*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
 
-			table uninstall
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Suspension,
+        template = Suspension,
 
-		part Suspension*
-		{
-			table install
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
+        part Suspension*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
 
-			table uninstall
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Radio_HAM,
+        template = Radio_HAM,
 
-		part Radio
-		{
-			model Default
-			{
-				file = 92amgeneralM998radio,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
-		}
+        part Radio
+        {
+            model Default
+            {
+                file = 92amgeneralM998radio,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
+        }
 
-		template = Headlight,
+        template = Headlight,
+        template = M998Windshield,
+        template = M998Windows,
+        template = DAMNglobal,
+        template = DAMN92amgeneralM998,
+        useChassisPhysicsCollision = false,
 
-		attachment trailer
-		{
-			offset = 0.0000 -0.3000 -2.3222,
-			rotate = 0.0000 0.0000 0.0000,
-			zoffset = -1.0000,
-		}
+        physics box
+        {
+            offset = 0.0000 0.6000 0.0883,
+            extents = 2.1333 0.8222 4.4667,
+            rotate = 0.0000 0.0000 0.0000,
+        }
 
-		attachment trailerfront
-		{
-			offset = 0.0000 -0.3000 2.5333,
-			rotate = 0.0000 0.0000 0.0000,
-			zoffset = 1.0000,
-		}
-	}
+        physics box
+        {
+            offset = 0.0000 1.2778 0.0883,
+            extents = 2.1333 0.5333 1.7111,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        physics box
+        {
+            offset = 0.0000 1.0779 -1.3778,
+            extents = 2.1333 0.4889 1.4667,
+            rotate = -19.0000 0.0000 0.0000,
+        }
+
+        attachment trailer
+        {
+            offset = 0.0000 -0.3000 -2.3222,
+            rotate = 0.0000 0.0000 0.0000,
+            zoffset = -1.0000,
+        }
+
+        attachment trailerfront
+        {
+            offset = 0.0000 -0.3000 2.5333,
+            rotate = 0.0000 0.0000 0.0000,
+            zoffset = 1.0000,
+        }
+    }
 
 	vehicle 92amgeneralM998Militar
-	{
-		mechanicType = 2,
-		offRoadEfficiency = 1.22,
-		engineRepairLevel = 4,
-		playerDamageProtection = 1.3,
+    {
+        mechanicType = 2,
+        offRoadEfficiency = 1.20,
+        engineRepairLevel = 4,
+        playerDamageProtection = 1.3,
 
-		model
-		{
-			file = 92amgeneralM998Base,
-			scale = 0.9000,
-			offset = 0.0000 0.7111 0.0000,
-		}
+        model
+        {
+            file = 92amgeneralM998Base,
+            scale = 0.9000,
+            offset = 0.0000 0.7111 0.0000,
+        }
 
 		skin
 		{
 			texture = Vehicles/Vehicles_92amgeneralM998_Militar,
 		}
 
-		textureRust = Vehicles/92amgeneralM998_rust,
-		textureMask = Vehicles/92amgeneralM998_mask,
-		textureLights = Vehicles/92amgeneralM998_lights,
-		textureDamage1Shell = Vehicles/92amgeneralM998_damage,
-		textureDamage2Shell = Vehicles/92amgeneralM998_damage2,
-		textureDamage1Overlay = Vehicles/92amgeneralM998_blood,
-		textureDamage2Overlay = Vehicles/92amgeneralM998_blood,
+        textureRust = Vehicles/92amgeneralM998_rust,
+        textureMask = Vehicles/92amgeneralM998_mask,
+        textureLights = Vehicles/92amgeneralM998_lights,
+        textureDamage1Shell = Vehicles/92amgeneralM998_damage,
+        textureDamage2Shell = Vehicles/92amgeneralM998_damage2,
+        textureDamage1Overlay = Vehicles/92amgeneralM998_blood,
+        textureDamage2Overlay = Vehicles/92amgeneralM998_blood,
 
-		sound
-		{
-			engine = VehicleEngineSUV,
-			engineStart = VehicleEngineSUV,
-			engineTurnOff = VehicleEngineSUV,
-			horn = VehicleHornStandard,
-			ignitionFail = VehicleIgnitionFailSUV,
-		}
+        sound
+        {
+            engine = VehicleEngineSUV,
+            engineStart = VehicleEngineSUV,
+            engineTurnOff = VehicleEngineSUV,
+            horn = VehicleHornStandard,
+            ignitionFail = VehicleIgnitionFailSUV,
+        }
 
-		extents = 2.2222 1.4000 4.6222,
-		mass = 850,
-		physicsChassisShape = 2.2222 1.4000 4.6222,
-		centerOfMassOffset = 0.0000 0.8889 0.0778,
-		shadowExtents = 2.2540 4.9926,
-		shadowOffset = -0.0032 0.1301,
-		engineForce = 4451,
-		gearRatioCount = 4,
-		gearRatioR = 14.4,
-		gearRatio1 = 13.3,
-		gearRatio2 = 9.6,
-		gearRatio3 = 5.93,
-		gearRatio4 = 3.94,
-		maxSpeed = 85f,
-		engineLoudness = 100,
-		engineQuality = 80,
-		brakingForce = 55,
-		stoppingMovementForce = 4.0f,
-		rollInfluence = 0.97f,
-		steeringIncrement = 0.04,
-		steeringClamp = 0.3,
-		suspensionStiffness = 39,
-		suspensionCompression = 3.83,
-		suspensionDamping = 2.88,
-		maxSuspensionTravelCm = 14,
-		suspensionRestLength = 0.20f,
-		wheelFriction = 1.4f,
-		frontEndHealth = 1500,
-		rearEndHealth = 1350,
-		seats = 4,
+        extents = 2.2222 1.4000 4.6222,
+        mass = 850,
+        physicsChassisShape = 2.2222 1.4000 4.6222,
+        centerOfMassOffset = 0.0000 0.8889 0.0778,
+        shadowExtents = 2.2540 4.9926,
+        shadowOffset = -0.0032 0.1301,
+        engineForce = 4451,
+        gearRatioCount = 4,
+        gearRatioR = 14.4,
+        gearRatio1 = 13.3,
+        gearRatio2 = 9.6,
+        gearRatio3 = 5.93,
+        gearRatio4 = 3.94,
+        maxSpeed = 85f,
+        engineLoudness = 100,
+        engineQuality = 80,
+        brakingForce = 55,
+        stoppingMovementForce = 4.0f,
+        rollInfluence = 0.97f,
+        steeringIncrement = 0.04,
+        steeringClamp = 0.3,
+        suspensionStiffness = 39,
+        suspensionCompression = 3.83,
+        suspensionDamping = 2.88,
+        maxSuspensionTravelCm = 14,
+        suspensionRestLength = 0.20f,
+        wheelFriction = 1.4f,
+        frontEndHealth = 1500,
+        rearEndHealth = 1350,
+        seats = 4,
 
-		wheel FrontLeft
-		{
-			front = true,
-			offset = 0.9111 -0.6333 1.8333,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel FrontLeft
+        {
+            front = true,
+            offset = 0.9111 -0.6333 1.8333,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel FrontRight
-		{
-			front = true,
-			offset = -0.9111 -0.6333 1.8333,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel FrontRight
+        {
+            front = true,
+            offset = -0.9111 -0.6333 1.8333,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel RearLeft
-		{
-			front = false,
-			offset = 0.9111 -0.6778 -1.3778,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel RearLeft
+        {
+            front = false,
+            offset = 0.9111 -0.6778 -1.3778,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel RearRight
-		{
-			front = false,
-			offset = -0.9111 -0.6778 -1.3778,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel RearRight
+        {
+            front = false,
+            offset = -0.9111 -0.6778 -1.3778,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		template = PassengerSeat4,
+        template = PassengerSeat4,
 
-		passenger FrontLeft
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger FrontLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = 0.6889 -0.0667 0.2333,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = 0.6889 -0.0667 0.2556,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = 1.4222 -0.9444 -0.0667,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatFrontLeft,
-			}
-		}
+            position outside
+            {
+                offset = 1.4222 -1.0556 -0.0667,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatFrontLeft,
+            }
+        }
 
-		passenger FrontRight
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger FrontRight
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = -0.6889 -0.0667 0.2333,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = -0.6889 -0.0667 0.2333,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = -1.4667 -0.9444 -0.0556,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatFrontRight,
-			}
-		}
+            position outside
+            {
+                offset = -1.4667 -1.0556 -0.0556,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatFrontRight,
+            }
+        }
 
-		passenger RearLeft
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger RearLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = 0.6889 -0.0667 -0.6000,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = 0.6889 -0.0667 -0.6000,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = 1.4111 -0.8667 -0.6778,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatRearLeft,
-			}
-		}
+            position outside
+            {
+                offset = 1.4111 -0.9778 -0.6778,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatRearLeft,
+            }
+        }
 
-		passenger RearRight
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger RearRight
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = -0.6889 -0.0667 -0.6000,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = -0.6889 -0.0667 -0.6000,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = -1.4222 -0.8667 -0.6222,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatRearRight,
-			}
-		}
+            position outside
+            {
+                offset = -1.4222 -0.9778 -0.6222,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatRearRight,
+            }
+        }
 
-		area Engine
-		{
-			xywh = 1.5000 1.7889 0.7778 1.0000,
-		}
+        area Engine
+        {
+            xywh = 1.5000 1.7889 0.7778 1.0000,
+        }
 
-		area TruckBed
-		{
-			xywh = 0.0000 -2.5667 1.3778 0.6667,
-		}
+        area TruckBed
+        {
+            xywh = 0.0000 -2.5667 1.3778 0.6667,
+        }
 
-		area Roofrack
-		{
-			xywh = 0.0000 -0.9333 3.2222 3.7111,
-		}
+        area Roofrack
+        {
+            xywh = 0.0000 -0.9333 3.2222 3.7111,
+        }
 
-		area SpareTire
-		{
-			xywh = -0.3222 -3.0000 0.4222 0.4222,
-		}
+        area SpareTire
+        {
+            xywh = -0.3222 -3.0000 0.4222 0.4222,
+        }
 
-		area Mudflaps
-		{
-			xywh = 0.4778 -2.6889 0.4222 0.4222,
-		}
+        area Mudflaps
+        {
+            xywh = 0.4778 -2.6889 0.4222 0.4222,
+        }
 
-		area SeatFrontLeft
-		{
-			xywh = 1.5000 0.3889 0.7778 0.7778,
-		}
+        area SeatFrontLeft
+        {
+            xywh = 1.5000 0.3889 0.7778 0.7778,
+        }
 
-		area SeatFrontRight
-		{
-			xywh = -1.5000 0.3889 0.7778 0.7778,
-		}
+        area SeatFrontRight
+        {
+            xywh = -1.5000 0.3889 0.7778 0.7778,
+        }
 
-		area SeatRearRight
-		{
-			xywh = -1.5000 -0.3778 0.7778 0.7333,
-		}
+        area SeatRearRight
+        {
+            xywh = -1.5000 -0.3778 0.7778 0.7333,
+        }
 
-		area SeatRearLeft
-		{
-			xywh = 1.5000 -0.3778 0.7778 0.7333,
-		}
+        area SeatRearLeft
+        {
+            xywh = 1.5000 -0.3778 0.7778 0.7333,
+        }
 
-		area GasTank
-		{
-			xywh = -1.3222 -1.0222 0.4222 0.4222,
-		}
+        area GasTank
+        {
+            xywh = -1.3222 -1.0222 0.4222 0.4222,
+        }
 
-		area TireFrontLeft
-		{
-			xywh = 1.6111 1.7778 0.4222 0.4222,
-		}
+        area TireFrontLeft
+        {
+            xywh = 1.6111 1.7778 0.4222 0.4222,
+        }
 
-		area TireFrontRight
-		{
-			xywh = -1.6111 1.7778 0.4222 0.4222,
-		}
+        area TireFrontRight
+        {
+            xywh = -1.6111 1.7778 0.4222 0.4222,
+        }
 
-		area TireRearLeft
-		{
-			xywh = 1.6111 -1.4444 0.4222 0.4222,
-		}
+        area TireRearLeft
+        {
+            xywh = 1.6111 -1.4444 0.4222 0.4222,
+        }
 
-		area TireRearRight
-		{
-			xywh = -1.6111 -1.4444 0.4222 0.4222,
-		}
+        area TireRearRight
+        {
+            xywh = -1.6111 -1.4444 0.4222 0.4222,
+        }
 
-		template = runFlatTires,
-		template = centralTireInflation,
-		template = M998TrunkCompartment,
-		template = M998RoofrackCompartment,
-		template = M998SpareTire,
-		template = M998Mudflaps,
-		template = M998TrunkDoor,
-		template = M998TrunkBarriers,
-		template = M998BackCovers,
-		template = M998Seats,
-		template = M998Mufflers,
-		template = M998EngineDoor,
-		template = M998Windshield,
-		template = M998Windows,
-		template = M998Doors,
-		template = M998Armor,
-		template = M998Bumpers,
-		template = M998Tires,
-		template = DAMNGunrack,
+        template = runFlatTires,
+        template = centralTireInflation,
+        template = M998TrunkCompartment,
+        template = M998RoofrackCompartment,
+        template = M998SpareTire,
+        template = M998Mudflaps,
+        template = M998TrunkDoor,
+        template = M998TrunkBarriers,
+        template = M998BackCovers,
+        template = M998Seats,
+        template = M998Mufflers,
+        template = M998EngineDoor,
+        template = M998Doors,
+        template = M998Armor,
+        template = M998Bumpers,
+        template = M998Tires,
+        template = DAMNGunrack,
 
-		part GloveBox
-		{
-			model InteriorM998
-			{
-				file = 92amgeneralM998interior,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
+        part GloveBox
+        {
+            model InteriorM998
+            {
+                file = 92amgeneralM998interior,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
 
-			area = SeatFrontRight,
-			itemType = Base.GloveBox,
-			mechanicRequireKey = true,
+            area = SeatFrontRight,
+            itemType = Base.GloveBox,
+            mechanicRequireKey = true,
 
-			container
-			{
-				capacity = 7,
-				test = Vehicles.ContainerAccess.GloveBox,
-			}
+            container
+            {
+                capacity = 7,
+                test = Vehicles.ContainerAccess.GloveBox,
+            }
 
-			lua
-			{
-				create = Vehicles.Create.Default,
-			}
-		}
+            lua
+            {
+                create = Vehicles.Create.Default,
+            }
+        }
 
-		template = GasTank,
+        template = GasTank,
 
-		part GasTank
-		{
-			container
-			{
-				conditionAffectsCapacity = false,
-				capacity = 95,
-			}
+        part GasTank
+        {
+            container
+            {
+                conditionAffectsCapacity = false,
+                capacity = 95,
+            }
 
-			install
-			{
-				skills = Mechanics:7,
-				recipes = Intermediate Mechanics,
-			}
+            install
+            {
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+            }
 
-			uninstall
-			{
-				skills = Mechanics:7,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            uninstall
+            {
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Battery,
+        template = Battery,
 
-		part Battery
-		{
-			model M998BatteryTIS
-			{
-				file = 92amgeneralM998battery,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
-		}
+        part Battery
+        {
+            model M998BatteryTIS
+            {
+                file = 92amgeneralM998battery,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
+        }
 
-		template = Engine,
+        template = Engine,
 
-		part Heater
-		{
-			category = engine,
+        part Heater
+        {
+            category = engine,
 
-			lua
-			{
-				update = Vehicles.Update.Heater,
-			}
-		}
+            lua
+            {
+                update = Vehicles.Update.Heater,
+            }
+        }
 
-		part PassengerCompartment
-		{
-			category = nodisplay,
+        part PassengerCompartment
+        {
+            category = nodisplay,
 
-			lua
-			{
-				update = Vehicles.Update.PassengerCompartment,
-			}
-		}
+            lua
+            {
+                update = Vehicles.Update.PassengerCompartment,
+            }
+        }
 
-		template = Brake,
+        template = Brake,
 
-		part Brake*
-		{
-			table install
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
+        part Brake*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
 
-			table uninstall
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Suspension,
+        template = Suspension,
 
-		part Suspension*
-		{
-			table install
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
+        part Suspension*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
 
-			table uninstall
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Radio_HAM,
+        template = Radio_HAM,
 
-		part Radio
-		{
-			model Default
-			{
-				file = 92amgeneralM998radio,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
-		}
+        part Radio
+        {
+            model Default
+            {
+                file = 92amgeneralM998radio,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
+        }
 
-		template = Headlight,
+        template = Headlight,
+        template = M998Windshield,
+        template = M998Windows,
+        template = DAMNglobal,
+        template = DAMN92amgeneralM998,
+        useChassisPhysicsCollision = false,
 
-		attachment trailer
-		{
-			offset = 0.0000 -0.3000 -2.3222,
-			rotate = 0.0000 0.0000 0.0000,
-			zoffset = -1.0000,
-		}
+        physics box
+        {
+            offset = 0.0000 0.6000 0.0883,
+            extents = 2.1333 0.8222 4.4667,
+            rotate = 0.0000 0.0000 0.0000,
+        }
 
-		attachment trailerfront
-		{
-			offset = 0.0000 -0.3000 2.5333,
-			rotate = 0.0000 0.0000 0.0000,
-			zoffset = 1.0000,
-		}
-	}
+        physics box
+        {
+            offset = 0.0000 1.2778 0.0883,
+            extents = 2.1333 0.5333 1.7111,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        physics box
+        {
+            offset = 0.0000 1.0779 -1.3778,
+            extents = 2.1333 0.4889 1.4667,
+            rotate = -19.0000 0.0000 0.0000,
+        }
+
+        attachment trailer
+        {
+            offset = 0.0000 -0.3000 -2.3222,
+            rotate = 0.0000 0.0000 0.0000,
+            zoffset = -1.0000,
+        }
+
+        attachment trailerfront
+        {
+            offset = 0.0000 -0.3000 2.5333,
+            rotate = 0.0000 0.0000 0.0000,
+            zoffset = 1.0000,
+        }
+    }
 
 	vehicle 92amgeneralM998MilitarDigital
-	{
-		mechanicType = 2,
-		offRoadEfficiency = 1.22,
-		engineRepairLevel = 4,
-		playerDamageProtection = 1.3,
+    {
+        mechanicType = 2,
+        offRoadEfficiency = 1.20,
+        engineRepairLevel = 4,
+        playerDamageProtection = 1.3,
 
-		model
-		{
-			file = 92amgeneralM998Base,
-			scale = 0.9000,
-			offset = 0.0000 0.7111 0.0000,
-		}
+        model
+        {
+            file = 92amgeneralM998Base,
+            scale = 0.9000,
+            offset = 0.0000 0.7111 0.0000,
+        }
 
 		skin
 		{
 			texture = Vehicles/Vehicles_92amgeneralM998_MilitarDig,
 		}
 
-		textureRust = Vehicles/92amgeneralM998_rust,
-		textureMask = Vehicles/92amgeneralM998_mask,
-		textureLights = Vehicles/92amgeneralM998_lights,
-		textureDamage1Shell = Vehicles/92amgeneralM998_damage,
-		textureDamage2Shell = Vehicles/92amgeneralM998_damage2,
-		textureDamage1Overlay = Vehicles/92amgeneralM998_blood,
-		textureDamage2Overlay = Vehicles/92amgeneralM998_blood,
+        textureRust = Vehicles/92amgeneralM998_rust,
+        textureMask = Vehicles/92amgeneralM998_mask,
+        textureLights = Vehicles/92amgeneralM998_lights,
+        textureDamage1Shell = Vehicles/92amgeneralM998_damage,
+        textureDamage2Shell = Vehicles/92amgeneralM998_damage2,
+        textureDamage1Overlay = Vehicles/92amgeneralM998_blood,
+        textureDamage2Overlay = Vehicles/92amgeneralM998_blood,
 
-		sound
-		{
-			engine = VehicleEngineSUV,
-			engineStart = VehicleEngineSUV,
-			engineTurnOff = VehicleEngineSUV,
-			horn = VehicleHornStandard,
-			ignitionFail = VehicleIgnitionFailSUV,
-		}
+        sound
+        {
+            engine = VehicleEngineSUV,
+            engineStart = VehicleEngineSUV,
+            engineTurnOff = VehicleEngineSUV,
+            horn = VehicleHornStandard,
+            ignitionFail = VehicleIgnitionFailSUV,
+        }
 
-		extents = 2.2222 1.4000 4.6222,
-		mass = 850,
-		physicsChassisShape = 2.2222 1.4000 4.6222,
-		centerOfMassOffset = 0.0000 0.8889 0.0778,
-		shadowExtents = 2.2540 4.9926,
-		shadowOffset = -0.0032 0.1301,
-		engineForce = 4451,
-		gearRatioCount = 4,
-		gearRatioR = 14.4,
-		gearRatio1 = 13.3,
-		gearRatio2 = 9.6,
-		gearRatio3 = 5.93,
-		gearRatio4 = 3.94,
-		maxSpeed = 85f,
-		engineLoudness = 100,
-		engineQuality = 80,
-		brakingForce = 55,
-		stoppingMovementForce = 4.0f,
-		rollInfluence = 0.97f,
-		steeringIncrement = 0.04,
-		steeringClamp = 0.3,
-		suspensionStiffness = 39,
-		suspensionCompression = 3.83,
-		suspensionDamping = 2.88,
-		maxSuspensionTravelCm = 14,
-		suspensionRestLength = 0.20f,
-		wheelFriction = 1.4f,
-		frontEndHealth = 1500,
-		rearEndHealth = 1350,
-		seats = 4,
+        extents = 2.2222 1.4000 4.6222,
+        mass = 850,
+        physicsChassisShape = 2.2222 1.4000 4.6222,
+        centerOfMassOffset = 0.0000 0.8889 0.0778,
+        shadowExtents = 2.2540 4.9926,
+        shadowOffset = -0.0032 0.1301,
+        engineForce = 4451,
+        gearRatioCount = 4,
+        gearRatioR = 14.4,
+        gearRatio1 = 13.3,
+        gearRatio2 = 9.6,
+        gearRatio3 = 5.93,
+        gearRatio4 = 3.94,
+        maxSpeed = 85f,
+        engineLoudness = 100,
+        engineQuality = 80,
+        brakingForce = 55,
+        stoppingMovementForce = 4.0f,
+        rollInfluence = 0.97f,
+        steeringIncrement = 0.04,
+        steeringClamp = 0.3,
+        suspensionStiffness = 39,
+        suspensionCompression = 3.83,
+        suspensionDamping = 2.88,
+        maxSuspensionTravelCm = 14,
+        suspensionRestLength = 0.20f,
+        wheelFriction = 1.4f,
+        frontEndHealth = 1500,
+        rearEndHealth = 1350,
+        seats = 4,
 
-		wheel FrontLeft
-		{
-			front = true,
-			offset = 0.9111 -0.6333 1.8333,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel FrontLeft
+        {
+            front = true,
+            offset = 0.9111 -0.6333 1.8333,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel FrontRight
-		{
-			front = true,
-			offset = -0.9111 -0.6333 1.8333,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel FrontRight
+        {
+            front = true,
+            offset = -0.9111 -0.6333 1.8333,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel RearLeft
-		{
-			front = false,
-			offset = 0.9111 -0.6778 -1.3778,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel RearLeft
+        {
+            front = false,
+            offset = 0.9111 -0.6778 -1.3778,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel RearRight
-		{
-			front = false,
-			offset = -0.9111 -0.6778 -1.3778,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel RearRight
+        {
+            front = false,
+            offset = -0.9111 -0.6778 -1.3778,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		template = PassengerSeat4,
+        template = PassengerSeat4,
 
-		passenger FrontLeft
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger FrontLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = 0.6889 -0.0667 0.2333,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = 0.6889 -0.0667 0.2556,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = 1.4222 -0.9444 -0.0667,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatFrontLeft,
-			}
-		}
+            position outside
+            {
+                offset = 1.4222 -1.0556 -0.0667,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatFrontLeft,
+            }
+        }
 
-		passenger FrontRight
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger FrontRight
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = -0.6889 -0.0667 0.2333,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = -0.6889 -0.0667 0.2333,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = -1.4667 -0.9444 -0.0556,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatFrontRight,
-			}
-		}
+            position outside
+            {
+                offset = -1.4667 -1.0556 -0.0556,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatFrontRight,
+            }
+        }
 
-		passenger RearLeft
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger RearLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = 0.6889 -0.0667 -0.6000,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = 0.6889 -0.0667 -0.6000,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = 1.4111 -0.8667 -0.6778,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatRearLeft,
-			}
-		}
+            position outside
+            {
+                offset = 1.4111 -0.9778 -0.6778,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatRearLeft,
+            }
+        }
 
-		passenger RearRight
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger RearRight
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = -0.6889 -0.0667 -0.6000,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = -0.6889 -0.0667 -0.6000,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = -1.4222 -0.8667 -0.6222,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatRearRight,
-			}
-		}
+            position outside
+            {
+                offset = -1.4222 -0.9778 -0.6222,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatRearRight,
+            }
+        }
 
-		area Engine
-		{
-			xywh = 1.5000 1.7889 0.7778 1.0000,
-		}
+        area Engine
+        {
+            xywh = 1.5000 1.7889 0.7778 1.0000,
+        }
 
-		area TruckBed
-		{
-			xywh = 0.0000 -2.5667 1.3778 0.6667,
-		}
+        area TruckBed
+        {
+            xywh = 0.0000 -2.5667 1.3778 0.6667,
+        }
 
-		area Roofrack
-		{
-			xywh = 0.0000 -0.9333 3.2222 3.7111,
-		}
+        area Roofrack
+        {
+            xywh = 0.0000 -0.9333 3.2222 3.7111,
+        }
 
-		area SpareTire
-		{
-			xywh = -0.3222 -3.0000 0.4222 0.4222,
-		}
+        area SpareTire
+        {
+            xywh = -0.3222 -3.0000 0.4222 0.4222,
+        }
 
-		area Mudflaps
-		{
-			xywh = 0.4778 -2.6889 0.4222 0.4222,
-		}
+        area Mudflaps
+        {
+            xywh = 0.4778 -2.6889 0.4222 0.4222,
+        }
 
-		area SeatFrontLeft
-		{
-			xywh = 1.5000 0.3889 0.7778 0.7778,
-		}
+        area SeatFrontLeft
+        {
+            xywh = 1.5000 0.3889 0.7778 0.7778,
+        }
 
-		area SeatFrontRight
-		{
-			xywh = -1.5000 0.3889 0.7778 0.7778,
-		}
+        area SeatFrontRight
+        {
+            xywh = -1.5000 0.3889 0.7778 0.7778,
+        }
 
-		area SeatRearRight
-		{
-			xywh = -1.5000 -0.3778 0.7778 0.7333,
-		}
+        area SeatRearRight
+        {
+            xywh = -1.5000 -0.3778 0.7778 0.7333,
+        }
 
-		area SeatRearLeft
-		{
-			xywh = 1.5000 -0.3778 0.7778 0.7333,
-		}
+        area SeatRearLeft
+        {
+            xywh = 1.5000 -0.3778 0.7778 0.7333,
+        }
 
-		area GasTank
-		{
-			xywh = -1.3222 -1.0222 0.4222 0.4222,
-		}
+        area GasTank
+        {
+            xywh = -1.3222 -1.0222 0.4222 0.4222,
+        }
 
-		area TireFrontLeft
-		{
-			xywh = 1.6111 1.7778 0.4222 0.4222,
-		}
+        area TireFrontLeft
+        {
+            xywh = 1.6111 1.7778 0.4222 0.4222,
+        }
 
-		area TireFrontRight
-		{
-			xywh = -1.6111 1.7778 0.4222 0.4222,
-		}
+        area TireFrontRight
+        {
+            xywh = -1.6111 1.7778 0.4222 0.4222,
+        }
 
-		area TireRearLeft
-		{
-			xywh = 1.6111 -1.4444 0.4222 0.4222,
-		}
+        area TireRearLeft
+        {
+            xywh = 1.6111 -1.4444 0.4222 0.4222,
+        }
 
-		area TireRearRight
-		{
-			xywh = -1.6111 -1.4444 0.4222 0.4222,
-		}
+        area TireRearRight
+        {
+            xywh = -1.6111 -1.4444 0.4222 0.4222,
+        }
 
-		template = runFlatTires,
-		template = centralTireInflation,
-		template = M998TrunkCompartment,
-		template = M998RoofrackCompartment,
-		template = M998SpareTire,
-		template = M998Mudflaps,
-		template = M998TrunkDoor,
-		template = M998TrunkBarriers,
-		template = M998BackCovers,
-		template = M998Seats,
-		template = M998Mufflers,
-		template = M998EngineDoor,
-		template = M998Windshield,
-		template = M998Windows,
-		template = M998Doors,
-		template = M998Armor,
-		template = M998Bumpers,
-		template = M998Tires,
-		template = DAMNGunrack,
+        template = runFlatTires,
+        template = centralTireInflation,
+        template = M998TrunkCompartment,
+        template = M998RoofrackCompartment,
+        template = M998SpareTire,
+        template = M998Mudflaps,
+        template = M998TrunkDoor,
+        template = M998TrunkBarriers,
+        template = M998BackCovers,
+        template = M998Seats,
+        template = M998Mufflers,
+        template = M998EngineDoor,
+        template = M998Doors,
+        template = M998Armor,
+        template = M998Bumpers,
+        template = M998Tires,
+        template = DAMNGunrack,
 
-		part GloveBox
-		{
-			model InteriorM998
-			{
-				file = 92amgeneralM998interior,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
+        part GloveBox
+        {
+            model InteriorM998
+            {
+                file = 92amgeneralM998interior,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
 
-			area = SeatFrontRight,
-			itemType = Base.GloveBox,
-			mechanicRequireKey = true,
+            area = SeatFrontRight,
+            itemType = Base.GloveBox,
+            mechanicRequireKey = true,
 
-			container
-			{
-				capacity = 7,
-				test = Vehicles.ContainerAccess.GloveBox,
-			}
+            container
+            {
+                capacity = 7,
+                test = Vehicles.ContainerAccess.GloveBox,
+            }
 
-			lua
-			{
-				create = Vehicles.Create.Default,
-			}
-		}
+            lua
+            {
+                create = Vehicles.Create.Default,
+            }
+        }
 
-		template = GasTank,
+        template = GasTank,
 
-		part GasTank
-		{
-			container
-			{
-				conditionAffectsCapacity = false,
-				capacity = 95,
-			}
+        part GasTank
+        {
+            container
+            {
+                conditionAffectsCapacity = false,
+                capacity = 95,
+            }
 
-			install
-			{
-				skills = Mechanics:7,
-				recipes = Intermediate Mechanics,
-			}
+            install
+            {
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+            }
 
-			uninstall
-			{
-				skills = Mechanics:7,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            uninstall
+            {
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Battery,
+        template = Battery,
 
-		part Battery
-		{
-			model M998BatteryTIS
-			{
-				file = 92amgeneralM998battery,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
-		}
+        part Battery
+        {
+            model M998BatteryTIS
+            {
+                file = 92amgeneralM998battery,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
+        }
 
-		template = Engine,
+        template = Engine,
 
-		part Heater
-		{
-			category = engine,
+        part Heater
+        {
+            category = engine,
 
-			lua
-			{
-				update = Vehicles.Update.Heater,
-			}
-		}
+            lua
+            {
+                update = Vehicles.Update.Heater,
+            }
+        }
 
-		part PassengerCompartment
-		{
-			category = nodisplay,
+        part PassengerCompartment
+        {
+            category = nodisplay,
 
-			lua
-			{
-				update = Vehicles.Update.PassengerCompartment,
-			}
-		}
+            lua
+            {
+                update = Vehicles.Update.PassengerCompartment,
+            }
+        }
 
-		template = Brake,
+        template = Brake,
 
-		part Brake*
-		{
-			table install
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
+        part Brake*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
 
-			table uninstall
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Suspension,
+        template = Suspension,
 
-		part Suspension*
-		{
-			table install
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
+        part Suspension*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
 
-			table uninstall
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Radio_HAM,
+        template = Radio_HAM,
 
-		part Radio
-		{
-			model Default
-			{
-				file = 92amgeneralM998radio,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
-		}
+        part Radio
+        {
+            model Default
+            {
+                file = 92amgeneralM998radio,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
+        }
 
-		template = Headlight,
+        template = Headlight,
+        template = M998Windshield,
+        template = M998Windows,
+        template = DAMNglobal,
+        template = DAMN92amgeneralM998,
+        useChassisPhysicsCollision = false,
 
-		attachment trailer
-		{
-			offset = 0.0000 -0.3000 -2.3222,
-			rotate = 0.0000 0.0000 0.0000,
-			zoffset = -1.0000,
-		}
+        physics box
+        {
+            offset = 0.0000 0.6000 0.0883,
+            extents = 2.1333 0.8222 4.4667,
+            rotate = 0.0000 0.0000 0.0000,
+        }
 
-		attachment trailerfront
-		{
-			offset = 0.0000 -0.3000 2.5333,
-			rotate = 0.0000 0.0000 0.0000,
-			zoffset = 1.0000,
-		}
-	}
+        physics box
+        {
+            offset = 0.0000 1.2778 0.0883,
+            extents = 2.1333 0.5333 1.7111,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        physics box
+        {
+            offset = 0.0000 1.0779 -1.3778,
+            extents = 2.1333 0.4889 1.4667,
+            rotate = -19.0000 0.0000 0.0000,
+        }
+
+        attachment trailer
+        {
+            offset = 0.0000 -0.3000 -2.3222,
+            rotate = 0.0000 0.0000 0.0000,
+            zoffset = -1.0000,
+        }
+
+        attachment trailerfront
+        {
+            offset = 0.0000 -0.3000 2.5333,
+            rotate = 0.0000 0.0000 0.0000,
+            zoffset = 1.0000,
+        }
+    }
 
 	vehicle 92amgeneralM998MilitarDigRed
-	{
-		mechanicType = 2,
-		offRoadEfficiency = 1.22,
-		engineRepairLevel = 4,
-		playerDamageProtection = 1.3,
+    {
+        mechanicType = 2,
+        offRoadEfficiency = 1.20,
+        engineRepairLevel = 4,
+        playerDamageProtection = 1.3,
 
-		model
-		{
-			file = 92amgeneralM998Base,
-			scale = 0.9000,
-			offset = 0.0000 0.7111 0.0000,
-		}
+        model
+        {
+            file = 92amgeneralM998Base,
+            scale = 0.9000,
+            offset = 0.0000 0.7111 0.0000,
+        }
 
 		skin
 		{
 			texture = Vehicles/Vehicles_92amgeneralM998_MilitarDigRed,
 		}
 
-		textureRust = Vehicles/92amgeneralM998_rust,
-		textureMask = Vehicles/92amgeneralM998_mask,
-		textureLights = Vehicles/92amgeneralM998_lights,
-		textureDamage1Shell = Vehicles/92amgeneralM998_damage,
-		textureDamage2Shell = Vehicles/92amgeneralM998_damage2,
-		textureDamage1Overlay = Vehicles/92amgeneralM998_blood,
-		textureDamage2Overlay = Vehicles/92amgeneralM998_blood,
+        textureRust = Vehicles/92amgeneralM998_rust,
+        textureMask = Vehicles/92amgeneralM998_mask,
+        textureLights = Vehicles/92amgeneralM998_lights,
+        textureDamage1Shell = Vehicles/92amgeneralM998_damage,
+        textureDamage2Shell = Vehicles/92amgeneralM998_damage2,
+        textureDamage1Overlay = Vehicles/92amgeneralM998_blood,
+        textureDamage2Overlay = Vehicles/92amgeneralM998_blood,
 
-		sound
-		{
-			engine = VehicleEngineSUV,
-			engineStart = VehicleEngineSUV,
-			engineTurnOff = VehicleEngineSUV,
-			horn = VehicleHornStandard,
-			ignitionFail = VehicleIgnitionFailSUV,
-		}
+        sound
+        {
+            engine = VehicleEngineSUV,
+            engineStart = VehicleEngineSUV,
+            engineTurnOff = VehicleEngineSUV,
+            horn = VehicleHornStandard,
+            ignitionFail = VehicleIgnitionFailSUV,
+        }
 
-		extents = 2.2222 1.4000 4.6222,
-		mass = 850,
-		physicsChassisShape = 2.2222 1.4000 4.6222,
-		centerOfMassOffset = 0.0000 0.8889 0.0778,
-		shadowExtents = 2.2540 4.9926,
-		shadowOffset = -0.0032 0.1301,
-		engineForce = 4451,
-		gearRatioCount = 4,
-		gearRatioR = 14.4,
-		gearRatio1 = 13.3,
-		gearRatio2 = 9.6,
-		gearRatio3 = 5.93,
-		gearRatio4 = 3.94,
-		maxSpeed = 85f,
-		engineLoudness = 100,
-		engineQuality = 80,
-		brakingForce = 55,
-		stoppingMovementForce = 4.0f,
-		rollInfluence = 0.97f,
-		steeringIncrement = 0.04,
-		steeringClamp = 0.3,
-		suspensionStiffness = 39,
-		suspensionCompression = 3.83,
-		suspensionDamping = 2.88,
-		maxSuspensionTravelCm = 14,
-		suspensionRestLength = 0.20f,
-		wheelFriction = 1.4f,
-		frontEndHealth = 1500,
-		rearEndHealth = 1350,
-		seats = 4,
+        extents = 2.2222 1.4000 4.6222,
+        mass = 850,
+        physicsChassisShape = 2.2222 1.4000 4.6222,
+        centerOfMassOffset = 0.0000 0.8889 0.0778,
+        shadowExtents = 2.2540 4.9926,
+        shadowOffset = -0.0032 0.1301,
+        engineForce = 4451,
+        gearRatioCount = 4,
+        gearRatioR = 14.4,
+        gearRatio1 = 13.3,
+        gearRatio2 = 9.6,
+        gearRatio3 = 5.93,
+        gearRatio4 = 3.94,
+        maxSpeed = 85f,
+        engineLoudness = 100,
+        engineQuality = 80,
+        brakingForce = 55,
+        stoppingMovementForce = 4.0f,
+        rollInfluence = 0.97f,
+        steeringIncrement = 0.04,
+        steeringClamp = 0.3,
+        suspensionStiffness = 39,
+        suspensionCompression = 3.83,
+        suspensionDamping = 2.88,
+        maxSuspensionTravelCm = 14,
+        suspensionRestLength = 0.20f,
+        wheelFriction = 1.4f,
+        frontEndHealth = 1500,
+        rearEndHealth = 1350,
+        seats = 4,
 
-		wheel FrontLeft
-		{
-			front = true,
-			offset = 0.9111 -0.6333 1.8333,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel FrontLeft
+        {
+            front = true,
+            offset = 0.9111 -0.6333 1.8333,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel FrontRight
-		{
-			front = true,
-			offset = -0.9111 -0.6333 1.8333,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel FrontRight
+        {
+            front = true,
+            offset = -0.9111 -0.6333 1.8333,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel RearLeft
-		{
-			front = false,
-			offset = 0.9111 -0.6778 -1.3778,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel RearLeft
+        {
+            front = false,
+            offset = 0.9111 -0.6778 -1.3778,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel RearRight
-		{
-			front = false,
-			offset = -0.9111 -0.6778 -1.3778,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel RearRight
+        {
+            front = false,
+            offset = -0.9111 -0.6778 -1.3778,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		template = PassengerSeat4,
+        template = PassengerSeat4,
 
-		passenger FrontLeft
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger FrontLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = 0.6889 -0.0667 0.2333,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = 0.6889 -0.0667 0.2556,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = 1.4222 -0.9444 -0.0667,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatFrontLeft,
-			}
-		}
+            position outside
+            {
+                offset = 1.4222 -1.0556 -0.0667,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatFrontLeft,
+            }
+        }
 
-		passenger FrontRight
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger FrontRight
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = -0.6889 -0.0667 0.2333,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = -0.6889 -0.0667 0.2333,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = -1.4667 -0.9444 -0.0556,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatFrontRight,
-			}
-		}
+            position outside
+            {
+                offset = -1.4667 -1.0556 -0.0556,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatFrontRight,
+            }
+        }
 
-		passenger RearLeft
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger RearLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = 0.6889 -0.0667 -0.6000,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = 0.6889 -0.0667 -0.6000,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = 1.4111 -0.8667 -0.6778,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatRearLeft,
-			}
-		}
+            position outside
+            {
+                offset = 1.4111 -0.9778 -0.6778,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatRearLeft,
+            }
+        }
 
-		passenger RearRight
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger RearRight
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = -0.6889 -0.0667 -0.6000,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = -0.6889 -0.0667 -0.6000,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = -1.4222 -0.8667 -0.6222,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatRearRight,
-			}
-		}
+            position outside
+            {
+                offset = -1.4222 -0.9778 -0.6222,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatRearRight,
+            }
+        }
 
-		area Engine
-		{
-			xywh = 1.5000 1.7889 0.7778 1.0000,
-		}
+        area Engine
+        {
+            xywh = 1.5000 1.7889 0.7778 1.0000,
+        }
 
-		area TruckBed
-		{
-			xywh = 0.0000 -2.5667 1.3778 0.6667,
-		}
+        area TruckBed
+        {
+            xywh = 0.0000 -2.5667 1.3778 0.6667,
+        }
 
-		area Roofrack
-		{
-			xywh = 0.0000 -0.9333 3.2222 3.7111,
-		}
+        area Roofrack
+        {
+            xywh = 0.0000 -0.9333 3.2222 3.7111,
+        }
 
-		area SpareTire
-		{
-			xywh = -0.3222 -3.0000 0.4222 0.4222,
-		}
+        area SpareTire
+        {
+            xywh = -0.3222 -3.0000 0.4222 0.4222,
+        }
 
-		area Mudflaps
-		{
-			xywh = 0.4778 -2.6889 0.4222 0.4222,
-		}
+        area Mudflaps
+        {
+            xywh = 0.4778 -2.6889 0.4222 0.4222,
+        }
 
-		area SeatFrontLeft
-		{
-			xywh = 1.5000 0.3889 0.7778 0.7778,
-		}
+        area SeatFrontLeft
+        {
+            xywh = 1.5000 0.3889 0.7778 0.7778,
+        }
 
-		area SeatFrontRight
-		{
-			xywh = -1.5000 0.3889 0.7778 0.7778,
-		}
+        area SeatFrontRight
+        {
+            xywh = -1.5000 0.3889 0.7778 0.7778,
+        }
 
-		area SeatRearRight
-		{
-			xywh = -1.5000 -0.3778 0.7778 0.7333,
-		}
+        area SeatRearRight
+        {
+            xywh = -1.5000 -0.3778 0.7778 0.7333,
+        }
 
-		area SeatRearLeft
-		{
-			xywh = 1.5000 -0.3778 0.7778 0.7333,
-		}
+        area SeatRearLeft
+        {
+            xywh = 1.5000 -0.3778 0.7778 0.7333,
+        }
 
-		area GasTank
-		{
-			xywh = -1.3222 -1.0222 0.4222 0.4222,
-		}
+        area GasTank
+        {
+            xywh = -1.3222 -1.0222 0.4222 0.4222,
+        }
 
-		area TireFrontLeft
-		{
-			xywh = 1.6111 1.7778 0.4222 0.4222,
-		}
+        area TireFrontLeft
+        {
+            xywh = 1.6111 1.7778 0.4222 0.4222,
+        }
 
-		area TireFrontRight
-		{
-			xywh = -1.6111 1.7778 0.4222 0.4222,
-		}
+        area TireFrontRight
+        {
+            xywh = -1.6111 1.7778 0.4222 0.4222,
+        }
 
-		area TireRearLeft
-		{
-			xywh = 1.6111 -1.4444 0.4222 0.4222,
-		}
+        area TireRearLeft
+        {
+            xywh = 1.6111 -1.4444 0.4222 0.4222,
+        }
 
-		area TireRearRight
-		{
-			xywh = -1.6111 -1.4444 0.4222 0.4222,
-		}
+        area TireRearRight
+        {
+            xywh = -1.6111 -1.4444 0.4222 0.4222,
+        }
 
-		template = runFlatTires,
-		template = centralTireInflation,
-		template = M998TrunkCompartment,
-		template = M998RoofrackCompartment,
-		template = M998SpareTire,
-		template = M998Mudflaps,
-		template = M998TrunkDoor,
-		template = M998TrunkBarriers,
-		template = M998BackCovers,
-		template = M998Seats,
-		template = M998Mufflers,
-		template = M998EngineDoor,
-		template = M998Windshield,
-		template = M998Windows,
-		template = M998Doors,
-		template = M998Armor,
-		template = M998Bumpers,
-		template = M998Tires,
-		template = DAMNGunrack,
+        template = runFlatTires,
+        template = centralTireInflation,
+        template = M998TrunkCompartment,
+        template = M998RoofrackCompartment,
+        template = M998SpareTire,
+        template = M998Mudflaps,
+        template = M998TrunkDoor,
+        template = M998TrunkBarriers,
+        template = M998BackCovers,
+        template = M998Seats,
+        template = M998Mufflers,
+        template = M998EngineDoor,
+        template = M998Doors,
+        template = M998Armor,
+        template = M998Bumpers,
+        template = M998Tires,
+        template = DAMNGunrack,
 
-		part GloveBox
-		{
-			model InteriorM998
-			{
-				file = 92amgeneralM998interior,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
+        part GloveBox
+        {
+            model InteriorM998
+            {
+                file = 92amgeneralM998interior,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
 
-			area = SeatFrontRight,
-			itemType = Base.GloveBox,
-			mechanicRequireKey = true,
+            area = SeatFrontRight,
+            itemType = Base.GloveBox,
+            mechanicRequireKey = true,
 
-			container
-			{
-				capacity = 7,
-				test = Vehicles.ContainerAccess.GloveBox,
-			}
+            container
+            {
+                capacity = 7,
+                test = Vehicles.ContainerAccess.GloveBox,
+            }
 
-			lua
-			{
-				create = Vehicles.Create.Default,
-			}
-		}
+            lua
+            {
+                create = Vehicles.Create.Default,
+            }
+        }
 
-		template = GasTank,
+        template = GasTank,
 
-		part GasTank
-		{
-			container
-			{
-				conditionAffectsCapacity = false,
-				capacity = 95,
-			}
+        part GasTank
+        {
+            container
+            {
+                conditionAffectsCapacity = false,
+                capacity = 95,
+            }
 
-			install
-			{
-				skills = Mechanics:7,
-				recipes = Intermediate Mechanics,
-			}
+            install
+            {
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+            }
 
-			uninstall
-			{
-				skills = Mechanics:7,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            uninstall
+            {
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Battery,
+        template = Battery,
 
-		part Battery
-		{
-			model M998BatteryTIS
-			{
-				file = 92amgeneralM998battery,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
-		}
+        part Battery
+        {
+            model M998BatteryTIS
+            {
+                file = 92amgeneralM998battery,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
+        }
 
-		template = Engine,
+        template = Engine,
 
-		part Heater
-		{
-			category = engine,
+        part Heater
+        {
+            category = engine,
 
-			lua
-			{
-				update = Vehicles.Update.Heater,
-			}
-		}
+            lua
+            {
+                update = Vehicles.Update.Heater,
+            }
+        }
 
-		part PassengerCompartment
-		{
-			category = nodisplay,
+        part PassengerCompartment
+        {
+            category = nodisplay,
 
-			lua
-			{
-				update = Vehicles.Update.PassengerCompartment,
-			}
-		}
+            lua
+            {
+                update = Vehicles.Update.PassengerCompartment,
+            }
+        }
 
-		template = Brake,
+        template = Brake,
 
-		part Brake*
-		{
-			table install
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
+        part Brake*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
 
-			table uninstall
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Suspension,
+        template = Suspension,
 
-		part Suspension*
-		{
-			table install
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
+        part Suspension*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
 
-			table uninstall
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Radio_HAM,
+        template = Radio_HAM,
 
-		part Radio
-		{
-			model Default
-			{
-				file = 92amgeneralM998radio,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
-		}
+        part Radio
+        {
+            model Default
+            {
+                file = 92amgeneralM998radio,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
+        }
 
-		template = Headlight,
+        template = Headlight,
+        template = M998Windshield,
+        template = M998Windows,
+        template = DAMNglobal,
+        template = DAMN92amgeneralM998,
+        useChassisPhysicsCollision = false,
 
-		attachment trailer
-		{
-			offset = 0.0000 -0.3000 -2.3222,
-			rotate = 0.0000 0.0000 0.0000,
-			zoffset = -1.0000,
-		}
+        physics box
+        {
+            offset = 0.0000 0.6000 0.0883,
+            extents = 2.1333 0.8222 4.4667,
+            rotate = 0.0000 0.0000 0.0000,
+        }
 
-		attachment trailerfront
-		{
-			offset = 0.0000 -0.3000 2.5333,
-			rotate = 0.0000 0.0000 0.0000,
-			zoffset = 1.0000,
-		}
-	}
+        physics box
+        {
+            offset = 0.0000 1.2778 0.0883,
+            extents = 2.1333 0.5333 1.7111,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        physics box
+        {
+            offset = 0.0000 1.0779 -1.3778,
+            extents = 2.1333 0.4889 1.4667,
+            rotate = -19.0000 0.0000 0.0000,
+        }
+
+        attachment trailer
+        {
+            offset = 0.0000 -0.3000 -2.3222,
+            rotate = 0.0000 0.0000 0.0000,
+            zoffset = -1.0000,
+        }
+
+        attachment trailerfront
+        {
+            offset = 0.0000 -0.3000 2.5333,
+            rotate = 0.0000 0.0000 0.0000,
+            zoffset = 1.0000,
+        }
+    }
 
 	vehicle 92amgeneralM998MilitarDigBlue
-	{
-		mechanicType = 2,
-		offRoadEfficiency = 1.22,
-		engineRepairLevel = 4,
-		playerDamageProtection = 1.3,
+    {
+        mechanicType = 2,
+        offRoadEfficiency = 1.20,
+        engineRepairLevel = 4,
+        playerDamageProtection = 1.3,
 
-		model
-		{
-			file = 92amgeneralM998Base,
-			scale = 0.9000,
-			offset = 0.0000 0.7111 0.0000,
-		}
+        model
+        {
+            file = 92amgeneralM998Base,
+            scale = 0.9000,
+            offset = 0.0000 0.7111 0.0000,
+        }
 
 		skin
 		{
 			texture = Vehicles/Vehicles_92amgeneralM998_MilitarDigBlue,
 		}
 
-		textureRust = Vehicles/92amgeneralM998_rust,
-		textureMask = Vehicles/92amgeneralM998_mask,
-		textureLights = Vehicles/92amgeneralM998_lights,
-		textureDamage1Shell = Vehicles/92amgeneralM998_damage,
-		textureDamage2Shell = Vehicles/92amgeneralM998_damage2,
-		textureDamage1Overlay = Vehicles/92amgeneralM998_blood,
-		textureDamage2Overlay = Vehicles/92amgeneralM998_blood,
+        textureRust = Vehicles/92amgeneralM998_rust,
+        textureMask = Vehicles/92amgeneralM998_mask,
+        textureLights = Vehicles/92amgeneralM998_lights,
+        textureDamage1Shell = Vehicles/92amgeneralM998_damage,
+        textureDamage2Shell = Vehicles/92amgeneralM998_damage2,
+        textureDamage1Overlay = Vehicles/92amgeneralM998_blood,
+        textureDamage2Overlay = Vehicles/92amgeneralM998_blood,
 
-		sound
-		{
-			engine = VehicleEngineSUV,
-			engineStart = VehicleEngineSUV,
-			engineTurnOff = VehicleEngineSUV,
-			horn = VehicleHornStandard,
-			ignitionFail = VehicleIgnitionFailSUV,
-		}
+        sound
+        {
+            engine = VehicleEngineSUV,
+            engineStart = VehicleEngineSUV,
+            engineTurnOff = VehicleEngineSUV,
+            horn = VehicleHornStandard,
+            ignitionFail = VehicleIgnitionFailSUV,
+        }
 
-		extents = 2.2222 1.4000 4.6222,
-		mass = 850,
-		physicsChassisShape = 2.2222 1.4000 4.6222,
-		centerOfMassOffset = 0.0000 0.8889 0.0778,
-		shadowExtents = 2.2540 4.9926,
-		shadowOffset = -0.0032 0.1301,
-		engineForce = 4451,
-		gearRatioCount = 4,
-		gearRatioR = 14.4,
-		gearRatio1 = 13.3,
-		gearRatio2 = 9.6,
-		gearRatio3 = 5.93,
-		gearRatio4 = 3.94,
-		maxSpeed = 85f,
-		engineLoudness = 100,
-		engineQuality = 80,
-		brakingForce = 55,
-		stoppingMovementForce = 4.0f,
-		rollInfluence = 0.97f,
-		steeringIncrement = 0.04,
-		steeringClamp = 0.3,
-		suspensionStiffness = 39,
-		suspensionCompression = 3.83,
-		suspensionDamping = 2.88,
-		maxSuspensionTravelCm = 14,
-		suspensionRestLength = 0.20f,
-		wheelFriction = 1.4f,
-		frontEndHealth = 1500,
-		rearEndHealth = 1350,
-		seats = 4,
+        extents = 2.2222 1.4000 4.6222,
+        mass = 850,
+        physicsChassisShape = 2.2222 1.4000 4.6222,
+        centerOfMassOffset = 0.0000 0.8889 0.0778,
+        shadowExtents = 2.2540 4.9926,
+        shadowOffset = -0.0032 0.1301,
+        engineForce = 4451,
+        gearRatioCount = 4,
+        gearRatioR = 14.4,
+        gearRatio1 = 13.3,
+        gearRatio2 = 9.6,
+        gearRatio3 = 5.93,
+        gearRatio4 = 3.94,
+        maxSpeed = 85f,
+        engineLoudness = 100,
+        engineQuality = 80,
+        brakingForce = 55,
+        stoppingMovementForce = 4.0f,
+        rollInfluence = 0.97f,
+        steeringIncrement = 0.04,
+        steeringClamp = 0.3,
+        suspensionStiffness = 39,
+        suspensionCompression = 3.83,
+        suspensionDamping = 2.88,
+        maxSuspensionTravelCm = 14,
+        suspensionRestLength = 0.20f,
+        wheelFriction = 1.4f,
+        frontEndHealth = 1500,
+        rearEndHealth = 1350,
+        seats = 4,
 
-		wheel FrontLeft
-		{
-			front = true,
-			offset = 0.9111 -0.6333 1.8333,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel FrontLeft
+        {
+            front = true,
+            offset = 0.9111 -0.6333 1.8333,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel FrontRight
-		{
-			front = true,
-			offset = -0.9111 -0.6333 1.8333,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel FrontRight
+        {
+            front = true,
+            offset = -0.9111 -0.6333 1.8333,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel RearLeft
-		{
-			front = false,
-			offset = 0.9111 -0.6778 -1.3778,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel RearLeft
+        {
+            front = false,
+            offset = 0.9111 -0.6778 -1.3778,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel RearRight
-		{
-			front = false,
-			offset = -0.9111 -0.6778 -1.3778,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel RearRight
+        {
+            front = false,
+            offset = -0.9111 -0.6778 -1.3778,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		template = PassengerSeat4,
+        template = PassengerSeat4,
 
-		passenger FrontLeft
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger FrontLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = 0.6889 -0.0667 0.2333,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = 0.6889 -0.0667 0.2556,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = 1.4222 -0.9444 -0.0667,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatFrontLeft,
-			}
-		}
+            position outside
+            {
+                offset = 1.4222 -1.0556 -0.0667,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatFrontLeft,
+            }
+        }
 
-		passenger FrontRight
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger FrontRight
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = -0.6889 -0.0667 0.2333,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = -0.6889 -0.0667 0.2333,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = -1.4667 -0.9444 -0.0556,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatFrontRight,
-			}
-		}
+            position outside
+            {
+                offset = -1.4667 -1.0556 -0.0556,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatFrontRight,
+            }
+        }
 
-		passenger RearLeft
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger RearLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = 0.6889 -0.0667 -0.6000,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = 0.6889 -0.0667 -0.6000,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = 1.4111 -0.8667 -0.6778,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatRearLeft,
-			}
-		}
+            position outside
+            {
+                offset = 1.4111 -0.9778 -0.6778,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatRearLeft,
+            }
+        }
 
-		passenger RearRight
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger RearRight
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = -0.6889 -0.0667 -0.6000,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = -0.6889 -0.0667 -0.6000,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = -1.4222 -0.8667 -0.6222,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatRearRight,
-			}
-		}
+            position outside
+            {
+                offset = -1.4222 -0.9778 -0.6222,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatRearRight,
+            }
+        }
 
-		area Engine
-		{
-			xywh = 1.5000 1.7889 0.7778 1.0000,
-		}
+        area Engine
+        {
+            xywh = 1.5000 1.7889 0.7778 1.0000,
+        }
 
-		area TruckBed
-		{
-			xywh = 0.0000 -2.5667 1.3778 0.6667,
-		}
+        area TruckBed
+        {
+            xywh = 0.0000 -2.5667 1.3778 0.6667,
+        }
 
-		area Roofrack
-		{
-			xywh = 0.0000 -0.9333 3.2222 3.7111,
-		}
+        area Roofrack
+        {
+            xywh = 0.0000 -0.9333 3.2222 3.7111,
+        }
 
-		area SpareTire
-		{
-			xywh = -0.3222 -3.0000 0.4222 0.4222,
-		}
+        area SpareTire
+        {
+            xywh = -0.3222 -3.0000 0.4222 0.4222,
+        }
 
-		area Mudflaps
-		{
-			xywh = 0.4778 -2.6889 0.4222 0.4222,
-		}
+        area Mudflaps
+        {
+            xywh = 0.4778 -2.6889 0.4222 0.4222,
+        }
 
-		area SeatFrontLeft
-		{
-			xywh = 1.5000 0.3889 0.7778 0.7778,
-		}
+        area SeatFrontLeft
+        {
+            xywh = 1.5000 0.3889 0.7778 0.7778,
+        }
 
-		area SeatFrontRight
-		{
-			xywh = -1.5000 0.3889 0.7778 0.7778,
-		}
+        area SeatFrontRight
+        {
+            xywh = -1.5000 0.3889 0.7778 0.7778,
+        }
 
-		area SeatRearRight
-		{
-			xywh = -1.5000 -0.3778 0.7778 0.7333,
-		}
+        area SeatRearRight
+        {
+            xywh = -1.5000 -0.3778 0.7778 0.7333,
+        }
 
-		area SeatRearLeft
-		{
-			xywh = 1.5000 -0.3778 0.7778 0.7333,
-		}
+        area SeatRearLeft
+        {
+            xywh = 1.5000 -0.3778 0.7778 0.7333,
+        }
 
-		area GasTank
-		{
-			xywh = -1.3222 -1.0222 0.4222 0.4222,
-		}
+        area GasTank
+        {
+            xywh = -1.3222 -1.0222 0.4222 0.4222,
+        }
 
-		area TireFrontLeft
-		{
-			xywh = 1.6111 1.7778 0.4222 0.4222,
-		}
+        area TireFrontLeft
+        {
+            xywh = 1.6111 1.7778 0.4222 0.4222,
+        }
 
-		area TireFrontRight
-		{
-			xywh = -1.6111 1.7778 0.4222 0.4222,
-		}
+        area TireFrontRight
+        {
+            xywh = -1.6111 1.7778 0.4222 0.4222,
+        }
 
-		area TireRearLeft
-		{
-			xywh = 1.6111 -1.4444 0.4222 0.4222,
-		}
+        area TireRearLeft
+        {
+            xywh = 1.6111 -1.4444 0.4222 0.4222,
+        }
 
-		area TireRearRight
-		{
-			xywh = -1.6111 -1.4444 0.4222 0.4222,
-		}
+        area TireRearRight
+        {
+            xywh = -1.6111 -1.4444 0.4222 0.4222,
+        }
 
-		template = runFlatTires,
-		template = centralTireInflation,
-		template = M998TrunkCompartment,
-		template = M998RoofrackCompartment,
-		template = M998SpareTire,
-		template = M998Mudflaps,
-		template = M998TrunkDoor,
-		template = M998TrunkBarriers,
-		template = M998BackCovers,
-		template = M998Seats,
-		template = M998Mufflers,
-		template = M998EngineDoor,
-		template = M998Windshield,
-		template = M998Windows,
-		template = M998Doors,
-		template = M998Armor,
-		template = M998Bumpers,
-		template = M998Tires,
-		template = DAMNGunrack,
+        template = runFlatTires,
+        template = centralTireInflation,
+        template = M998TrunkCompartment,
+        template = M998RoofrackCompartment,
+        template = M998SpareTire,
+        template = M998Mudflaps,
+        template = M998TrunkDoor,
+        template = M998TrunkBarriers,
+        template = M998BackCovers,
+        template = M998Seats,
+        template = M998Mufflers,
+        template = M998EngineDoor,
+        template = M998Doors,
+        template = M998Armor,
+        template = M998Bumpers,
+        template = M998Tires,
+        template = DAMNGunrack,
 
-		part GloveBox
-		{
-			model InteriorM998
-			{
-				file = 92amgeneralM998interior,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
+        part GloveBox
+        {
+            model InteriorM998
+            {
+                file = 92amgeneralM998interior,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
 
-			area = SeatFrontRight,
-			itemType = Base.GloveBox,
-			mechanicRequireKey = true,
+            area = SeatFrontRight,
+            itemType = Base.GloveBox,
+            mechanicRequireKey = true,
 
-			container
-			{
-				capacity = 7,
-				test = Vehicles.ContainerAccess.GloveBox,
-			}
+            container
+            {
+                capacity = 7,
+                test = Vehicles.ContainerAccess.GloveBox,
+            }
 
-			lua
-			{
-				create = Vehicles.Create.Default,
-			}
-		}
+            lua
+            {
+                create = Vehicles.Create.Default,
+            }
+        }
 
-		template = GasTank,
+        template = GasTank,
 
-		part GasTank
-		{
-			container
-			{
-				conditionAffectsCapacity = false,
-				capacity = 95,
-			}
+        part GasTank
+        {
+            container
+            {
+                conditionAffectsCapacity = false,
+                capacity = 95,
+            }
 
-			install
-			{
-				skills = Mechanics:7,
-				recipes = Intermediate Mechanics,
-			}
+            install
+            {
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+            }
 
-			uninstall
-			{
-				skills = Mechanics:7,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            uninstall
+            {
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Battery,
+        template = Battery,
 
-		part Battery
-		{
-			model M998BatteryTIS
-			{
-				file = 92amgeneralM998battery,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
-		}
+        part Battery
+        {
+            model M998BatteryTIS
+            {
+                file = 92amgeneralM998battery,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
+        }
 
-		template = Engine,
+        template = Engine,
 
-		part Heater
-		{
-			category = engine,
+        part Heater
+        {
+            category = engine,
 
-			lua
-			{
-				update = Vehicles.Update.Heater,
-			}
-		}
+            lua
+            {
+                update = Vehicles.Update.Heater,
+            }
+        }
 
-		part PassengerCompartment
-		{
-			category = nodisplay,
+        part PassengerCompartment
+        {
+            category = nodisplay,
 
-			lua
-			{
-				update = Vehicles.Update.PassengerCompartment,
-			}
-		}
+            lua
+            {
+                update = Vehicles.Update.PassengerCompartment,
+            }
+        }
 
-		template = Brake,
+        template = Brake,
 
-		part Brake*
-		{
-			table install
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
+        part Brake*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
 
-			table uninstall
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Suspension,
+        template = Suspension,
 
-		part Suspension*
-		{
-			table install
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
+        part Suspension*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
 
-			table uninstall
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Radio_HAM,
+        template = Radio_HAM,
 
-		part Radio
-		{
-			model Default
-			{
-				file = 92amgeneralM998radio,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
-		}
+        part Radio
+        {
+            model Default
+            {
+                file = 92amgeneralM998radio,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
+        }
 
-		template = Headlight,
+        template = Headlight,
+        template = M998Windshield,
+        template = M998Windows,
+        template = DAMNglobal,
+        template = DAMN92amgeneralM998,
+        useChassisPhysicsCollision = false,
 
-		attachment trailer
-		{
-			offset = 0.0000 -0.3000 -2.3222,
-			rotate = 0.0000 0.0000 0.0000,
-			zoffset = -1.0000,
-		}
+        physics box
+        {
+            offset = 0.0000 0.6000 0.0883,
+            extents = 2.1333 0.8222 4.4667,
+            rotate = 0.0000 0.0000 0.0000,
+        }
 
-		attachment trailerfront
-		{
-			offset = 0.0000 -0.3000 2.5333,
-			rotate = 0.0000 0.0000 0.0000,
-			zoffset = 1.0000,
-		}
-	}
+        physics box
+        {
+            offset = 0.0000 1.2778 0.0883,
+            extents = 2.1333 0.5333 1.7111,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        physics box
+        {
+            offset = 0.0000 1.0779 -1.3778,
+            extents = 2.1333 0.4889 1.4667,
+            rotate = -19.0000 0.0000 0.0000,
+        }
+
+        attachment trailer
+        {
+            offset = 0.0000 -0.3000 -2.3222,
+            rotate = 0.0000 0.0000 0.0000,
+            zoffset = -1.0000,
+        }
+
+        attachment trailerfront
+        {
+            offset = 0.0000 -0.3000 2.5333,
+            rotate = 0.0000 0.0000 0.0000,
+            zoffset = 1.0000,
+        }
+    }
 
 	vehicle 92amgeneralM998Neon
-	{
-		mechanicType = 2,
-		offRoadEfficiency = 1.22,
-		engineRepairLevel = 4,
-		playerDamageProtection = 1.3,
+    {
+        mechanicType = 2,
+        offRoadEfficiency = 1.20,
+        engineRepairLevel = 4,
+        playerDamageProtection = 1.3,
 
-		model
-		{
-			file = 92amgeneralM998Base,
-			scale = 0.9000,
-			offset = 0.0000 0.7111 0.0000,
-		}
+        model
+        {
+            file = 92amgeneralM998Base,
+            scale = 0.9000,
+            offset = 0.0000 0.7111 0.0000,
+        }
 
 		skin
 		{
 			texture = Vehicles/Vehicles_92amgeneralM998_Neon,
 		}
 
-		textureRust = Vehicles/92amgeneralM998_rust,
-		textureMask = Vehicles/92amgeneralM998_mask,
-		textureLights = Vehicles/92amgeneralM998_lights,
-		textureDamage1Shell = Vehicles/92amgeneralM998_damage,
-		textureDamage2Shell = Vehicles/92amgeneralM998_damage2,
-		textureDamage1Overlay = Vehicles/92amgeneralM998_blood,
-		textureDamage2Overlay = Vehicles/92amgeneralM998_blood,
+        textureRust = Vehicles/92amgeneralM998_rust,
+        textureMask = Vehicles/92amgeneralM998_mask,
+        textureLights = Vehicles/92amgeneralM998_lights,
+        textureDamage1Shell = Vehicles/92amgeneralM998_damage,
+        textureDamage2Shell = Vehicles/92amgeneralM998_damage2,
+        textureDamage1Overlay = Vehicles/92amgeneralM998_blood,
+        textureDamage2Overlay = Vehicles/92amgeneralM998_blood,
 
-		sound
-		{
-			engine = VehicleEngineSUV,
-			engineStart = VehicleEngineSUV,
-			engineTurnOff = VehicleEngineSUV,
-			horn = VehicleHornStandard,
-			ignitionFail = VehicleIgnitionFailSUV,
-		}
+        sound
+        {
+            engine = VehicleEngineSUV,
+            engineStart = VehicleEngineSUV,
+            engineTurnOff = VehicleEngineSUV,
+            horn = VehicleHornStandard,
+            ignitionFail = VehicleIgnitionFailSUV,
+        }
 
-		extents = 2.2222 1.4000 4.6222,
-		mass = 850,
-		physicsChassisShape = 2.2222 1.4000 4.6222,
-		centerOfMassOffset = 0.0000 0.8889 0.0778,
-		shadowExtents = 2.2540 4.9926,
-		shadowOffset = -0.0032 0.1301,
-		engineForce = 4451,
-		gearRatioCount = 4,
-		gearRatioR = 14.4,
-		gearRatio1 = 13.3,
-		gearRatio2 = 9.6,
-		gearRatio3 = 5.93,
-		gearRatio4 = 3.94,
-		maxSpeed = 85f,
-		engineLoudness = 100,
-		engineQuality = 80,
-		brakingForce = 55,
-		stoppingMovementForce = 4.0f,
-		rollInfluence = 0.97f,
-		steeringIncrement = 0.04,
-		steeringClamp = 0.3,
-		suspensionStiffness = 39,
-		suspensionCompression = 3.83,
-		suspensionDamping = 2.88,
-		maxSuspensionTravelCm = 14,
-		suspensionRestLength = 0.20f,
-		wheelFriction = 1.4f,
-		frontEndHealth = 1500,
-		rearEndHealth = 1350,
-		seats = 4,
+        extents = 2.2222 1.4000 4.6222,
+        mass = 850,
+        physicsChassisShape = 2.2222 1.4000 4.6222,
+        centerOfMassOffset = 0.0000 0.8889 0.0778,
+        shadowExtents = 2.2540 4.9926,
+        shadowOffset = -0.0032 0.1301,
+        engineForce = 4451,
+        gearRatioCount = 4,
+        gearRatioR = 14.4,
+        gearRatio1 = 13.3,
+        gearRatio2 = 9.6,
+        gearRatio3 = 5.93,
+        gearRatio4 = 3.94,
+        maxSpeed = 85f,
+        engineLoudness = 100,
+        engineQuality = 80,
+        brakingForce = 55,
+        stoppingMovementForce = 4.0f,
+        rollInfluence = 0.97f,
+        steeringIncrement = 0.04,
+        steeringClamp = 0.3,
+        suspensionStiffness = 39,
+        suspensionCompression = 3.83,
+        suspensionDamping = 2.88,
+        maxSuspensionTravelCm = 14,
+        suspensionRestLength = 0.20f,
+        wheelFriction = 1.4f,
+        frontEndHealth = 1500,
+        rearEndHealth = 1350,
+        seats = 4,
 
-		wheel FrontLeft
-		{
-			front = true,
-			offset = 0.9111 -0.6333 1.8333,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel FrontLeft
+        {
+            front = true,
+            offset = 0.9111 -0.6333 1.8333,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel FrontRight
-		{
-			front = true,
-			offset = -0.9111 -0.6333 1.8333,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel FrontRight
+        {
+            front = true,
+            offset = -0.9111 -0.6333 1.8333,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel RearLeft
-		{
-			front = false,
-			offset = 0.9111 -0.6778 -1.3778,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel RearLeft
+        {
+            front = false,
+            offset = 0.9111 -0.6778 -1.3778,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		wheel RearRight
-		{
-			front = false,
-			offset = -0.9111 -0.6778 -1.3778,
-			radius = 0.40f,
-			width = 0.27f,
-		}
+        wheel RearRight
+        {
+            front = false,
+            offset = -0.9111 -0.6778 -1.3778,
+            radius = 0.42f,
+            width = 0.27f,
+        }
 
-		template = PassengerSeat4,
+        template = PassengerSeat4,
 
-		passenger FrontLeft
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger FrontLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = 0.6889 -0.0667 0.2333,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = 0.6889 -0.0667 0.2556,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = 1.4222 -0.9444 -0.0667,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatFrontLeft,
-			}
-		}
+            position outside
+            {
+                offset = 1.4222 -1.0556 -0.0667,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatFrontLeft,
+            }
+        }
 
-		passenger FrontRight
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger FrontRight
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = -0.6889 -0.0667 0.2333,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = -0.6889 -0.0667 0.2333,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = -1.4667 -0.9444 -0.0556,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatFrontRight,
-			}
-		}
+            position outside
+            {
+                offset = -1.4667 -1.0556 -0.0556,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatFrontRight,
+            }
+        }
 
-		passenger RearLeft
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger RearLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = 0.6889 -0.0667 -0.6000,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = 0.6889 -0.0667 -0.6000,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = 1.4111 -0.8667 -0.6778,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatRearLeft,
-			}
-		}
+            position outside
+            {
+                offset = 1.4111 -0.9778 -0.6778,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatRearLeft,
+            }
+        }
 
-		passenger RearRight
-		{
-			showPassenger = true,
-			hasRoof = true,
+        passenger RearRight
+        {
+            showPassenger = true,
+            hasRoof = true,
 
-			position inside
-			{
-				offset = -0.6889 -0.0667 -0.6000,
-				rotate = 0.0000 0.0000 0.0000,
-			}
+            position inside
+            {
+                offset = -0.6889 -0.0667 -0.6000,
+                rotate = 0.0000 0.0000 0.0000,
+            }
 
-			position outside
-			{
-				offset = -1.4222 -0.8667 -0.6222,
-				rotate = 0.0000 0.0000 0.0000,
-				area = SeatRearRight,
-			}
-		}
+            position outside
+            {
+                offset = -1.4222 -0.9778 -0.6222,
+                rotate = 0.0000 0.0000 0.0000,
+                area = SeatRearRight,
+            }
+        }
 
-		area Engine
-		{
-			xywh = 1.5000 1.7889 0.7778 1.0000,
-		}
+        area Engine
+        {
+            xywh = 1.5000 1.7889 0.7778 1.0000,
+        }
 
-		area TruckBed
-		{
-			xywh = 0.0000 -2.5667 1.3778 0.6667,
-		}
+        area TruckBed
+        {
+            xywh = 0.0000 -2.5667 1.3778 0.6667,
+        }
 
-		area Roofrack
-		{
-			xywh = 0.0000 -0.9333 3.2222 3.7111,
-		}
+        area Roofrack
+        {
+            xywh = 0.0000 -0.9333 3.2222 3.7111,
+        }
 
-		area SpareTire
-		{
-			xywh = -0.3222 -3.0000 0.4222 0.4222,
-		}
+        area SpareTire
+        {
+            xywh = -0.3222 -3.0000 0.4222 0.4222,
+        }
 
-		area Mudflaps
-		{
-			xywh = 0.4778 -2.6889 0.4222 0.4222,
-		}
+        area Mudflaps
+        {
+            xywh = 0.4778 -2.6889 0.4222 0.4222,
+        }
 
-		area SeatFrontLeft
-		{
-			xywh = 1.5000 0.3889 0.7778 0.7778,
-		}
+        area SeatFrontLeft
+        {
+            xywh = 1.5000 0.3889 0.7778 0.7778,
+        }
 
-		area SeatFrontRight
-		{
-			xywh = -1.5000 0.3889 0.7778 0.7778,
-		}
+        area SeatFrontRight
+        {
+            xywh = -1.5000 0.3889 0.7778 0.7778,
+        }
 
-		area SeatRearRight
-		{
-			xywh = -1.5000 -0.3778 0.7778 0.7333,
-		}
+        area SeatRearRight
+        {
+            xywh = -1.5000 -0.3778 0.7778 0.7333,
+        }
 
-		area SeatRearLeft
-		{
-			xywh = 1.5000 -0.3778 0.7778 0.7333,
-		}
+        area SeatRearLeft
+        {
+            xywh = 1.5000 -0.3778 0.7778 0.7333,
+        }
 
-		area GasTank
-		{
-			xywh = -1.3222 -1.0222 0.4222 0.4222,
-		}
+        area GasTank
+        {
+            xywh = -1.3222 -1.0222 0.4222 0.4222,
+        }
 
-		area TireFrontLeft
-		{
-			xywh = 1.6111 1.7778 0.4222 0.4222,
-		}
+        area TireFrontLeft
+        {
+            xywh = 1.6111 1.7778 0.4222 0.4222,
+        }
 
-		area TireFrontRight
-		{
-			xywh = -1.6111 1.7778 0.4222 0.4222,
-		}
+        area TireFrontRight
+        {
+            xywh = -1.6111 1.7778 0.4222 0.4222,
+        }
 
-		area TireRearLeft
-		{
-			xywh = 1.6111 -1.4444 0.4222 0.4222,
-		}
+        area TireRearLeft
+        {
+            xywh = 1.6111 -1.4444 0.4222 0.4222,
+        }
 
-		area TireRearRight
-		{
-			xywh = -1.6111 -1.4444 0.4222 0.4222,
-		}
+        area TireRearRight
+        {
+            xywh = -1.6111 -1.4444 0.4222 0.4222,
+        }
 
-		template = runFlatTires,
-		template = centralTireInflation,
-		template = M998TrunkCompartment,
-		template = M998RoofrackCompartment,
-		template = M998SpareTire,
-		template = M998Mudflaps,
-		template = M998TrunkDoor,
-		template = M998TrunkBarriers,
-		template = M998BackCovers,
-		template = M998Seats,
-		template = M998Mufflers,
-		template = M998EngineDoor,
-		template = M998Windshield,
-		template = M998Windows,
-		template = M998Doors,
-		template = M998Armor,
-		template = M998Bumpers,
-		template = M998Tires,
-		template = DAMNGunrack,
+        template = runFlatTires,
+        template = centralTireInflation,
+        template = M998TrunkCompartment,
+        template = M998RoofrackCompartment,
+        template = M998SpareTire,
+        template = M998Mudflaps,
+        template = M998TrunkDoor,
+        template = M998TrunkBarriers,
+        template = M998BackCovers,
+        template = M998Seats,
+        template = M998Mufflers,
+        template = M998EngineDoor,
+        template = M998Doors,
+        template = M998Armor,
+        template = M998Bumpers,
+        template = M998Tires,
+        template = DAMNGunrack,
 
-		part GloveBox
-		{
-			model InteriorM998
-			{
-				file = 92amgeneralM998interior,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
+        part GloveBox
+        {
+            model InteriorM998
+            {
+                file = 92amgeneralM998interior,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
 
-			area = SeatFrontRight,
-			itemType = Base.GloveBox,
-			mechanicRequireKey = true,
+            area = SeatFrontRight,
+            itemType = Base.GloveBox,
+            mechanicRequireKey = true,
 
-			container
-			{
-				capacity = 7,
-				test = Vehicles.ContainerAccess.GloveBox,
-			}
+            container
+            {
+                capacity = 7,
+                test = Vehicles.ContainerAccess.GloveBox,
+            }
 
-			lua
-			{
-				create = Vehicles.Create.Default,
-			}
-		}
+            lua
+            {
+                create = Vehicles.Create.Default,
+            }
+        }
 
-		template = GasTank,
+        template = GasTank,
 
-		part GasTank
-		{
-			container
-			{
-				conditionAffectsCapacity = false,
-				capacity = 95,
-			}
+        part GasTank
+        {
+            container
+            {
+                conditionAffectsCapacity = false,
+                capacity = 95,
+            }
 
-			install
-			{
-				skills = Mechanics:7,
-				recipes = Intermediate Mechanics,
-			}
+            install
+            {
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+            }
 
-			uninstall
-			{
-				skills = Mechanics:7,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            uninstall
+            {
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Battery,
+        template = Battery,
 
-		part Battery
-		{
-			model M998BatteryTIS
-			{
-				file = 92amgeneralM998battery,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
-		}
+        part Battery
+        {
+            model M998BatteryTIS
+            {
+                file = 92amgeneralM998battery,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
+        }
 
-		template = Engine,
+        template = Engine,
 
-		part Heater
-		{
-			category = engine,
+        part Heater
+        {
+            category = engine,
 
-			lua
-			{
-				update = Vehicles.Update.Heater,
-			}
-		}
+            lua
+            {
+                update = Vehicles.Update.Heater,
+            }
+        }
 
-		part PassengerCompartment
-		{
-			category = nodisplay,
+        part PassengerCompartment
+        {
+            category = nodisplay,
 
-			lua
-			{
-				update = Vehicles.Update.PassengerCompartment,
-			}
-		}
+            lua
+            {
+                update = Vehicles.Update.PassengerCompartment,
+            }
+        }
 
-		template = Brake,
+        template = Brake,
 
-		part Brake*
-		{
-			table install
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
+        part Brake*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
 
-			table uninstall
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Suspension,
+        template = Suspension,
 
-		part Suspension*
-		{
-			table install
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
+        part Suspension*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
 
-			table uninstall
-			{
-				skills = Mechanics:6,
-				recipes = Intermediate Mechanics,
-			}
-		}
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
 
-		template = Radio_HAM,
+        template = Radio_HAM,
 
-		part Radio
-		{
-			model Default
-			{
-				file = 92amgeneralM998radio,
-				offset = 0.0000 0.0000 0.0000,
-				rotate = 0.0000 0.0000 0.0000,
-				scale = 1.0,
-			}
-		}
+        part Radio
+        {
+            model Default
+            {
+                file = 92amgeneralM998radio,
+                offset = 0.0000 0.0000 0.0000,
+                rotate = 0.0000 0.0000 0.0000,
+                scale = 1.0,
+            }
+        }
 
-		template = Headlight,
+        template = Headlight,
+        template = M998Windshield,
+        template = M998Windows,
+        template = DAMNglobal,
+        template = DAMN92amgeneralM998,
+        useChassisPhysicsCollision = false,
 
-		attachment trailer
-		{
-			offset = 0.0000 -0.3000 -2.3222,
-			rotate = 0.0000 0.0000 0.0000,
-			zoffset = -1.0000,
-		}
+        physics box
+        {
+            offset = 0.0000 0.6000 0.0883,
+            extents = 2.1333 0.8222 4.4667,
+            rotate = 0.0000 0.0000 0.0000,
+        }
 
-		attachment trailerfront
-		{
-			offset = 0.0000 -0.3000 2.5333,
-			rotate = 0.0000 0.0000 0.0000,
-			zoffset = 1.0000,
-		}
-	}
+        physics box
+        {
+            offset = 0.0000 1.2778 0.0883,
+            extents = 2.1333 0.5333 1.7111,
+            rotate = 0.0000 0.0000 0.0000,
+        }
+
+        physics box
+        {
+            offset = 0.0000 1.0779 -1.3778,
+            extents = 2.1333 0.4889 1.4667,
+            rotate = -19.0000 0.0000 0.0000,
+        }
+
+        attachment trailer
+        {
+            offset = 0.0000 -0.3000 -2.3222,
+            rotate = 0.0000 0.0000 0.0000,
+            zoffset = -1.0000,
+        }
+
+        attachment trailerfront
+        {
+            offset = 0.0000 -0.3000 2.5333,
+            rotate = 0.0000 0.0000 0.0000,
+            zoffset = 1.0000,
+        }
+    }
 
 	vehicle 89trooperOPRefugioZNeon
 	{
@@ -18475,8 +18619,6 @@ module Base
 		template = BTL63TrunkCompartment,
 		template = BTL63InnerTrunkCompartment,
 		template = BTL63Doors,
-		template = BTL63Windows4,
-		template = BTL63Windshields,
 		template = BTL63Sidesteps,
 		template = BTL63SmallSpoilerS,
 		template = BTL63Armor,
@@ -18656,6 +18798,8 @@ module Base
 			area = Engine,
 		}
 
+		template = BTL63Windows4,
+		template = BTL63Windshields,
         template = DAMNglobal,
 		template = DAMN63beetle,
         useChassisPhysicsCollision = false,
@@ -18948,8 +19092,6 @@ module Base
 		template = BTL63TrunkCompartment,
 		template = BTL63InnerTrunkCompartment,
 		template = BTL63Doors,
-		template = BTL63Windows4,
-		template = BTL63Windshields,
 		template = BTL63Sidesteps,
 		template = BTL63SmallSpoilerS,
 		template = BTL63Armor,
@@ -19129,6 +19271,8 @@ module Base
 			area = Engine,
 		}
 
+		template = BTL63Windows4,
+		template = BTL63Windshields,
         template = DAMNglobal,
 		template = DAMN63beetle,
         useChassisPhysicsCollision = false,
@@ -19421,8 +19565,6 @@ module Base
 		template = BTL63TrunkCompartment,
 		template = BTL63InnerTrunkCompartment,
 		template = BTL63Doors,
-		template = BTL63Windows4,
-		template = BTL63Windshields,
 		template = BTL63Sidesteps,
 		template = BTL63SmallSpoilerS,
 		template = BTL63Armor,
@@ -19602,6 +19744,8 @@ module Base
 			area = Engine,
 		}
 
+		template = BTL63Windows4,
+		template = BTL63Windshields,
         template = DAMNglobal,
 		template = DAMN63beetle,
         useChassisPhysicsCollision = false,
@@ -19894,8 +20038,6 @@ module Base
 		template = BTL63TrunkCompartment,
 		template = BTL63InnerTrunkCompartment,
 		template = BTL63Doors,
-		template = BTL63Windows4,
-		template = BTL63Windshields,
 		template = BTL63Sidesteps,
 		template = BTL63SmallSpoilerS,
 		template = BTL63Armor,
@@ -20075,6 +20217,8 @@ module Base
 			area = Engine,
 		}
 
+		template = BTL63Windows4,
+		template = BTL63Windshields,
         template = DAMNglobal,
 		template = DAMN63beetle,
         useChassisPhysicsCollision = false,
@@ -20367,8 +20511,6 @@ module Base
 		template = BTL63TrunkCompartment,
 		template = BTL63InnerTrunkCompartment,
 		template = BTL63Doors,
-		template = BTL63Windows4,
-		template = BTL63Windshields,
 		template = BTL63Sidesteps,
 		template = BTL63SmallSpoilerS,
 		template = BTL63Armor,
@@ -20548,6 +20690,8 @@ module Base
 			area = Engine,
 		}
 
+		template = BTL63Windows4,
+		template = BTL63Windshields,
         template = DAMNglobal,
 		template = DAMN63beetle,
         useChassisPhysicsCollision = false,
@@ -20840,8 +20984,6 @@ module Base
 		template = BTL63TrunkCompartment,
 		template = BTL63InnerTrunkCompartment,
 		template = BTL63Doors,
-		template = BTL63Windows4,
-		template = BTL63Windshields,
 		template = BTL63Sidesteps,
 		template = BTL63SmallSpoilerS,
 		template = BTL63Armor,
@@ -21021,6 +21163,8 @@ module Base
 			area = Engine,
 		}
 
+		template = BTL63Windows4,
+		template = BTL63Windshields,
         template = DAMNglobal,
 		template = DAMN63beetle,
         useChassisPhysicsCollision = false,
@@ -21313,8 +21457,6 @@ module Base
 		template = BTL63TrunkCompartment,
 		template = BTL63InnerTrunkCompartment,
 		template = BTL63Doors,
-		template = BTL63Windows4,
-		template = BTL63Windshields,
 		template = BTL63Sidesteps,
 		template = BTL63SmallSpoilerS,
 		template = BTL63Armor,
@@ -21494,6 +21636,8 @@ module Base
 			area = Engine,
 		}
 
+		template = BTL63Windows4,
+		template = BTL63Windshields,
         template = DAMNglobal,
 		template = DAMN63beetle,
         useChassisPhysicsCollision = false,
@@ -22753,7 +22897,7 @@ module Base
 	vehicle 93fordF350pdTakahashi
 	{
 		mechanicType = 2,
-		offRoadEfficiency = 1.1,
+		offRoadEfficiency = 1.15,
 		engineRepairLevel = 4,
 		playerDamageProtection = 1.3,
 
@@ -22795,12 +22939,12 @@ module Base
 		}
 
 		extents = 2.0000 1.3778 6.4444,
-		mass = 880,
+		mass = 870,
 		physicsChassisShape = 2.0000 1.3778 6.4444,
 		centerOfMassOffset = 0.0000 0.8444 0.0000,
 		shadowExtents = 2.1542 6.4150,
 		shadowOffset = -0.0000 0.0190,
-		engineForce = 4200,
+		engineForce = 4350,
 		maxSpeed = 85f,
 		engineLoudness = 85,
 		engineQuality = 76,
@@ -23166,6 +23310,7 @@ module Base
 		template = F3502TruckBedAddons,
         template = F3502TruckBedCover,
 		template = F3502Gunrack,
+        template = F3502Visor,
 		template = Brake,
 
 		part Brake*
@@ -23204,10 +23349,31 @@ module Base
 		template = Headlight,
         template = F3502Windshields,
 		template = F3502Windows,
-        template = F3502Collision,
-
         template = DAMNglobal,
 		template = DAMN93fordF350pd,
+
+        useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 0.5544 0.0000,
+			extents = 1.9556 0.8222 6.4000,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 1.2444 0.4295,
+			extents = 1.6222 0.6222 1.6444,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 1.1444 1.3590,
+			extents = 1.6222 0.7778 0.3333,
+			rotate = -38.0000 0.0000 0.0000,
+		}
 
 		attachment trailer
 		{
@@ -23701,7 +23867,7 @@ module Base
 
 			position outside
 			{
-				offset = 1.2316 -0.4737 -0.9368,
+				offset = -1.2316 -0.4737 -0.9368,
 				rotate = 0.0000 0.0000 0.0000,
 			}
 		}
@@ -23721,7 +23887,7 @@ module Base
 
 			position outside
 			{
-				offset = -1.2316 -0.4737 -0.9158,
+				offset = 1.2316 -0.4737 -0.9158,
 				rotate = 0.0000 0.0000 0.0000,
 			}
 		}
@@ -23868,8 +24034,7 @@ module Base
 		template = MINI69Seats,
 		template = MINI69EngineDoorIJ,
 		template = MINI69TrunkDoor,
-		template = MINI69Windows,
-		template = MINI69Windshields,
+		
 		template = MINI69Doors,
 		template = MINI69Armor,
 		template = MINI69Roofrack,
@@ -23943,6 +24108,10 @@ module Base
 		}
 
 		template = Headlight,
+        template = MINI69Windows,
+		template = MINI69Windshields,
+        template = DAMNglobal,
+        template = DAMN69miniIJ,
 
         useChassisPhysicsCollision = false,
 
@@ -28838,4 +29007,866 @@ module Base
 		}
 	}
 
+	vehicle 96lancerEVOTakahashi
+	{
+		mechanicType = 3,
+		offRoadEfficiency = 0.99,
+		engineRepairLevel = 4,
+		playerDamageProtection = 1.2,
+		engineRPMType = firebird,
+
+		model
+		{
+			file = 96lancerEVOBase,
+			scale = 0.9000,
+			offset = 0.0000 0.4000 0.0000,
+		}
+
+		spawnOffsetY = 0,
+
+		skin
+		{
+			texture = Vehicles/Vehicles_96lancerEVO_Shell_Takahashi,
+		}
+
+		textureRust = Vehicles/Vehicles_96lancerEVO_Rust,
+		textureMask = Vehicles/Vehicles_96lancerEVO_Mask,
+		textureLights = Vehicles/Vehicles_96lancerEVO_Lights,
+		textureDamage1Shell = Vehicles/Vehicles_96lancerEVO_Damage1,
+		textureDamage2Shell = Vehicles/Vehicles_96lancerEVO_Damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_96lancerEVO_Blood,
+		textureDamage2Overlay = Vehicles/Vehicles_96lancerEVO_Blood,
+		textureShadow = Vehicles/Vehicles_96lancerEVO_Shadow,
+
+		sound
+		{
+			engine = VehicleEngineSportsCar,
+			engineStart = VehicleEngineSportsCar,
+			engineTurnOff = VehicleEngineSportsCar,
+			horn = VehicleHornSportsCar,
+			ignitionFail = VehicleIgnitionFailSportsCar,
+		}
+
+		extents = 1.8222 1.4444 4.3778,
+		mass = 690,
+		physicsChassisShape = 1.8222 1.4444 4.3778,
+		centerOfMassOffset = 0.0000 0.7222 0.0000,
+		shadowExtents = 1.8355 4.4125,
+		shadowOffset = 0.0000 -0.0121,
+		engineForce = 5405,
+		maxSpeed = 120f,
+		gearRatioCount = 5,
+		gearRatioR = 4.54,
+		gearRatio1 = 4.12,
+		gearRatio2 = 2.42,
+		gearRatio3 = 1.58,
+		gearRatio4 = 1.31,
+		gearRatio5 = 0.78,
+		engineLoudness = 85,
+		engineQuality = 88,
+		brakingForce = 85,
+		stoppingMovementForce = 3.0f,
+		rollInfluence = 0.90f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 39,
+		suspensionCompression = 3.83,
+		suspensionDamping = 2.88,
+		maxSuspensionTravelCm = 13,
+		suspensionRestLength = 0.3,
+		wheelFriction = 1.75f,
+		frontEndHealth = 250,
+		rearEndHealth = 150,
+		seats = 4,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 0.7556 -0.3889 1.3444,
+			radius = 0.32f,
+			width = 0.19f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -0.7556 -0.3889 1.3444,
+			radius = 0.32f,
+			width = 0.19f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 0.7556 -0.3889 -1.2778,
+			radius = 0.32f,
+			width = 0.19f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -0.7556 -0.3889 -1.2778,
+			radius = 0.32f,
+			width = 0.19f,
+		}
+
+		template = PassengerSeat4,
+
+		passenger FrontLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = 0.4111 -0.1000 -0.0222,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.1778 -0.7333 -0.1222,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontLeft,
+			}
+		}
+
+		passenger FrontRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = -0.4111 -0.1000 -0.0222,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.1667 -0.7333 -0.1111,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontRight,
+			}
+		}
+
+		passenger RearLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = 0.4556 -0.1000 -1.0444,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.2000 -0.7222 -1.1333,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatRearLeft,
+			}
+		}
+
+		passenger RearRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = -0.4556 -0.1000 -1.0333,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.1889 -0.6667 -1.1000,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatRearRight,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 0.0000 2.6333 1.5778 0.7778,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.0000 -2.8000 1.5333 1.1111,
+		}
+
+		area Roofrack
+		{
+			xywh = 0.0000 -0.1000 3.0889 1.6222,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 1.3000 0.3444 0.7778 0.9556,
+		}
+
+		area SeatFrontRight
+		{
+			xywh = -1.3000 0.3444 0.7778 0.9556,
+		}
+
+		area SeatRearRight
+		{
+			xywh = -1.3000 -0.6000 0.7778 0.9333,
+		}
+
+		area SeatRearLeft
+		{
+			xywh = 1.3000 -0.6000 0.7778 0.9333,
+		}
+
+		area GasTank
+		{
+			xywh = -1.3000 -1.6667 0.7778 0.7778,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.3889 1.3444 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.3889 1.3444 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.3889 -1.3778 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.3889 -1.3778 0.4222 0.4222,
+		}
+
+		template = EVO4Tires,
+		template = EVO4Seats,
+		template = EVO4Bumpers,
+		template = EVO4EngineDoor,
+		template = EVO4TrunkDoor,
+		template = EVO4TrunkCompartment,
+		template = EVO4Doors,
+		template = EVO4Armor,
+		template = EVO4SpareTire,
+		template = EVO4Roofracks,
+		template = EVO4Spoiler,
+		template = EVO4Sideskirts,
+
+		part GloveBox
+		{
+			area = SeatFrontRight,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			model EVO4int
+			{
+				file = 96lancerEVOInterior,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			model EVO4intsYM
+			{
+				file = 96lancerEVOInteriorSym,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = GasTank,
+
+		part GasTank
+		{
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model TUO04tisbat
+			{
+				file = 96lancerEVOTISBattery,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		template = Engine,
+		template = Muffler,
+
+		part Muffler
+		{
+			model muffythemuffer
+			{
+				file = 96lancerEVOExhaust,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio,
+		template = Headlight,
+		template = EVO4Windows,
+		template = EVO4Windshields,
+        useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 0.3394 -0.4778,
+			extents = 1.7111 0.6889 3.3778,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.9333 -0.4506,
+			extents = 1.4222 0.5778 1.1111,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.7111 0.5498,
+			extents = 1.4222 0.5333 1.2444,
+			rotate = 26.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.2611 1.6889,
+			extents = 1.7111 0.5333 0.9556,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.4357 1.6000,
+			extents = 1.7111 0.3778 1.0667,
+			rotate = 10.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.7819 -1.3333,
+			extents = 1.4222 0.4889 0.9778,
+			rotate = -27.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.7848 -1.8667,
+			extents = 1.7111 0.2000 0.6000,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.2000 -2.2667,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.2000 2.3111,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
+	vehicle 92nissanGTRAlek
+	{
+		mechanicType = 3,
+		offRoadEfficiency = 0.75,
+		engineRepairLevel = 6,
+		playerDamageProtection = 0.9,
+		engineRPMType = firebird,
+
+		model
+		{
+			file = 92nissanGTRBase,
+			scale = 0.9000,
+			offset = 0.0000 0.4889 0.0000,
+		}
+
+		skin
+		{
+			texture = Vehicles/Vehicles_92nissanGTR_Shell_Alek,
+		}
+
+		textureRust = Vehicles/92nissanGTR_rust,
+		textureMask = Vehicles/92nissanGTR_mask,
+		textureLights = Vehicles/92nissanGTR_lights,
+		textureDamage1Shell = Vehicles/92nissanGTR_damage1,
+		textureDamage2Shell = Vehicles/92nissanGTR_damage2,
+		textureDamage1Overlay = Vehicles/92nissanGTR_blood,
+		textureDamage2Overlay = Vehicles/92nissanGTR_blood,
+		textureShadow = Vehicles/92nissanGTR_shadow,
+
+		sound
+		{
+			engine = VehicleEngineSportsCar,
+			engineStart = VehicleEngineSportsCar,
+			engineTurnOff = VehicleEngineSportsCar,
+			horn = VehicleHornSportsCar,
+			ignitionFail = VehicleIgnitionFailSportsCar,
+		}
+
+		extents = 1.7778 1.1333 4.4889,
+		mass = 700,
+		physicsChassisShape = 1.7778 1.1333 4.4889,
+		centerOfMassOffset = 0.0000 0.5778 0.1000,
+		shadowExtents = 1.9096 4.4816,
+		shadowOffset = -0.0032 0.0968,
+		engineForce = 6650,
+		maxSpeed = 130f,
+		gearRatioCount = 5,
+		gearRatioR = 4.5,
+		gearRatio1 = 4.10,
+		gearRatio2 = 2.40,
+		gearRatio3 = 1.60,
+		gearRatio4 = 1.30,
+		gearRatio5 = 0.79,
+		engineLoudness = 100,
+		engineQuality = 90,
+		brakingForce = 55,
+		stoppingMovementForce = 2.5f,
+		rollInfluence = 0.85f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 55,
+		suspensionCompression = 4.83,
+		suspensionDamping = 3.88,
+		maxSuspensionTravelCm = 14,
+		suspensionRestLength = 0.20f,
+		wheelFriction = 1.5f,
+		frontEndHealth = 155,
+		rearEndHealth = 135,
+		seats = 4,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 0.7111 -0.4333 1.3667,
+			radius = 0.30f,
+			width = 0.24f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -0.7111 -0.4333 1.3667,
+			radius = 0.30f,
+			width = 0.24f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 0.7111 -0.4333 -1.2111,
+			radius = 0.30f,
+			width = 0.24f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -0.7111 -0.4333 -1.2111,
+			radius = 0.30f,
+			width = 0.24f,
+		}
+
+		template = PassengerSeat4,
+
+		passenger FrontLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = 0.3556 -0.2333 -0.1000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.2000 -0.7556 -0.5889,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontLeft,
+			}
+		}
+
+		passenger FrontRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = -0.3556 -0.2333 -0.1000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.2000 -0.7333 -0.4222,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontRight,
+			}
+		}
+
+		passenger RearLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+			door = DoorFrontLeft,
+			area = SeatFrontLeft,
+
+			position inside
+			{
+				offset = 0.3556 -0.2889 -0.7667,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.2000 -0.7556 -0.5889,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontLeft,
+			}
+		}
+
+		passenger RearRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+			door = DoorFrontRight,
+			area = SeatFrontRight,
+
+			position inside
+			{
+				offset = -0.3556 -0.2889 -0.7667,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.2000 -0.7333 -0.4222,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontRight,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 0.0000 2.7333 1.4889 0.7778,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.0000 -2.4778 1.4889 0.6667,
+		}
+
+		area Roofrack
+		{
+			xywh = 0.0000 -0.2556 3.1333 1.9556,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 1.2778 0.1000 0.7778 1.0000,
+		}
+
+		area SeatFrontRight
+		{
+			xywh = -1.2778 0.1000 0.7778 1.0000,
+		}
+
+		area GasTank
+		{
+			xywh = -1.2111 -1.6000 0.4222 0.4222,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.2111 1.3778 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.2111 1.3778 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.2111 -1.2000 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.2111 -1.2000 0.4222 0.4222,
+		}
+
+		template = R32TrunkCompartment,
+		
+		template = R32Seats,
+		template = R32BumpersFront,
+		template = R32BumpersRear,
+		template = R32Doors,
+		template = R32EngineDoor,
+		template = R32TrunkDoor,
+		template = R32Armor,
+		template = R32Sideskirts,
+		template = R32Spoilers,
+		template = R32SpareTires,
+		template = R32Roofrack,
+
+		part GloveBox
+		{
+			model InteriorR32C
+			{
+				file = 92nissanGTRinteriorCommon,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			model InteriorR32
+			{
+				file = 92nissanGTRinteriorRef,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			area = SeatFrontRight,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = GasTank,
+
+		part GasTank
+		{
+			install
+			{
+				skills = Mechanics:7,
+				recipes = Advanced Mechanics,
+			}
+
+			uninstall
+			{
+				skills = Mechanics:7,
+				recipes = Advanced Mechanics,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model R32BatteryTIS
+			{
+				file = 92nissanGTRbattery,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+				scale = 1.0,
+			}
+		}
+
+		template = Engine,
+		template = R32Mufflers,
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = R32Tires,
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Advanced Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Advanced Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Advanced Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Advanced Mechanics,
+			}
+		}
+
+		template = Radio,
+
+		part Radio
+		{
+			model R32radio
+			{
+				file = 92nissanGTRradio,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+				scale = 1.0,
+			}
+		}
+
+		template = Headlight,
+        template = R32Windows,
+		template = R32WindshieldsRef,
+        template = DAMNglobal,
+		template = DAMN92nissanGTRlhd,
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.2222 -2.3222,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.1222 2.5333,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
 }
