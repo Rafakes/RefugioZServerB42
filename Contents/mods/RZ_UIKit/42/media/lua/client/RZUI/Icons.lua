@@ -50,6 +50,11 @@ end
 function I.draw(ui, name, x, y, size, color, alphaMul)
     local tex = I.get(name, size)
     if not tex then return false end
+    -- Janela recolhida: o jogo esconde texto e retangulos do conteudo, mas nao texturas. Sem
+    -- este corte os icones do corpo ficavam soltos na tela. Na barra de titulo seguem visiveis.
+    if ui.isCollapsed and ui.titleBarHeight and (y < 0 or y + size > ui:titleBarHeight()) then
+        return false
+    end
     local a, r, g, b = RZUI.Draw.comps(color or "text", alphaMul)
     ui:drawTextureScaled(tex, x, y, size, size, a, r, g, b)
     return true

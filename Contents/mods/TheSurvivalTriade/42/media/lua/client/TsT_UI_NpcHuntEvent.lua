@@ -336,6 +336,9 @@ end
 -- Body drawn by TsT_UI_EventInfo.lua (compact cards shared by every event).
 function TsT_NpcHuntInfo:render()
     S.WindowBase.render(self)
+    -- Janela recolhida (sem o alfinete, mouse fora): o jogo para de desenhar texto e
+    -- retangulos, mas nao as texturas, e os icones dos cartoes ficavam soltos na tela.
+    if self.isCollapsed then return end
     local st = HuntState
     local y = E.top(self)
 
