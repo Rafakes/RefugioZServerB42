@@ -1,0 +1,19 @@
+{
+  "UI_RZGaleria_Titulo": "Pintura",
+  "UI_RZGaleria_Pincel": "Pincel",
+  "UI_RZGaleria_Borracha": "Borracha (o botão direito também apaga)",
+  "UI_RZGaleria_Balde": "Balde de tinta",
+  "UI_RZGaleria_ContaGotas": "Conta-gotas: pega a cor de um pixel",
+  "UI_RZGaleria_Desfazer": "Desfazer",
+  "UI_RZGaleria_Grade": "Mostrar ou esconder a grade",
+  "UI_RZGaleria_Limpar": "Limpar a tela",
+  "UI_RZGaleria_Cores": "Cores",
+  "UI_RZGaleria_DicaDireito": "Botão direito apaga",
+  "UI_RZGaleria_NomeObra": "Título da obra",
+  "UI_RZGaleria_Salvar": "Salvar",
+  "UI_RZGaleria_Cancelar": "Cancelar",
+  "UI_RZGaleria_Descartar": "Descartar?",
+  "UI_RZGaleria_Erro": "Desenho inválido (%1)",
+  "UI_RZGaleria_Debug_Menu": "[DEBUG] RZ Galeria: pintar",
+  "UI_RZGaleria_Debug_Salvo": "Rascunho salvo (%1 bytes)"
+}

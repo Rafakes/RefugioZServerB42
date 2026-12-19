@@ -1,6 +1,6 @@
 # Ícones do kit
 
-82 ícones planos e brancos (tingidos pela cor do token), em `media/ui/RZUI/icons/<nome>_16.png` e `_24.png`. Arte original gerada por `scripts/gen_ui_icons.py` (grade de 24 unidades, traço de 2, pontas redondas). Para ver todos: `python scripts/gen_ui_icons.py --sheet folha.png`.
+95 ícones planos e brancos (tingidos pela cor do token), em `media/ui/RZUI/icons/<nome>_16.png` e `_24.png`. Arte original gerada por `scripts/gen_ui_icons.py` (grade de 24 unidades, traço de 2, pontas redondas). Para ver todos: `python scripts/gen_ui_icons.py --sheet folha.png`.
 
 Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ausente = nada é desenhado (nunca erro).
 
@@ -19,6 +19,7 @@ Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ause
 | Eventos | `gift` `calendar` `megaphone` `ticket` | recompensa/resgate, calendário, anúncios/atualizações, voucher |
 | Personagem | `shield` `thermometer` `chart` `scale` `dna` `scissors` `razor` `book` `axe` `skull` `hourglass` `tooth` `claw` `flame` | abas (proteção, temperatura, habilidades), rótulos de informações (peso, traços, cabelo, barba, receitas), cartões (arma favorita, zumbis mortos, tempo de sobrevivência), mordida/arranhão, calor do corpo |
 | Categorias de habilidade | `run` `sword` `crosshair` `hammer` `leaf` `dumbbell` | agilidade, combate, armas de fogo, fabricação, sobrevivência, físico (também condicionamento) |
+| Pintura | `brush` `eraser` `bucket` `picker` `undo` `grid` | editor de pixels (RZ_Galeria): pincel, borracha, balde, conta-gotas, desfazer, grade; `undo` serve para qualquer "desfazer" |
 | Animais | `paw` `bottle` `egg` `milk` `wool` `male` `female` | ficha do animal (RZ_AnimalInfo): entrada/aba, gestação e fertilidade, ovos, leite, lã, sexo |
 
 ## Regras de uso

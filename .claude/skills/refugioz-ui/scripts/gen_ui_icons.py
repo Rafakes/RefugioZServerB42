@@ -418,6 +418,36 @@ def female(c):
     c.line([(8.5, 18.2), (15.5, 18.2)])
 
 
+def brush(c):
+    c.line([(20, 4), (13, 11)], 2.2)
+    c.line([(12, 9.5), (15, 12.5)], 2.4)
+    c.poly([(11, 11), (13, 13), (11, 18), (7.5, 20), (4, 20.5), (4.5, 17), (6.5, 13.5)])
+def eraser(c):
+    c.line([(9.5, 20), (3.5, 14), (13, 4.5), (19.5, 11), (10.5, 20), (9.5, 20)])
+    c.poly([(3.5, 14), (8.25, 9.25), (14.75, 15.75), (10.5, 20), (9.5, 20)])
+    c.line([(13, 20), (20.5, 20)])
+def bucket(c):
+    c.line([(4.5, 9), (15.5, 9), (14, 20.5), (6, 20.5), (4.5, 9)])
+    c.arc((10, 9), 5, 180, 360, 1.8)
+    c.poly([(5.2, 13), (14.8, 13), (14, 20.5), (6, 20.5)])
+    c.dot((19.5, 17.5), 1.9); c.poly([(19.5, 12.5), (17.7, 16.8), (21.3, 16.8)])
+def picker(c):
+    c.line([(4.5, 19.5), (13, 11)], 2.0)
+    c.line([(10, 8), (16, 14)], 2.4)
+    c.dot((17, 7), 3.8)
+    c.dot((4.5, 19.5), 1.3)
+def undo(c):
+    c.line([(6, 9), (15, 9)])
+    c.arc((15, 14), 5, 270, 450)
+    c.line([(15, 19), (8, 19)])
+    arrow_head(c, (2.8, 9), (-1, 0), 3.4)
+def grid(c):
+    c.rrect(3.5, 3.5, 20.5, 20.5, 2.2, w=2)
+    for v in (9.2, 14.8):
+        c.line([(v, 4.5), (v, 19.5)], 1.6)
+        c.line([(4.5, v), (19.5, v)], 1.6)
+
+
 ICONS = {
     "close": close, "minus": minus, "plus": plus, "check": check, "info": info, "warning": warning,
     "search": search, "filter": filt, "sort": sort, "refresh": refresh, "edit": edit, "trash": trash,
@@ -436,6 +466,7 @@ ICONS = {
     "hammer": hammer, "crosshair": crosshair, "leaf": leaf, "dumbbell": dumbbell, "tooth": tooth, "claw": claw,
     "flame": flame, "chart": chart,
     "paw": paw, "bottle": bottle, "egg": egg, "milk": milk, "wool": wool, "male": male, "female": female,
+    "brush": brush, "eraser": eraser, "bucket": bucket, "picker": picker, "undo": undo, "grid": grid,
 }
 SIZES = (16, 24)
 

@@ -1,0 +1,13 @@
+name=RZ - Galeria
+id=RZ_Galeria
+description=O jogador pinta o proprio quadro, pixel a pixel, numa tela em branco.
+description=Etapa 1 (teste): janela de pintura 32x32 com paleta de 16 cores, pincel, borracha,
+description=balde, conta-gotas, desfazer e limpar. Abre so em modo debug ou para admin
+description=(clique direito no chao > [DEBUG] RZ Galeria: pintar). Requer RZ_UIKit.
+author=Refugio Z
+tags=Build 42,Multiplayer,UI
+pzversion=42
+versionMin=42.13.0
+modversion=0.1.0
+require=RZ_UIKit
+category=gameplay

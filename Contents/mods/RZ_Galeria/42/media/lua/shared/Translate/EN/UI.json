@@ -1,0 +1,19 @@
+{
+  "UI_RZGaleria_Titulo": "Painting",
+  "UI_RZGaleria_Pincel": "Brush",
+  "UI_RZGaleria_Borracha": "Eraser (right click also erases)",
+  "UI_RZGaleria_Balde": "Paint bucket",
+  "UI_RZGaleria_ContaGotas": "Color picker: takes the color of a pixel",
+  "UI_RZGaleria_Desfazer": "Undo",
+  "UI_RZGaleria_Grade": "Show or hide the grid",
+  "UI_RZGaleria_Limpar": "Clear the canvas",
+  "UI_RZGaleria_Cores": "Colors",
+  "UI_RZGaleria_DicaDireito": "Right click erases",
+  "UI_RZGaleria_NomeObra": "Artwork title",
+  "UI_RZGaleria_Salvar": "Save",
+  "UI_RZGaleria_Cancelar": "Cancel",
+  "UI_RZGaleria_Descartar": "Discard?",
+  "UI_RZGaleria_Erro": "Invalid drawing (%1)",
+  "UI_RZGaleria_Debug_Menu": "[DEBUG] RZ Galeria: paint",
+  "UI_RZGaleria_Debug_Salvo": "Draft saved (%1 bytes)"
+}
