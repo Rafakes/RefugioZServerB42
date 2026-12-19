@@ -217,6 +217,22 @@ option ZonesRefugioZOutposts.ProtectFloorItems
     translation = ZRZ_Outposts_ProtectFloorItems,
 }
 
+option ZonesRefugioZOutposts.OwnerCanBuild
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_OwnerCanBuild,
+}
+
+option ZonesRefugioZOutposts.BlockOutsiderBuilding
+{
+    type = boolean,
+    default = true,
+    page = ZonesRefugioZOutposts,
+    translation = ZRZ_Outposts_BlockOutsiderBuilding,
+}
+
 option ZonesRefugioZOutposts.FreeFloorItems
 {
     type = string,

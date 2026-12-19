@@ -271,8 +271,54 @@ end
 -- Scanning
 -- ========================================================
 
+-- Cheap first pass: list the square's containers without any gate. Almost
+-- every square has none, and the gates below (safehouse lookup, player-built
+-- check, zone resolve) are the expensive part, so they only run for squares
+-- that actually hold a container. Runs inside the caller's pcall.
+local function collectSquareContainers(square)
+    local objs = square:getObjects()
+    if not objs then return nil end
+    local n = objs:size()
+    if n <= 0 then return nil end
+    local found = nil
+    for i = 0, n - 1 do
+        local obj = objs:get(i)
+        if obj then
+            local added = false
+            if obj.getContainerCount and obj.getContainerByIndex then
+                local count = obj:getContainerCount()
+                if count and count > 0 then
+                    for ci = 0, count - 1 do
+                        local c = obj:getContainerByIndex(ci)
+                        if c then
+                            found = found or {}
+                            found[#found + 1] = { obj = obj, objIndex = i, container = c, index = ci }
+                            added = true
+                        end
+                    end
+                end
+            end
+            if not added and obj.getContainer then
+                local c = obj:getContainer()
+                if c then
+                    found = found or {}
+                    found[#found + 1] = { obj = obj, objIndex = i, container = c, index = 0 }
+                end
+            end
+        end
+    end
+    return found
+end
+
 local function scanSquareForContainers(job, square)
     if not job or not square then return end
+    local okCollect, found = pcall(collectSquareContainers, square)
+    if not okCollect then
+        ZRZ.log("ERROR", "scanSquareForContainers failed: " .. tostring(found))
+        return
+    end
+    if not found then return end
+
     local rules = job.rules
     if rules.blockSafehouses and isSquareInSafehouse(square) then return end
     if rules.blockPlayerBuilt and isProbablyPlayerBuiltSquare(square) then return end
@@ -282,38 +328,16 @@ local function scanSquareForContainers(job, square)
     if effectiveZone ~= job.zoneRef then return end
 
     local ok, err = pcall(function()
-        local objs = square:getObjects()
-        if not objs then return end
-        for i = 0, objs:size() - 1 do
-            local obj = objs:get(i)
-            if obj then
-                local containers = {}
-                if obj.getContainerCount and obj.getContainerByIndex then
-                    local okCount, count = pcall(function() return obj:getContainerCount() end)
-                    if okCount and count and count > 0 then
-                        for ci = 0, count - 1 do
-                            local okC, c = pcall(function() return obj:getContainerByIndex(ci) end)
-                            if okC and c then containers[#containers + 1] = { container = c, index = ci } end
-                        end
-                    end
-                end
-                if #containers == 0 and obj.getContainer then
-                    local okC, c = pcall(function() return obj:getContainer() end)
-                    if okC and c then containers[#containers + 1] = { container = c, index = 0 } end
-                end
-
-                for _, entry in ipairs(containers) do
-                    local c = entry.container
-                    if shouldConsiderContainer(job, obj, c) then
-                        local key = containerKey(c)
-                        local progressKey = tostring(x) .. ":" .. tostring(y) .. ":" .. tostring(z) .. ":" .. tostring(i) .. ":" .. tostring(entry.index)
-                        local completed = job.completedContainers and job.completedContainers[progressKey] == true
-                        if key and not completed and not job.containerSeen[key] then
-                            job.containerSeen[key] = true
-                            job.containers[#job.containers + 1] = c
-                            job.containerProgressKeys[#job.containers] = progressKey
-                        end
-                    end
+        for _, entry in ipairs(found) do
+            local c = entry.container
+            if shouldConsiderContainer(job, entry.obj, c) then
+                local key = containerKey(c)
+                local progressKey = tostring(x) .. ":" .. tostring(y) .. ":" .. tostring(z) .. ":" .. tostring(entry.objIndex) .. ":" .. tostring(entry.index)
+                local completed = job.completedContainers and job.completedContainers[progressKey] == true
+                if key and not completed and not job.containerSeen[key] then
+                    job.containerSeen[key] = true
+                    job.containers[#job.containers + 1] = c
+                    job.containerProgressKeys[#job.containers] = progressKey
                 end
             end
         end

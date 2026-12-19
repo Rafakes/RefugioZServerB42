@@ -9,7 +9,13 @@
 --     com a sandbox ProtectFloorItems ligada (padrao: desligada) e menos os
 --     itens da sandbox FreeFloorItems (padrao: botijao de propano, que
 --     recarrega na bomba);
---   * destruir com marreta (ISDestroyStuffAction).
+--   * destruir com marreta (ISDestroyStuffAction);
+--   * construir (paredes, pisos, moveis de carpintaria...), com a sandbox
+--     BlockOutsiderBuilding ligada (padrao: ligada).
+-- E a faccao dona (e a staff) pode construir, destruir e mexer em moveis
+-- dentro do proprio posto mesmo numa zona que proibe isso, com a sandbox
+-- OwnerCanBuild ligada (padrao: ligada): o posto entra na lista de excecoes
+-- das regras de zona (ZRZ.Protection.exceptions), como o comercio.
 -- Ficam livres para todos: o proprio inventario, largar itens no chao,
 -- veiculos (porta-malas etc.), corpos e as lojas/bombas do outpost.
 -- Outpost livre (sem dono) continua aberto para loot.
@@ -199,6 +205,72 @@ if ISMoveablesAction and ISMoveablesAction.isValid then
     end
 end
 
+-- Sandbox ZonesRefugioZOutposts.BlockOutsiderBuilding (padrao: sim). Ligada,
+-- quem nao e da faccao dona nao constroi dentro de um outpost com dono.
+function P.blockOutsiderBuilding()
+    local value = ZRZ.getSandboxOption and ZRZ.getSandboxOption("ZonesRefugioZOutposts", "BlockOutsiderBuilding")
+    return not (value == false or value == 0 or value == "false")
+end
+
+-- Sandbox ZonesRefugioZOutposts.OwnerCanBuild (padrao: sim). Ligada, a faccao
+-- dona ignora as regras de zona de construir/destruir/moveis no proprio posto.
+function P.ownerCanBuild()
+    local value = ZRZ.getSandboxOption and ZRZ.getSandboxOption("ZonesRefugioZOutposts", "OwnerCanBuild")
+    return not (value == false or value == 0 or value == "false")
+end
+
+local OWNER_KEYS = { noBuilding = true, noDestruction = true, noPickup = true, noPlacing = true, noScrap = true }
+
+--- Excecao das regras de zona: a faccao dona (e a staff) libera estas regras
+-- dentro do proprio outpost. fn(playerObj, x, y, z, key) -> true libera.
+function P.ownerException(playerObj, x, y, z, key)
+    if not OWNER_KEYS[key] or not P.ownerCanBuild() then return false end
+    if ZRZ.outpostsSandboxEnabled and ZRZ.outpostsSandboxEnabled() == false then return false end
+    local _, runtime = P.ownedOutpostAt(x, y, z)
+    if not runtime then return false end
+    return isStaff(playerObj) or isOwnerFaction(runtime)
+end
+
+ZRZ.Protection = ZRZ.Protection or {}
+ZRZ.Protection.exceptions = ZRZ.Protection.exceptions or {}
+table.insert(ZRZ.Protection.exceptions, P.ownerException)
+
+--- Construir neste tile? Bloqueia quem e de fora num outpost com dono.
+local function buildGuard(playerObj, square)
+    if not square or not P.blockOutsiderBuilding() then return true end
+    return guard(playerObj, square)
+end
+P.buildGuard = buildGuard
+
+local function installBuildHooks()
+    if ZRZ._outpostBuildHook then return end
+    if not (ISBuildingObject and ISBuildingObject.isValid) and not (ISBuildIsoEntity and ISBuildIsoEntity.isValid) then return end
+    ZRZ._outpostBuildHook = true
+    if ISBuildingObject and ISBuildingObject.isValid then
+        local oldIsValid = ISBuildingObject.isValid
+        function ISBuildingObject:isValid(square, ...)
+            if not buildGuard(getSpecificPlayer(self.player or 0), square) then return false end
+            return oldIsValid(self, square, ...)
+        end
+        local oldTryBuild = ISBuildingObject.tryBuild
+        if oldTryBuild then
+            function ISBuildingObject:tryBuild(x, y, z, ...)
+                local cell = getCell and getCell() or nil
+                local square = cell and cell:getGridSquare(x, y, z) or nil
+                if square and not buildGuard(getSpecificPlayer(self.player or 0), square) then return false end
+                return oldTryBuild(self, x, y, z, ...)
+            end
+        end
+    end
+    if ISBuildIsoEntity and ISBuildIsoEntity.isValid then
+        local oldIsValid = ISBuildIsoEntity.isValid
+        function ISBuildIsoEntity:isValid(square, ...)
+            if not buildGuard(getSpecificPlayer(self.player or 0), square) then return false end
+            return oldIsValid(self, square, ...)
+        end
+    end
+end
+
 local function installTransferHook()
     if ZRZ._outpostTransferHook or not ISInventoryTransferAction or not ISInventoryTransferAction.isValid then return end
     ZRZ._outpostTransferHook = true
@@ -244,8 +316,10 @@ end
 installTransferHook()
 installGrabHook()
 installDestroyHook()
+installBuildHooks()
 Events.OnGameStart.Add(function()
     installTransferHook()
     installGrabHook()
     installDestroyHook()
+    installBuildHooks()
 end)

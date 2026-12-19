@@ -343,9 +343,13 @@ local function onServerCommand(module, command, args)
             snapshot.summaryOutposts[id] = runtime
             snapshot.outposts[id] = mergeFields(snapshot.outposts[id], runtime)
         end
+        snapshot.factionSummary = type(args.factionSummary) == "table" and args.factionSummary or {}
+        snapshot.overviewAtMs = getTimestampMs and getTimestampMs() or 0
         snapshot.stateRevision = math.max(tonumber(snapshot.stateRevision) or 0, tonumber(args.stateRevision) or 0)
         snapshot.snapshotGeneration = (tonumber(snapshot.snapshotGeneration) or 0) + 1
         applyFactionPayload(args)
+        local listener = ZRZ.Outposts.Client.onPlayerOverview
+        if type(listener) == "function" then pcall(listener, snapshot) end
     elseif command == "factionRubyUpdate" then
         if args.hasPlayerFaction == false then
             snapshot.playerFactionId = nil

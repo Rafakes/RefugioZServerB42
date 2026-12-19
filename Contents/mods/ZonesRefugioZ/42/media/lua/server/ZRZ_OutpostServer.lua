@@ -1558,6 +1558,9 @@ local function sendPlayerOverview(player)
     local factionId, factionState = factionSnapshotForPlayer(player)
     local definitions = {}
     local outposts = {}
+    -- Numbers only the owning faction sees, for its "my outposts" summary.
+    -- Kept apart from outposts[]: public snapshots replace those runtimes.
+    local factionSummary = {}
     local fallbackFuelPrice = tonumber(ZRZ.getOutpostSandboxOptions().fuelPricePerLiter) or 0
     for id, definition in pairs(state.definitions or {}) do
         local runtime = state.outposts and state.outposts[id] or nil
@@ -1567,6 +1570,18 @@ local function sendPlayerOverview(player)
             definitions[id] = publicDefinitionSummary(definition, fallbackFuelPrice)
             outposts[id] = overviewRuntime(runtime)
         end
+        if owned then
+            local inventory = runtime.inventory or {}
+            factionSummary[id] = {
+                totalItems = math.max(0, math.floor(tonumber(inventory.totalItems) or 0)),
+                maxItems = math.max(0, math.floor(tonumber(inventory.maxItems) or 0)),
+                treasuryBalance = math.floor(tonumber(runtime.treasuryBalance) or 0),
+                treasuryEarned = math.floor(tonumber(runtime.treasuryEarned) or 0),
+                treasurySpentOnMaintenance = math.floor(tonumber(runtime.treasurySpentOnMaintenance) or 0),
+                autoMaintain = runtime.autoMaintain == true,
+                hasZombiesNearby = runtime.hasZombiesNearby == true,
+            }
+        end
     end
     H.sendOne(player, "playerOverview", {
         stateRevision = state.stateRevision,
@@ -1575,6 +1590,7 @@ local function sendPlayerOverview(player)
         hasPlayerFaction = factionId ~= nil,
         playerFactionId = factionId,
         playerFactionState = factionState,
+        factionSummary = factionSummary,
     })
 end
 

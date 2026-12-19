@@ -251,7 +251,7 @@ if ISBuildingObject then
         end
         local _, rules = protectionAt(x, y, z)
         if self.selectedSqDrop then
-            if rules and rules.noPlacing == true then
+            if rules and rules.noPlacing == true and not excepted(playerObj, x, y, z, "noPlacing") then
                 halo(playerObj, getText("UI_ZRZ_ProtectionSayNoPlacing"))
                 return false
             end
@@ -325,13 +325,14 @@ if ISMoveablesAction then
             return false
         end
         local _, rules = protectionAtSquare(square)
-        if rules and rules.noPlacing == true and self.mode == "place" then
+        local who = self.character
+        if rules and rules.noPlacing == true and self.mode == "place" and not exceptedAt(who, square, "noPlacing") then
             halo(self.character, getText("UI_ZRZ_ProtectionSayNoPlacing"))
             return false
-        elseif rules and rules.noPickup == true and self.mode == "pickup" then
+        elseif rules and rules.noPickup == true and self.mode == "pickup" and not exceptedAt(who, square, "noPickup") then
             halo(self.character, getText("UI_ZRZ_ProtectionSayNoPickup"))
             return false
-        elseif rules and rules.noScrap == true and self.mode == "scrap" then
+        elseif rules and rules.noScrap == true and self.mode == "scrap" and not exceptedAt(who, square, "noScrap") then
             halo(self.character, getText("UI_ZRZ_ProtectionSayNoScrap"))
             return false
         end

@@ -19,6 +19,13 @@ local S = ZRZ.Server
 
 local ACTIVE_CYCLE_VERSION = 1
 local PENDING_CREATE_RETRY_MS = 1000
+-- Chunks are only looked for around online players (the server only keeps
+-- chunks loaded near them), so the cost no longer grows with the zone's size.
+local PLAYER_CHUNK_RADIUS = 12
+-- Wall-clock cap for the square scan of one job in one tick, on top of
+-- LootSquaresPerTick; keeps the OnTick from eating the server frame.
+local SCAN_TIME_BUDGET_MS = 3
+local SCAN_TIME_CHECK_EVERY = 32
 
 local Jobs = {}
 local ZoneJob = {}
@@ -125,6 +132,7 @@ local function buildZoneChunkPlan(zone)
                 local minY = math.max(area.y1, worldY)
                 local maxY = math.min(area.y2, worldY + WORLD_CHUNK_SIZE - 1)
                 chunks[#chunks + 1] = {
+                    areaIndex = areaIndex,
                     key = tostring(areaIndex) .. ":" .. tostring(chunkX) .. ":" .. tostring(chunkY),
                     chunkX = chunkX, chunkY = chunkY,
                     minX = minX, maxX = maxX, minY = minY, maxY = maxY,
@@ -137,21 +145,43 @@ local function buildZoneChunkPlan(zone)
     return chunks
 end
 
-local function zoneHasLoadedSquares(zone)
-    local cell = getCell()
-    if not cell then return false end
-    for _, area in ipairs(zone.areas or {}) do
-        local minChunkX = math.floor(area.x1 / WORLD_CHUNK_SIZE)
-        local maxChunkX = math.floor(area.x2 / WORLD_CHUNK_SIZE)
-        local minChunkY = math.floor(area.y1 / WORLD_CHUNK_SIZE)
-        local maxChunkY = math.floor(area.y2 / WORLD_CHUNK_SIZE)
-        for chunkY = minChunkY, maxChunkY do
-            for chunkX = minChunkX, maxChunkX do
-                if getLoadedWorldChunk(cell, chunkX, chunkY) then return true end
+-- Calls fn(areaIndex, chunkX, chunkY) for every chunk of the zone's areas
+-- that lies within PLAYER_CHUNK_RADIUS of an online player; stops and
+-- returns true as soon as fn returns true.
+local function forEachZoneChunkNearPlayers(areas, fn)
+    if type(areas) ~= "table" or not getOnlinePlayers then return false end
+    local online = getOnlinePlayers()
+    if not online then return false end
+    local R = PLAYER_CHUNK_RADIUS
+    for i = 0, online:size() - 1 do
+        local p = online:get(i)
+        if p then
+            local pcx = math.floor(p:getX() / WORLD_CHUNK_SIZE)
+            local pcy = math.floor(p:getY() / WORLD_CHUNK_SIZE)
+            for areaIndex, area in ipairs(areas) do
+                local minCX = math.max(math.floor(area.x1 / WORLD_CHUNK_SIZE), pcx - R)
+                local maxCX = math.min(math.floor(area.x2 / WORLD_CHUNK_SIZE), pcx + R)
+                local minCY = math.max(math.floor(area.y1 / WORLD_CHUNK_SIZE), pcy - R)
+                local maxCY = math.min(math.floor(area.y2 / WORLD_CHUNK_SIZE), pcy + R)
+                if minCX <= maxCX and minCY <= maxCY then
+                    for cy = minCY, maxCY do
+                        for cx = minCX, maxCX do
+                            if fn(areaIndex, cx, cy) then return true end
+                        end
+                    end
+                end
             end
         end
     end
     return false
+end
+
+local function zoneHasLoadedSquares(zone)
+    local cell = getCell()
+    if not cell then return false end
+    return forEachZoneChunkNearPlayers(zone.areas, function(_, cx, cy)
+        return getLoadedWorldChunk(cell, cx, cy) ~= nil
+    end)
 end
 H.zoneHasLoadedSquares = zoneHasLoadedSquares
 
@@ -179,6 +209,14 @@ local function initZoneScan(job, cycle)
             validProcessed[chunk.key] = true
             processedCount = processedCount + 1
         end
+    end
+    job.chunkGrid = {}
+    for _, chunk in ipairs(job.chunks) do
+        local byArea = job.chunkGrid[chunk.areaIndex]
+        if not byArea then byArea = {}; job.chunkGrid[chunk.areaIndex] = byArea end
+        local row = byArea[chunk.chunkY]
+        if not row then row = {}; byArea[chunk.chunkY] = row end
+        row[chunk.chunkX] = chunk
     end
     cycle.processedChunks = validProcessed
     cycle.chunksProcessed = processedCount
@@ -233,40 +271,55 @@ local function resetChunkWorkingState(job)
     job.refillIdx = 1
 end
 
+local function findPendingLoadedChunk(job, cell)
+    local grid = job.chunkGrid
+    if not grid then return nil, nil end
+    local hit, hitLoaded = nil, nil
+    forEachZoneChunkNearPlayers(job.zoneRef and job.zoneRef.areas, function(areaIndex, cx, cy)
+        local byArea = grid[areaIndex]
+        local row = byArea and byArea[cy]
+        local chunk = row and row[cx]
+        if not chunk or chunk.status ~= "PENDING" then return false end
+        local loaded = getLoadedWorldChunk(cell, cx, cy)
+        if not loaded then return false end
+        hit, hitLoaded = chunk, loaded
+        return true
+    end)
+    return hit, hitLoaded
+end
+
 local function startNextLoadedChunk(job)
     local cell = getCell()
     if not cell then return false end
-    for _, chunk in ipairs(job.chunks or {}) do
-        if chunk.status == "PENDING" and getLoadedWorldChunk(cell, chunk.chunkX, chunk.chunkY) then
-            chunk.status = "SCANNING"
-            job.currentChunk = chunk
-            job.containers = {}
-            job.containerSeen = {}
-            job.containerProgressKeys = {}
-            job.refillIdx = 1
+    local chunk, loadedChunk = findPendingLoadedChunk(job, cell)
+    if chunk then
+        chunk.status = "SCANNING"
+        job.currentChunk = chunk
+        job.containers = {}
+        job.containerSeen = {}
+        job.containerProgressKeys = {}
+        job.refillIdx = 1
 
-            local cycle = job.cycleRef
-            cycle.completedContainersByChunk = cycle.completedContainersByChunk or {}
-            cycle.completedContainersByChunk[chunk.key] = cycle.completedContainersByChunk[chunk.key] or {}
-            cycle.activeChunkKey = chunk.key
-            job.completedContainers = cycle.completedContainersByChunk[chunk.key]
+        local cycle = job.cycleRef
+        cycle.completedContainersByChunk = cycle.completedContainersByChunk or {}
+        cycle.completedContainersByChunk[chunk.key] = cycle.completedContainersByChunk[chunk.key] or {}
+        cycle.activeChunkKey = chunk.key
+        job.completedContainers = cycle.completedContainersByChunk[chunk.key]
 
-            local loadedChunk = getLoadedWorldChunk(cell, chunk.chunkX, chunk.chunkY)
-            local scanMinZ, scanMaxZ = getChunkScanZBounds(chunk, loadedChunk)
-            if scanMinZ > scanMaxZ then
-                job.scan = nil
-                job.phase = "REFILL_CHUNK"
-                return true
-            end
-            job.scan = {
-                x = chunk.minX, y = chunk.minY, z = scanMinZ,
-                minX = chunk.minX, maxX = chunk.maxX,
-                minY = chunk.minY, maxY = chunk.maxY,
-                minZ = scanMinZ, maxZ = scanMaxZ,
-            }
-            job.phase = "SCAN_CHUNK"
+        local scanMinZ, scanMaxZ = getChunkScanZBounds(chunk, loadedChunk)
+        if scanMinZ > scanMaxZ then
+            job.scan = nil
+            job.phase = "REFILL_CHUNK"
             return true
         end
+        job.scan = {
+            x = chunk.minX, y = chunk.minY, z = scanMinZ,
+            minX = chunk.minX, maxX = chunk.maxX,
+            minY = chunk.minY, maxY = chunk.maxY,
+            minZ = scanMinZ, maxZ = scanMaxZ,
+        }
+        job.phase = "SCAN_CHUNK"
+        return true
     end
     return false
 end
@@ -292,10 +345,14 @@ local function doZoneScanTick(job, budgetSquares)
 
     local s = job.scan
     local processed = 0
+    local deadline = (getTimestampMs and getTimestampMs() or 0) + SCAN_TIME_BUDGET_MS
     while processed < budgetSquares do
         local square = cell:getGridSquare(s.x, s.y, s.z)
         if square then Core.scanSquareForContainers(job, square) end
         processed = processed + 1
+        if processed % SCAN_TIME_CHECK_EVERY == 0 and getTimestampMs and getTimestampMs() >= deadline then
+            budgetSquares = processed -- stop after advancing the cursor below
+        end
 
         s.x = s.x + 1
         if s.x > s.maxX then

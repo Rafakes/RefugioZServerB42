@@ -5,7 +5,9 @@ Carrega ZRZ_Shared + ZRZ_OutpostShared + client/ZRZ_OutpostProtection.lua REAIS 
 com stubs das acoes vanilla (moveis, transferencia, pegar do chao, marreta), e confere:
   dono e staff mexem; estranho e bloqueado em moveis, conteineres, chao e marreta;
   livres: proprio inventario, largar no chao, veiculo, corpo, fora da area, outpost sem dono,
-  sandbox desligado; outpost conhecido so pelo painel (snapshot.definitions) tambem protege.
+  sandbox desligado; outpost conhecido so pelo painel (snapshot.definitions) tambem protege;
+  chao so com ProtectFloorItems; estranho nao constroi (BlockOutsiderBuilding); a faccao dona
+  passa pelas regras de zona de construir/destruir/moveis no proprio posto (OwnerCanBuild).
 
 Requisitos: pip install lupa. Uso: python test_zrz_outpost_protection_offline.py
 """
@@ -74,6 +76,11 @@ local function action(name)
     return cls
 end
 action("ISMoveablesAction"); action("ISInventoryTransferAction"); action("ISGrabItemAction"); action("ISDestroyStuffAction")
+action("ISBuildingObject"); action("ISBuildIsoEntity")
+function ISBuildingObject.tryBuild(self, x, y, z) return true end
+__players = {}
+function getSpecificPlayer(i) return __players[i] end
+function getCell() return { getGridSquare = function(_, x, y, z) return mkSquare(x, y, z) end } end
 function newAct(cls, t) return setmetatable(t, cls) end
 ''')
 for f in ("shared/ZRZ_Shared.lua", "shared/ZRZ_Constants.lua", "shared/ZRZ_Geometry.lua",
@@ -132,6 +139,7 @@ check(as_stranger(tr % ("stranger", "{}", "mkContainer(inside)", "stranger:getIn
 check(as_stranger(tr % ("stranger", "{}", "stranger:getInventory()", "mkContainer(inside)")) is False,
       "estranho nao guarda no conteiner")
 check(run(tr % ("member", "{}", "mkContainer(inside)", "member:getInventory()")) is True, "membro tira do conteiner")
+run('SandboxVars.ZonesRefugioZOutposts.ProtectFloorItems = true')
 check(as_stranger(tr % ("stranger", "mkWorldItem(inside)", 'mkContainer(nil, "floor")', "stranger:getInventory()")) is False,
       "estranho nao pega do chao por transferencia")
 check(as_stranger(tr % ("stranger", "{}", "stranger:getInventory()", 'mkContainer(nil, "floor")')) is True,
@@ -145,9 +153,46 @@ grab = 'return ISGrabItemAction.isValid(newAct(ISGrabItemAction, { character = %
 check(as_stranger(grab % ("stranger", "inside")) is False, "estranho nao pega item do chao")
 check(run(grab % ("member", "inside")) is True, "membro pega item do chao")
 
+check(as_stranger(grab % ("stranger", "inside")) is False, "chao protegido com a opcao ligada")
+run('SandboxVars.ZonesRefugioZOutposts.ProtectFloorItems = nil')
+check(as_stranger(grab % ("stranger", "inside")) is True, "chao livre com a opcao desligada (padrao)")
+
 des = 'return ISDestroyStuffAction.isValid(newAct(ISDestroyStuffAction, { character = %s, item = { getSquare = function() return %s end } }))'
 check(as_stranger(des % ("stranger", "inside")) is False, "estranho nao usa marreta")
 check(run(des % ("member", "inside")) is True, "membro usa marreta")
+
+# Construir: quem e de fora nao constroi; dono e staff constroem
+bld = 'return ISBuildingObject.isValid(newAct(ISBuildingObject, { player = 0 }), %s)'
+iso = 'return ISBuildIsoEntity.isValid(newAct(ISBuildIsoEntity, { player = 0 }), %s)'
+tb = 'return ISBuildingObject.tryBuild(newAct(ISBuildingObject, { player = 0 }), 110, 110, 0)'
+run('__players[0] = member')
+check(run(bld % "inside") is True and run(iso % "inside") is True and run(tb) is True, "dono constroi no proprio posto")
+run('__players[0] = stranger')
+check(as_stranger(bld % "inside") is False, "estranho nao constroi (ISBuildingObject)")
+check(as_stranger(iso % "inside") is False, "estranho nao constroi (ISBuildIsoEntity)")
+check(as_stranger(tb) is False, "estranho nao constroi (tryBuild)")
+check(as_stranger(bld % "outside") is True and as_stranger(bld % "free") is True, "fora do posto ou posto livre: constroi")
+run('__players[0] = admin')
+check(as_stranger(iso % "inside") is True, "staff constroi")
+run('__players[0] = stranger; SandboxVars.ZonesRefugioZOutposts.BlockOutsiderBuilding = false')
+check(as_stranger(iso % "inside") is True, "opcao desligada: estranho constroi")
+run('SandboxVars.ZonesRefugioZOutposts.BlockOutsiderBuilding = nil')
+
+# Excecao nas regras de zona: dono libera construir/destruir/moveis no proprio posto
+exc = 'return ZonesRefugioZ.Outposts.Protection.ownerException(%s, %d, %d, 0, "%s")'
+check(run('local n = 0 for _, f in ipairs(ZonesRefugioZ.Protection.exceptions) do if f == ZonesRefugioZ.Outposts.Protection.ownerException then n = n + 1 end end return n') == 1,
+      "posto cadastrado uma vez nas excecoes de zona")
+for key in ("noBuilding", "noDestruction", "noPickup", "noPlacing", "noScrap"):
+    check(run(exc % ("member", 110, 110, key)) is True, "dono passa pela regra " + key)
+check(run(exc % ("member", 110, 110, "noSafehouse")) is False, "outras regras continuam valendo para o dono")
+check(as_stranger(exc % ("stranger", 110, 110, "noBuilding")) is False, "estranho nao ganha excecao")
+check(as_stranger(exc % ("admin", 110, 110, "noBuilding")) is True, "staff ganha excecao")
+check(run(exc % ("member", 150, 150, "noBuilding")) is False, "fora do posto nao ha excecao")
+check(run(exc % ("member", 305, 305, "noBuilding")) is False, "posto sem dono nao da excecao")
+check(run(exc % ("member", 205, 205, "noBuilding")) is False, "posto de outra faccao nao da excecao")
+run('SandboxVars.ZonesRefugioZOutposts.OwnerCanBuild = false')
+check(run(exc % ("member", 110, 110, "noBuilding")) is False, "opcao desligada: sem excecao")
+run('SandboxVars.ZonesRefugioZOutposts.OwnerCanBuild = nil')
 
 run('SandboxVars.ZonesRefugioZOutposts.OwnerOnlyInteraction = false')
 check(as_stranger(mov % ("stranger", "inside")) is True, "sandbox desligado libera")

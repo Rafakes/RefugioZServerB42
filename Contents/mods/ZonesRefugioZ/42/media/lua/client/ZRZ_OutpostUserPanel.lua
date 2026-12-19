@@ -1,78 +1,61 @@
--- Zones Refugio Z: "Informacoes dos Outposts", opened from the player's
--- user panel (the vanilla ISUserPanelUI).
+-- Zones Refugio Z: "Meus outposts", aberto pelo painel do jogador (o botao
+-- "Informacoes dos Outposts" do ISUserPanelUI, que fica no arquivo classico).
 --
--- A read-only look at the outposts of the player's faction plus the one the
--- player is standing in: state, level, generator and integrity. Same look as
--- the manager window (ZRZ_OutpostManager.lua, UI_PADRAO.md): vanilla
--- ISCollapsableWindow, 4 px grid, two fonts, one accent. Nothing here acts;
--- upkeep stays inside the outpost.
+-- Resumo da faccao no padrao do servidor (RZ_UIKit): totais no topo
+-- (OutCoin, postos, energia baixa, disputa, tesouro somado) e uma linha por
+-- posto com energia, horas restantes, gerador, estoque e tesouro. Os mais
+-- urgentes primeiro. So le: manutencao continua dentro do posto.
+--
+-- Tambem avisa, uma vez por sessao, quando um posto da faccao esta abaixo do
+-- limite de energia baixa do servidor (o mesmo do alerta do pager), mesmo
+-- para quem nao carrega o pager. O alerta com som do servidor nao muda.
+--
+-- Sem o kit ativo, ZRZ.Outposts.UserPanel.open continua abrindo a janela
+-- classica (ZRZ_OutpostUserPanelClassic.lua).
 
 if isServer() and not isClient() then return end
 
-require "ISUI/ISCollapsableWindow"
-require "ISUI/ISButton"
-require "ISUI/ISScrollingListBox"
 require "ZRZ_OutpostUI"
+require "ZRZ_OutpostClient"
+require "ZRZ_OutpostUserPanelClassic"
 
 local ZRZ = ZonesRefugioZ
 if ZRZ._outpostUserPanelLoaded then return end
 ZRZ._outpostUserPanelLoaded = true
 
-local D = ZRZ.OutpostUIData
+local Data = ZRZ.OutpostUIData
 
-ZRZ_OutpostQuickInfoPanel = ISCollapsableWindow:derive("ZRZ_OutpostQuickInfoPanel")
+ZRZ.Outposts = ZRZ.Outposts or {}
+ZRZ.Outposts.UserPanel = ZRZ.Outposts.UserPanel or {}
+ZRZ.Outposts.MyOutposts = ZRZ.Outposts.MyOutposts or {}
+local U = ZRZ.Outposts.MyOutposts
 
--- Layout constants (4 px grid) -- change here only.
-local FONT        = UIFont.Small
-local HGT         = getTextManager():getFontHeight(FONT)
-local FONT_HGT_SMALL = HGT
-local PAD         = 12
-local GAP         = 12
-local ICON        = 32
-local BAR_H       = 8
-local BTN_H       = 28
-local REFRESH_W   = 112
-local WIDTH       = 480
-local LIST_PAD    = 8
-local SCROLL_W    = 16
-local LIST_ROWS   = 4
-local REFRESH_MS  = 1000
-local UI_BORDER_SPACING = 10
-local BUTTON_HGT  = FONT_HGT_SMALL + 6
-
-local function roundUp4(v) return math.ceil(v / 4) * 4 end
-
-local LINE_H = roundUp4(HGT + 4)
-local ROW_H  = roundUp4(math.max(ICON + 16, 2 * HGT + 4 + BAR_H + 16))
-local LIST_H = ROW_H * LIST_ROWS
-
-local COL_TEXT   = { r = 1.0,  g = 1.0,  b = 1.0 }
-local COL_LABEL  = { r = 0.7,  g = 0.7,  b = 0.7 }
-local COL_OFF    = { r = 0.5,  g = 0.5,  b = 0.5 }
-local COL_BORDER = { r = 0.4,  g = 0.4,  b = 0.4 }
-local COL_ACCENT = { r = 0.95, g = 0.5,  b = 0.1 }
-local COL_GOOD   = { r = 0.45, g = 0.82, b = 0.45 }
-local COL_BAD    = { r = 0.9,  g = 0.2,  b = 0.2 }
-local BORDER     = { r = COL_BORDER.r, g = COL_BORDER.g, b = COL_BORDER.b, a = 1 }
-
-local GEN_TEXT = {
-    active = "UI_ZRZ_OPM_GenActive", nofuel = "UI_ZRZ_OPM_GenNoFuel", inactive = "UI_ZRZ_OPM_GenOff",
-}
-
-local ICON_PATH = "media/ui/ZonesRefugioZ/Manager/"
-local icons = {}
-local function icon(name)
-    if icons[name] == nil then
-        icons[name] = getTexture(ICON_PATH .. name .. ".png") or false
+local function tr(key, fallback, ...)
+    local params = { ... }
+    local text = getText and getText(key, unpack(params)) or key
+    if text == nil or text == key then
+        text = tostring(fallback or key)
+        for i, value in ipairs(params) do
+            text = string.gsub(text, "%%" .. i, function() return tostring(value) end)
+        end
     end
-    return icons[name] or nil
+    return text
 end
+U.tr = tr
 
--- --------------------------------------------------------------- helpers
-
-local function client()
-    return ZRZ.Outposts and ZRZ.Outposts.Client or nil
+local function kitActive()
+    local mods = getActivatedMods and getActivatedMods() or nil
+    if mods and mods.contains and not mods:contains("RZ_UIKit") then return false end
+    pcall(require, "RZUI/Window")
+    pcall(require, "RZUI/Button")
+    pcall(require, "RZUI/List")
+    pcall(require, "RZUI/Icons")
+    pcall(require, "RZUI/Toast")
+    return RZUI ~= nil and RZUI.Window ~= nil and RZUI.Button ~= nil and RZUI.List ~= nil and RZUI.Icons ~= nil
 end
+U.kitActive = kitActive
+
+local function client() return ZRZ.Outposts and ZRZ.Outposts.Client or nil end
 
 local function snapshot()
     local C = client()
@@ -83,469 +66,448 @@ local function requestOverview()
     local C = client()
     if C and C.sendRequest then C.sendRequest("requestPlayerOverview", {}) end
 end
+U.requestOverview = requestOverview
 
 local function num(value) return math.floor(tonumber(value) or 0) end
-local function hours(value) return string.format("%.1f", tonumber(value) or 0) end
-local function pct(value) return tostring(math.floor((tonumber(value) or 0) + 0.5)) .. "%" end
 
-local function textW(text)
-    return getTextManager():MeasureStringX(FONT, tostring(text or ""))
+local GEN_TEXT = {
+    active = { "UI_ZRZ_OPM_GenActive", "Ligado" },
+    nofuel = { "UI_ZRZ_OPM_GenNoFuel", "Sem combustivel" },
+    inactive = { "UI_ZRZ_OPM_GenOff", "Desligado" },
+}
+
+--- Separador de milhar com ponto (1234567 -> "1.234.567").
+function U.thousands(n)
+    local s = tostring(math.floor(math.abs(tonumber(n) or 0)))
+    local out = s:reverse():gsub("(%d%d%d)", "%1."):reverse()
+    if out:sub(1, 1) == "." then out = out:sub(2) end
+    if (tonumber(n) or 0) < 0 then out = "-" .. out end
+    return out
 end
 
--- Cut a string with "..." so it fits in maxWidth.
-local function fitText(text, maxWidth, font)
-    text = tostring(text or "")
-    font = font or FONT
-    if not maxWidth or maxWidth <= 0 then return "" end
-    local tm = getTextManager()
-    if tm:MeasureStringX(font, text) <= maxWidth then return text end
-    local ellipsisW = tm:MeasureStringX(font, "...")
-    if ellipsisW >= maxWidth then return "..." end
-    while #text > 1 and tm:MeasureStringX(font, text) + ellipsisW > maxWidth do
-        text = string.sub(text, 1, #text - 1)
-    end
-    return text .. "..."
+local function lowLimit(opts)
+    return tonumber(opts and opts.lowIntegrityAlertPercent) or 20
 end
 
--- The outposts of the player's faction, then the one the player stands in.
--- The server sends exactly these in the overview; the client only sorts them.
-local function collectVisibleOutposts(snap)
+--- Linhas do resumo (PURO sobre o snapshot): postos da faccao primeiro, os
+--- mais urgentes no topo (disputa, depois menos energia), e o posto onde o
+--- jogador esta (de outra faccao ou livre) no fim.
+function U.buildRows(snap, opts, here)
+    snap = snap or {}
     local definitions = snap.definitions or {}
     local runtimes = snap.outposts or {}
-    local playerFactionId = tostring(snap.playerFactionId or "")
-    local player = getPlayer()
+    local summary = snap.factionSummary or {}
+    local factionId = tostring(snap.playerFactionId or "")
+    local limit = lowLimit(opts)
     local rows, seen = {}, {}
-    local ownedCount, localCount = 0, 0
 
-    if playerFactionId ~= "" then
-        for outpostId, runtime in pairs(runtimes) do
-            if tostring(runtime and runtime.ownerFactionId or "") == playerFactionId then
-                rows[#rows + 1] = { outpostId = outpostId, definition = definitions[outpostId], runtime = runtime, owned = true }
-                seen[outpostId] = true
-                ownedCount = ownedCount + 1
-            end
-        end
+    local function add(id, mine)
+        local definition = definitions[id] or {}
+        local runtime = runtimes[id]
+        local extra = mine and summary[id] or nil
+        local owned = runtime ~= nil and runtime.status == "owned"
+        local percent = runtime and math.max(0, math.min(100, Data.degradationPercent(runtime))) or 0
+        local genState = tostring(runtime and runtime.lastSeenGeneratorState or "missing")
+        local adminPowered = runtime and runtime.generator and runtime.generator.adminPowered == true
+        local row = {
+            outpostId = tostring(id),
+            mine = mine,
+            name = tostring(definition.name or id),
+            typeId = tostring(definition.type or "base"),
+            center = definition.center,
+            owned = owned,
+            level = math.max(1, num(runtime and runtime.level or 1)),
+            percent = percent,
+            hoursLeft = runtime and Data.estimatedRealHoursLeft(runtime) or 0,
+            contest = runtime and runtime.contest and runtime.contest.open == true or false,
+            genOk = adminPowered or genState == "active",
+            genState = adminPowered and "admin" or genState,
+            totalItems = extra and num(extra.totalItems) or nil,
+            maxItems = extra and num(extra.maxItems) or nil,
+            treasury = extra and num(extra.treasuryBalance) or nil,
+            earned = extra and num(extra.treasuryEarned) or nil,
+            autoMaintain = extra and extra.autoMaintain == true or false,
+            zombies = extra and extra.hasZombiesNearby == true or false,
+        }
+        row.low = mine and owned and percent < limit
+        rows[#rows + 1] = row
+        seen[tostring(id)] = true
     end
 
-    if player then
-        local px, py, pz = player:getX(), player:getY(), player:getZ()
-        for outpostId, definition in pairs(definitions) do
-            if not seen[outpostId] and ZRZ.zoneContains(definition, px, py, pz) then
-                rows[#rows + 1] = { outpostId = outpostId, definition = definition, runtime = runtimes[outpostId], owned = false }
-                seen[outpostId] = true
-                localCount = localCount + 1
-            end
+    if factionId ~= "" then
+        for id, runtime in pairs(runtimes) do
+            if tostring(runtime and runtime.ownerFactionId or "") == factionId then add(id, true) end
         end
     end
-
     table.sort(rows, function(a, b)
-        if a.owned ~= b.owned then return a.owned end
-        return tostring(a.definition and a.definition.name or a.outpostId) < tostring(b.definition and b.definition.name or b.outpostId)
+        if a.contest ~= b.contest then return a.contest end
+        if math.abs(a.percent - b.percent) > 0.5 then return a.percent < b.percent end
+        return a.name < b.name
     end)
-    return rows, ownedCount, localCount
+    if here and not seen[tostring(here)] and definitions[here] then add(here, false) end
+    return rows
 end
 
--- Everything one list row draws, built outside render().
-local function buildRow(entry, listW)
-    local definition = entry.definition or {}
-    local runtime = entry.runtime
-    local outpostType = tostring(definition.type or "base")
-    local owned = runtime ~= nil and runtime.status == "owned"
-    local percent = runtime and math.max(0, math.min(100, D.degradationPercent(runtime))) or 0
-    local contestOpen = runtime and runtime.contest and runtime.contest.open == true
-
-    local row = { outpostId = entry.outpostId }
-    if runtime == nil then
-        row.status, row.statusCol, row.iconName = getText("UI_ZRZ_OPM_Loading"), COL_OFF, outpostType .. "_free"
-    elseif not owned then
-        row.status, row.statusCol, row.iconName = getText("UI_ZRZ_OPM_StateFree"), COL_OFF, outpostType .. "_free"
-    elseif contestOpen then
-        row.status, row.statusCol, row.iconName = getText("UI_ZRZ_OPM_StateContest"), COL_BAD, outpostType .. "_danger"
-    elseif percent <= 40 then
-        row.status, row.statusCol, row.iconName = getText("UI_ZRZ_OPM_StateWarn"), COL_BAD, outpostType .. "_danger"
-    else
-        row.status, row.statusCol, row.iconName = getText("UI_ZRZ_OPM_StateSafe"), COL_ACCENT, outpostType .. "_active"
-    end
-    if icon(row.iconName) == nil then row.iconName = "base_active" end
-
-    local genState = tostring(runtime and runtime.lastSeenGeneratorState or "missing")
-    row.detail = getText("UI_ZRZ_OPI_RowDetail",
-        getText(entry.owned and "UI_ZRZ_OPI_SourceFaction" or "UI_ZRZ_OPI_SourceLocal"),
-        tostring(math.max(1, num(runtime and runtime.level or 1))),
-        getText((runtime and runtime.generator and runtime.generator.adminPowered == true and "UI_ZRZ_OPM_GenAdmin")
-            or GEN_TEXT[genState] or "UI_ZRZ_OPM_GenMissing"))
-    row.detailCol = (owned and genState ~= "active") and COL_BAD or COL_LABEL
-
-    row.integrityFrac = percent / 100
-    row.integrityText = getText("UI_ZRZ_OPM_IntegrityValue", pct(percent), hours(runtime and D.estimatedRealHoursLeft(runtime) or 0))
-    row.integrityCol = (not owned) and COL_OFF or (row.integrityFrac <= 0.2 and COL_BAD) or (row.integrityFrac > 0.66 and COL_GOOD) or COL_ACCENT
-
-    local textRoom = listW - SCROLL_W - LIST_PAD - ICON - GAP - LIST_PAD
-    row.name = fitText(definition.name or entry.outpostId or "Outpost", textRoom - textW(row.status) - GAP)
-    row.detail = fitText(row.detail, textRoom - textW(row.integrityText) - GAP)
-    return row
-end
-
--- ------------------------------------------------------------------ list
-
-local function drawOutpostRow(list, y, item)
-    local row = item.item
-    local w = list:getWidth() - SCROLL_W
-    local h = item.height
-    if list.mouseoverselected == item.index then
-        list:drawRect(0, y, w, h, 0.06, COL_TEXT.r, COL_TEXT.g, COL_TEXT.b)
-    end
-    if item.index > 1 then
-        list:drawRect(LIST_PAD, y, w - LIST_PAD * 2, 1, 0.5, COL_BORDER.r, COL_BORDER.g, COL_BORDER.b)
-    end
-
-    local tex = icon(row.iconName)
-    if tex then list:drawTextureScaled(tex, LIST_PAD, y + (h - ICON) / 2, ICON, ICON, 1, 1, 1, 1) end
-
-    local x = LIST_PAD + ICON + GAP
-    local right = w - LIST_PAD
-    local top = y + (h - (2 * HGT + 4 + BAR_H)) / 2
-    list:drawText(row.name, x, top, COL_TEXT.r, COL_TEXT.g, COL_TEXT.b, 1, FONT)
-    list:drawTextRight(row.status, right, top, row.statusCol.r, row.statusCol.g, row.statusCol.b, 1, FONT)
-    list:drawText(row.detail, x, top + HGT, row.detailCol.r, row.detailCol.g, row.detailCol.b, 1, FONT)
-    list:drawTextRight(row.integrityText, right, top + HGT, COL_LABEL.r, COL_LABEL.g, COL_LABEL.b, 1, FONT)
-
-    local barY = top + 2 * HGT + 4
-    local barW = right - x
-    list:drawRect(x, barY, barW, BAR_H, 0.6, 0, 0, 0)
-    if row.integrityFrac > 0 then
-        local col = row.integrityCol
-        list:drawRect(x, barY, math.max(1, barW * row.integrityFrac), BAR_H, 0.9, col.r, col.g, col.b)
-    end
-    list:drawRectBorder(x, barY, barW, BAR_H, 1, COL_BORDER.r, COL_BORDER.g, COL_BORDER.b)
-    return y + h
-end
-
--- ---------------------------------------------------------------- window
-
-function ZRZ_OutpostQuickInfoPanel:new(x, y)
-    local o = ISCollapsableWindow:new(x, y, WIDTH, 100)
-    setmetatable(o, self)
-    self.__index = self
-    o:setTitle(getText("UI_ZRZ_OPI_Title"))
-    o:setResizable(false)
-    o.view = nil
-    o.lastKey = nil
-    o.nextRefreshAt = 0
-    return o
-end
-
-function ZRZ_OutpostQuickInfoPanel:createChildren()
-    ISCollapsableWindow.createChildren(self)
-
-    local innerW = self.width - PAD * 2
-    local y = self:titleBarHeight() + PAD
-    self.layout = {}
-    local L = self.layout
-
-    L.headerY = y
-    y = y + LINE_H + GAP
-
-    self.list = ISScrollingListBox:new(PAD, y, innerW, LIST_H)
-    self.list:initialise()
-    self.list:instantiate()
-    self.list.itemheight = ROW_H
-    self.list.font = FONT
-    self.list.drawBorder = true
-    self.list.borderColor = BORDER
-    self.list.backgroundColor = { r = 0, g = 0, b = 0, a = 0.5 }
-    self.list.doDrawItem = drawOutpostRow
-    self:addChild(self.list)
-    L.listY = y
-    y = y + LIST_H + GAP
-
-    self.refreshButton = ISButton:new(self.width - PAD - REFRESH_W, y, REFRESH_W, BTN_H,
-        getText("UI_ZRZ_OPI_Refresh"), self, ZRZ_OutpostQuickInfoPanel.onRefresh)
-    self.refreshButton:initialise()
-    self.refreshButton:instantiate()
-    self.refreshButton.borderColor = BORDER
-    self.refreshButton:setTooltip(getText("UI_ZRZ_OPI_RefreshTip"))
-    self:addChild(self.refreshButton)
-    L.footerY = y + (BTN_H - HGT) / 2
-    y = y + BTN_H
-
-    self:setHeight(y + PAD)
-    self:refresh()
-end
-
--- Everything render() draws is built here, at most once a second or when
--- a new overview arrives.
-function ZRZ_OutpostQuickInfoPanel:refresh()
-    local snap = snapshot()
-    self.nextRefreshAt = (getTimestampMs and getTimestampMs() or 0) + REFRESH_MS
-    local innerW = self.width - PAD * 2
-
-    local entries, ownedCount, localCount = collectVisibleOutposts(snap)
-    local v = {}
-    v.rubyText = getText("UI_ZRZ_OPI_Ruby", tostring(num(snap.playerFactionState and snap.playerFactionState.rubyBalance)))
-    v.counts = fitText(getText("UI_ZRZ_OPI_Counts", tostring(ownedCount), tostring(localCount)), innerW - textW(v.rubyText) - GAP)
-    v.footer = fitText(getText("UI_ZRZ_OPI_ReadOnly"), innerW - REFRESH_W - GAP)
-    v.empty = #entries == 0
-    v.emptyText = fitText(getText(tostring(snap.playerFactionId or "") == "" and "UI_ZRZ_OPI_NoneNoFaction" or "UI_ZRZ_OPI_None"), innerW - LIST_PAD * 2)
-
-    local rows = {}
-    local ids = {}
-    for index, entry in ipairs(entries) do
-        rows[index] = buildRow(entry, self.list:getWidth())
-        ids[index] = tostring(entry.outpostId)
-    end
-
-    -- Same outposts as before: swap the row data in place so the scroll
-    -- position survives the once-a-second refresh.
-    local key = table.concat(ids, "|")
-    if key == self.lastKey and #self.list.items == #rows then
-        for index, row in ipairs(rows) do self.list.items[index].item = row end
-    else
-        self.lastKey = key
-        self.list:clear()
-        for _, row in ipairs(rows) do
-            local item = self.list:addItem(row.name, row)
-            item.height = ROW_H
+--- Totais do topo (PURO).
+function U.totals(rows)
+    local t = { mine = 0, low = 0, contest = 0, treasury = 0, earned = 0, noGen = 0 }
+    for _, row in ipairs(rows or {}) do
+        if row.mine then
+            t.mine = t.mine + 1
+            if row.low then t.low = t.low + 1 end
+            if row.contest then t.contest = t.contest + 1 end
+            if row.owned and not row.genOk then t.noGen = t.noGen + 1 end
+            t.treasury = t.treasury + (row.treasury or 0)
+            t.earned = t.earned + (row.earned or 0)
         end
     end
-    self.list.selected = 0
-    self.view = v
+    return t
 end
 
-function ZRZ_OutpostQuickInfoPanel:update()
-    ISCollapsableWindow.update(self)
-    local snap = snapshot()
-    local generation = tostring(num(snap.stateRevision)) .. ":" .. tostring(num(snap.snapshotGeneration))
-    local now = getTimestampMs and getTimestampMs() or 0
-    if generation ~= self.lastGeneration or now >= self.nextRefreshAt then
-        self.lastGeneration = generation
+--- Postos da faccao abaixo do limite que ainda nao foram avisados nesta
+--- sessao (PURO; `warned` e atualizado). Um posto que volta acima do limite
+--- pode avisar de novo depois.
+function U.pendingAlerts(snap, opts, warned)
+    local out = {}
+    for _, row in ipairs(U.buildRows(snap, opts, nil)) do
+        if row.low then
+            if not warned[row.outpostId] then
+                warned[row.outpostId] = true
+                out[#out + 1] = row
+            end
+        else
+            warned[row.outpostId] = nil
+        end
+    end
+    return out
+end
+
+U.warned = U.warned or {}
+
+local function hoursText(value) return string.format("%.1f", tonumber(value) or 0) end
+
+local function showAlert(row)
+    local text = tr("UI_ZRZ_OPU_LowAlert", "Outpost %1 com pouca energia: %2% (~%3 h).",
+        row.name, tostring(math.floor(row.percent + 0.5)), hoursText(row.hoursLeft))
+    if kitActive() and RZUI.Toast and RZUI.Toast.show then
+        RZUI.Toast.show(text, "warn")
+    end
+    local C = client()
+    if C and C.showHalo then C.showHalo(text, 255, 200, 90) end
+end
+
+local function onOverview(snap)
+    local opts = ZRZ.getOutpostSandboxOptions and ZRZ.getOutpostSandboxOptions() or {}
+    for _, row in ipairs(U.pendingAlerts(snap, opts, U.warned)) do showAlert(row) end
+end
+U.onOverview = onOverview
+
+-- ================================================================ janela
+
+local Window = nil
+
+local function defineWindow()
+    if Window then return Window end
+    local T, D, I = RZUI.T, RZUI.Draw, RZUI.Icons
+    local PAD = T.pad
+    local GAP = T.space.sm
+    local BTN = T.btnH
+    local CHIP_H = T.snap(T.fontH.body + T.space.sm)
+    local ART = 32
+    local BAR_H = 8
+    local ROW_H = T.snap(math.max(ART + T.space.md, 2 * T.fontH.body + T.space.xs + BAR_H + T.space.md))
+    local LIST_ROWS = 5
+    local WIDTH = 640
+
+    local ART_PATH = "media/ui/ZonesRefugioZ/Manager/"
+    local arts = {}
+    local function art(name)
+        if arts[name] == nil then arts[name] = getTexture(ART_PATH .. name .. ".png") or false end
+        return arts[name] or nil
+    end
+
+    Window = RZUI.Window:derive("ZRZ_MyOutpostsWindow")
+
+    function Window:new(x, y)
+        local o = RZUI.Window.new(self, x, y, WIDTH, 400, tr("UI_ZRZ_OPU_Title", "Meus outposts"))
+        o.titleIcon = "map_pin"
+        o.rows = {}
+        o.lastGeneration = nil
+        o.nextRefreshAt = 0
+        return o
+    end
+
+    local function button(self, title, onClick, kind, icon, tip)
+        local b = RZUI.Button:new(0, 0, 100, BTN, title, self, onClick, { kind = kind or "neutral", icon = icon })
+        b:initialise()
+        b:instantiate()
+        if tip then b:setTooltip(tip) end
+        self:addChild(b)
+        return b
+    end
+
+    local function statusOf(row)
+        if not row.owned then return tr("UI_ZRZ_OPM_StateFree", "Livre"), "dim" end
+        if row.contest then return tr("UI_ZRZ_OPM_StateContest", "Em disputa"), "bad" end
+        if row.low then return tr("UI_ZRZ_OPU_StateLow", "Pouca energia"), "bad" end
+        if row.percent <= 40 then return tr("UI_ZRZ_OPM_StateWarn", "Precisa de manutencao"), "warn" end
+        return tr("UI_ZRZ_OPM_StateSafe", "Seguro"), "good"
+    end
+
+    local function barColor(row)
+        if not row.owned then return "dim" end
+        if row.low or row.percent <= 20 then return "bad" end
+        if row.percent <= 40 then return "warn" end
+        return "good"
+    end
+
+    local function detailLine(row)
+        local gen = GEN_TEXT[row.genState]
+        local genText = row.genState == "admin" and tr("UI_ZRZ_OPM_GenAdmin", "Energia do admin")
+            or (gen and tr(gen[1], gen[2])) or tr("UI_ZRZ_OPM_GenMissing", "Sem gerador")
+        local parts = {
+            tr("UI_ZRZ_OPU_Level", "Nivel %1", row.level),
+            tr("UI_ZRZ_OPU_Gen", "Gerador: %1", genText),
+        }
+        if row.totalItems then
+            parts[#parts + 1] = tr("UI_ZRZ_OPU_Stock", "Estoque %1/%2", row.totalItems, row.maxItems or 0)
+        end
+        if row.treasury then
+            parts[#parts + 1] = tr("UI_ZRZ_OPU_Treasury", "Tesouro $%1", U.thousands(row.treasury))
+        end
+        if not row.mine then parts[#parts + 1] = tr("UI_ZRZ_OPU_Here", "voce esta aqui") end
+        return table.concat(parts, "  -  ")
+    end
+
+    local function outpostRow(list, row, index, x, y, w, h, selected, hover)
+        local left = x + T.accentBar + T.space.sm
+        local suffix = (not row.owned and "_free") or ((row.contest or row.percent <= 40) and "_danger") or "_active"
+        local tex = art(row.typeId .. suffix) or art("base" .. suffix) or art("base_active")
+        if tex then
+            list:drawTextureScaledAspect(tex, left, y + math.floor((h - ART) / 2), ART, ART, 1, 1, 1, 1)
+        end
+        local tx = left + ART + T.space.md
+        local right = x + w - T.space.md
+        local top = y + math.floor((h - (2 * T.fontH.body + T.space.xs + BAR_H)) / 2)
+
+        local status, statusColor = statusOf(row)
+        local statusW = D.textW(status, "body")
+        D.text(list, D.truncate(row.name, right - tx - statusW - T.space.md - 20, "body"), tx, top, "text", "body")
+        D.text(list, status, right, top, statusColor, "body", "right")
+        local warnIcon = row.contest and "sword" or (row.low and "warning") or (row.zombies and "skull") or nil
+        if warnIcon then
+            I.draw(list, warnIcon, right - statusW - 20, top + math.floor((T.fontH.body - 16) / 2), 16, statusColor)
+        end
+
+        local power = tr("UI_ZRZ_OPU_Power", "%1% (~%2 h)", tostring(math.floor(row.percent + 0.5)), hoursText(row.hoursLeft))
+        local powerW = D.textW(power, "body")
+        D.text(list, D.truncate(detailLine(row), right - tx - powerW - T.space.md, "body"), tx, top + T.fontH.body,
+            row.owned and not row.genOk and "warn" or "label", "body")
+        D.text(list, power, right, top + T.fontH.body, "label", "body", "right")
+        D.bar(list, tx, top + 2 * T.fontH.body + T.space.xs, right - tx, BAR_H, row.percent, barColor(row))
+    end
+
+    function Window:createChildren()
+        RZUI.Window.createChildren(self)
+        local cx, cy, cw = self:contentRect()
+        local L = {}
+        self.L = L
+        L.chipY = cy
+        local y = cy + CHIP_H + GAP
+        self.list = RZUI.List:new(cx, y, cw, ROW_H * LIST_ROWS)
+        self.list.rowH = ROW_H
+        self.list:setRowRenderer(outpostRow)
+        self.list:setBackground("content")
+        self.list:setOnSelect(self, function(win) win:refreshButtons() end)
+        self.list:setOnDoubleClick(self, function(win) win:onMap() end)
+        self:addChild(self.list)
+        y = y + ROW_H * LIST_ROWS + GAP
+
+        local third = math.floor((cw - 2 * T.space.xs) / 3)
+        self.mapBtn = button(self, tr("UI_ZRZ_OPU_Map", "Ver no mapa"), Window.onMap, "neutral", "map_pin",
+            tr("UI_ZRZ_OPU_MapTip", "Abre o mapa centrado no outpost escolhido."))
+        self.manageBtn = button(self, tr("UI_ZRZ_OPU_Manage", "Gerenciar"), Window.onManage, "primary", "gear")
+        self.refreshBtn = button(self, tr("UI_ZRZ_OPI_Refresh", "Atualizar"), Window.onRefresh, "neutral", "refresh",
+            tr("UI_ZRZ_OPI_RefreshTip", "Pede ao servidor os dados atuais dos postos."))
+        local x = cx
+        for _, b in ipairs({ self.mapBtn, self.manageBtn, self.refreshBtn }) do
+            b:setX(x); b:setY(y); b:setWidth(third)
+            x = x + third + T.space.xs
+        end
+        self.refreshBtn:setWidth(cx + cw - self.refreshBtn:getX())
+        y = y + BTN + GAP
+        L.footerY = y
+        y = y + T.snap(T.fontH.meta + T.space.xs)
+        self:setHeight(y + T.padWindow - T.space.xs)
         self:refresh()
     end
-end
 
-local function drawDivider(self, y)
-    self:drawRect(PAD, y, self.width - PAD * 2, 1, 0.5, COL_BORDER.r, COL_BORDER.g, COL_BORDER.b)
-end
-
-function ZRZ_OutpostQuickInfoPanel:render()
-    ISCollapsableWindow.render(self)
-    local v = self.view
-    if self.isCollapsed or v == nil then return end
-    local L = self.layout
-
-    self:drawText(v.counts, PAD, L.headerY, COL_LABEL.r, COL_LABEL.g, COL_LABEL.b, 1, FONT)
-    self:drawTextRight(v.rubyText, self.width - PAD, L.headerY, COL_TEXT.r, COL_TEXT.g, COL_TEXT.b, 1, FONT)
-    drawDivider(self, L.listY - GAP / 2)
-
-    if v.empty then
-        self:drawTextCentre(v.emptyText, self.width / 2, L.listY + (LIST_H - HGT) / 2, COL_OFF.r, COL_OFF.g, COL_OFF.b, 1, FONT)
+    function Window:hereId()
+        local player = getPlayer()
+        if not player then return nil end
+        local snap = snapshot()
+        local here = ZRZ.findOutpostDefinitionAt(snap.definitions or {}, player:getX(), player:getY(), player:getZ())
+        return here and tostring(here.id) or nil
     end
 
-    drawDivider(self, L.listY + LIST_H + GAP / 2)
-    self:drawText(v.footer, PAD, L.footerY, COL_OFF.r, COL_OFF.g, COL_OFF.b, 1, FONT)
+    function Window:refresh()
+        local snap = snapshot()
+        local opts = ZRZ.getOutpostSandboxOptions and ZRZ.getOutpostSandboxOptions() or {}
+        self.nextRefreshAt = (getTimestampMs and getTimestampMs() or 0) + 1000
+        local keep = self.list:getSelected()
+        keep = keep and keep.outpostId
+        self.rows = U.buildRows(snap, opts, self:hereId())
+        self.totals = U.totals(self.rows)
+        self.ruby = num(snap.playerFactionState and snap.playerFactionState.rubyBalance)
+        self.hasFaction = tostring(snap.playerFactionId or "") ~= ""
+        self.list:setItems(self.rows, true)
+        self.list:setSelected(nil, true)
+        for index, row in ipairs(self.rows) do
+            if row.outpostId == keep then self.list:setSelected(index, true) break end
+        end
+        self.list:setEmptyText(tr(self.hasFaction and "UI_ZRZ_OPI_None" or "UI_ZRZ_OPI_NoneNoFaction",
+            self.hasFaction and "Nenhum posto da sua faccao e nenhum posto aqui." or "Voce nao tem faccao e nao esta em um posto."))
+        self:refreshButtons()
+    end
+
+    function Window:refreshButtons()
+        local row = self.list:getSelected()
+        local pick = row == nil and tr("UI_ZRZ_OPU_WhyPick", "Escolha um outpost da lista.") or nil
+        self.mapBtn:setEnable(pick == nil and row.center ~= nil)
+        self.mapBtn:setTooltip(pick or tr("UI_ZRZ_OPU_MapTip", "Abre o mapa centrado no outpost escolhido."))
+        local why = pick
+        if why == nil and row.outpostId ~= self:hereId() then why = tr("UI_ZRZ_OPM_WhyInside", "Entre no outpost.") end
+        self.manageBtn:setEnable(why == nil)
+        self.manageBtn:setTooltip(why or tr("UI_ZRZ_OPU_ManageTip", "Abre o gerenciador deste outpost."))
+    end
+
+    function Window:update()
+        RZUI.Window.update(self)
+        local snap = snapshot()
+        local generation = tostring(num(snap.stateRevision)) .. ":" .. tostring(num(snap.snapshotGeneration))
+        local now = getTimestampMs and getTimestampMs() or 0
+        if generation ~= self.lastGeneration or now >= self.nextRefreshAt then
+            self.lastGeneration = generation
+            self:refresh()
+        end
+    end
+
+    local function chipW(icon, text)
+        return D.textW(text, "body") + (icon and 22 or 0) + T.space.md * 2
+    end
+
+    local function chip(self, x, y, icon, text, color)
+        local w = chipW(icon, text)
+        D.panel(self, x, y, w, CHIP_H, "chip", "content", "border")
+        local tx = x + T.space.md
+        if icon then
+            I.draw(self, icon, tx, y + math.floor((CHIP_H - 16) / 2), 16, color or "label")
+            tx = tx + 22
+        end
+        D.text(self, text, tx, y + math.floor((CHIP_H - T.fontH.body) / 2), color == "gold" and "gold" or "text", "body")
+        return x + w + GAP
+    end
+
+    function Window:prerender()
+        RZUI.Window.prerender(self)
+        if self.isCollapsed or not self.totals then return end
+        local cx, _, cw = self:contentRect()
+        local t = self.totals
+        -- Em ordem de importancia; o que nao cabe na linha fica de fora.
+        local chips = {
+            { "coin", tr("UI_ZRZ_OPU_SumRuby", "OutCoin: %1", U.thousands(self.ruby)), "gold" },
+            { "map_pin", tr("UI_ZRZ_OPU_SumMine", "Postos: %1", t.mine) },
+        }
+        if t.low > 0 then chips[#chips + 1] = { "warning", tr("UI_ZRZ_OPU_SumLow", "Pouca energia: %1", t.low), "bad" } end
+        if t.contest > 0 then chips[#chips + 1] = { "sword", tr("UI_ZRZ_OPU_SumContest", "Em disputa: %1", t.contest), "bad" } end
+        if t.noGen > 0 then chips[#chips + 1] = { "bulb", tr("UI_ZRZ_OPU_SumNoGen", "Sem gerador: %1", t.noGen), "warn" } end
+        if t.treasury > 0 then
+            chips[#chips + 1] = { "chart", tr("UI_ZRZ_OPU_SumTreasury", "Tesouros: $%1", U.thousands(t.treasury)), "gold" }
+        end
+        local x = cx
+        for _, c in ipairs(chips) do
+            if x + chipW(c[1], c[2]) <= cx + cw then x = chip(self, x, self.L.chipY, c[1], c[2], c[3]) end
+        end
+        D.text(self, D.truncate(tr("UI_ZRZ_OPI_ReadOnly", "Somente leitura. Manutencao so dentro do posto."), cw, "meta"),
+            cx, self.L.footerY, "dim", "meta")
+    end
+
+    function Window:onMap()
+        local row = self.list:getSelected()
+        if not row or not row.center then return end
+        local A = ZRZ.Outposts.Admin
+        if A and A.showOnMap then A.showOnMap(row.center) end
+    end
+
+    function Window:onManage()
+        local row = self.list:getSelected()
+        if not row or row.outpostId ~= self:hereId() then return end
+        if ZRZ_OutpostManagerPanel and ZRZ_OutpostManagerPanel.openPanel then ZRZ_OutpostManagerPanel.openPanel(row.outpostId) end
+    end
+
+    function Window:onRefresh()
+        requestOverview()
+        self.nextRefreshAt = 0
+    end
+
+    function Window:close()
+        if U.instance == self then U.instance = nil end
+        self:setVisible(false)
+        self:removeFromUIManager()
+    end
+
+    return Window
 end
 
-function ZRZ_OutpostQuickInfoPanel:onRefresh()
+function U.open()
     requestOverview()
-    self.nextRefreshAt = 0
+    local Win = defineWindow()
+    local win = U.instance
+    if not win then
+        local core = getCore()
+        win = Win:new(0, 0)
+        win:initialise()
+        win:instantiate()
+        win:setX(math.floor((core:getScreenWidth() - win:getWidth()) / 2))
+        win:setY(math.floor((core:getScreenHeight() - win:getHeight()) / 2))
+        U.instance = win
+    end
+    win:addToUIManager()
+    win:setVisible(true)
+    win:bringToTop()
+    return win
 end
 
-function ZRZ_OutpostQuickInfoPanel:close()
-    if ZRZ.Outposts and ZRZ.Outposts.UserPanel and ZRZ.Outposts.UserPanel.instance == self then
-        ZRZ.Outposts.UserPanel.instance = nil
-    end
-    self:setVisible(false)
-    self:removeFromUIManager()
-end
-
--- Kept for callers of the old panel.
-function ZRZ_OutpostQuickInfoPanel:onClose()
-    self:close()
-end
-
-ZRZ.Outposts = ZRZ.Outposts or {}
-ZRZ.Outposts.UserPanel = ZRZ.Outposts.UserPanel or {}
-
-function ZRZ.Outposts.UserPanel.open()
-    requestOverview()
-    local existing = ZRZ.Outposts.UserPanel.instance
-    if existing then
-        existing:setVisible(true)
-        existing:addToUIManager()
-        existing:bringToTop()
-        return existing
-    end
-
-    local core = getCore()
-    local panel = ZRZ_OutpostQuickInfoPanel:new(0, 0)
-    panel:initialise()
-    panel:instantiate()
-    panel:setX(math.floor((core:getScreenWidth() - panel:getWidth()) / 2))
-    panel:setY(math.floor((core:getScreenHeight() - panel:getHeight()) / 2))
-    panel:addToUIManager()
-    panel:setVisible(true)
-    panel:setAlwaysOnTop(true)
-    ZRZ.Outposts.UserPanel.instance = panel
-    return panel
-end
-
--- ------------------------------------------------- ISUserPanelUI button
-
-local function isUIElement(o)
-    return type(o) == "table" and o.getX and o.getY and o.getWidth and o.getHeight
-end
-
-local function findCloseButton(self)
-    local candidates = { self.closeBtn, self.closeButton, self.btnClose, self.close, self.ok, self.okBtn }
-    for _, candidate in ipairs(candidates) do
-        if isUIElement(candidate) and candidate.setY then
-            return candidate
-        end
-    end
-    if self and self.children then
-        for _, child in pairs(self.children) do
-            if child and child.Type == "ISButton" and child.setY and child.title then
-                local title = string.lower(tostring(child.title))
-                if title:find("fechar", 1, true) or title:find("close", 1, true) or title:find("ok", 1, true) then
-                    return child
-                end
-            end
-        end
-    end
-    return nil
-end
-
-local function findAnchorControl(self)
-    local closeBtn = findCloseButton(self)
-    local best = nil
-    local bestBottom = -1
-    for _, child in pairs(self and self.children or {}) do
-        if child ~= closeBtn and isUIElement(child) and child.getY and child.getHeight then
-            local bottom = child:getY() + child:getHeight()
-            if bottom > bestBottom then
-                best = child
-                bestBottom = bottom
-            end
-        end
-    end
-    return best
-end
-
-local function relayoutUserPanelControls(self)
-    if not self or not self.zrzOutpostInfoButton then return end
-
-    local closeBtn = findCloseButton(self)
-    local anchor = self.showServerInfo or self.showConnectionInfo
-    if not isUIElement(anchor) then
-        anchor = findAnchorControl(self)
-    end
-    if not isUIElement(anchor) then return end
-
-    local baseX = anchor:getX()
-    local baseY = anchor:getY() + anchor:getHeight() + 6
-    local baseW = anchor:getWidth()
-    local gap = 6
-
-    self.zrzOutpostInfoButton:setX(baseX)
-    self.zrzOutpostInfoButton:setY(baseY)
-    self.zrzOutpostInfoButton:setWidth(baseW)
-
-    local controls = {}
-    for _, child in pairs(self.children or {}) do
-        if child ~= self.zrzOutpostInfoButton and child ~= closeBtn and isUIElement(child) and child.getY and child.getHeight then
-            if child:getY() >= baseY - 2 then
-                controls[#controls + 1] = child
-            end
-        end
-    end
-
-    table.sort(controls, function(a, b)
-        if a:getY() == b:getY() then
-            return a:getX() < b:getX()
-        end
-        return a:getY() < b:getY()
-    end)
-
-    local nextY = self.zrzOutpostInfoButton:getY() + self.zrzOutpostInfoButton:getHeight() + gap
-    for _, control in ipairs(controls) do
-        control:setY(nextY)
-        nextY = control:getY() + control:getHeight() + gap
-    end
-
-    if closeBtn and isUIElement(closeBtn) then
-        if closeBtn:getY() < nextY then
-            closeBtn:setY(nextY + 4)
-        end
-        if self.setHeight and self.getHeight then
-            self:setHeight(closeBtn:getY() + closeBtn:getHeight() + UI_BORDER_SPACING)
-        end
+-- O botao do painel do jogador chama ZRZ.Outposts.UserPanel.open: com o kit,
+-- a janela nova; sem ele, a classica.
+local UserPanel = ZRZ.Outposts.UserPanel
+if not UserPanel.zrzKitWrapped then
+    UserPanel.zrzKitWrapped = true
+    local classicOpen = UserPanel.open
+    function UserPanel.open()
+        if kitActive() then return U.open() end
+        if classicOpen then return classicOpen() end
     end
 end
 
-local function addOutpostInfoButton(self)
-    if not self or self._ZRZOutpostInfoButtonAdded then return end
-    self._ZRZOutpostInfoButtonAdded = true
+-- ================================================= aviso ao entrar no jogo
 
-    local anchor = self.showServerInfo or self.showConnectionInfo or findAnchorControl(self)
-    local x = 20
-    local y = 0
-    local w = (self.getWidth and self:getWidth() or 360) - 40
-
-    if isUIElement(anchor) then
-        x = anchor:getX()
-        y = anchor:getY() + anchor:getHeight() + 6
-        w = anchor:getWidth()
-    else
-        y = 70 + (BUTTON_HGT + 5) * 4
-    end
-
-    local btn = ISButton:new(x, y, w, BUTTON_HGT, fitText(getText("UI_ZRZ_OPI_Button"), w - 12, UIFont.Small), self, function()
-        if ZRZ.Outposts and ZRZ.Outposts.UserPanel and ZRZ.Outposts.UserPanel.open then
-            ZRZ.Outposts.UserPanel.open()
-        end
-    end)
-    btn:initialise()
-    btn:instantiate()
-    btn.tooltip = getText("UI_ZRZ_OPI_ButtonTip")
-    self:addChild(btn)
-    self.zrzOutpostInfoButton = btn
-
-    relayoutUserPanelControls(self)
+do
+    local C = client()
+    if C then C.onPlayerOverview = onOverview end
 end
 
-local function patchUserPanel()
-    if not ISUserPanelUI then return end
-    if ISUserPanelUI._ZRZOutpostInfoPatched then return end
-
-    local methodName = nil
-    if ISUserPanelUI.create then
-        methodName = "create"
-    elseif ISUserPanelUI.createChildren then
-        methodName = "createChildren"
-    else
-        return
-    end
-
-    local original = ISUserPanelUI[methodName]
-    ISUserPanelUI._ZRZOutpostInfoPatched = true
-
-    ISUserPanelUI[methodName] = function(self, ...)
-        if original then original(self, ...) end
-        addOutpostInfoButton(self)
-    end
-
-    local originalPrerender = ISUserPanelUI.prerender
-    if originalPrerender and not ISUserPanelUI._ZRZOutpostInfoPrerenderPatched then
-        ISUserPanelUI._ZRZOutpostInfoPrerenderPatched = true
-        ISUserPanelUI.prerender = function(self, ...)
-            local result = originalPrerender(self, ...)
-            if self and self.zrzOutpostInfoButton then
-                relayoutUserPanelControls(self)
-            end
-            return result
-        end
-    end
+-- Pede o resumo uma vez, um pouco depois de entrar (o servidor ja mandou o
+-- estado inicial); a resposta dispara o aviso dos postos com pouca energia.
+local LOGIN_DELAY_MS = 20000
+local loginAt = nil
+local function loginTick()
+    local now = getTimestampMs and getTimestampMs() or 0
+    if loginAt == nil then loginAt = now + LOGIN_DELAY_MS end
+    if now < loginAt then return end
+    Events.OnTick.Remove(loginTick)
+    if getPlayer() then requestOverview() end
 end
-
-Events.OnGameBoot.Add(patchUserPanel)
-Events.OnGameStart.Add(patchUserPanel)
+if Events and Events.OnGameStart then
+    Events.OnGameStart.Add(function() Events.OnTick.Add(loginTick) end)
+end

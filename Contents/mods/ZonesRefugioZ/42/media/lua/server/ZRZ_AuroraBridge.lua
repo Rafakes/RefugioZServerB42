@@ -7,10 +7,12 @@
 -- que estava construido neles.
 --
 -- Esta ponte acrescenta ao mesmo arquivo uma linha por area de:
---   * outpost habilitado        -> titulo "[Outpost] Nome"
+--   * outpost com dono (claim)  -> titulo "[Outpost] Nome"
 --   * ponto de comercio         -> titulo "[Comercio] Nome"
 --   * provedores registrados    -> ZRZ.AuroraBridge.registerProvider(...)
--- sempre com owner = "ZonesRefugioZ". O formato e o do Aurora: ";" separa,
+-- Outpost com dono sai com owner = fundador da faccao e players = membros
+-- (como uma safehouse de jogador) e uma linha extra "(raio)" que cobre o raio
+-- do gerador/captura; o resto sai com owner = "ZonesRefugioZ". O formato e o do Aurora: ";" separa,
 -- texto entre aspas, x2 = x + w (como SafeHouse:getX2()), lastVisited = agora.
 --
 -- mod_storage (42.23): getFileWriter grava na pasta do mod dono da funcao Lua
@@ -94,14 +96,26 @@ function Bridge.formatRow(title, rect, now)
     if y1 > y2 then y1, y2 = y2, y1 end
     local w = x2 - x1 + 1
     local h = y2 - y1 + 1
+    -- owner/members opcionais: outpost com dono usa o fundador da faccao, para
+    -- a linha ficar igual a de uma safehouse de jogador.
+    local owner = tostring(rect.owner or "")
+    if owner == "" then owner = Bridge.OWNER end
+    local names, seen = { owner }, { [string.lower(owner)] = true }
+    for _, name in ipairs(type(rect.members) == "table" and rect.members or {}) do
+        name = tostring(name or "")
+        if name ~= "" and not seen[string.lower(name)] then
+            seen[string.lower(name)] = true
+            names[#names + 1] = name
+        end
+    end
     return line({
         title = tostring(title or ""),
-        owner = Bridge.OWNER,
+        owner = owner,
         x = x1, x2 = x1 + w,
         y = y1, y2 = y1 + h,
         w = w, h = h,
         lastVisited = now,
-        players = "Players(" .. Bridge.OWNER .. ")",
+        players = "Players(" .. table.concat(names, ", ") .. ")",
     })
 end
 
@@ -116,20 +130,75 @@ function Bridge.registerProvider(name, fn)
     return true
 end
 
+-- So outposts com dono (claim de uma faccao): o que foi construido num
+-- outpost livre nao e de ninguem e pode sair no wipe.
+local function isClaimed(runtimes, id)
+    local runtime = runtimes[id]
+    return type(runtime) == "table" and runtime.status == "owned"
+        and runtime.ownerFactionId ~= nil and tostring(runtime.ownerFactionId) ~= ""
+end
+
+-- O retangulo "areas" do outpost e so a zona desenhada; o gerador e procurado
+-- num quadrado de generatorRadius em volta do centro, a captura usa
+-- captureRadius, e o que o dono constroi fica nessa volta. Sem esta linha o
+-- wipe apagava o gerador e a construcao que ficavam fora do retangulo.
+local function outpostReach(def, runtime)
+    local center = type(def.center) == "table" and def.center or nil
+    local cx, cy = tonumber(center and center.x), tonumber(center and center.y)
+    if not cx or not cy then return nil end
+    local radius = math.max(tonumber(def.generatorRadius) or 20, tonumber(def.captureRadius) or 25)
+    radius = math.floor(math.min(math.max(radius, 1), 200))
+    cx, cy = math.floor(cx), math.floor(cy)
+    local x1, y1, x2, y2 = cx - radius, cy - radius, cx + radius, cy + radius
+    -- Gerador vinculado fora do raio (relink antigo): estica para cobri-lo.
+    local gen = type(runtime) == "table" and type(runtime.generator) == "table" and runtime.generator or nil
+    local gx, gy = tonumber(gen and gen.x), tonumber(gen and gen.y)
+    if gen and gen.linked and gx and gy and math.abs(gx - cx) <= 200 and math.abs(gy - cy) <= 200 then
+        gx, gy = math.floor(gx), math.floor(gy)
+        x1, y1 = math.min(x1, gx - 2), math.min(y1, gy - 2)
+        x2, y2 = math.max(x2, gx + 2), math.max(y2, gy + 2)
+    end
+    return { x1 = x1, y1 = y1, x2 = x2, y2 = y2 }
+end
+
+-- Fundador (ou primeiro membro) da faccao dona + membros. Devolve false se a
+-- lista de faccoes ainda nao carregou; nil se nao achou ninguem (usa OWNER).
+local function outpostOwner(runtime)
+    local faction = ZRZ.Outposts and ZRZ.Outposts.Faction or nil
+    if not faction or not faction.resolveById then return nil, nil end
+    if faction.canQuery and not faction.canQuery() then return false, nil end
+    local ok, info = pcall(faction.resolveById, runtime.ownerFactionId)
+    if not ok or type(info) ~= "table" then return nil, nil end
+    local members = type(info.members) == "table" and info.members or {}
+    local owner = tostring(info.founder or "")
+    if owner == "" then owner = tostring(members[1] or "") end
+    if owner == "" then return nil, nil end
+    return owner, members
+end
+
 local function outpostAreas()
     local out = {}
     local server = ZRZ.Outposts and ZRZ.Outposts.Server or nil
     if not server or not server.isReady or not server.isReady() then return out, false end
+    if not server.getRuntimeStates then return out, false end
     local defs = server.getDefinitions() or {}
+    local runtimes = server.getRuntimeStates() or {}
     local ids = {}
-    for id in pairs(defs) do ids[#ids + 1] = tostring(id) end
-    table.sort(ids)
+    for id in pairs(defs) do ids[#ids + 1] = id end
+    table.sort(ids, function(a, b) return tostring(a) < tostring(b) end)
     for _, id in ipairs(ids) do
         local def = defs[id]
-        if type(def) == "table" and def.enabled ~= false and type(def.areas) == "table" then
-            for _, rect in ipairs(def.areas) do
-                out[#out + 1] = { title = "[Outpost] " .. tostring(def.name or id), x1 = rect.x1, y1 = rect.y1, x2 = rect.x2, y2 = rect.y2 }
+        if type(def) == "table" and def.enabled ~= false and type(def.areas) == "table"
+            and isClaimed(runtimes, id) then
+            local title = "[Outpost] " .. tostring(def.name or id)
+            local owner, members = outpostOwner(runtimes[id])
+            if owner == false then return out, false end   -- faccoes ainda carregando
+            local function add(t, rect)
+                out[#out + 1] = { title = t, x1 = rect.x1, y1 = rect.y1, x2 = rect.x2, y2 = rect.y2, owner = owner, members = members }
             end
+            for _, rect in ipairs(def.areas) do add(title, rect) end
+            local reach = outpostReach(def, runtimes[id])
+            if reach then add(title .. " (raio)", reach) end
         end
     end
     return out, true
