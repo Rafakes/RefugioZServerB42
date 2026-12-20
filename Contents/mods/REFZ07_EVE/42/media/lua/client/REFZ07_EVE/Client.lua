@@ -599,6 +599,13 @@ function UI:applyLayout()
 end
 
 function UI:selectTab(id)
+    -- Com o RZ_Agenda ativo o calendario mora la (eventos oficiais + dos jogadores num lugar so):
+    -- a aba abre a Agenda e esta janela fica na aba em que estava.
+    if id == "calendar" and RZAgenda and RZAgenda.openWindow and RZAgenda_Window then
+        if self.tabBar then self.tabBar:setActive(self.activeTab, true) end
+        RZAgenda.openWindow("calendar")
+        return
+    end
     self.activeTab = id
     if self.tabBar and self.tabBar:getActive() ~= id then self.tabBar:setActive(id, true) end
     self:refresh()

@@ -1,0 +1,15 @@
+name=RZ Agenda
+id=RZ_Agenda
+description=Agenda de eventos dos jogadores do Refugio Z (Build 42). Os proprios jogadores marcam encontros:
+description=titulo, tipo (comercio, expedicao, PvP, corrida, construcao, encontro), data e hora, ponto de encontro no mapa,
+description=quem pode ver (todos ou so a faccao) e limite de vagas. Calendario do mes, lista de proximos, botoes Vou e Talvez
+description=com o nome de quem confirmou, marcador no mapa-mundi para quem vai e avisos 30 e 5 minutos antes.
+description=Admins apagam eventos e marcam como Oficial. Mostra tambem os eventos oficiais do REFZ07_EVE, se ativo.
+description=Icone na barra de icones do HUD (RZ_UIKit). Requer o mod RZ_UIKit no CLIENTE.
+author=Refugio Z
+tags=Build 42,Multiplayer,UI,QoL
+pzversion=42
+versionMin=42.0.2
+modversion=0.1.0
+require=RZ_UIKit
+icon=icon.png

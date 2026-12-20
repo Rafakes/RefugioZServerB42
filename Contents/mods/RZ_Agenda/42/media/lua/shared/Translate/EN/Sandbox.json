@@ -1,0 +1,13 @@
+{
+  "Sandbox_RZAgenda": "RZ Agenda",
+  "Sandbox_RZAgenda_MaxActivePerPlayer": "Active events per player",
+  "Sandbox_RZAgenda_MaxActivePerPlayer_tooltip": "How many unfinished events each player may own (admins unlimited).",
+  "Sandbox_RZAgenda_MaxDaysAhead": "Days ahead",
+  "Sandbox_RZAgenda_MaxDaysAhead_tooltip": "How many days ahead an event can be scheduled.",
+  "Sandbox_RZAgenda_CreateCooldownMinutes": "Creation cooldown (min)",
+  "Sandbox_RZAgenda_CreateCooldownMinutes_tooltip": "Minutes between one created event and the next (admins exempt).",
+  "Sandbox_RZAgenda_KeepEndedHours": "Keep ended (hours)",
+  "Sandbox_RZAgenda_KeepEndedHours_tooltip": "Hours an event stays visible after it ends before being removed.",
+  "Sandbox_RZAgenda_AnnounceStart": "Announce start to everyone",
+  "Sandbox_RZAgenda_AnnounceStart_tooltip": "Tell every player who can see the event when it starts (those who joined are always told)."
+}
