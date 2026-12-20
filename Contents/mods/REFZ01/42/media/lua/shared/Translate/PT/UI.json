@@ -1,0 +1,23 @@
+{
+  "UI_REFZ01_Root": "Gerador infinito",
+  "UI_REFZ01_AdminOn": "Gerador infinito: ON",
+  "UI_REFZ01_AdminOff": "Gerador infinito: OFF",
+  "UI_REFZ01_PlayerInfo": "Torna o teu gerador infinito: abre um ticket no Discord para mais informações!",
+  "UI_REFZ01_Enabled": "Gerador infinito ativado! Obrigado pelo apoio.",
+  "UI_REFZ01_Disabled": "Gerador infinito desativado.",
+  "UI_REFZ01_AdminOnly": "Apenas admins podem alterar o gerador infinito.",
+  "UI_REFZ01_GeneratorMissing": "Gerador não encontrado ou não carregado.",
+  "UI_REFZ01_TooFar": "Aproxima-te mais do gerador.",
+  "UI_REFZ01_Range": "Alcance: %1 tiles, pisos %2 a %3",
+  "UI_REFZ01_Autonomy": "Autonomia: %1 (tempo do jogo)",
+  "UI_REFZ01_AutonomyInfinite": "Autonomia: infinita",
+  "UI_REFZ01_AutonomyOff": "Autonomia: desligado",
+  "UI_REFZ01_DaysHours": "~%1d %2h",
+  "UI_REFZ01_Hours": "~%1h",
+  "UI_REFZ01_LessThanHour": "menos de 1h",
+  "UI_REFZ01_ShowArea": "Mostrar área",
+  "UI_REFZ01_HideArea": "Esconder área",
+  "UI_REFZ01_ShowArea_Tip": "Pinta no chão a zona que este gerador alimenta e destaca os aparelhos ligados a ele.",
+  "UI_REFZ01_OutOfFloor": "Estás num piso fora do alcance deste gerador.",
+  "UI_REFZ01_PoweredHere": "Aparelhos ligados neste piso: %1"
+}

@@ -11,17 +11,57 @@ REFZ01.Command = {
     State = "generatorState",
 }
 
+-- Translation keys (Translate/<lang>/UI.json). The server only sends the key; the
+-- client translates it in its own language.
 REFZ01.Text = {
-    Root = "Gerador infinito",
-    AdminOn = "Gerador infinito: ON",
-    AdminOff = "Gerador infinito: OFF",
-    PlayerInfo = "Torne seu gerador infinito, abre um ticket no Discord para mais informacoes!",
-    Enabled = "Gerador infinito ativado! Obrigado pelo apoio.",
-    Disabled = "Gerador infinito desativado.",
-    AdminOnly = "Apenas admins podem alterar gerador infinito.",
-    GeneratorMissing = "Gerador nao encontrado ou nao carregado.",
-    TooFar = "Chegue mais perto do gerador.",
+    Root = "UI_REFZ01_Root",
+    AdminOn = "UI_REFZ01_AdminOn",
+    AdminOff = "UI_REFZ01_AdminOff",
+    PlayerInfo = "UI_REFZ01_PlayerInfo",
+    Enabled = "UI_REFZ01_Enabled",
+    Disabled = "UI_REFZ01_Disabled",
+    AdminOnly = "UI_REFZ01_AdminOnly",
+    GeneratorMissing = "UI_REFZ01_GeneratorMissing",
+    TooFar = "UI_REFZ01_TooFar",
 }
+
+--- Translated text for a key (or a plain message from an older server).
+function REFZ01.tr(key, ...)
+    if type(key) ~= "string" or key == "" then return "" end
+    if string.sub(key, 1, 10) ~= "UI_REFZ01_" or not getText then return key end
+    return getText(key, ...)
+end
+
+--- Generator range from the sandbox, the same values IsoGenerator uses.
+function REFZ01.generatorRange()
+    local sv = SandboxVars or {}
+    local radius = math.floor(tonumber(sv.GeneratorTileRange) or 20)
+    local vertical = math.floor(tonumber(sv.GeneratorVerticalPowerRange) or 3)
+    if radius < 1 then radius = 1 end
+    if vertical < 0 then vertical = 0 end
+    return radius, vertical
+end
+
+--- Half width of the powered row `dy` tiles away from the generator, or -1 when the row
+--- is outside. Same rule as IsoGenerator.isPoweringSquare: tile centres within `radius`.
+function REFZ01.rowHalfWidth(radius, dy)
+    local rest = radius * radius - dy * dy
+    if rest < 0 then return -1 end
+    local w = math.floor(math.sqrt(rest))
+    while (w + 1) * (w + 1) <= rest do w = w + 1 end
+    while w > 0 and w * w > rest do w = w - 1 end
+    return w
+end
+
+--- Game hours of fuel left: fuel drops by getTotalPowerUsing() every game hour.
+function REFZ01.hoursLeft(fuel, perHour)
+    fuel = tonumber(fuel) or 0
+    perHour = tonumber(perHour) or 0
+    if fuel <= 0 then return 0 end
+    if perHour <= 0 then return nil end
+    return fuel / perHour
+end
+
 
 function REFZ01.keyFromCoords(x, y, z)
     if x == nil or y == nil or z == nil then return nil end

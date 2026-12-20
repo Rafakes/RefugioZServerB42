@@ -1,0 +1,23 @@
+{
+  "UI_REFZ01_Root": "Infinite generator",
+  "UI_REFZ01_AdminOn": "Infinite generator: ON",
+  "UI_REFZ01_AdminOff": "Infinite generator: OFF",
+  "UI_REFZ01_PlayerInfo": "Make your generator infinite: open a ticket on Discord for more info!",
+  "UI_REFZ01_Enabled": "Infinite generator enabled! Thanks for the support.",
+  "UI_REFZ01_Disabled": "Infinite generator disabled.",
+  "UI_REFZ01_AdminOnly": "Only admins can change infinite generators.",
+  "UI_REFZ01_GeneratorMissing": "Generator not found or not loaded.",
+  "UI_REFZ01_TooFar": "Get closer to the generator.",
+  "UI_REFZ01_Range": "Range: %1 tiles, floors %2 to %3",
+  "UI_REFZ01_Autonomy": "Runtime: %1 (game time)",
+  "UI_REFZ01_AutonomyInfinite": "Runtime: infinite",
+  "UI_REFZ01_AutonomyOff": "Runtime: off",
+  "UI_REFZ01_DaysHours": "~%1d %2h",
+  "UI_REFZ01_Hours": "~%1h",
+  "UI_REFZ01_LessThanHour": "under 1h",
+  "UI_REFZ01_ShowArea": "Show area",
+  "UI_REFZ01_HideArea": "Hide area",
+  "UI_REFZ01_ShowArea_Tip": "Paints the area this generator powers on the ground and highlights the appliances on it.",
+  "UI_REFZ01_OutOfFloor": "You are on a floor outside this generator's range.",
+  "UI_REFZ01_PoweredHere": "Powered appliances on this floor: %1"
+}
