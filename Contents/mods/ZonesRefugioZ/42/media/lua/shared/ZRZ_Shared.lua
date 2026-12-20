@@ -58,12 +58,13 @@ ZRZ.DANGER = {
     hunting = { r = 0.72, g = 0.46, b = 0.22, a = 0.20 },
     bar = { r = 0.98, g = 0.32, b = 0.66, a = 0.18 },
     radiation = { r = 0.68, g = 0.95, b = 0.10, a = 0.20 },
+    event = { r = 1.00, g = 0.80, b = 0.27, a = 0.20 },
 }
 
 -- Order shown in the danger dropdowns (each needs a banner_<id>.png and translations).
 ZRZ.DANGER_ORDER = {
     "low", "medium", "high", "extreme", "commercial",
-    "safe", "camping", "fishing", "hunting", "bar", "radiation",
+    "safe", "camping", "fishing", "hunting", "bar", "radiation", "event",
 }
 
 ZRZ.LOOT_CATEGORY_DEFS = {

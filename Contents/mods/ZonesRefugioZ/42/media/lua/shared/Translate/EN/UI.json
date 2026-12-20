@@ -53,6 +53,8 @@
   "UI_ZRZ_BannerRisk_bar": "BAR",
   "UI_ZRZ_Danger_radiation": "Radioactive",
   "UI_ZRZ_BannerRisk_radiation": "RADIOACTIVE",
+  "UI_ZRZ_Danger_event": "Event",
+  "UI_ZRZ_BannerRisk_event": "EVENT",
   "UI_ZRZ_AdminTab_Zones": "Zones",
   "UI_ZRZ_AdminTab_History": "History",
   "UI_ZRZ_AdminTab_Backups": "Backups",

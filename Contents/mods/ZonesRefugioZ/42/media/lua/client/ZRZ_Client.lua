@@ -170,6 +170,7 @@ local BANNER_TEXTURE_PATHS = {
     hunting = "media/ui/ZonesRefugioZ/banner_hunting.png",
     bar = "media/ui/ZonesRefugioZ/banner_bar.png",
     radiation = "media/ui/ZonesRefugioZ/banner_radiation.png",
+    event = "media/ui/ZonesRefugioZ/banner_event.png",
 }
 
 local function bannerTexture(danger)
