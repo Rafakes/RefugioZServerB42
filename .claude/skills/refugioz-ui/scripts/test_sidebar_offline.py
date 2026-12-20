@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Teste offline da BARRA LATERAL nas cores do kit (RZUI/Skin/Sidebar.lua, opcao skin_sidebar).
 
-Icones redesenhados do servidor (media/ui/RZUI/sidebar, import_sidebar_icons.py) sobre um fundo do
-kit; sem o nosso PNG, o icone do jogo tingido. Replica do ISEquippedItem com os campos e o prerender
+Icones redesenhados do servidor (media/ui/RZUI/sidebar, import_sidebar_icons.py), sem fundo;
+sem o nosso PNG, o icone do jogo tingido. Replica do ISEquippedItem com os campos e o prerender
 do jogo (icones vanilla lidos da instalacao). Confere:
   0. os 27 PNGs existem nas 5 larguras, com largura x 0,75 largura;
   1. cada botao e campo de RZUI.Sidebar.buttons / modeFiles ainda existe no ISEquippedItem do jogo;
-  2. ligada: fechado = nosso Off + fundo `window`; aberto = nosso On + fundo `hover` + linha vermelha;
-     modo do mobiliario = nosso icone do modo; tudo sem tinta; mapa aberto com o mapa-mundi; botao
-     escondido sem fundo; reserva sem PNG = icone Off do jogo tingido (`label` / `text`);
+  2. ligada: fechado = nosso Off; aberto = nosso On; modo do mobiliario = nosso icone do modo; tudo
+     sem tinta e SEM fundo/contorno/linha; mapa aberto com o mapa-mundi; reserva sem PNG = icone Off
+     do jogo tingido (`label` / `text`);
   3. desligada: imagem e tinta voltam as do jogo (tinta original, Off/On vanilla, sem fundo);
   4. erro no kit: vanilla restaurado; 3 erros desligam a skin;
   5. previa sidebar_preview.png: vanilla | kit fechado | kit aberto, 48 px.
@@ -152,10 +152,6 @@ def tint(btn):
 LABEL, TEXT = (0.72, 0.72, 0.75), (0.94, 0.94, 0.95)
 
 
-def accents(o):
-    return sum(1 for x in o if x[0] == "rect" and abs(x[6] - 0.82) < 0.01 and abs(x[7] - 0.14) < 0.01)
-
-
 # 0) PNGs ----------------------------------------------------------------------------------------------
 OURS = K.MOD / "media" / "ui" / "RZUI" / "sidebar"
 files = dict(lua.eval("RZUI.Sidebar.files").items())
@@ -180,19 +176,14 @@ check(img("healthBtn") == "media/ui/RZUI/sidebar/48/Heart_On.png", f"aberto devi
 check(img("craftingBtn") == "media/ui/RZUI/sidebar/48/Carpentry_Off.png", f"fechado devia usar o nosso Off: {img('craftingBtn')}")
 check(img("movableBtn") == "media/ui/RZUI/sidebar/48/Furniture_Pickup.png", f"modo do mobiliario: {img('movableBtn')}")
 check(all(tint(b) == NEUTRAL for b in ("healthBtn", "craftingBtn", "movableBtn", "clientBtn")), "os nossos icones nao levam tinta")
-check(accents(o) == 3, f"esperava 3 linhas vermelhas (saude, CLIENT, mobiliario), achei {accents(o)}")
+check(not [x for x in o if x[0] in ("rect", "border")] and not any("/RZUI/corners/" in x[1] for x in o if x[0] == "tex"),
+      "a barra nao deve ter fundo, contorno nem linha: so os icones")
 tex_ops = [x for x in o if x[0] == "tex" and "/sidebar/" in x[1].lower()]
 check(len(tex_ops) == 11 and all("/RZUI/sidebar/" in x[1] for x in tex_ops), f"esperava 11 icones nossos desenhados: {[x[1] for x in tex_ops]}")
-first_tex = next(i for i, x in enumerate(o) if x[0] == "tex" and "/RZUI/sidebar/" in x[1])
-check(any(x[0] == "rect" for x in o[:first_tex]), "fundo nao foi pintado antes dos icones")
 lua.execute("ISWorldMap_instance = { isVisible = function() return true end }")
 o = frame()
-check(img("mapBtn") == "media/ui/RZUI/sidebar/48/Map_On.png" and accents(o) == 4, "mapa aberto nao aparece aberto")
+check(img("mapBtn") == "media/ui/RZUI/sidebar/48/Map_On.png", "mapa aberto nao aparece aberto")
 lua.execute("ISWorldMap_instance = nil")
-lua.execute("__bar.adminBtn:setVisible(false)")
-n_bg = len([x for x in frame() if x[0] == "rect"])
-lua.execute("__bar.adminBtn:setVisible(true)")
-check(n_bg < len([x for x in frame() if x[0] == "rect"]), "botao escondido ainda ganhou fundo")
 
 # reserva: sem o nosso PNG, icone do jogo tingido
 lua.execute('__saveTex = RZUI.Sidebar.tex; RZUI.Sidebar.tex = function() return nil end')
@@ -204,25 +195,6 @@ check(img("movableBtn").endswith("Furniture_Pickup_48.png") and tint("movableBtn
 lua.execute('RZUI.Sidebar.tex = __saveTex; __open = { healthBtn = true, clientBtn = true, movableBtn = "pickup" }')
 frame()
 
-
-# transparencia do fundo: regiao propria, padrao 60%, ate 100% (so o contorno)
-def set_op(v):
-    lua.execute(f'PZAPI.ModOptions:getOptions("RZ_UIKit_Opacity"):getOption("opacity_sidebar").value = {v}')
-
-
-check(lua.eval('(RZUI.Opacity.limits("sidebar"))') == 100 and lua.eval('select(2, RZUI.Opacity.limits("sidebar"))') == 60,
-      "regiao sidebar deveria ir ate 100 com padrao 60")
-lua.execute('__open = {}')
-fills = lambda o: [x for x in o if x[0] == "rect" and abs(x[6] - 0.10) < 0.01 and abs(x[7] - 0.10) < 0.01]
-set_op(0)
-a0 = max(x[5] for x in fills(frame()))
-set_op(60)
-a60 = max(x[5] for x in fills(frame()))
-check(abs(a60 - a0 * 0.4) < 0.01, f"60% deveria deixar o fundo com 40% do alfa ({a0} -> {a60})")
-set_op(100)
-o = frame()
-check(not fills(o) and any(x[0] == "tex" and "/RZUI/corners/" in x[1] for x in o), "100%: fundo devia sumir e o contorno ficar")
-set_op(60)
 
 # ops para a previa (antes de desligar)
 lua.execute('__open = {}')

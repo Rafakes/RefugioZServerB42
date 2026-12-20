@@ -122,8 +122,7 @@ def check_options():
           f"sliders fora da ordem de RZUI.Opacity.REGIONS: {sliders}")
     for s in sliders:
         sid, mn, mx, st, val, name = s.split(":")
-        rmax, rdef = lua.eval(f'RZUI.Opacity.limits("{sid[len("opacity_"):]}")')
-        check((mn, mx, st, val) == ("0", str(rmax), str(STEP), str(rdef)), f"{sid}: faixa/padrao errados ({mn}..{mx}, passo {st}, padrao {val})")
+        check((mn, mx, st, val) == ("0", str(MAX), str(STEP), str(DEFAULT)), f"{sid}: faixa/padrao errados ({mn}..{mx}, passo {st}, padrao {val})")
         check(name == f"UI_RZUI_Opt_{sid}", f"{sid}: chave de traducao errada ({name})")
     # o tickbox do kit continua na secao do kit (nao foi parar na de transparencia)
     check(lua.eval('PZAPI.ModOptions:getOptions("RZ_UIKit"):getOption("skin_inventory") ~= nil'),

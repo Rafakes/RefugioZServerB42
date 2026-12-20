@@ -6,19 +6,14 @@
     ICONES: os redesenhados do servidor (cinza + detalhes vermelhos, no estilo do jogo), em
     media/ui/RZUI/sidebar/<largura>/<Nome>.png, importados por scripts/import_sidebar_icons.py nas 5
     larguras do jogo (a largura vem da textura vanilla da saude). Por botao:
-      - fundo: quadrado arredondado do kit (`window` + contorno `border`) atras do icone; a
-        transparencia do fundo tem controle proprio (regiao `sidebar` de RZUI.Opacity, padrao 60%,
-        ate 100% = so o contorno);
       - fechado: o nosso icone Off;
-      - aberto:  o nosso icone On, fundo `hover`, contorno `label` e a linha vermelha de 2 px abaixo
-                 do icone, como a aba ativa;
-      - modos do mobiliario (pegar, colocar, girar, desmontar, reparar): o nosso icone do modo, com o
-        fundo de aberto.
+      - aberto:  o nosso icone On;
+      - modos do mobiliario (pegar, colocar, girar, desmontar, reparar): o nosso icone do modo.
+    Sem fundo nem contorno: so o icone, como no jogo.
     RESERVA: se faltar o nosso PNG de um botao, usa o icone "Off" do JOGO tingido (`label` fechado,
     `text` aberto); modo do mobiliario sem PNG fica com o do jogo, sem tinta.
-    O prerender vanilla escolhe a imagem a cada quadro; depois dele, trocamos imagem e tinta e
-    pintamos os fundos (o prerender do pai roda antes do render dos botoes). Botoes, cliques, dicas,
-    menus suspensos e ordem sao os do jogo. O mapa aparece aberto com o mapa-mundi na tela.
+    O prerender vanilla escolhe a imagem a cada quadro; depois dele, trocamos imagem e tinta.
+    Botoes, cliques, dicas, menus suspensos e ordem sao os do jogo. O mapa aparece aberto com o mapa-mundi na tela.
 
     Desligar a opcao (ou a skin cair por erro) devolve imagem e tinta originais no quadro seguinte.
     Sem skin: depuracao, ARF, maos e o botao de seguranca (PVP). LIMITES: nao visto no jogo.
@@ -26,13 +21,10 @@
 
 require "RZUI/Skin"
 require "RZUI/Draw"
-require "RZUI/Opacity"
 pcall(require, "ISUI/ISEquippedItem")
 
 local S = RZUI.Skin
-local T = RZUI.T
 local D = RZUI.Draw
-local P = RZUI.Opacity
 local SKIN = "sidebar"
 
 S.define(SKIN, "UI_RZUI_Opt_skin_sidebar", "UI_RZUI_Opt_skin_sidebar_tip")
@@ -138,24 +130,7 @@ local function restore(self)
     end
 end
 
--- O icone do jogo ocupa o botao inteiro: o fundo passa 2 px de cada lado e desce 7 px, e a linha
--- vermelha fica nessa faixa de baixo, fora do desenho (o espaco entre botoes do jogo e >= 10 px).
-SB.PAD, SB.FOOT = 2, 7
-
-local function tile(self, b, st)
-    local pad, foot = SB.PAD, SB.FOOT
-    local x, y, w, h = b.x - pad, b.y - pad, b.width + pad * 2, b.height + pad + foot
-    local on = st ~= "off"
-    local f = P.mul("sidebar")
-    if f > 0 then D.fill(self, x, y, w, h, "card", on and "hover" or "window", f) end   -- 100% = so o contorno
-    D.outline(self, x, y, w, h, "card", on and "label" or "border")
-    if on then
-        local lw = math.floor(b.width * 0.5)
-        D.accentLine(self, b.x + math.floor((b.width - lw) / 2), b.y + b.height + math.floor((foot - T.accentLine) / 2), lw)
-    end
-end
-
---- Depois do prerender vanilla: troca a imagem (ou a tinta, na reserva) e pinta os fundos.
+--- Depois do prerender vanilla: troca a imagem (ou a tinta, na reserva) 
 function SB.apply(self)
     for _, def in ipairs(SB.buttons) do
         local b = self[def.btn]
@@ -182,7 +157,6 @@ function SB.apply(self)
                     local _, r, g, bl = D.comps(st == "on" and "text" or "label")
                     b.textureColor = { r = r, g = g, b = bl, a = 1 }
                 end
-                tile(self, b, st)
             end
         end
     end

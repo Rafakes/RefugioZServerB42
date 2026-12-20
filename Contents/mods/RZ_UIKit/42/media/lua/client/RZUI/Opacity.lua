@@ -23,7 +23,7 @@ require "RZUI/Options"
 RZUI.Opacity = RZUI.Opacity or {}
 local P = RZUI.Opacity
 
-P.MAX = 90      -- teto: o fundo nunca some de todo (texto direto sobre o mundo fica ilegivel); excecoes em P.LIMITS
+P.MAX = 90      -- teto: o fundo nunca some de todo (texto direto sobre o mundo fica ilegivel)
 P.STEP = 5
 P.DEFAULT = 5   -- padrao de todas as regioes (%): um leve toque de transparencia ja de saida
 
@@ -31,26 +31,12 @@ P.DEFAULT = 5   -- padrao de todas as regioes (%): um leve toque de transparenci
 -- windows:   moldura e abas das janelas do jogo (ISCollapsableWindow / ISTabPanel)
 -- panels:    paineis com moldura propria (usuario, faccao, safehouse, admin, minimapa...)
 -- kit:       janelas do proprio servidor (RZUI.Window: eventos, ranking, missoes...)
--- sidebar:   fundo dos botoes da barra lateral do jogo (Skin/Sidebar.lua)
-P.REGIONS = { "inventory", "windows", "panels", "menu", "tooltip", "dialogs", "kit", "sidebar" }
-
--- Regioes com faixa propria. A barra lateral pode sumir de todo (100%): os icones do jogo ja se leem
--- sozinhos sobre o mundo (o vanilla nao tem fundo) e o contorno continua marcando cada botao.
-P.LIMITS = {
-    sidebar = { max = 100, default = 60 },
-}
-
---- Teto e padrao (%) da regiao.
-function P.limits(region)
-    local l = P.LIMITS[region]
-    return (l and l.max) or P.MAX, (l and l.default) or P.DEFAULT
-end
+P.REGIONS = { "inventory", "windows", "panels", "menu", "tooltip", "dialogs", "kit" }
 
 local function key(region) return "opacity_" .. region end
 
 for _, region in ipairs(P.REGIONS) do
-    local max, default = P.limits(region)
-    RZUI.Options.registerSlider(key(region), default, 0, max, P.STEP, "UI_RZUI_Opt_opacity_" .. region)
+    RZUI.Options.registerSlider(key(region), P.DEFAULT, 0, P.MAX, P.STEP, "UI_RZUI_Opt_opacity_" .. region)
 end
 
 --- Transparencia escolhida para a regiao, em % (0..P.MAX).
@@ -58,12 +44,11 @@ function P.percent(region)
     return tonumber(RZUI.Options.value(key(region))) or 0
 end
 
---- Multiplicador de alfa das superficies da regiao: 1 = padrao; 1 - teto/100 no maximo.
+--- Multiplicador de alfa das superficies da regiao: 1 = padrao; 1 - P.MAX/100 no maximo.
 function P.mul(region)
     local t = P.percent(region)
     if t <= 0 then return 1 end
-    local max = P.limits(region)
-    if t > max then t = max end
+    if t > P.MAX then t = P.MAX end
     return 1 - t / 100
 end
 
