@@ -192,8 +192,41 @@ frame()
 check(img("healthBtn").endswith("Heart_Off_48.png") and tint("healthBtn") == TEXT, "reserva aberta: icone Off do jogo tingido text")
 check(img("craftingBtn").endswith("Carpentry_Off_48.png") and tint("craftingBtn") == LABEL, "reserva fechada: icone Off do jogo tingido label")
 check(img("movableBtn").endswith("Furniture_Pickup_48.png") and tint("movableBtn") == NEUTRAL, "reserva do modo: icone do jogo sem tinta")
-lua.execute('RZUI.Sidebar.tex = __saveTex; __open = { healthBtn = true, clientBtn = true, movableBtn = "pickup" }')
+lua.execute('RZUI.Sidebar.tex = __saveTex')
+
+# textura ainda a carregar (isReady false): icone do jogo, nunca botao vazio; pronta = a nossa
+lua.execute('''
+__notReady = true
+__saveTex2 = RZUI.Sidebar.tex
+RZUI.Sidebar.tex = function(self, name)
+  local t = __saveTex2(self, name)
+  if t and name:find("_On$") then
+    return setmetatable({ isReady = function() return not __notReady end }, { __index = t })
+  end
+  return t
+end
+__open = { clientBtn = true }
+''')
 frame()
+check(img("clientBtn").endswith("Client_Icon_Off_48.png") and tint("clientBtn") == TEXT, f"On a carregar: devia mostrar o do jogo, nao vazio: {img('clientBtn')}")
+lua.execute("__notReady = false")
+frame()
+check(img("clientBtn") == "media/ui/RZUI/sidebar/48/RZSB_Client_Icon_On.png", f"On pronto: devia usar o nosso: {img('clientBtn')}")
+lua.execute('RZUI.Sidebar.tex = __saveTex2; __open = { healthBtn = true, clientBtn = true, movableBtn = "pickup" }')
+frame()
+
+# pre-carga: todos os 27 PNGs pedidos de uma vez (o On nao fica para o 1o clique)
+lua.execute('''
+__asked = {}
+local g = getTexture
+getTexture = function(p) if p:find("RZSB_") then __asked[p] = true end return g(p) end
+local eq = __bar
+rawset(eq, "_rzuiSideTex", nil)
+RZUI.Sidebar.tex(eq, "Heart_Off")
+getTexture = g
+__nAsked = 0; for _ in pairs(__asked) do __nAsked = __nAsked + 1 end
+''')
+check(lua.eval("__nAsked") == 27, f"pre-carga devia pedir 27 PNGs: {lua.eval('__nAsked')}")
 
 
 # ops para a previa (antes de desligar)

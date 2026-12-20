@@ -84,6 +84,11 @@ function SB.tex(self, name)
     if not cache then
         cache = { w = SB.widthFor(self), t = {} }
         rawset(self, "_rzuiSideTex", cache)
+        -- pre-carrega todos (Off e On) de uma vez: o On so seria pedido no 1o clique
+        for _, file in pairs(SB.files) do
+            SB.tex(self, file .. "_Off"); SB.tex(self, file .. "_On")
+        end
+        for _, file in pairs(SB.modeFiles) do SB.tex(self, file) end
     end
     local t = cache.t[name]
     if t == nil then
@@ -91,6 +96,14 @@ function SB.tex(self, name)
         cache.t[name] = t
     end
     return t or nil
+end
+
+--- A textura ja pode ser desenhada? (carregamento assincrono: ate la usamos a do jogo)
+function SB.ready(t)
+    if not t then return false end
+    if t.isReady == nil then return true end
+    local ok, r = pcall(t.isReady, t)
+    return (not ok) or r == true
 end
 
 local function mapOpen()
@@ -149,6 +162,7 @@ function SB.apply(self)
                 else
                     mine = SB.tex(self, SB.files[def.btn] .. (st == "on" and "_On" or "_Off"))
                 end
+                if mine and not SB.ready(mine) then mine = nil end
                 if mine then
                     if b.image ~= mine then b:setImage(mine) end
                     b.textureColor = NEUTRAL
