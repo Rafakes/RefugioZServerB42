@@ -172,6 +172,25 @@ n_bg = len([x for x in frame() if x[0] == "rect"])
 lua.execute("__bar.adminBtn:setVisible(true)")
 check(n_bg < len([x for x in frame() if x[0] == "rect"]), "botao escondido ainda ganhou fundo")
 
+# transparencia do fundo: regiao propria, padrao 60%, ate 100% (so o contorno)
+def set_op(v):
+    lua.execute(f'PZAPI.ModOptions:getOptions("RZ_UIKit_Opacity"):getOption("opacity_sidebar").value = {v}')
+
+
+check(lua.eval('(RZUI.Opacity.limits("sidebar"))') == 100 and lua.eval('select(2, RZUI.Opacity.limits("sidebar"))') == 60,
+      "regiao sidebar deveria ir ate 100 com padrao 60")
+lua.execute('__open = {}')
+fills = lambda o: [x for x in o if x[0] == "rect" and abs(x[6] - 0.10) < 0.01 and abs(x[7] - 0.10) < 0.01]
+set_op(0)
+a0 = max(x[5] for x in fills(frame()))
+set_op(60)
+a60 = max(x[5] for x in fills(frame()))
+check(abs(a60 - a0 * 0.4) < 0.01, f"60% deveria deixar o fundo com 40% do alfa ({a0} -> {a60})")
+set_op(100)
+o = frame()
+check(not fills(o) and any(x[0] == "tex" and "/RZUI/corners/" in x[1] for x in o), "100%: fundo devia sumir e o contorno ficar")
+set_op(60)
+
 # ops para a previa (antes de desligar)
 lua.execute('__open = {}')
 off_ops = frame()

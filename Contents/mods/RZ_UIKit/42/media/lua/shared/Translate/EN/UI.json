@@ -1,7 +1,7 @@
 {
   "UI_RZUI_Options_Title": "Refugio Z - Interface",
   "UI_RZUI_Opacity_Title": "Refugio Z - Transparency",
-  "UI_RZUI_Opacity_Desc": "Background transparency of each part of the interface, in % (default 5). 0 = no transparency; the higher, the more of the game you see behind it. Text, icons, outlines and the selected row do not change. Works while the Refugio Z look is on (options above) and changes when you click Apply.",
+  "UI_RZUI_Opacity_Desc": "Background transparency of each part of the interface, in % (default 5; side bar 60, up to 100). 0 = no transparency; the higher, the more of the game you see behind it. Text, icons, outlines and the selected row do not change. Works while the Refugio Z look is on (options above) and changes when you click Apply.",
   "UI_RZUI_Opt_opacity_inventory": "Inventory, loot and equipment (%)",
   "UI_RZUI_Opt_opacity_windows": "Game windows, frame and tabs: character, crafting, mechanics... (%)",
   "UI_RZUI_Opt_opacity_panels": "Game panels: user, faction, safehouse, minimap... (%)",
@@ -9,6 +9,7 @@
   "UI_RZUI_Opt_opacity_tooltip": "Tooltips (%)",
   "UI_RZUI_Opt_opacity_dialogs": "Yes/no/ok pop-ups (%)",
   "UI_RZUI_Opt_opacity_kit": "Refugio Z windows: events, ranking, missions... (%)",
+  "UI_RZUI_Opt_opacity_sidebar": "Side bar button background (%)",
   "UI_RZUI_Opt_toasts": "Show Refugio Z notices",
   "UI_RZUI_Opt_toasts_tip": "Temporary notices in the screen corner (saved, error, warning). Turn off to see none.",
   "UI_RZUI_Opt_hud_dock": "Group HUD icons in a bar",

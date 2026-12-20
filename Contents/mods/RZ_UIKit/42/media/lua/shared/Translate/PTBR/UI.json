@@ -1,7 +1,7 @@
 {
   "UI_RZUI_Options_Title": "Refúgio Z - Interface",
   "UI_RZUI_Opacity_Title": "Refúgio Z - Transparência",
-  "UI_RZUI_Opacity_Desc": "Transparência do fundo de cada parte da interface, em % (padrão 5). 0 = sem transparência; quanto maior, mais dá para ver o jogo por trás. Texto, ícones, contornos e a linha selecionada não mudam. Vale com o visual do Refúgio Z ligado (opções acima) e muda ao clicar em Aplicar.",
+  "UI_RZUI_Opacity_Desc": "Transparência do fundo de cada parte da interface, em % (padrão 5; barra lateral 60, até 100). 0 = sem transparência; quanto maior, mais dá para ver o jogo por trás. Texto, ícones, contornos e a linha selecionada não mudam. Vale com o visual do Refúgio Z ligado (opções acima) e muda ao clicar em Aplicar.",
   "UI_RZUI_Opt_opacity_inventory": "Inventário, loot e equipamento (%)",
   "UI_RZUI_Opt_opacity_windows": "Janelas do jogo, moldura e abas: personagem, crafting, mecânica... (%)",
   "UI_RZUI_Opt_opacity_panels": "Painéis do jogo: usuário, facção, safehouse, minimapa... (%)",
@@ -9,6 +9,7 @@
   "UI_RZUI_Opt_opacity_tooltip": "Tooltips (%)",
   "UI_RZUI_Opt_opacity_dialogs": "Pop-ups de sim/não/ok (%)",
   "UI_RZUI_Opt_opacity_kit": "Janelas do Refúgio Z: eventos, ranking, missões... (%)",
+  "UI_RZUI_Opt_opacity_sidebar": "Fundo dos botões da barra lateral (%)",
   "UI_RZUI_Opt_toasts": "Mostrar avisos do Refúgio Z",
   "UI_RZUI_Opt_toasts_tip": "Avisos temporários no canto da tela (salvo, erro, atenção). Desligue para não ver nenhum.",
   "UI_RZUI_Opt_hud_dock": "Agrupar ícones do HUD numa barra",

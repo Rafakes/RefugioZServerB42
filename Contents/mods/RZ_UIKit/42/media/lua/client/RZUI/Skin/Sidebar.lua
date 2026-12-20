@@ -4,7 +4,9 @@
     busca, zonas de animais, mapa, CLIENT, ADMIN, guerra) nas cores do kit. Opcao: skin_sidebar.
 
     Os DESENHOS sao os do proprio jogo: nada de arte nova nem PNG do jogo copiado. Por botao:
-      - fundo: quadrado arredondado do kit (`window` + contorno `border`) atras do icone;
+      - fundo: quadrado arredondado do kit (`window` + contorno `border`) atras do icone; a
+        transparencia do fundo tem controle proprio (regiao `sidebar` de RZUI.Opacity, padrao 60%,
+        ate 100% = so o contorno);
       - fechado: o icone "Off" do jogo (cinza) tingido com `label`;
       - aberto:  o MESMO icone "Off" tingido com `text` (branco), fundo `hover`, contorno `label` e a
                  linha vermelha de 2 px abaixo do icone, como a aba ativa. (O "On" colorido do jogo, coracao
@@ -97,8 +99,8 @@ local function tile(self, b, st)
     local pad, foot = SB.PAD, SB.FOOT
     local x, y, w, h = b.x - pad, b.y - pad, b.width + pad * 2, b.height + pad + foot
     local on = st ~= "off"
-    local f = P.mul("panels")
-    D.fill(self, x, y, w, h, "card", on and "hover" or "window", f)
+    local f = P.mul("sidebar")
+    if f > 0 then D.fill(self, x, y, w, h, "card", on and "hover" or "window", f) end   -- 100% = so o contorno
     D.outline(self, x, y, w, h, "card", on and "label" or "border")
     if on then
         local lw = math.floor(b.width * 0.5)
