@@ -59,6 +59,9 @@ SB.modeFiles = {
     moveableIconRepair = "Furniture_Repair",
 }
 SB.DIR = "media/ui/RZUI/sidebar/"
+-- Prefixo unico: getTexture procura primeiro nas texturas internas do jogo pelo nome do
+-- ficheiro, e "Heart_Off" colidia com um coracao de contorno do jogo.
+SB.PREFIX = "RZSB_"
 SB.WIDTHS = { 48, 64, 80, 96, 128 }
 
 local NEUTRAL = { r = 1, g = 1, b = 1, a = 1 }   -- rzui-lint: ok (tinta neutra = sem tinta)
@@ -84,7 +87,7 @@ function SB.tex(self, name)
     end
     local t = cache.t[name]
     if t == nil then
-        t = getTexture(SB.DIR .. cache.w .. "/" .. name .. ".png") or false
+        t = getTexture(SB.DIR .. cache.w .. "/" .. SB.PREFIX .. name .. ".png") or false
         cache.t[name] = t
     end
     return t or nil

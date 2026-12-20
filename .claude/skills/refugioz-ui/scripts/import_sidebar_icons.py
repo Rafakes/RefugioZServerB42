@@ -5,7 +5,7 @@ Entrada: uma pasta com os 27 PNGs de 128 x 96 px, fundo transparente, com os nom
 (Heart_Off.png, Heart_On.png, ..., Furniture_Pickup.png ...). Arte em tons de cinza com detalhes
 vermelhos, no estilo dos icones do jogo, mas desenho novo (nao recolorir/decalcar os PNGs do jogo).
 
-Saida: Contents/mods/RZ_UIKit/42/media/ui/RZUI/sidebar/<W>/<Nome>.png nas 5 larguras do jogo
+Saida: Contents/mods/RZ_UIKit/42/media/ui/RZUI/sidebar/<W>/RZSB_<Nome>.png (prefixo evita colisao com texturas do jogo) nas 5 larguras do jogo
 (48, 64, 80, 96, 128; altura = 0,75 x largura). Recusa a importacao inteira se faltar arquivo,
 o tamanho estiver errado ou o fundo nao for transparente.
 
@@ -54,7 +54,7 @@ def main():
         d.mkdir(parents=True, exist_ok=True)
         size = (w, round(w * 0.75))
         for n, im in imgs.items():
-            (im if size == im.size else im.resize(size, Image.LANCZOS)).save(d / f"{n}.png", optimize=True)
+            (im if size == im.size else im.resize(size, Image.LANCZOS)).save(d / f"RZSB_{n}.png", optimize=True)
     print(f"{len(imgs)} icones x {len(WIDTHS)} larguras em {OUT}")
     if extra:
         print("ignorados (nome desconhecido): " + ", ".join(extra))
@@ -64,9 +64,9 @@ def main():
         sheet = Image.new("RGBA", (cell * len(PAIRS), 36 * 3 + 40), (58, 78, 48, 255))
         for i, n in enumerate(PAIRS):
             for j, s in enumerate(("Off", "On")):
-                sheet.alpha_composite(Image.open(OUT / "48" / f"{n}_{s}.png"), (i * cell + 6, 6 + j * 44))
+                sheet.alpha_composite(Image.open(OUT / "48" / f"RZSB_{n}_{s}.png"), (i * cell + 6, 6 + j * 44))
         for i, n in enumerate(SINGLE):
-            sheet.alpha_composite(Image.open(OUT / "48" / f"{n}.png"), (i * cell + 6, 6 + 2 * 44))
+            sheet.alpha_composite(Image.open(OUT / "48" / f"RZSB_{n}.png"), (i * cell + 6, 6 + 2 * 44))
         sheet.resize((sheet.width * 2, sheet.height * 2), Image.NEAREST).save(args.sheet)
         print(f"folha (48 px, ampliada 2x): {args.sheet}")
 

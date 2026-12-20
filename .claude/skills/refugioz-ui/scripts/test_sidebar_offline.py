@@ -160,7 +160,7 @@ names = [f"{n}_{st}" for n in files.values() for st in ("Off", "On")] + list(mod
 check(len(names) == 27, f"esperava 27 PNGs, a skin pede {len(names)}")
 for w in lua.eval("RZUI.Sidebar.WIDTHS").values():
     for n in names:
-        f = OURS / str(w) / f"{n}.png"
+        f = OURS / str(w) / f"RZSB_{n}.png"
         check(f.exists() and Image.open(f).size == (w, round(w * 0.75)), f"PNG ausente ou tamanho errado: {w}/{n}.png")
 for field in modes:
     check(re.search(r"o\." + field + r"\s*=\s*getTexture\(", src) is not None, f"jogo: campo {field} sumiu")
@@ -172,9 +172,9 @@ lua.execute("__bar = ISEquippedItem:new(10)")
 set_skin(True)
 lua.execute('__open = { healthBtn = true, clientBtn = true, movableBtn = "pickup" }')
 o = frame()
-check(img("healthBtn") == "media/ui/RZUI/sidebar/48/Heart_On.png", f"aberto devia usar o nosso On: {img('healthBtn')}")
-check(img("craftingBtn") == "media/ui/RZUI/sidebar/48/Carpentry_Off.png", f"fechado devia usar o nosso Off: {img('craftingBtn')}")
-check(img("movableBtn") == "media/ui/RZUI/sidebar/48/Furniture_Pickup.png", f"modo do mobiliario: {img('movableBtn')}")
+check(img("healthBtn") == "media/ui/RZUI/sidebar/48/RZSB_Heart_On.png", f"aberto devia usar o nosso On: {img('healthBtn')}")
+check(img("craftingBtn") == "media/ui/RZUI/sidebar/48/RZSB_Carpentry_Off.png", f"fechado devia usar o nosso Off: {img('craftingBtn')}")
+check(img("movableBtn") == "media/ui/RZUI/sidebar/48/RZSB_Furniture_Pickup.png", f"modo do mobiliario: {img('movableBtn')}")
 check(all(tint(b) == NEUTRAL for b in ("healthBtn", "craftingBtn", "movableBtn", "clientBtn")), "os nossos icones nao levam tinta")
 check(not [x for x in o if x[0] in ("rect", "border")] and not any("/RZUI/corners/" in x[1] for x in o if x[0] == "tex"),
       "a barra nao deve ter fundo, contorno nem linha: so os icones")
@@ -182,7 +182,7 @@ tex_ops = [x for x in o if x[0] == "tex" and "/sidebar/" in x[1].lower()]
 check(len(tex_ops) == 11 and all("/RZUI/sidebar/" in x[1] for x in tex_ops), f"esperava 11 icones nossos desenhados: {[x[1] for x in tex_ops]}")
 lua.execute("ISWorldMap_instance = { isVisible = function() return true end }")
 o = frame()
-check(img("mapBtn") == "media/ui/RZUI/sidebar/48/Map_On.png", "mapa aberto nao aparece aberto")
+check(img("mapBtn") == "media/ui/RZUI/sidebar/48/RZSB_Map_On.png", "mapa aberto nao aparece aberto")
 lua.execute("ISWorldMap_instance = nil")
 
 # reserva: sem o nosso PNG, icone do jogo tingido
