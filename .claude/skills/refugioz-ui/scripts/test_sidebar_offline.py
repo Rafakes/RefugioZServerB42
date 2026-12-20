@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Teste offline da BARRA LATERAL nas cores do kit (RZUI/Skin/Sidebar.lua, opcao skin_sidebar).
 
-Os icones sao os do proprio jogo (lidos da instalacao); a skin pinta um fundo do kit atras de cada
-botao e tinge o icone. Replica do ISEquippedItem com os campos e o prerender do jogo. Confere:
-  1. cada botao e campo de RZUI.Sidebar.buttons ainda existe no ISEquippedItem do jogo;
-  2. ligada: fechado = icone Off tingido `label` + fundo `window`; aberto = MESMO icone Off tingido
-     `text` + fundo `hover` + linha vermelha; modo do mobiliario = icone do modo sem tinta; mapa
-     aberto com o mapa-mundi; botao escondido sem fundo;
+Icones redesenhados do servidor (media/ui/RZUI/sidebar, import_sidebar_icons.py) sobre um fundo do
+kit; sem o nosso PNG, o icone do jogo tingido. Replica do ISEquippedItem com os campos e o prerender
+do jogo (icones vanilla lidos da instalacao). Confere:
+  0. os 27 PNGs existem nas 5 larguras, com largura x 0,75 largura;
+  1. cada botao e campo de RZUI.Sidebar.buttons / modeFiles ainda existe no ISEquippedItem do jogo;
+  2. ligada: fechado = nosso Off + fundo `window`; aberto = nosso On + fundo `hover` + linha vermelha;
+     modo do mobiliario = nosso icone do modo; tudo sem tinta; mapa aberto com o mapa-mundi; botao
+     escondido sem fundo; reserva sem PNG = icone Off do jogo tingido (`label` / `text`);
   3. desligada: imagem e tinta voltam as do jogo (tinta original, Off/On vanilla, sem fundo);
   4. erro no kit: vanilla restaurado; 3 erros desligam a skin;
   5. previa sidebar_preview.png: vanilla | kit fechado | kit aberto, 48 px.
@@ -61,7 +63,12 @@ local W, H = 48, 36
 local realGetTexture = getTexture
 function getTexture(p)
   local t = realGetTexture(p)
-  if t then return t end
+  if t then
+    local w = tonumber(p:match("/sidebar/(%d+)/")) or 48
+    t.getWidthOrig = function() return w end
+    t.getHeightOrig = function() return math.floor(w * 0.75 + 0.5) end
+    return t
+  end
   if p:find("^media/ui/Sidebar/") then return { path = p, getWidthOrig = function() return W end, getHeightOrig = function() return H end } end
   return nil
 end
@@ -149,28 +156,54 @@ def accents(o):
     return sum(1 for x in o if x[0] == "rect" and abs(x[6] - 0.82) < 0.01 and abs(x[7] - 0.14) < 0.01)
 
 
+# 0) PNGs ----------------------------------------------------------------------------------------------
+OURS = K.MOD / "media" / "ui" / "RZUI" / "sidebar"
+files = dict(lua.eval("RZUI.Sidebar.files").items())
+modes = dict(lua.eval("RZUI.Sidebar.modeFiles").items())
+names = [f"{n}_{st}" for n in files.values() for st in ("Off", "On")] + list(modes.values())
+check(len(names) == 27, f"esperava 27 PNGs, a skin pede {len(names)}")
+for w in lua.eval("RZUI.Sidebar.WIDTHS").values():
+    for n in names:
+        f = OURS / str(w) / f"{n}.png"
+        check(f.exists() and Image.open(f).size == (w, round(w * 0.75)), f"PNG ausente ou tamanho errado: {w}/{n}.png")
+for field in modes:
+    check(re.search(r"o\." + field + r"\s*=\s*getTexture\(", src) is not None, f"jogo: campo {field} sumiu")
+
+NEUTRAL = (1, 1, 1)
+
 # 2) ligada ---------------------------------------------------------------------------------------------
 lua.execute("__bar = ISEquippedItem:new(10)")
 set_skin(True)
 lua.execute('__open = { healthBtn = true, clientBtn = true, movableBtn = "pickup" }')
 o = frame()
-check(img("healthBtn").endswith("Heart_Off_48.png"), f"aberto devia usar o icone Off: {img('healthBtn')}")
-check(tint("healthBtn") == TEXT, f"aberto: tinta {tint('healthBtn')}")
-check(tint("craftingBtn") == LABEL and img("craftingBtn").endswith("Carpentry_Off_48.png"), "fechado: tinta/icone errados")
-check(img("movableBtn").endswith("Furniture_Pickup_48.png") and tint("movableBtn") == (1, 1, 1), "modo do mobiliario mudou")
+check(img("healthBtn") == "media/ui/RZUI/sidebar/48/Heart_On.png", f"aberto devia usar o nosso On: {img('healthBtn')}")
+check(img("craftingBtn") == "media/ui/RZUI/sidebar/48/Carpentry_Off.png", f"fechado devia usar o nosso Off: {img('craftingBtn')}")
+check(img("movableBtn") == "media/ui/RZUI/sidebar/48/Furniture_Pickup.png", f"modo do mobiliario: {img('movableBtn')}")
+check(all(tint(b) == NEUTRAL for b in ("healthBtn", "craftingBtn", "movableBtn", "clientBtn")), "os nossos icones nao levam tinta")
 check(accents(o) == 3, f"esperava 3 linhas vermelhas (saude, CLIENT, mobiliario), achei {accents(o)}")
-tex_ops = [x for x in o if x[0] == "tex" and x[1].startswith("media/ui/Sidebar/")]
-check(len(tex_ops) == 11, f"esperava 11 icones desenhados, achei {len(tex_ops)}")
-first_tex = next(i for i, x in enumerate(o) if x[0] == "tex" and x[1].startswith("media/ui/Sidebar/"))
+tex_ops = [x for x in o if x[0] == "tex" and "/sidebar/" in x[1].lower()]
+check(len(tex_ops) == 11 and all("/RZUI/sidebar/" in x[1] for x in tex_ops), f"esperava 11 icones nossos desenhados: {[x[1] for x in tex_ops]}")
+first_tex = next(i for i, x in enumerate(o) if x[0] == "tex" and "/RZUI/sidebar/" in x[1])
 check(any(x[0] == "rect" for x in o[:first_tex]), "fundo nao foi pintado antes dos icones")
 lua.execute("ISWorldMap_instance = { isVisible = function() return true end }")
 o = frame()
-check(tint("mapBtn") == TEXT and accents(o) == 4, "mapa aberto nao aparece aberto")
+check(img("mapBtn") == "media/ui/RZUI/sidebar/48/Map_On.png" and accents(o) == 4, "mapa aberto nao aparece aberto")
 lua.execute("ISWorldMap_instance = nil")
 lua.execute("__bar.adminBtn:setVisible(false)")
 n_bg = len([x for x in frame() if x[0] == "rect"])
 lua.execute("__bar.adminBtn:setVisible(true)")
 check(n_bg < len([x for x in frame() if x[0] == "rect"]), "botao escondido ainda ganhou fundo")
+
+# reserva: sem o nosso PNG, icone do jogo tingido
+lua.execute('__saveTex = RZUI.Sidebar.tex; RZUI.Sidebar.tex = function() return nil end')
+lua.execute('__open = { healthBtn = true, movableBtn = "pickup" }')
+frame()
+check(img("healthBtn").endswith("Heart_Off_48.png") and tint("healthBtn") == TEXT, "reserva aberta: icone Off do jogo tingido text")
+check(img("craftingBtn").endswith("Carpentry_Off_48.png") and tint("craftingBtn") == LABEL, "reserva fechada: icone Off do jogo tingido label")
+check(img("movableBtn").endswith("Furniture_Pickup_48.png") and tint("movableBtn") == NEUTRAL, "reserva do modo: icone do jogo sem tinta")
+lua.execute('RZUI.Sidebar.tex = __saveTex; __open = { healthBtn = true, clientBtn = true, movableBtn = "pickup" }')
+frame()
+
 
 # transparencia do fundo: regiao propria, padrao 60%, ate 100% (so o contorno)
 def set_op(v):
