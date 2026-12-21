@@ -1,0 +1,11 @@
+{
+  "Sandbox_REFZ_SemDinheiroLoot": "REFZ - Dinheiro no Loot",
+  "Sandbox_REFZ_SemDinheiroLoot_DinheiroContainers": "Dinheiro em contentores (%)",
+  "Sandbox_REFZ_SemDinheiroLoot_DinheiroContainers_tooltip": "Dinheiro solto em móveis, caixas registadoras, veículos e nas carteiras ou malas encontradas dentro deles. Percentagem do que o jogo geraria: 0 = nada, 25 = menos 75%, 100 = normal, 300 = mais 200%. Só se aplica ao loot gerado a partir de agora.",
+  "Sandbox_REFZ_SemDinheiroLoot_MacoContainers": "Maço de dinheiro em contentores (%)",
+  "Sandbox_REFZ_SemDinheiroLoot_MacoContainers_tooltip": "Maços de dinheiro em móveis, caixas registadoras, veículos e nas carteiras ou malas encontradas dentro deles. Percentagem do que o jogo geraria: 0 = nada, 25 = menos 75%, 100 = normal, 300 = mais 200%. Só se aplica ao loot gerado a partir de agora.",
+  "Sandbox_REFZ_SemDinheiroLoot_DinheiroZumbis": "Dinheiro em zombies (%)",
+  "Sandbox_REFZ_SemDinheiroLoot_DinheiroZumbis_tooltip": "Dinheiro solto em zombies e cadáveres, incluindo as malas que transportam. Percentagem do que o jogo geraria: 0 = nada, 25 = menos 75%, 100 = normal, 300 = mais 200%. Só se aplica ao loot gerado a partir de agora.",
+  "Sandbox_REFZ_SemDinheiroLoot_MacoZumbis": "Maço de dinheiro em zombies (%)",
+  "Sandbox_REFZ_SemDinheiroLoot_MacoZumbis_tooltip": "Maços de dinheiro em zombies e cadáveres, incluindo as malas que transportam. Percentagem do que o jogo geraria: 0 = nada, 25 = menos 75%, 100 = normal, 300 = mais 200%. Só se aplica ao loot gerado a partir de agora."
+}

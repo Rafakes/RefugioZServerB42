@@ -1,0 +1,29 @@
+VERSION = 1,
+
+option REFZ_SemDinheiroLoot.DinheiroContainers
+{
+    type = integer, min = 0, max = 1000, default = 0,
+    page = REFZ_SemDinheiroLoot,
+    translation = REFZ_SemDinheiroLoot_DinheiroContainers,
+}
+
+option REFZ_SemDinheiroLoot.MacoContainers
+{
+    type = integer, min = 0, max = 1000, default = 0,
+    page = REFZ_SemDinheiroLoot,
+    translation = REFZ_SemDinheiroLoot_MacoContainers,
+}
+
+option REFZ_SemDinheiroLoot.DinheiroZumbis
+{
+    type = integer, min = 0, max = 1000, default = 100,
+    page = REFZ_SemDinheiroLoot,
+    translation = REFZ_SemDinheiroLoot_DinheiroZumbis,
+}
+
+option REFZ_SemDinheiroLoot.MacoZumbis
+{
+    type = integer, min = 0, max = 1000, default = 100,
+    page = REFZ_SemDinheiroLoot,
+    translation = REFZ_SemDinheiroLoot_MacoZumbis,
+}

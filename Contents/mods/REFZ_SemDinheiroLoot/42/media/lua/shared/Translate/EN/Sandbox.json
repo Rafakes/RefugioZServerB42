@@ -1,0 +1,11 @@
+{
+  "Sandbox_REFZ_SemDinheiroLoot": "REFZ - Money in Loot",
+  "Sandbox_REFZ_SemDinheiroLoot_DinheiroContainers": "Money in containers (%)",
+  "Sandbox_REFZ_SemDinheiroLoot_DinheiroContainers_tooltip": "Loose money in furniture, cash registers, vehicles and the wallets or bags found inside them. Percentage of what the game would spawn: 0 = none, 25 = 75% less, 100 = normal, 300 = 200% more. Only affects loot generated from now on.",
+  "Sandbox_REFZ_SemDinheiroLoot_MacoContainers": "Money bundles in containers (%)",
+  "Sandbox_REFZ_SemDinheiroLoot_MacoContainers_tooltip": "Money bundles in furniture, cash registers, vehicles and the wallets or bags found inside them. Percentage of what the game would spawn: 0 = none, 25 = 75% less, 100 = normal, 300 = 200% more. Only affects loot generated from now on.",
+  "Sandbox_REFZ_SemDinheiroLoot_DinheiroZumbis": "Money on zombies (%)",
+  "Sandbox_REFZ_SemDinheiroLoot_DinheiroZumbis_tooltip": "Loose money on zombies and corpses, including the bags they carry. Percentage of what the game would spawn: 0 = none, 25 = 75% less, 100 = normal, 300 = 200% more. Only affects loot generated from now on.",
+  "Sandbox_REFZ_SemDinheiroLoot_MacoZumbis": "Money bundles on zombies (%)",
+  "Sandbox_REFZ_SemDinheiroLoot_MacoZumbis_tooltip": "Money bundles on zombies and corpses, including the bags they carry. Percentage of what the game would spawn: 0 = none, 25 = 75% less, 100 = normal, 300 = 200% more. Only affects loot generated from now on."
+}

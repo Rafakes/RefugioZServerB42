@@ -1,7 +1,7 @@
 name=REFZ - Sem Dinheiro no Loot
 id=REFZ_SemDinheiroLoot
 author=rafa_
-modversion=1.0.0
+modversion=1.1.0
 versionMin=42.0.0
-description=Remove Dinheiro (Base.Money) e Maco de Dinheiro (Base.MoneyBundle) do loot gerado em containers do mundo: moveis, caixas registradoras, geladeiras, veiculos e carteiras/bolsas encontradas dentro deles. Zumbis, corpos e as bolsas que eles carregam continuam soltando dinheiro normalmente. Roda no servidor, no momento em que o container e preenchido pela primeira vez; nao mexe em itens que jogadores ja guardaram.
+description=Controla por sandbox quanto Dinheiro (Base.Money) e Maco de Dinheiro (Base.MoneyBundle) aparecem no loot, em porcentagem e separados: containers do mundo (moveis, caixas registradoras, veiculos e carteiras/bolsas dentro deles) e zumbis (corpos e bolsas que eles carregam). 0 = nada, 100 = normal, 300 = 200% a mais. Padrao: nada em containers, normal em zumbis. Roda no servidor quando o loot e gerado; nao mexe em dinheiro que jogadores ja guardaram.
 poster=
