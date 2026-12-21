@@ -129,19 +129,29 @@ end
 
 local function key(k) return "rzchat_" .. k end
 
+-- Same options, in order, for the chat's gear menu (RefugioZChat_UI.lua).
+M.LAYOUT = {}
+local function remember(item)
+    local sec = M.LAYOUT[#M.LAYOUT]
+    if sec then sec.items[#sec.items + 1] = item end
+end
+
 local function title(k)
+    M.LAYOUT[#M.LAYOUT + 1] = { id = k, items = {} }
     local p = ensurePage()
     if p and p.addTitle then p:addTitle(getText("UI_RZChat_Sec_" .. k)) end
 end
 
 local function tick(k, default)
     defaults[k] = default
+    remember({ k = k, kind = "tick" })
     local p = ensurePage()
     if p then p:addTickBox(key(k), getText("UI_RZChat_Opt_" .. k), default, getText("UI_RZChat_Opt_" .. k .. "_tip")) end
 end
 
 local function combo(k, items, default)
     defaults[k] = default
+    remember({ k = k, kind = "combo", items = items })
     local p = ensurePage()
     if p and p.addComboBox then
         local box = p:addComboBox(key(k), getText("UI_RZChat_Opt_" .. k), getText("UI_RZChat_Opt_" .. k .. "_tip"))
@@ -149,8 +159,9 @@ local function combo(k, items, default)
     end
 end
 
-local function slider(k, min, max, step, default)
+local function slider(k, min, max, step, default, unit)
     defaults[k] = default
+    remember({ k = k, kind = "slider", min = min, max = max, step = step, unit = unit or "" })
     local p = ensurePage()
     if p and p.addSlider then
         p:addSlider(key(k), getText("UI_RZChat_Opt_" .. k), min, max, step, default, getText("UI_RZChat_Opt_" .. k .. "_tip"))
@@ -159,6 +170,7 @@ end
 
 local function textbox(k, default)
     defaults[k] = default
+    remember({ k = k, kind = "text" })
     local p = ensurePage()
     if p and p.addTextEntry then
         p:addTextEntry(key(k), getText("UI_RZChat_Opt_" .. k), default, getText("UI_RZChat_Opt_" .. k .. "_tip"))
@@ -176,6 +188,17 @@ function M.opt(k)
     return defaults[k]
 end
 local function flag(k) return function() return M.opt(k) == true end end
+
+--- Changes option `k` from outside the Mods tab (the gear menu) and saves it
+--- to the same file the Mods tab uses. Returns false if the option is unknown.
+function M.setOpt(k, v)
+    local p = ensurePage()
+    local o = p and p:getOption(key(k))
+    if not o or not o.setValue then return false end
+    o:setValue(v)
+    pcall(function() PZAPI.ModOptions:save() end)
+    return true
+end
 
 title("window")
 tick("tabs", true)
@@ -199,7 +222,7 @@ textbox("mention_words", "")
 title("bubbles")
 tick("bubbles", true)
 combo("bubble_size", { "small", "medium", "large" }, 2)
-slider("bubble_opacity", 30, 100, 5, 90)
+slider("bubble_opacity", 30, 100, 5, 90, "%")
 combo("bubble_time", { "short", "normal", "long" }, 2)
 tick("bubble_shout", true)
 tick("bubble_radio", true)

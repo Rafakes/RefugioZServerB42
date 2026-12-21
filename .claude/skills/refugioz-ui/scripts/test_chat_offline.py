@@ -128,9 +128,21 @@ function ISScrollingListBox:rowAt(x, y) local y0 = 0
   for i, v in ipairs(self.items) do if y >= y0 and y < y0 + v.height then return i end y0 = y0 + v.height end return -1 end
 function ISScrollingListBox:topOfItem(n) local y = 0 for k, v in ipairs(self.items) do if k == n then return y end y = y + v.height end return -1 end
 __menu = nil
-ISContextMenu = {{ get = function() __menu = {{ opts = {{}} }}
-  function __menu:addOption(name, t, fn) table.insert(self.opts, {{ name = name, fn = fn }}) end
-  return __menu end }}
+function __newMenu() local m = {{ opts = {{}} }}; m.options = m.opts
+  function m:addOption(name, t, fn) local o = {{ name = name, fn = fn }}; table.insert(self.opts, o); return o end
+  function m:getNew() return __newMenu() end
+  function m:addSubMenu(o, sub) o.sub = sub end
+  function m:setOptionChecked(o, v) o.checked = v end
+  return m end
+ISContextMenu = {{ get = function() __menu = __newMenu(); return __menu end }}
+function getPlayerContextMenu() return __menu end
+logTo01 = logTo01 or function(v) return v end
+ISToolTip = {{ new = function() return {{ initialise = function() end, setVisible = function() end }} end }}
+__textbox = nil
+ISTextBox = {{ new = function(_, x, y, w, h, text, def, target, onclick) __textbox = {{ text = text, def = def, onclick = onclick }}
+  return {{ initialise = function() end, addToUIManager = function() end }} end }}
+__saves = 0
+function PZAPI.ModOptions:save() __saves = __saves + 1 end
 function getMouseX() return 0 end
 function getMouseY() return 0 end
 __beeps = 0
@@ -164,12 +176,14 @@ do
     local opt = {{ type = "combobox", id = id, name = name, values = {{}}, selected = 1 }}
     function opt:addItem(n, sel) table.insert(self.values, getText(n)); if sel then self.selected = #self.values end end
     function opt:getValue() return self.selected end
+    function opt:setValue(v) self.selected = v end
     table.insert(self.data, opt); self.dict[id] = opt
     return opt
   end
   function O:addTextEntry(id, name, value, tip)
     local opt = {{ type = "textentry", id = id, name = name, value = value }}
     function opt:getValue() return self.value end
+    function opt:setValue(v) self.value = v end
     table.insert(self.data, opt); self.dict[id] = opt
     return opt
   end
@@ -529,6 +543,57 @@ if KIT:
 else:
     lua.execute('say("radio", "bob", "cambio")'); draw()
     check(any("[Rádio] bob: cambio" in t for t in texts()), "sem kit: radio com [Radio] em texto")
+
+# --- engrenagem: "Personalizar chat" -------------------------------------------------------------
+def find(menu, name):
+    for i in range(1, ev(f"#{menu}.opts") + 1):
+        if ev(f"{menu}.opts[{i}].name") == name:
+            return f"{menu}.opts[{i}]"
+    return None
+lua.execute("__menu = nil; C1.gearButton = C1.gearButton or {{ getY = function() return 0 end }}")
+ok_gear, err_gear = lua.eval("{ pcall(ISChat.onGearButtonClick, C1) }")[1], lua.eval("select(2, pcall(ISChat.onGearButtonClick, C1))")
+check(ok_gear is True and ev("__menu") is not None, f"engrenagem: menu do jogo abre ({err_gear})")
+root = find("__menu", "Personalizar chat")
+check(root is not None, "engrenagem: tem 'Personalizar chat'")
+check(ev(f"#__menu.opts") > 1 and ev("__menu.opts[1].name") != "Personalizar chat", "engrenagem: opcoes do jogo continuam antes")
+if root:
+    secs = f"{root}.sub"
+    names = [ev(f"{secs}.opts[{i}].name") for i in range(1, ev(f"#{secs}.opts") + 1)]
+    check(names[:3] == ["Janela do chat", "Abas visíveis", "O que aparece na aba Geral"] and len(names) == 7, f"engrenagem: 7 secoes na ordem da aba Mods ({names})")
+    win_ = f"{find(secs, 'Janela do chat')}.sub"
+    tabs = find(win_, "Abas por canal")
+    check(tabs and ev(f"{tabs}.checked") is True and ev(f"{tabs}.toolTip") is not None, "engrenagem: caixa marcada e com dica")
+    saves = ev("__saves")
+    lua.execute(f"{tabs}.fn()")
+    check(ev('S.opt("tabs")') is False and ev("__saves") == saves + 1, "engrenagem: desmarcar muda a opcao e salva")
+    lua.execute("ISChat.onGearButtonClick(C1)")
+    win_ = f"{find(find('__menu', 'Personalizar chat') + '.sub', 'Janela do chat')}.sub"
+    check(ev(f"{find(win_, 'Abas por canal')}.checked") is False, "engrenagem: reabrir mostra desmarcada")
+    lua.execute(f"{find(win_, 'Abas por canal')}.fn()")
+    check(ev('S.opt("tabs")') is True, "engrenagem: marcar de novo")
+    bal = f"{find(find('__menu', 'Personalizar chat') + '.sub', 'Balões de fala')}.sub"
+    size = find(bal, "Tamanho do texto")
+    check(size and ev(f"#{size}.sub.opts") == 3 and ev(f"{size}.sub.opts[2].checked") is True, "engrenagem: tamanho com 3 escolhas, Medio marcado")
+    lua.execute(f"{size}.sub.opts[3].fn()")
+    check(ev('S.opt("bubble_size")') == 3, "engrenagem: escolher Grande")
+    opa = find(bal, "Opacidade do fundo (%)")
+    vals = [ev(f"{opa}.sub.opts[{i}].name") for i in range(1, ev(f"#{opa}.sub.opts") + 1)] if opa else []
+    check(vals == ["30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%"] and ev(f"{opa}.sub.opts[7].checked") is True, f"engrenagem: opacidade 30-100% ({vals})")
+    lua.execute(f"{opa}.sub.opts[3].fn()")
+    check(abs(ev("S.bubbleAlpha()") - 0.5) < 1e-6, "engrenagem: opacidade 50%")
+    opt("bubble_size", 2); opt("bubble_opacity", 90)
+    men = f"{find(find('__menu', 'Personalizar chat') + '.sub', 'Menções')}.sub"
+    words = [ev(f"{men}.opts[{i}].name") for i in range(1, ev(f"#{men}.opts") + 1)]
+    wopt = next((f"{men}.opts[{i + 1}]" for i, w in enumerate(words) if w.endswith("...")), None)
+    check(wopt is not None, f"engrenagem: campo de palavras abre caixa de texto ({words})")
+    if wopt:
+        lua.execute(f"{wopt}.fn()")
+        check(ev("__textbox") is not None, "engrenagem: caixa de texto aberta")
+        lua.execute('__textbox.onclick(nil, { internal = "OK", parent = { entry = { getText = function() return "lobo, staff" end } } })')
+        check(ev('S.opt("mention_words")') == "lobo, staff", "engrenagem: OK grava as palavras")
+        lua.execute('__textbox.onclick(nil, { internal = "CANCEL", parent = { entry = { getText = function() return "x" end } } })')
+        check(ev('S.opt("mention_words")') == "lobo, staff", "engrenagem: Cancelar nao muda")
+        opt("mention_words", "")
 
 miss = ev("__missing")
 check(len(miss) == 0, "sem chave sem traducao: " + ", ".join(miss.values()))

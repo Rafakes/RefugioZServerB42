@@ -463,6 +463,92 @@ function ISChat:createChildren()
 end
 
 -- Every mute/unmute (our name menu, the scoreboard...) goes through here.
+-- Gear menu: "Customize chat", the same options as the Mods tab, grouped by
+-- section. A change is saved at once and works like pressing Apply there.
+local function optLabel(k) return getText("UI_RZChat_Opt_" .. k) end
+
+local function addTip(option, k)
+    if not ISToolTip then return end
+    local tipKey = "UI_RZChat_Opt_" .. k .. "_tip"
+    local text = getText(tipKey)
+    if not text or text == tipKey or text == "" then return end
+    local tip = ISToolTip:new()
+    tip:initialise()
+    tip:setVisible(false)
+    tip.description = text
+    option.toolTip = tip
+end
+
+local function sliderSteps(item)
+    local step = math.max(item.step, 10)
+    local out, v = {}, item.min
+    while v < item.max do out[#out + 1] = v; v = v + step end
+    out[#out + 1] = item.max
+    return out
+end
+
+local function askText(item)
+    local cur = tostring(M.opt(item.k) or "")
+    local w, h = 360, 180
+    local box = ISTextBox:new((getCore():getScreenWidth() - w) / 2, (getCore():getScreenHeight() - h) / 2, w, h,
+        optLabel(item.k), cur, nil, function(_, button)
+            if button and button.internal == "OK" then M.setOpt(item.k, button.parent.entry:getText() or "") end
+        end, 0)
+    box:initialise()
+    box:addToUIManager()
+end
+
+local function addItem(menu, item)
+    local k = item.k
+    if item.kind == "tick" then
+        local o = menu:addOption(optLabel(k), nil, function() M.setOpt(k, not (M.opt(k) == true)) end)
+        menu:setOptionChecked(o, M.opt(k) == true)
+        addTip(o, k)
+    elseif item.kind == "combo" or item.kind == "slider" then
+        local head = menu:addOption(optLabel(k), nil)
+        addTip(head, k)
+        local sub = menu:getNew(menu)
+        menu:addSubMenu(head, sub)
+        local cur = tonumber(M.opt(k))
+        if item.kind == "combo" then
+            for i, name in ipairs(item.items) do
+                local o = sub:addOption(getText("UI_RZChat_Opt_" .. k .. "_" .. name), nil, function() M.setOpt(k, i) end)
+                sub:setOptionChecked(o, cur == i)
+            end
+        else
+            for _, v in ipairs(sliderSteps(item)) do
+                local o = sub:addOption(tostring(v) .. item.unit, nil, function() M.setOpt(k, v) end)
+                sub:setOptionChecked(o, cur == v)
+            end
+        end
+    elseif item.kind == "text" then
+        local o = menu:addOption(optLabel(k) .. "...", nil, function() askText(item) end)
+        addTip(o, k)
+    end
+end
+
+function M.addCustomizeMenu(menu)
+    if not menu or not M.LAYOUT or #M.LAYOUT == 0 then return end
+    local root = menu:addOption(getText("UI_RZChat_Menu_Customize"), nil)
+    local sections = menu:getNew(menu)
+    menu:addSubMenu(root, sections)
+    for _, sec in ipairs(M.LAYOUT) do
+        local head = sections:addOption(getText("UI_RZChat_Sec_" .. sec.id), nil)
+        local items = sections:getNew(sections)
+        sections:addSubMenu(head, items)
+        for _, item in ipairs(sec.items) do addItem(items, item) end
+    end
+end
+
+local origGear = ISChat.onGearButtonClick
+function ISChat:onGearButtonClick(...)
+    -- Our entry is added even if the game's part fails (another mod), then
+    -- that error is raised as before.
+    local ok, err = pcall(origGear, self, ...)
+    pcall(M.addCustomizeMenu, getPlayerContextMenu(0))
+    if not ok then error(err, 0) end
+end
+
 local origMute = ISChat.mute
 function ISChat:mute(username)
     origMute(self, username)
