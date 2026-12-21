@@ -63,6 +63,7 @@ DAMN.Armor:add("Base.87fordB700_AqueleScoob", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_CaravanaVermelho", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_Acamp", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_MilitarBrasil", B700.activeArmor);
+DAMN.Armor:add("Base.87fordB700prisonLuz", B700.activeArmor);
 
 -- 84gageV300 (V300.activeArmor)
 DAMN.Armor:add("Base.84gageV300apcAniver", V300.activeArmor);
@@ -96,6 +97,14 @@ DAMN.Armor:add("Base.63beetle_ChronuS_PretoVermelho", BTL63.activeArmor);
 DAMN.Armor:add("Base.63beetle_ChronuS_TurquesaFloral", BTL63.activeArmor);
 DAMN.Armor:add("Base.63beetle_ChronuS_VermelhoCreme", BTL63.activeArmor);
 DAMN.Armor:add("Base.63beetle_ChronuS_MilitarEnvelhecido", BTL63.activeArmor);
+-- O Buggy original não usa só o activeArmor: também segura a tampa do motor em 30% no mínimo.
+DAMN.Armor:add("Base.63beetleBuggyLuz", function(player, vehicle)
+	BTL63.activeArmor(player, vehicle);
+	local part = vehicle:getPartById("EngineDoor");
+	if part and part:getCondition() < 30 then
+		DAMN.Armor:setPartCondition(part, 30);
+	end
+end);
 
 -- KI5campers Bambi16 (KI5CR.activeArmor)
 DAMN.Armor:add("Base.Trailer61Bambi16CacadorNFAAlek", KI5CR.activeArmor);

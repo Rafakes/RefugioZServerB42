@@ -2,6 +2,7 @@
 
 Uso: python tools/paint_m4forte_rims.py geo.npz
 geo.npz: triangulos exportados dos FBX, <Peca>_p (n,3,3) em metros e <Peca>_u (n,3,2).
+As texturas do mod agora sao 1024: para repintar, recupere as de 4096 (git show 76b26c8:...) e reduza no fim.
 """
 import sys
 from pathlib import Path

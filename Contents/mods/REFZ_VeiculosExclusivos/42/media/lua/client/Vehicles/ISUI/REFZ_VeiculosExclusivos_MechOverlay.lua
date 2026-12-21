@@ -55,6 +55,7 @@ ISCarMechanicsOverlay.CarList["Base.87fordB700_AqueleScoob"] = {imgPrefix = "87f
 ISCarMechanicsOverlay.CarList["Base.87fordB700_CaravanaVermelho"] = {imgPrefix = "87fordB700_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.87fordB700_Acamp"] = {imgPrefix = "87fordB700_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.87fordB700_MilitarBrasil"] = {imgPrefix = "87fordB700_", x=10, y=0};
+ISCarMechanicsOverlay.CarList["Base.87fordB700prisonLuz"] = {imgPrefix = "87fordB700_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.84gageV300apcAniver"] = {imgPrefix = "84gageV300_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.62daimlerFerretMk2REF"] = {imgPrefix = "62daimlerFerret_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.88chevyS10REF"] = {imgPrefix = "88chevyS10_", x=10, y=30};
@@ -75,6 +76,7 @@ ISCarMechanicsOverlay.CarList["Base.63beetle_ChronuS_PretoVermelho"] = {imgPrefi
 ISCarMechanicsOverlay.CarList["Base.63beetle_ChronuS_TurquesaFloral"] = {imgPrefix = "63beetle_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.63beetle_ChronuS_VermelhoCreme"] = {imgPrefix = "63beetle_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.63beetle_ChronuS_MilitarEnvelhecido"] = {imgPrefix = "63beetle_", x=10, y=0};
+ISCarMechanicsOverlay.CarList["Base.63beetleBuggyLuz"] = {imgPrefix = "63beetle_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.Trailer61Bambi16CacadorNFAAlek"] = {imgPrefix = "Trailer61Bambi16_", x=10, y=10};
 ISCarMechanicsOverlay.CarList["Base.69fordMustangTBCAlek"] = {imgPrefix = "69fordMustang_", x=10, y=0};
 ISCarMechanicsOverlay.CarList["Base.69fordMustangUBCAlek"] = {imgPrefix = "69fordMustang_", x=10, y=0};

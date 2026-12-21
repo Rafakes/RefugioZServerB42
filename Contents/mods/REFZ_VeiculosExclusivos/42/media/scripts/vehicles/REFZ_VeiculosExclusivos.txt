@@ -12134,6 +12134,395 @@ module Base
 		}
 	}
 
+	vehicle 87fordB700prisonLuz
+	{
+		mechanicType = 2,
+		offRoadEfficiency = 1.09,
+		engineRepairLevel = 4,
+		playerDamageProtection = 1.2,
+		engineRPMType = van,
+
+		model
+		{
+			file = 87fordB700Base,
+			scale = 0.9000,
+			offset = 0.0000 0.8889 0.8222,
+		}
+
+		spawnOffsetY = 0,
+
+		skin
+		{
+			texture = Vehicles/Vehicles_87fordB700prison_Shell_Luz,
+		}
+
+		textureRust = Vehicles/Vehicles_87fordB700_Rust,
+		textureMask = Vehicles/Vehicles_87fordB700prison_Mask,
+		textureLights = Vehicles/Vehicles_87fordB700_Lights2,
+		textureDamage1Shell = Vehicles/Vehicles_87fordB700_Damage1,
+		textureDamage2Shell = Vehicles/Vehicles_87fordB700_Damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_87fordB700_Blood1,
+		textureDamage2Overlay = Vehicles/Vehicles_87fordB700_Blood1,
+
+		lightbar
+		{
+			soundSiren = VehicleSiren,
+			leftCol = 1;0;0,
+			rightCol = 0;0;1,
+		}
+
+		sound
+		{
+			engine = VehicleEngineSUV,
+			engineStart = VehicleEngineSUV,
+			engineTurnOff = VehicleEngineSUV,
+			horn = VehicleHornStandard,
+			ignitionFail = VehicleIgnitionFailSUV,
+		}
+
+		extents = 2.4889 2.1778 9.4444,
+		mass = 950,
+		physicsChassisShape = 2.4889 2.1778 9.4444,
+		centerOfMassOffset = 0.0000 1.2444 0.0000,
+		shadowExtents = 2.5112 10.6223,
+		shadowOffset = 0.0000 0.0111,
+		engineForce = 5050,
+		maxSpeed = 55f,
+		engineLoudness = 130,
+		engineQuality = 85,
+		gearRatioCount = 4,
+		gearRatioR = 4,
+		gearRatio1 = 4,
+		gearRatio2 = 3,
+		gearRatio3 = 2.5,
+		gearRatio4 = 1.0,
+		brakingForce = 50,
+		stoppingMovementForce = 4.0f,
+		rollInfluence = 0.90f,
+		steeringIncrement = 0.03,
+		steeringClamp = 0.25,
+		suspensionStiffness = 60,
+		suspensionCompression = 4.83,
+		suspensionDamping = 3.88,
+		maxSuspensionTravelCm = 14,
+		suspensionRestLength = 0.15f,
+		wheelFriction = 1.9f,
+		frontEndHealth = 3500,
+		rearEndHealth = 3000,
+		seats = 15,
+		isSmallVehicle = false,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 1.0222 -0.8333 3.1778,
+			radius = 0.47f,
+			width = 0.30f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -1.0222 -0.8333 3.1778,
+			radius = 0.47f,
+			width = 0.30f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 0.8889 -0.8333 -2.6778,
+			radius = 0.47f,
+			width = 0.60f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -0.8889 -0.8333 -2.6778,
+			radius = 0.47f,
+			width = 0.60f,
+		}
+
+		template = B700Passengers,
+
+		area Engine
+		{
+			xywh = -1.6444 3.8333 0.8000 1.0000,
+		}
+
+		area Roofrack
+		{
+			xywh = -1.8000 1.0778 1.1111 1.0222,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.6778 -4.8333 2.3333 1.4444,
+		}
+
+		area StorageLeft
+		{
+			xywh = 1.6444 2.6333 0.8000 0.9333,
+		}
+
+		area Sign
+		{
+			xywh = 1.6444 1.7222 0.8000 0.9333,
+		}
+
+		area StorageRight
+		{
+			xywh = -1.6444 1.7000 0.8000 0.9333,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 1.6444 2.6778 0.8000 0.8889,
+		}
+
+		area SeatFrontRight
+		{
+			xywh = -1.6444 2.6889 0.8000 1.0444,
+		}
+
+		area SeatMiddleRight
+		{
+			xywh = -0.6674 0.3222 0.8000 0.9333,
+		}
+
+		area SeatRearRight
+		{
+			xywh = -0.6784 -2.7778 0.8000 0.9333,
+		}
+
+		area SeatRearLeft
+		{
+			xywh = 0.7337 -1.2778 0.8000 0.9333,
+		}
+
+		area GasTank
+		{
+			xywh = -1.5889 -3.7111 0.4222 0.9333,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.9778 3.9556 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.9778 3.9556 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 2.1111 -1.9000 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -2.1111 -1.9000 0.4222 0.4222,
+		}
+
+		part GloveBox
+		{
+			area = SeatFrontRight,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			model b700INT
+			{
+				file = 87fordB700Interior,
+			}
+
+			model b700ENG
+			{
+				file = 87fordB700Engine,
+			}
+
+			model b700ROOF2
+			{
+				file = 87fordB700Roof2,
+			}
+
+			container
+			{
+				capacity = 10,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+        template = centralTireInflation,
+		template = B700EngineDoor,
+		template = B700StorageLids,
+		template = B700TrunkCompartment,
+		template = B700SideStorage,
+		template = B700SeatDriver,
+		template = B700SeatsPassengers,
+		template = B700Bumpers,
+		
+		template = B700Doors,
+		template = B700Mudflaps,
+		template = B700ArmorPrison,
+		template = B700Roofrack,
+		template = B700SpareTires,
+		template = B700NomadGear,
+		template = B700GasTank,
+		template = airBrake,
+		template = Battery,
+
+		part Battery
+		{
+			area = StorageLeft,
+
+			model batlin
+			{
+				file = 87fordB700Battery,
+				scale = 1.0,
+			}
+
+			table install
+			{
+				door = StorageLidLeft,
+			}
+		}
+
+		template = Engine,
+		template = Muffler,
+
+		part Muffler
+		{
+			area = TireRearRight,
+
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = B700EngineDoor,
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = B700Tires,
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio_HAM,
+		template = Headlight/part/HeadlightLeft,
+		template = Headlight/part/HeadlightRight,
+		template = Headlight/part/HeadlightRearLeft,
+		template = Headlight/part/HeadlightRearRight,
+
+        template = B700Windows,
+		template = B700Windshields,
+
+        useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 1.3215 -0.7222,
+			extents = 2.5111 2.3111 8.0000,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.6334 3.9778,
+			extents = 1.4222 1.2000 1.6222,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.5000 3.9703,
+			extents = 2.4000 0.9333 1.4667,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.0333 2.3307,
+			extents = 2.5111 0.2667 1.9556,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.7222 -5.7111,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.7222 3.9444,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
 	vehicle 84gageV300apcAniver
 	{
 		mechanicType = 2,
@@ -21685,6 +22074,439 @@ module Base
 		}
 	}
 
+	vehicle 63beetleBuggyLuz
+	{
+		mechanicType = 1,
+		offRoadEfficiency = 1.1,
+		engineRepairLevel = 4,
+		playerDamageProtection = 1.2,
+
+		model
+		{
+			file = 63beetleBuggyBase,
+			scale = 0.9000,
+			offset = 0.0000 0.6222 0.0000,
+		}
+
+		spawnOffsetY = 0,
+
+		skin
+		{
+			texture = Vehicles/Vehicles_63beetleBuggy_Shell_Luz,
+		}
+
+		textureRust = Vehicles/Vehicles_63beetle_Rust,
+		textureMask = Vehicles/Vehicles_63beetle_Mask,
+		textureLights = Vehicles/Vehicles_63beetle_Lights,
+		textureDamage1Shell = Vehicles/Vehicles_63beetle_Damage1,
+		textureDamage2Shell = Vehicles/Vehicles_63beetle_Damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_63beetle_Blood,
+		textureDamage2Overlay = Vehicles/Vehicles_63beetle_Blood,
+		textureShadow = Vehicles/Vehicles_63beetleBuggy_Shadow,
+
+		sound
+		{
+			engine = VehicleEngineCarNormal,
+			engineStart = VehicleEngineCarNormal,
+			engineTurnOff = VehicleEngineCarNormal,
+			horn = VehicleHornStandard,
+			ignitionFail = VehicleIgnitionFailCarNormal,
+		}
+
+		extents = 1.6444 1.2222 3.9111,
+		mass = 750,
+		physicsChassisShape = 1.6444 1.2222 3.9111,
+		centerOfMassOffset = 0.0000 0.6333 0.0000,
+		shadowExtents = 1.8910 3.9459,
+		shadowOffset = 0.0005 -0.0289,
+		engineForce = 5850,
+		maxSpeed = 105f,
+		engineLoudness = 89,
+		engineQuality = 83,
+		brakingForce = 85,
+		stoppingMovementForce = 3.5f,
+		rollInfluence = 0.99f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 38,
+		suspensionCompression = 3.83,
+		suspensionDamping = 2.88,
+		maxSuspensionTravelCm = 12,
+		suspensionRestLength = 0.3,
+		wheelFriction = 1.9f,
+		frontEndHealth = 750,
+		rearEndHealth = 1250,
+		seats = 2,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 0.7222 -0.6444 1.2778,
+			radius = 0.35f,
+			width = 0.18f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -0.7222 -0.6444 1.2778,
+			radius = 0.35f,
+			width = 0.18f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 0.7222 -0.6444 -1.0889,
+			radius = 0.35f,
+			width = 0.18f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -0.7222 -0.6444 -1.0889,
+			radius = 0.35f,
+			width = 0.18f,
+		}
+
+		template = PassengerSeat2,
+
+		passenger FrontLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = 0.3111 -0.2444 0.0222,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.1111 -0.9778 -0.3444,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontLeft,
+			}
+		}
+
+		passenger FrontRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+
+			position inside
+			{
+				offset = -0.3111 -0.2444 0.0222,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.0889 -0.9778 -0.3778,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontRight,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 0.0000 -2.3444 1.0667 0.7778,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.0000 2.3444 1.3333 0.7778,
+		}
+
+		area Roofrack
+		{
+			xywh = 0.0000 -0.1000 3.0889 1.6222,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 1.2111 0.2222 0.7778 0.8889,
+		}
+
+		area SeatFrontRight
+		{
+			xywh = -1.2111 0.2222 0.7778 0.8889,
+		}
+
+		area SeatRearRight
+		{
+			xywh = -1.2111 -0.4000 0.7778 0.3556,
+		}
+
+		area SeatRearLeft
+		{
+			xywh = 1.2111 -0.4000 0.7778 0.3556,
+		}
+
+		area GasTank
+		{
+			xywh = 1.1556 1.5667 0.7778 0.7778,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.3222 1.2556 0.4222 0.4222,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.3222 1.2556 0.4222 0.4222,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.3222 -1.1000 0.4222 0.4222,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.3222 -1.1000 0.4222 0.4222,
+		}
+
+		template = BTL63TiresOffroad,
+		template = BTL63Seats2,
+		template = BTL63FrontBumpers,
+		template = BTL63TrunkDoors,
+		template = BTL63Buggy2EngineDoor,
+		template = BTL63TrunkCompartment,
+		template = BTL63InnerTrunkCompartment,
+		template = BTL63Doors,
+		
+		template = BTL63SidestepsOFF,
+		template = BTL63BuggySpoiler,
+		template = BTL63Armor,
+		template = BTL63SpareTireOffroad,
+		template = BTL63Roofrack,
+
+		part GloveBox
+		{
+			area = SeatFrontRight,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			model BTL63int5000
+			{
+				file = 63beetleBuggyInterior,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = GasTank,
+
+		part GasTank
+		{
+			model BTL63gas
+			{
+				file = 63beetleGastank,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			table install
+			{
+				door = TrunkDoor,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model BTL63tisbat
+			{
+				file = 63beetleTISBattery,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		template = Engine,
+		template = Muffler,
+
+		part Muffler
+		{
+			model theMufff
+			{
+				file = 63beetleBuggyExhaust,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			area = Engine,
+
+			table install
+			{
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:6,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio,
+
+		part Radio
+		{
+			model MrRadio
+			{
+				file = 63beetleRadio,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		template = Headlight,
+
+		part HeadlightLeft
+		{
+			area = TruckBed,
+		}
+
+		part HeadlightRight
+		{
+			area = TruckBed,
+		}
+
+		part HeadlightRearLeft
+		{
+			area = Engine,
+		}
+
+		part HeadlightRearRight
+		{
+			area = Engine,
+		}
+
+        template = BTL63Windows2,
+		template = BTL63Windshield,
+        template = DAMNglobal,
+		template = DAMN63beetleBuggy,
+		useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 0.3444 0.0888,
+			extents = 1.5333 0.6444 3.6667,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.9444 -0.2295,
+			extents = 1.2889 0.5556 1.3111,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.9013 0.5000,
+			extents = 1.2889 0.6222 0.2222,
+			rotate = -33.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.6778 -1.1444,
+			extents = 1.2889 1.1111 0.4444,
+			rotate = 47.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.5111 -2.1000,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.5111 2.0778,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+
 	vehicle Trailer61Bambi16CacadorNFAAlek
     {
         mechanicType = 2,
@@ -29942,28 +30764,28 @@ module Base
 	model RZ_BMWM4GT3Forte_WheelFL
 	{
 		mesh = vehicles/RZ_BMWM4GT3_WheelFL,
-		shader = rz_brake_wheel,
+		shader = refz_skin_wheel,
 		invertX = FALSE,
 		scale = 0.1,
 	}
 	model RZ_BMWM4GT3Forte_WheelFR
 	{
 		mesh = vehicles/RZ_BMWM4GT3_WheelFR,
-		shader = rz_brake_wheel,
+		shader = refz_skin_wheel,
 		invertX = FALSE,
 		scale = 0.1,
 	}
 	model RZ_BMWM4GT3Forte_WheelBL
 	{
 		mesh = vehicles/RZ_BMWM4GT3_WheelBL,
-		shader = rz_brake_wheel,
+		shader = refz_skin_wheel,
 		invertX = FALSE,
 		scale = 0.1,
 	}
 	model RZ_BMWM4GT3Forte_WheelBR
 	{
 		mesh = vehicles/RZ_BMWM4GT3_WheelBR,
-		shader = rz_brake_wheel,
+		shader = refz_skin_wheel,
 		invertX = FALSE,
 		scale = 0.1,
 	}
