@@ -243,6 +243,11 @@ CHECKS = [
     ("media/lua/client/XpSystem/ISUI/ISClothingInsPanel.lua", "self.labelCoreTemp.center = true;", "temperatura: titulo centrado (icone)"),
     ("media/lua/client/XpSystem/ISUI/ISClothingInsPanel.lua", "y, self.toggleAdvBtn = ISDebugUtils.addButton(", "temperatura: botao da visao avancada"),
     # --- Mecanica de veiculo (skin mechanics; RZUI/Skin/Mechanics.lua) ---
+    ("media/lua/client/Vehicles/ISUI/ISVehicleMechanics.lua", "function ISVehicleMechanics:updateLayout()", "mecanica: wrap do updateLayout (largura escolhida)"),
+    ("media/lua/client/Vehicles/ISUI/ISVehicleMechanics.lua", "if self.resizeWidget then self.resizeWidget.yonly = true end", "mecanica: canto travado na vertical (liberado pela skin)"),
+    ("media/lua/client/Vehicles/ISUI/ISVehicleMechanics.lua", "function ISVehicleMechanics:isMouseOverPart(x, y, part)", "mecanica: area de clique do desenho do carro"),
+    ("media/lua/client/Vehicles/ISUI/ISVehicleMechanics.lua", "self:drawTextureScaledUniform(getTexture(\"media/ui/vehicles/mechanic overlay/\" .. props.imgPrefix .. \"base.png\"), props.x, props.y, scale,1,1,1,1);", "mecanica: desenho do carro em escala"),
+    ("media/lua/client/ISUI/ISResizeWidget.lua", "self.resizeFunction(self.target, x, y);", "mecanica: resizeFunction do canto"),
     ("media/lua/client/Vehicles/ISUI/ISVehicleMechanics.lua", "function ISVehicleMechanics:initParts()", "mecanica: wrap do initParts (largura da lista)"),
     ("media/lua/client/Vehicles/ISUI/ISVehicleMechanics.lua", "function ISVehicleMechanics:createChildren()", "mecanica: wrap do createChildren (faixa, altura das linhas)"),
     ("media/lua/client/Vehicles/ISUI/ISVehicleMechanics.lua", "function ISVehicleMechanics:doDrawItem(y, item, alt)", "mecanica: wrap do doDrawItem"),

@@ -9,13 +9,17 @@
       cartao do carro  o retangulo de informacoes vira um cartao arredondado; textos brancos/verde/vermelho
                        do jogo viram os tokens `text` / `good` / `bad`; o estado geral ganha uma barra
       lista de pecas   icone por categoria no cabecalho (com divisor) e por peca na linha, condicao como
-                       barra fina + porcentagem, "Faltando" com icone de alerta; linhas um pouco mais altas
+                       porcentagem colorida a direita, "Faltando" com icone de alerta; linhas um pouco mais altas
       progresso        barra de acao e o "Sucesso"/"Falha" com barra arredondada
       faixa de acoes   NOVA: sob as listas, a peca selecionada (icone + nome) e os botoes das acoes dela
                        (Instalar, Desinstalar, Reparar, Encher pneu...) com icone. Elas vem do MENU DE
                        CLIQUE DIREITO do proprio jogo (doPartContextMenu), entao opcoes de outros mods
                        aparecem tambem; indisponivel fica apagado com a dica do que falta; acao com
                        submenu (Instalar, Reparar) e "Mais..." abrem o menu completo do jogo.
+
+      tamanho          o canto redimensiona nos dois sentidos (o jogo trava a largura e o minimo de 600 px); a
+                       largura escolhida reparte as listas e fica salva no layout. Janela baixa = desenho do
+                       carro em escala menor, com a area de clique junto
 
     LIMITES: sem joypad na faixa (ela some com controle); o menu de clique direito do jogador e usado para
     montar a faixa, entao ela so e montada quando nenhum menu esta aberto; sem abas por carro, sem
@@ -36,8 +40,8 @@ local floor, max, min = math.floor, math.max, math.min
 
 S.define("mechanics", "UI_RZUI_Opt_skin_mechanics", "UI_RZUI_Opt_skin_mechanics_tip")
 
-local BAR_W = 40            -- barra de condicao de uma linha
-local BAR_EXTRA = BAR_W + 6 -- largura que a lista ganha por causa dela
+local NAME_X = 20           -- inicio do nome da peca (igual ao jogo)
+local COL_GAP = 10          -- folga entre o nome e a coluna da direita
 local SCROLL_W = 18         -- barra de rolagem + margem
 
 -- Icones --------------------------------------------------------------------------------------------
@@ -101,15 +105,111 @@ local function rowHeight()
     return T.snap(T.fontH.body + 4)
 end
 
+local function iconSize(rowH)
+    return min(16, rowH - 2)
+end
+
+--- Bateria e tanque mostram ": 43% restante" depois do nome; largura reservada para o maior valor.
+local function fullChargeWidth()
+    return D.textW(": 100% " .. getText("IGUI_invpanel_Remaining"), "body")
+end
+
+local function chargeWidth(part)
+    local id = part:getId()
+    if id ~= "Battery" and id ~= "GasTank" then return 0 end
+    return fullChargeWidth()
+end
+
+local function missingWidth()
+    return iconSize(rowHeight()) + 4 + D.textW(getText("UI_RZUI_Mech_Missing"), "body")
+end
+
+--- Largura de lista em que nenhuma linha encosta na coluna da direita (com a peca ou "Faltando").
+local function neededListWidth(win)
+    local pctW, missW = D.textW("100%", "body"), missingWidth()
+    local need = 0
+    for _, list in ipairs({ win.listbox, win.bodyworklist }) do
+        for _, it in ipairs(list.items) do
+            local part = it.item and it.item.part
+            if part then
+                local rest = chargeWidth(part) + pctW
+                if part:getTable("install") then rest = max(rest, missW) end
+                need = max(need, NAME_X + D.textW(it.item.name, "body") + COL_GAP + rest + SCROLL_W)
+            end
+        end
+    end
+    return need
+end
+
 S.wrap("mechanics", ISVehicleMechanics, "initParts", function(orig, self, ...)
     local r1, r2, r3 = orig(self, ...)
-    -- a barra de condicao precisa de espaco: a lista fica mais larga (updateLayout alarga a janela)
-    if self.listWidth and not self.rzWidened then
-        self.listWidth = self.listWidth + BAR_EXTRA
-        self.rzWidened = true
-        self:updateLayout()
+    -- o jogo refaz listWidth a cada chamada (inclusive ao reabrir a janela), entao medimos sempre; a janela
+    -- cresce junto (updateLayout) ate a largura da tela, e dai em diante o nome e cortado com "..."
+    if self.vehicle and self.listWidth and not self.rzW then
+        local cap = floor((getCore():getScreenWidth() - self.xCarTexOffset - 30) / 2)
+        local want = min(neededListWidth(self), cap)
+        if want > self.listWidth then
+            self.listWidth = want
+            self:updateLayout()
+        end
     end
     return r1, r2, r3
+end)
+
+-- Tamanho da janela --------------------------------------------------------------------------------------
+-- win.rzW = largura escolhida pelo jogador; nil = automatica (cabe o maior nome).
+
+local function stripHeight()
+    return T.btnH + 2 * T.space.sm
+end
+
+local function minWidth(win)
+    local rest = max(missingWidth(), fullChargeWidth() + D.textW("100%", "body"))
+    local list = NAME_X + 4 * T.fontH.body + COL_GAP + rest + SCROLL_W
+    return win.xCarTexOffset + 30 + 2 * list
+end
+
+local function minHeight(win)
+    local rh = win.resizable and win:resizeWidgetHeight() or 0
+    return win.rectY + win.rectHgt + 10 + 8 * rowHeight() + 8 + stripHeight() + 10 + rh
+end
+
+--- Chamada pelo canto de redimensionar com o tamanho pedido (ja limitado ao minimo).
+local function onResizeTo(win, w, h)
+    win.rzW = max(minWidth(win), min(w, getCore():getScreenWidth() - win:getX()))
+    win:setWidth(win.rzW)
+    win:setHeight(h)
+end
+
+local function armResize(win)
+    if not win.resizeWidget or not win.rectY then return end
+    win.resizeWidget.yonly = false              -- o jogo so deixa mudar a altura
+    win.resizeWidget.resizeFunction = onResizeTo
+    win.minimumWidth = minWidth(win)
+    win.minimumHeight = minHeight(win)
+end
+
+-- O jogo chama updateLayout a cada quadro e devolve a largura calculada; com largura escolhida, as listas
+-- repartem o espaco dela.
+S.wrap("mechanics", ISVehicleMechanics, "updateLayout", function(orig, self, ...)
+    if not self.rzW then return orig(self, ...) end
+    local target = max(self.rzW, minWidth(self))
+    self.listWidth = floor((target - self.xCarTexOffset - 30) / 2)
+    local base = self.setWidth
+    return S.with("mechanics", self, {
+        setWidth = function(s, w) return base(s, target) end,
+    }, orig, self, ...)
+end)
+
+S.wrap("mechanics", ISVehicleMechanics, "SaveLayout", function(orig, self, name, layout)
+    orig(self, name, layout)
+    layout.rzManual = self.rzW and "true" or "false"
+end)
+
+S.wrap("mechanics", ISVehicleMechanics, "RestoreLayout", function(orig, self, name, layout)
+    orig(self, name, layout)
+    -- o original passa pelo canto de redimensionar: so vale como escolha se foi salva como escolha
+    self.rzW = layout.rzManual == "true" and tonumber(layout.width) or nil
 end)
 
 local Strip   -- definida abaixo
@@ -120,7 +220,6 @@ S.wrap("mechanics", ISVehicleMechanics, "createChildren", function(orig, self, .
     local rh = rowHeight()
     self.listbox.itemheight = rh
     self.bodyworklist.itemheight = rh
-    self.rzWidened = nil
     self:initParts()
     -- faixa de acoes
     if not self.rzStrip then
@@ -129,6 +228,7 @@ S.wrap("mechanics", ISVehicleMechanics, "createChildren", function(orig, self, .
         self.rzStrip:instantiate()
         self:addChild(self.rzStrip)
     end
+    armResize(self)
     return r1, r2, r3
 end)
 
@@ -151,11 +251,11 @@ S.wrap("mechanics", ISVehicleMechanics, "doDrawItem", function(orig, self, y, it
     local win = self.parent
     local part = item.item.part
     local rowH = self.itemheight
-    local isz = min(16, rowH - 2)
+    local isz = iconSize(rowH)
     local dy = floor((rowH - T.fontH.body) / 2)
-    local textEnd = 20
     local missing = part ~= nil and not part:getInventoryItem() and part:getTable("install") ~= nil
     local baseText = self.drawText
+    local shownEnd = NAME_X     -- fim do nome desenhado (o do jogo supoe o nome inteiro)
 
     return S.with("mechanics", self, {
         drawText = function(s, str, x, ty, r, g, b, a, font)
@@ -173,11 +273,13 @@ S.wrap("mechanics", ISVehicleMechanics, "doDrawItem", function(orig, self, y, it
             end
             if part and font == T.font.body then
                 -- nome da peca (x = 20)
-                if x == 20 then
+                if x == NAME_X then
                     local icon = partIcon(part)
                     RZUI.Icons.draw(s, icon, 2, ty + floor((rowH - isz) / 2), isz, missing and "bad" or "label")
-                    put(s, baseText, str, 20, ty + dy, missing and "bad" or "text", "body")
-                    textEnd = 20 + D.textW(str, "body")
+                    local rest = missing and missingWidth() or (chargeWidth(part) + D.textW("100%", "body"))
+                    local shown = D.truncate(str, s:getWidth() - SCROLL_W - rest - COL_GAP - NAME_X, "body")
+                    shownEnd = NAME_X + D.textW(shown, "body")
+                    put(s, baseText, shown, NAME_X, ty + dy, missing and "bad" or "text", "body")
                     if missing then
                         local right = s:getWidth() - SCROLL_W
                         local label = getText("UI_RZUI_Mech_Missing")
@@ -189,23 +291,16 @@ S.wrap("mechanics", ISVehicleMechanics, "doDrawItem", function(orig, self, y, it
                 end
                 -- ": 43% restante" da bateria / tanque
                 if str:find(CHARGE_PAT) then
-                    put(s, baseText, str, x, ty + dy, "label", "body")
-                    textEnd = x + D.textW(str, "body")
+                    put(s, baseText, str, shownEnd, ty + dy, "label", "body")
                     return
                 end
-                -- " (45%)": vira barra + porcentagem a direita
+                -- " (45%)": vira porcentagem colorida a direita
                 if str:find(COND_PAT) then
                     local cond = part:getCondition()
                     local token = conditionToken(cond)
                     local right = s:getWidth() - SCROLL_W
                     local pct = tostring(cond) .. "%"
                     D.text(s, pct, right, ty + dy, token, "body", "right")
-                    local bx = right - D.textW("100%", "body") - 6 - BAR_W
-                    if bx > textEnd + 8 then
-                        local by = ty + floor((rowH - 4) / 2)
-                        D.rect(s, bx, by, BAR_W, 4, "content")
-                        D.rect(s, bx, by, floor(BAR_W * max(0, min(100, cond)) / 100), 4, token)
-                    end
                     return
                 end
             end
@@ -285,10 +380,6 @@ end)
 
 -- Fundo atras do desenho do carro e layout da faixa -----------------------------------------------------
 
-local function stripHeight()
-    return T.btnH + 2 * T.space.sm
-end
-
 --- Posiciona a faixa e encolhe as listas para ela (o vanilla so calcula a altura no createChildren).
 local function layout(win)
     local strip = win.rzStrip
@@ -306,6 +397,7 @@ end
 S.wrap("mechanics", ISVehicleMechanics, "prerender", function(orig, self, ...)
     local r1, r2, r3 = orig(self, ...)
     if self.isCollapsed then return r1, r2, r3 end
+    armResize(self)
     layout(self)
     -- painel escuro atras do carro (o desenho do jogo e transparente)
     local x, y = 10, self.rectY
@@ -314,6 +406,37 @@ S.wrap("mechanics", ISVehicleMechanics, "prerender", function(orig, self, ...)
     D.fill(self, x, y, w, h, "card", "content")
     D.outline(self, x, y, w, h, "card", "border", 0.6)
     return r1, r2, r3
+end)
+
+-- Desenho do carro em escala ------------------------------------------------------------------------------
+-- As imagens do jogo ocupam sempre y 45..560 da janela, com centro em x = 143. Sem altura para isso, encolhem.
+
+local CAR_TOP, CAR_BOTTOM, CAR_CX = 45, 560, 143
+
+--- Devolve escala e topo do desenho (1, CAR_TOP = igual ao jogo).
+local function carScale(win)
+    local strip = win.rzStrip
+    if not strip or not win.rectY then return 1, CAR_TOP end
+    local top = max(CAR_TOP, win.rectY + 4)
+    local bottom = strip:getY() - 8 - 4
+    return max(0.3, min(1, (bottom - top) / (CAR_BOTTOM - CAR_TOP))), top
+end
+
+S.wrap("mechanics", ISVehicleMechanics, "renderCarOverlay", function(orig, self, ...)
+    local k, top = carScale(self)
+    if k == 1 and top == CAR_TOP then return orig(self, ...) end
+    local base = self.drawTextureScaledUniform
+    return S.with("mechanics", self, {
+        drawTextureScaledUniform = function(s, tex, x, y, scale, a, r, g, b)
+            return base(s, tex, CAR_CX + (x - CAR_CX) * k, top + (y - CAR_TOP) * k, scale * k, a, r, g, b)
+        end,
+    }, orig, self, ...)
+end)
+
+-- clique, clique direito e dica: o mouse volta para as coordenadas do desenho original
+S.wrap("mechanics", ISVehicleMechanics, "isMouseOverPart", function(orig, self, x, y, part)
+    local k, top = carScale(self)
+    return orig(self, CAR_CX + (x - CAR_CX) / k, CAR_TOP + (y - top) / k, part)
 end)
 
 S.wrap("mechanics", ISVehicleMechanics, "update", function(orig, self, ...)
@@ -459,6 +582,7 @@ function Strip:rebuild()
         end
         local b = RZUI.SkinButton:new(x, T.space.sm, w, T.btnH, label, self, self.onAction,
             { kind = actionKind(a), icon = actionIcon(a) })
+        b:setWidth(w)                   -- ISButton.new alarga para o texto inteiro e invadiria o vizinho
         b.skinName = "mechanics"        -- erro de desenho conta como falha da skin e cai no botao do jogo
         b.rzAction = a
         b:setEnable(not a.unavailable)
@@ -501,6 +625,13 @@ function Strip:sync()
     local part = selectedPart(win)
     local key = part and (tostring(part:getId()) .. ":" .. tostring(part:getInventoryItem() ~= nil) .. ":"
         .. tostring(part:getCondition())) or ""
+    if win.resizeWidget and win.resizeWidget.resizing then      -- arrastando: so reposiciona os botoes
+        if self.width ~= self.builtW then
+            self.builtW = self.width
+            self:rebuild()
+        end
+        return
+    end
     if not (key ~= self.key or self.dirty or self.tick % 90 == 0 or self.width ~= self.builtW) then return end
 
     -- nao mexe no menu de clique direito enquanto o jogador usa um
@@ -543,6 +674,13 @@ end
 
 local function restore(win)
     if win.rzStrip then win.rzStrip:setVisible(false) end
+    if win.resizeWidget then
+        win.resizeWidget.yonly = true
+        win.resizeWidget.resizeFunction = false
+    end
+    win.rzW, win.minimumWidth, win.minimumHeight = nil, nil, 600
+    if win.height < 600 then win:setHeight(600) end
+    if win.vehicle then win:initParts() end
     local rh = win.resizable and win:resizeWidgetHeight() or 0
     for _, list in ipairs({ win.listbox, win.bodyworklist }) do
         if list then list:setHeight(win.height - rh - 10 - list:getY()) end

@@ -7,7 +7,7 @@ vanilla; check_vanilla_skins.py confere que as linhas existem), sobre o motor si
 
 Confere:
   1. paleta de condicao: 0 = ruim, 50 = atencao, 100 = bom (tinge desenho do carro, lista e estado geral);
-  2. lista: icone por categoria no cabecalho e por peca na linha, barra + % no lugar do " (45%)", peca
+  2. lista: icone por categoria no cabecalho e por peca na linha, % colorida (sem barra) no lugar do " (45%)", peca
      faltando com "Faltando" + alerta, linhas mais altas, janela mais larga;
   3. cartao do carro arredondado, estado geral com barra, barra de progresso/sucesso/falha arredondada;
   4. layout: faixa de acoes dentro da janela e as listas terminam antes dela;
@@ -158,6 +158,14 @@ end
 function ISVehicleMechanics:getConditionRGB(c) return { r = 0.5, g = 0.5, b = 0.5 } end
 function ISVehicleMechanics:createChildren()
   ISCollapsableWindow.createChildren(self)
+  -- ISResizeWidget:resize do jogo
+  self.resizeWidget = { yonly = true, target = self, resizeFunction = false, setVisible = function() end }
+  function self.resizeWidget:resize(dx, dy)
+    local t = self.target
+    if t.minimumWidth == nil then t.minimumWidth = 0; t.minimumHeight = 0 end
+    local w, h = math.max(t.width + (self.yonly and 0 or dx), t.minimumWidth), math.max(t.height + dy, t.minimumHeight)
+    if self.resizeFunction then self.resizeFunction(t, w, h) else t:setWidth(w); t:setHeight(h) end
+  end
   self.rectY = self:titleBarHeight() + 10
   self.rectHgt = 5 + 20 + 14 * 5 + 14 + 4
   self.progressY = self.rectY + self.rectHgt - 4 - 14
@@ -180,6 +188,13 @@ function ISVehicleMechanics:updateLayout()
   self.bodyworklist:setX(self.listbox:getRight() + 20)
   self:setWidth(math.max(800, self.xCarTexOffset + self.listWidth + 20 + self.listWidth + 10))
 end
+function ISVehicleMechanics:prerender() ISCollapsableWindow.prerender(self); self:updateLayout() end
+function ISVehicleMechanics:SaveLayout(name, l) l.width = tostring(self.width); l.height = tostring(self.height) end
+function ISVehicleMechanics:RestoreLayout(name, l)
+  self.resizeWidget:resize(tonumber(l.width) - self.width, tonumber(l.height) - self.height)
+end
+function ISVehicleMechanics:isMouseOverPart(x, y, part) return x >= 100 and x <= 180 and y > 480 and y <= 555 end
+function ISVehicleMechanics:renderCarOverlay() self:drawTextureScaledUniform("base", 10, 0, 1, 1, 1, 1, 1) end
 function ISVehicleMechanics:initParts()
   self.listbox:clear(); self.bodyworklist:clear(); self.vehiclePart = {}
   local gc, total = 0, 0
@@ -361,7 +376,7 @@ def check_rows():
     new_window()
     rh = ev("__win.listbox.itemheight")
     check(rh == ev("RZUI.T.snap(RZUI.T.fontH.body + 4)"), "linhas deveriam ter a altura do kit")
-    check(ev("__win.width") >= 800 and ev("__win.listbox.width") >= 220 + 40, "lista/janela deveriam ficar mais largas (barra)")
+    check(ev("__win.width") >= 800 and ev("__win.listbox.width") >= 220, "lista/janela menores que as do jogo")
     ops = frame_ops()
     paths = tex_paths(ops)
     for icon in ("engine", "battery", "fuel", "tire", "brake", "door", "window", "bulb", "seat"):
@@ -376,10 +391,108 @@ def check_rows():
     # cabecalhos com divisor e sem o texto na cor do jogo (cor do token text)
     head = [o for o in ops if o[0] == "text" and o[1] == "Cat:engine"]
     check(head and abs(head[0][4] - lua.eval("RZUI.T.color.text.r")) < 0.01, "cabecalho deveria usar a cor do token text")
-    # barra de condicao: trilho + preenchimento de 4 px de altura
+    # sem barra nas linhas (so a condicao geral tem): nenhum trilho de 4 px de altura
     bars = [o for o in ops if o[0] == "rect" and o[4] == 4 and o[3] == 40]
-    check(len(bars) >= 4, f"barras de condicao de linha ausentes ({len(bars)})")
-    print("2) lista: icones de categoria e de peca, barra + %, 'Faltando', linhas altas, janela larga")
+    check(len(bars) == 0, f"linhas de peca nao deveriam ter barra ({len(bars)})")
+    print("2) lista: icones de categoria e de peca, % sem barra, 'Faltando', linhas altas")
+
+
+def check_long_names():
+    """Nomes longos nao encostam na coluna da direita: ao abrir, ao reabrir (initParts de novo) e sem espaco."""
+    def overlaps():
+        bad = []
+        for lst in ("listbox", "bodyworklist"):
+            for part in ("Front Right Window Armor", "GasTank", "Battery"):
+                r = lua.eval("""function(lst, id)
+                    local l = __win[lst]
+                    for _, it in ipairs(l.items) do
+                        local p = it.item.part
+                        if p and p:getId() == id then
+                            local e, left = 0, l:getWidth()
+                            local ot, dr, di = l.drawText, l.drawTextRight, RZUI.Icons.draw
+                            l.drawText = function(s, str, x) e = math.max(e, x + RZUI.Draw.textW(str, "body")) end
+                            l.drawTextRight = function(s, str, x) left = math.min(left, x - RZUI.Draw.textW(str, "body")) end
+                            RZUI.Icons.draw = function(s, n, x) if n == "warning" then left = math.min(left, x) end end
+                            l:doDrawItem(0, it, false)
+                            l.drawText, l.drawTextRight, RZUI.Icons.draw = ot, dr, di
+                            return e, left
+                        end
+                    end
+                end""")(lst, part)
+                if r:
+                    seen.add(part)
+                    if r[0] >= r[1]:
+                        bad.append((part, r[0], r[1]))
+        return bad
+
+    seen = set()
+    new_window()
+    lua.execute("""
+      table.insert(__win.vehicle.parts, __part("Front Right Window Armor", "bodywork", 0, { missing = true }))
+      __win:initParts()
+    """)
+    w1 = ev("__win.listWidth")
+    check(not overlaps(), f"texto sobre a coluna da direita: {overlaps()}")
+    lua.execute("__win:initParts(); __win:initParts()")
+    check(ev("__win.listWidth") == w1, "reabrir a janela nao pode mudar a largura da lista")
+    check(not overlaps(), f"sobreposicao ao reabrir: {overlaps()}")
+    lua.execute("__win.listbox:setWidth(200); __win.bodyworklist:setWidth(200)")
+    check(not overlaps(), f"lista estreita deveria cortar o nome: {overlaps()}")
+    check({"Front Right Window Armor", "GasTank", "Battery"} <= seen, f"linhas nao encontradas: {seen}")
+    print("2b) nomes longos: sem sobreposicao ao abrir, reabrir e em lista estreita")
+
+
+def check_resize():
+    """O canto muda largura e altura, o tamanho fica entre quadros, ao reabrir e no layout salvo."""
+    new_window()
+    auto = ev("__win.width")
+    frames = "for _ = 1, 3 do __win:prerender(); __win.rzStrip:sync() end"
+    def size():
+        return ev("__win.width"), ev("__win.height")
+    def inside(when):
+        check(ev("__win.bodyworklist:getRight() <= __win.width - 9 and __win.listbox:getRight() < __win.bodyworklist.x"),
+              f"{when}: listas fora da janela")
+        check(ev("__win.listbox.y + __win.listbox.height <= __win.rzStrip.y"), f"{when}: lista sobre a faixa")
+        check(ev("(function() for _, b in ipairs(__win.rzStrip.buttons) do if b.x + b.width > __win.rzStrip.width then return false end end return true end)()"),
+              f"{when}: botao fora da faixa")
+    # nao passa da borda direita da tela
+    lua.execute("__win.resizeWidget:resize(5000, 0)")
+    check(ev("__win.x + __win.width") <= ev("getCore():getScreenWidth()"), "janela passou da tela")
+    lua.execute("__win.rzW = nil; __win:initParts()")
+    lua.execute(f"__win.resizeWidget:resize(60, 60); {frames}")
+    check(size() == (auto + 60, 660), f"aumentar: {size()}")
+    inside("maior")
+    lua.execute(f"__win:initParts(); {frames}")
+    check(size() == (auto + 60, 660), f"reabrir deveria manter o tamanho: {size()}")
+    lua.execute("__lay = {}; __win:SaveLayout('m', __lay)")
+    # diminuir ate o minimo
+    lua.execute(f"__win.resizeWidget:resize(-2000, -2000); {frames}")
+    w, h = size()
+    check(w == ev("__win.minimumWidth") and w < auto, f"largura minima: {w}")
+    check(h == ev("__win.minimumHeight") and h < 600, f"altura minima: {h}")
+    inside("menor")
+    # carro encolhe para dentro do painel e o clique acompanha
+    lua.execute("""
+      __tex = nil
+      __win.drawTextureScaledUniform = function(s, t, x, y, k) __tex = { x = x, y = y, k = k } end
+      __win:renderCarOverlay()
+      __win.drawTextureScaledUniform = nil
+    """)
+    x, y, k = ev("__tex.x"), ev("__tex.y"), ev("__tex.k")
+    check(k < 1 and y + 560 * k <= ev("__win.rzStrip.y") - 8, f"carro deveria caber: y={y} k={k}")
+    check(ev(f"(__win:isMouseOverPart({x + 130 * k}, {y + 520 * k}, nil))"), "clique deveria acertar a peca encolhida")
+    check(not ev(f"(__win:isMouseOverPart({x + 130 * k}, {y + 400 * k}, nil))"), "clique fora da peca nao deveria acertar")
+    # layout salvo: escolhido volta, automatico continua automatico
+    new_window()
+    lua.execute(f"__win:RestoreLayout('m', __lay); {frames}")
+    check(size() == (auto + 60, 660), f"layout salvo: {size()}")
+    new_window()
+    lua.execute(f"__lay = {{}}; __win:SaveLayout('m', __lay); __win:RestoreLayout('m', __lay); {frames}")
+    check(ev("__win.rzW") is None and ev("__win.width") == auto, "layout automatico nao pode virar tamanho escolhido")
+    # desligar a skin devolve o comportamento do jogo
+    lua.execute("__win.resizeWidget:resize(0, -2000)")
+    lua.execute('PZAPI.ModOptions:getOptions("RZ_UIKit"):getOption("skin_mechanics").value = false')
+    print("2c) redimensionar: aumenta, diminui, mantem ao reabrir, salva no layout, carro em escala")
 
 
 def check_card():
@@ -558,6 +671,8 @@ def previews(outdir):
     K.rasterize(frame_ops(), "mecanica_pneu.png", outdir, crop=crop, scale=1)
     select_part("HeadlightLeft")
     K.rasterize(frame_ops(), "mecanica_faltando.png", outdir, crop=crop, scale=1)
+    lua.execute("__win.resizeWidget:resize(-2000, -2000); __win:prerender(); __win.rzStrip:sync()")
+    K.rasterize(frame_ops(), "mecanica_minima.png", outdir, crop=crop, scale=1)
 
 
 def main():
@@ -568,6 +683,8 @@ def main():
 
     check_palette()
     check_rows()
+    check_long_names()
+    check_resize()
     check_card()
     check_layout()
     check_strip()
