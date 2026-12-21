@@ -10,6 +10,12 @@
     jogador que confirmou e a lista "Talvez"; botoes Vou / Talvez / Nao vou, Ver no mapa, Cancelar
     (dono) e, para admin, Oficial e Apagar. Eventos oficiais do REFZ07_EVE sao so leitura.
 
+    TAMANHO: o jogador redimensiona pelo canto inferior direito (largura e altura) ou pela borda de
+    baixo (altura). O minimo sai da largura real dos textos na fonte do jogador (W.needs); tamanho e
+    posicao ficam em RZAgenda_Window.txt. O detalhe quebra linha e rola em vez de cortar texto.
+
+    Caractere fora do ASCII escrito neste arquivo aparece como "?" no jogo: separador vem de tr("Sep").
+
     Todo texto de tela vem de getText (UI_RZAgenda_*); cores, fontes e espacos so de RZUI.T.
 ]]
 
@@ -20,6 +26,7 @@ require "RZUI/TabBar"
 require "RZUI/Button"
 require "RZUI/List"
 require "RZUI/Icons"
+require "ISUI/ISPanel"
 require "ISUI/ISTextEntryBox"
 require "ISUI/ISModalDialog"
 
@@ -35,7 +42,12 @@ local floor, max, min = math.floor, math.max, math.min
 RZAgenda_Window = RZUI.Window:derive("RZAgenda_Window")
 local W = RZAgenda_Window
 
-local WIN_W, WIN_H = 880, 600
+local WIN_W, WIN_H = 880, 600     -- tamanho inicial com a fonte pequena; cresce com a fonte
+local MAX_FONT_SCALE = 1.4
+local SCREEN_MARGIN = 40
+local STATE_FILE = "RZAgenda_Window.txt"
+local BAR_W = 4                   -- barra de rolagem do detalhe
+local THUMB_MIN = 24
 
 local TABS = {
     { id = "calendar", key = "Tab_Calendar", icon = "calendar" },
@@ -48,7 +60,10 @@ local TABS = {
 
 local function lineH(font) return T.fontH[font or "body"] + 2 end
 
-local function wrap(text, width, font, maxLines)
+local function sep() return "  " .. tr("Sep") .. "  " end
+
+--- Quebra o texto em linhas de ate `width` px. Palavra maior que a linha e truncada.
+local function wrap(text, width, font)
     local lines, cur = {}, ""
     for word in tostring(text or ""):gmatch("%S+") do
         local try = (cur == "") and word or (cur .. " " .. word)
@@ -56,17 +71,10 @@ local function wrap(text, width, font, maxLines)
             cur = try
         else
             if cur ~= "" then lines[#lines + 1] = cur end
-            cur = word
-            if maxLines and #lines >= maxLines then break end
+            cur = D.truncate(word, width, font)
         end
     end
-    if cur ~= "" and (not maxLines or #lines < maxLines) then lines[#lines + 1] = cur end
-    if maxLines and #lines > maxLines then
-        while #lines > maxLines do table.remove(lines) end
-    end
-    if maxLines and #lines == maxLines then
-        lines[maxLines] = D.truncate(lines[maxLines], width, font)
-    end
+    if cur ~= "" then lines[#lines + 1] = cur end
     return lines
 end
 
@@ -150,7 +158,55 @@ function W:new(x, y, w, h)
     o.form = W.defaultForm()
     o.pending = false
     o.seenRevision = -1
+    o.resizable = true
+    o.needs = W.needs()
+    local core = getCore()
+    o.minimumWidth = min(o.needs.w, core:getScreenWidth() - SCREEN_MARGIN)
+    o.minimumHeight = min(o.needs.h, core:getScreenHeight() - SCREEN_MARGIN)
     return o
+end
+
+--- Menores medidas em que nenhum rotulo fixo e cortado, na fonte e no idioma do jogador.
+--- detail = painel da direita; left = calendario; w, h = janela inteira.
+function W.needs()
+    local fitW = RZUI.Button.fitWidth
+    local n = {}
+
+    -- painel da direita: os 3 botoes de presenca lado a lado; os outros podem empilhar
+    local inner = fitW(tr("Rsvp_Going"), "check") + fitW(tr("Rsvp_Maybe"), "star") + fitW(tr("Rsvp_No"), "close")
+        + 2 * T.space.xs
+    for _, key in ipairs({ "Back", "ShowOnMap", "CancelEvent", "Admin_Official", "Admin_Unofficial", "Admin_Delete" }) do
+        inner = max(inner, fitW(tr(key), "star"))
+    end
+    inner = max(inner, D.textW(tr("Day_Empty"), "body"))
+    n.detail = max(300, inner + 2 * T.pad)
+
+    -- calendario: cabecalho do mes e a hora inteira dentro da celula
+    local month = 0
+    for i = 1, 12 do month = max(month, D.textW(tr("Month_" .. i) .. " 8888", "section")) end
+    n.month = month + 2 * T.space.lg
+    local cell = D.textW("88:88", "meta") + 3 + 4 * T.space.xs
+    n.left = max(7 * cell + 6 * T.space.xs,
+        2 * (T.btnH + T.space.xs) + n.month + T.space.sm + fitW(tr("Cal_Today"), "calendar"))
+
+    -- formulario: 2 colunas; a da direita tem os dois botoes do ponto de encontro
+    local col = max(fitW(tr("Form_Here"), "figure") + T.space.sm + fitW(tr("Form_PickMap"), "map_pin"),
+        D.textW(tr("Form_PlaceName"), "meta")) + T.pad
+    local tabs = 0
+    for _, t in ipairs(TABS) do tabs = tabs + max(72, fitW(tr(t.key), t.icon) + T.space.sm) + T.space.xs end
+
+    local card = max(n.detail + T.space.lg + n.left, 2 * col + T.space.lg) + 2 * T.pad
+    n.w = max(card, tabs) + 2 * T.padWindow
+
+    -- altura: 6 semanas com uma linha de evento, ou o formulario inteiro
+    local bar = T.snap(T.fontH.title + T.space.md)
+    n.cellH = T.fontH.body + T.fontH.meta + T.space.sm
+    local cal = T.btnH + T.space.md + T.fontH.meta + T.space.xs + 6 * n.cellH + 5 * T.space.xs
+    local rowH = T.fontH.meta + T.space.xs + T.btnH + T.space.md
+    local form = 2 * T.pad + 6 * rowH + 2 * (T.fontH.meta + T.space.xs)
+        + T.space.xs + lineH() + T.space.sm + T.snap(T.btnH + 4)
+    n.h = bar + 2 * T.padWindow + T.btnH + 2 * T.pad + max(cal, form)
+    return n
 end
 
 function W.defaultForm()
@@ -171,7 +227,8 @@ function W:metrics()
     m.iy = m.cardY + T.pad
     m.iw = cw - 2 * T.pad
     m.ih = m.cardH - 2 * T.pad
-    m.detailW = max(300, floor(m.iw * 0.38))
+    local n = self.needs
+    m.detailW = max(n.detail, min(floor(m.iw * 0.38), m.iw - T.space.lg - n.left))
     m.detailX = m.ix + m.iw - m.detailW
     m.leftW = m.iw - m.detailW - T.space.lg
     return m
@@ -193,6 +250,76 @@ end
 
 local function fit(b)
     b:setWidth(RZUI.Button.fitWidth(b.title, b.iconName))
+end
+
+-- Detalhe rolavel -----------------------------------------------------------------------------
+-- Filho com recorte proprio (como RZUI.List): o texto nunca passa por baixo dos botoes.
+
+local Detail = ISPanel:derive("RZAgenda_Detail")
+
+function Detail:new(owner)
+    local o = ISPanel.new(self, 0, 0, 10, 10)
+    o.background = false
+    o.borderColor = { r = 0, g = 0, b = 0, a = 0 }
+    o.owner = owner
+    o.scroll, o.contentH = 0, 0
+    return o
+end
+
+function Detail:maxScroll() return max(0, self.contentH - self.height) end
+
+function Detail:setScroll(px) self.scroll = max(0, min(px, self:maxScroll())) end
+
+function Detail:thumb()
+    local maxS = self:maxScroll()
+    if maxS <= 0 then return nil end
+    local h = min(self.height, max(THUMB_MIN, floor(self.height * self.height / self.contentH)))
+    return floor((self.height - h) * self.scroll / maxS), h
+end
+
+function Detail:onMouseWheel(del)
+    self:setScroll(self.scroll + del * lineH() * 2)
+    return true
+end
+
+function Detail:onMouseDown(x, y)
+    local ty, th = self:thumb()
+    if ty and x >= self.width - 3 * BAR_W then
+        if y >= ty and y < ty + th then
+            self.drag = { mouse = y, scroll = self.scroll }
+        else
+            self:setScroll(self.scroll + (y < ty and -self.height or self.height))
+        end
+    end
+    return true
+end
+
+function Detail:dragTo()
+    local d = self.drag
+    if not d then return end
+    local _, th = self:thumb()
+    if not th or th >= self.height then return end
+    self:setScroll(d.scroll + (self:getMouseY() - d.mouse) / (self.height - th) * self:maxScroll())
+end
+
+function Detail:onMouseMove() self:dragTo() end
+function Detail:onMouseMoveOutside() self:dragTo() end
+function Detail:onMouseUp() self.drag = nil end
+function Detail:onMouseUpOutside() self.drag = nil end
+
+function Detail:render()
+    local e = self.owner:selected()
+    if not e or self.height <= 0 then return end
+    if self.eventId ~= e.id then self.eventId, self.scroll = e.id, 0 end
+    self:setStencilRect(0, 0, self.width, self.height)
+    local top = -floor(self.scroll)
+    self.contentH = self.owner:drawDetail(self, e, top, self.width - 3 * BAR_W) - top
+    self:clearStencilRect()
+    self:setScroll(self.scroll)     -- o conteudo ou a altura podem ter encolhido
+    local ty, th = self:thumb()
+    if ty then
+        D.fill(self, self.width - BAR_W, ty, BAR_W, th, "chip", (self.drag or self:isMouseOver()) and "label" or "border")
+    end
 end
 
 function W:createChildren()
@@ -226,6 +353,9 @@ function W:createChildren()
     self.mainList:setEmptyArt("emblems/megafone")
 
     -- Detalhe
+    self.detailView = Detail:new(self)
+    self.detailView:initialise()
+    self:addChild(self.detailView)
     self.backBtn = addButton(self, tr("Back"), function(t) t:selectEvent(nil) end, "ghost", "chevron_left")
     self.goBtn = addButton(self, tr("Rsvp_Going"), function(t) t:rsvp("going") end, "neutral", "check")
     self.maybeBtn = addButton(self, tr("Rsvp_Maybe"), function(t) t:rsvp("maybe") end, "neutral", "star_o")
@@ -284,10 +414,11 @@ end
 
 function W:applyLayout()
     local m = self:metrics()
-    local tab = self.activeTab
+    self.layoutW, self.layoutH = self.width, self.height
+    place(self.tabBar, m.cx, m.cy, m.cw)
 
     -- calendario
-    local monthW = max(D.textW("Setembro 8888", "section") + 2 * T.space.lg, 170)
+    local monthW = self.needs.month
     self.calMonthX, self.calMonthW = m.ix + T.btnH + T.space.xs, monthW
     place(self.calPrev, m.ix, m.iy, T.btnH, T.btnH)
     place(self.calNext, self.calMonthX + monthW + T.space.xs, m.iy, T.btnH, T.btnH)
@@ -301,19 +432,7 @@ function W:applyLayout()
     -- lista principal (esquerda)
     place(self.mainList, m.ix, m.iy, m.leftW, m.ih)
 
-    -- detalhe: botoes no rodape do painel da direita
-    local inner = m.detailW - 2 * T.pad
-    local bx = m.detailX + T.pad
-    local by = m.iy + m.ih - T.pad - T.btnH
-    local third = floor((inner - 2 * T.space.xs) / 3)
-    local half = floor((inner - T.space.xs) / 2)
-    self.detailRows = {}
-    -- de baixo para cima: admin, mapa/cancelar, presenca
-    place(self.officialBtn, bx, by, half); place(self.deleteBtn, bx + half + T.space.xs, by, half)
-    self.adminRowY = by
-    place(self.mapBtn, bx, by, half); place(self.cancelBtn, bx + half + T.space.xs, by, half)
-    place(self.goBtn, bx, by, third); place(self.maybeBtn, bx + third + T.space.xs, by, third)
-    place(self.noBtn, bx + 2 * (third + T.space.xs), by, third)
+    -- detalhe (os botoes do rodape sao posicionados em refreshWidgets, conforme os visiveis)
     fit(self.backBtn)
     place(self.backBtn, m.detailX + T.pad, m.iy + T.space.sm)
 
@@ -392,7 +511,6 @@ function W:onData()
     self.seenRevision = Client.revision
     local tab = self.activeTab
     if tab == "upcoming" or tab == "mine" then
-        self.mainList:setEmptyText(tr(tab == "mine" and "Mine_Empty" or "Upcoming_Empty"))
         local items = self:listItems(tab)
         self.mainList:setItems(items, true)
         local i = indexOf(items, self.selectedId)
@@ -593,6 +711,10 @@ function W:refreshWidgets()
     local onCal, onList, onCreate = tab == "calendar", tab == "upcoming" or tab == "mine", tab == "create"
     self.calPrev:setVisible(onCal); self.calNext:setVisible(onCal); self.calToday:setVisible(onCal)
     self.mainList:setVisible(onList)
+    if onList then
+        self.mainList:setEmptyText(D.truncate(tr(tab == "mine" and "Mine_Empty" or "Upcoming_Empty"),
+            self.mainList:getWidth() - 2 * T.space.sm, "body"))
+    end
 
     local e = self:selected()
     local showDetail = e ~= nil and (onList or (onCal and self.detailFromDay))
@@ -607,25 +729,52 @@ function W:refreshWidgets()
     local admin = editable and me.admin == true
     local rsvp = editable and Client.myRsvp(e) or nil
 
-    -- empilha as linhas de botoes de baixo para cima
+    self.officialBtn:setVisible(admin); self.deleteBtn:setVisible(admin)
+    self.mapBtn:setVisible(showDetail and e.x ~= nil and A.Map ~= nil)
+    self.cancelBtn:setVisible(mine and not ended)
+    for _, b in ipairs({ self.goBtn, self.maybeBtn, self.noBtn }) do b:setVisible(editable and not ended) end
+    if editable then
+        self.officialBtn.title = e.official and tr("Admin_Unofficial") or tr("Admin_Official")
+        self.officialBtn:setIcon(e.official and "star_o" or "star")
+    end
+
+    -- Botoes de baixo para cima. Cada linha divide a sobra entre os botoes visiveis; se os textos
+    -- nao couberem lado a lado, um botao por linha.
+    local bx, inner = m.detailX + T.pad, m.detailW - 2 * T.pad
     local by = m.iy + m.ih - T.pad - T.btnH
-    local function row(buttons, visible)
-        for _, b in ipairs(buttons) do b:setVisible(visible) end
-        if visible then
-            for _, b in ipairs(buttons) do b:setY(by) end
+    local function row(buttons)
+        local shown, total = {}, -T.space.xs
+        for _, b in ipairs(buttons) do
+            if b:getIsVisible() then
+                shown[#shown + 1] = b
+                total = total + RZUI.Button.fitWidth(b.title, b.iconName) + T.space.xs
+            end
+        end
+        if #shown == 0 then return end
+        if total <= inner then
+            local extra, x = floor((inner - total) / #shown), bx
+            for i, b in ipairs(shown) do
+                local bw = RZUI.Button.fitWidth(b.title, b.iconName) + extra
+                if i == #shown then bw = bx + inner - x end
+                place(b, x, by, bw)
+                x = x + bw + T.space.xs
+            end
             by = by - T.btnH - T.space.xs
+        else
+            for i = #shown, 1, -1 do
+                place(shown[i], bx, by, inner)
+                by = by - T.btnH - T.space.xs
+            end
         end
     end
-    row({ self.officialBtn, self.deleteBtn }, admin)
-    local hasMap = showDetail and e.x ~= nil and A.Map ~= nil
-    self.mapBtn:setVisible(hasMap)
-    self.cancelBtn:setVisible(mine and not ended)
-    if hasMap or (mine and not ended) then
-        self.mapBtn:setY(by); self.cancelBtn:setY(by)
-        by = by - T.btnH - T.space.xs
-    end
-    row({ self.goBtn, self.maybeBtn, self.noBtn }, editable and not ended)
-    self.detailButtonsTop = by + T.btnH
+    row({ self.officialBtn, self.deleteBtn })
+    row({ self.mapBtn, self.cancelBtn })
+    row({ self.goBtn, self.maybeBtn, self.noBtn })
+
+    self.detailView:setVisible(showDetail)
+    local top = m.iy + T.pad
+    if onCal then top = self.backBtn:getY() + T.btnH + T.space.sm end
+    place(self.detailView, bx, top, m.detailW - T.pad - T.space.xs, max(0, by + T.btnH - T.space.sm - top))
 
     if editable then
         local full = A.isFull(e) and rsvp ~= "going"
@@ -638,8 +787,6 @@ function W:refreshWidgets()
         self.noBtn:setEnable(rsvp ~= nil and not mine)
         self.noBtn.tooltip = mine and tr("Err_OwnerStays") or nil
         self.maybeBtn.tooltip = mine and tr("Err_OwnerStays") or nil
-        self.officialBtn.title = e.official and tr("Admin_Unofficial") or tr("Admin_Official")
-        self.officialBtn:setIcon(e.official and "star_o" or "star")
     end
 
     -- formulario
@@ -663,6 +810,10 @@ end
 function W:prerender()
     RZUI.Window.prerender(self)
     if self.isCollapsed then return end
+    if self.width ~= self.layoutW or self.height ~= self.layoutH then
+        self:applyLayout()
+        self:refreshWidgets()
+    end
     local m = self:metrics()
     D.fill(self, m.cx, m.cardY, m.cw, m.cardH, "card", "card")
     local tab = self.activeTab
@@ -684,11 +835,21 @@ function W:update()
     end
     -- contagens regressivas e o botao Criar acompanham o relogio
     self._tick = (self._tick or 0) + 1
-    if self._tick % 15 == 0 then self:refreshWidgets() end
+    if self._tick % 15 == 0 then
+        self:refreshWidgets()
+        self:saveState()
+    end
 end
 
 function W:render()
     RZUI.Window.render(self)
+    if self.isCollapsed or not self.resizable then return end
+    -- alca do canto: triangulo de pontos (a area de arrastar e o ISResizeWidget do jogo)
+    for i = 0, 2 do
+        for j = 0, 2 - i do
+            D.rect(self, self.width - 7 - i * 4, self.height - 7 - j * 4, 2, 2, "label")
+        end
+    end
 end
 
 -- calendario ----------------------------------------------------------------------------------
@@ -700,9 +861,11 @@ function W:renderCalendar(m)
     local gridX, gridW = m.ix, m.leftW
     local headerY = m.iy + T.btnH + T.space.md
     local gridY = headerY + T.fontH.meta + T.space.xs
-    local cols, rows, gap = 7, 6, T.space.xs
+    local first, days = weekdayOfFirst(self.calYear, self.calMonth), daysInMonth(self.calYear, self.calMonth)
+    local cols, gap = 7, T.space.xs
+    local rows = max(5, math.ceil((first - 1 + days) / cols))
     local cellW = floor((gridW - gap * (cols - 1)) / cols)
-    local cellH = max(T.fontH.body + 12, floor((m.iy + m.ih - gridY - gap * (rows - 1)) / rows))
+    local cellH = max(T.fontH.body + T.space.sm, floor((m.iy + m.ih - gridY - gap * (rows - 1)) / rows))
 
     for i = 1, 7 do
         D.text(self, tr("Week_" .. tostring(i)), gridX + (i - 1) * (cellW + gap) + floor(cellW / 2), headerY, "dim", "meta", "center")
@@ -721,10 +884,10 @@ function W:renderCalendar(m)
     local todayKey = dateKey(today.year, today.month, today.day)
     local now = Client.now()
     local mx, my = self:getMouseX(), self:getMouseY()
-    local first = weekdayOfFirst(self.calYear, self.calMonth)
-    local chipH = T.snap(T.fontH.meta + 4)
+    local chipTop = 2 + T.fontH.body + 2
+    local chipH = min(T.snap(T.fontH.meta + 2), cellH - chipTop - 2)
     self.calHits = {}
-    for day = 1, daysInMonth(self.calYear, self.calMonth) do
+    for day = 1, days do
         local slot = first - 1 + day - 1
         local x = gridX + (slot % cols) * (cellW + gap)
         local y = gridY + floor(slot / cols) * (cellH + gap)
@@ -737,10 +900,10 @@ function W:renderCalendar(m)
         if selected then D.outline(self, x, y, cellW, cellH, "card", "accent")
         elseif key == todayKey then D.outline(self, x, y, cellW, cellH, "card", "text", 0.8)
         else D.outline(self, x, y, cellW, cellH, "card", "border", 0.6) end
-        D.text(self, tostring(day), x + T.space.sm, y + T.space.xs, (evs or key == todayKey) and "text" or "label", "body")
+        D.text(self, tostring(day), x + T.space.sm, y + 2, (evs or key == todayKey) and "text" or "label", "body")
         if evs then
-            local top = y + T.space.xs + T.fontH.body + T.space.xs
-            local fitN = max(1, floor((y + cellH - T.space.xs - top + 2) / (chipH + 2)))
+            local top = y + chipTop
+            local fitN = max(1, floor((y + cellH - top) / (chipH + 2)))
             local shown = (#evs > fitN) and (fitN - 1) or #evs
             local cx, cw = x + T.space.xs, cellW - 2 * T.space.xs
             for i = 1, shown do
@@ -749,8 +912,11 @@ function W:renderCalendar(m)
                 local alpha = A.status(e, now) == "ended" and 0.45 or 1
                 D.fill(self, cx, cy, cw, chipH, "chip", "hover", 0.85 * alpha)
                 D.rect(self, cx, cy, 3, chipH, typeColor(e), alpha)
-                local label = fmtClock(localParts(e.start)) .. " " .. tostring(e.title)
-                D.text(self, D.truncate(label, cw - 3 - 2 * T.space.xs, "meta"), cx + 3 + T.space.xs,
+                -- celula estreita: so a hora, inteira, em vez de "21:0..."
+                local clock, room = fmtClock(localParts(e.start)), cw - 3 - 2 * T.space.xs
+                local label = clock .. " " .. tostring(e.title)
+                if D.textW(clock .. " MMM...", "meta") > room then label = clock end
+                D.text(self, D.truncate(label, room, "meta"), cx + 3 + T.space.xs,
                     cy + floor((chipH - T.fontH.meta) / 2), alpha < 1 and "dim" or "text", "meta")
             end
             if shown < #evs then
@@ -807,16 +973,17 @@ function W.renderRow(list, e, index, x, y, w, h, selected, hover)
     D.text(list, D.truncate(title, titleW, "body"), px, ty, ended and "dim" or "text", "body")
 
     local meta = fmtWhen(e)
-    if e.place and e.place ~= "" then meta = meta .. "  ·  " .. e.place end
-    if not e.server then meta = meta .. "  ·  " .. tr("GoingCount", tostring(#(e.going or {}))) end
-    D.text(list, D.truncate(meta, w - (px - x) - T.space.md, "meta"), px, ty + T.fontH.body + 2, "dim", "meta")
+    if e.place and e.place ~= "" then meta = meta .. sep() .. e.place end
+    if not e.server then meta = meta .. sep() .. tr("GoingCount", tostring(#(e.going or {}))) end
+    local r = Client.myRsvp(e)
+    local word = r and tr(r == "going" and "Rsvp_YouGo" or "Rsvp_YouMaybe") or nil
+    local wordW = word and (D.textW(word, "meta") + T.space.sm) or 0
+    D.text(list, D.truncate(meta, w - (px - x) - T.space.md - wordW, "meta"), px, ty + T.fontH.body + 2, "dim", "meta")
 
     local sx = x + w - T.space.md - rightW
     I.draw(list, sicon, sx, ty + floor((T.fontH.body - 16) / 2), 16, color)
     D.text(list, status, sx + 16 + T.space.xs, ty + floor((T.fontH.body - T.fontH.meta) / 2), color, "meta")
-    local r = Client.myRsvp(e)
-    if r then
-        local word = tr(r == "going" and "Rsvp_YouGo" or "Rsvp_YouMaybe")
+    if word then
         D.text(list, word, x + w - T.space.md, ty + T.fontH.body + 2, r == "going" and "good" or "warn", "meta", "right")
     end
 end
@@ -827,71 +994,53 @@ function W:renderNoSelection(m)
     local x, w = m.detailX, m.detailW
     D.panel(self, x, m.iy, w, m.ih, "card", "content", "border")
     I.draw(self, "calendar", x + floor((w - 24) / 2), m.iy + floor(m.ih / 3), 24, "dim")
-    local lines = wrap(tr("SelectEvent"), w - 2 * T.pad, "body", 3)
+    local lines = wrap(tr("SelectEvent"), w - 2 * T.pad, "body")
     for i, l in ipairs(lines) do
         D.text(self, l, x + floor(w / 2), m.iy + floor(m.ih / 3) + 24 + T.space.sm + (i - 1) * lineH(), "dim", "body", "center")
     end
 end
 
-local function iconLine(ui, icon, text, x, y, w, color)
-    I.draw(ui, icon, x, y + floor((T.fontH.body - 16) / 2), 16, "label")
-    D.text(ui, D.truncate(text, w - 16 - T.space.sm, "body"), x + 16 + T.space.sm, y, color or "text", "body")
-    return y + lineH() + T.space.xs
+--- Linhas de texto; devolve o y seguinte.
+local function drawLines(ui, lines, x, y, color, font)
+    for _, l in ipairs(lines) do
+        D.text(ui, l, x, y, color, font)
+        y = y + lineH(font)
+    end
+    return y
 end
 
---- Nomes separados por virgula, quebrados em linhas; corta com "+N" se faltar espaco.
-local function drawNames(ui, names, x, y, w, maxY)
-    if #names == 0 then
-        D.text(ui, tr("Nobody"), x, y, "dim", "body")
-        return y + lineH()
-    end
-    local maxLines = max(1, floor((maxY - y) / lineH()))
-    local lines, cur, shown = {}, "", 0
-    for i, name in ipairs(names) do
-        local piece = (cur == "") and name or (cur .. ", " .. name)
-        if D.textW(piece, "body") <= w then
-            cur = piece; shown = i
-        else
-            if #lines + 1 >= maxLines then break end
-            lines[#lines + 1] = cur .. ","
-            cur = name; shown = i
-        end
-    end
-    if cur ~= "" then lines[#lines + 1] = cur end
-    if shown < #names then
-        local more = " " .. tr("AndMore", tostring(#names - shown))
-        lines[#lines] = D.truncate(lines[#lines], w - D.textW(more, "body"), "body") .. more
-    end
-    for i, l in ipairs(lines) do D.text(ui, l, x, y + (i - 1) * lineH(), "text", "body") end
-    return y + #lines * lineH()
+--- Icone + texto, quebrado em quantas linhas precisar.
+local function iconLine(ui, icon, text, x, y, w, color, iconColor)
+    I.draw(ui, icon, x, y + floor((T.fontH.body - 16) / 2), 16, iconColor or "label")
+    local tx = 16 + T.space.sm
+    return drawLines(ui, wrap(text, w - tx, "body"), x + tx, y, color or "text", "body") + T.space.xs
 end
 
 function W:renderDetail(m)
-    local e = self:selected()
-    if not e then return end
-    local x, w = m.detailX, m.detailW
-    D.panel(self, x, m.iy, w, m.ih, "card", "content", "border")
-    local ix, iw = x + T.pad, w - 2 * T.pad
-    local y = m.iy + T.pad
-    if self.backBtn:getIsVisible() then y = self.backBtn:getY() + T.btnH + T.space.sm end
-    local bottom = (self.detailButtonsTop or (m.iy + m.ih)) - T.space.sm
+    if not self:selected() then return end
+    D.panel(self, m.detailX, m.iy, m.detailW, m.ih, "card", "content", "border")
+end
 
+--- Conteudo do detalhe em `ui` (Detail) a partir de `y`, com `w` px de texto. Devolve o y final.
+function W:drawDetail(ui, e, y, w)
     -- titulo + linha
-    D.text(self, D.truncate(tostring(e.title), iw, "section"), ix, y, "text", "section")
-    y = y + T.fontH.section + T.space.xs
-    D.accentLine(self, ix, y, 32)
+    y = drawLines(ui, wrap(e.title, w, "section"), 0, y, "text", "section") + T.space.xs
+    D.accentLine(ui, 0, y, 32)
     y = y + T.accentLine + T.space.sm
 
-    -- chips: tipo e oficial
-    local info = e.official and A.OFFICIAL_TYPE or A.typeInfo(e.type)
+    -- chips: tipo, oficial e faccao
     local chipH = T.snap(T.fontH.meta + 8)
-    local cx = ix
+    local cx = 0
     local function chip(icon, text, color)
         local cw = 16 + T.space.xs + D.textW(text, "meta") + 2 * T.space.sm
-        D.fill(self, cx, y, cw, chipH, "chip", "hover")
-        D.rect(self, cx, y, 3, chipH, color)
-        I.draw(self, icon, cx + T.space.sm, y + floor((chipH - 16) / 2), 16, "text")
-        D.text(self, text, cx + T.space.sm + 16 + T.space.xs, y + floor((chipH - T.fontH.meta) / 2), "text", "meta")
+        if cx > 0 and cx + cw > w then
+            cx = 0
+            y = y + chipH + T.space.xs
+        end
+        D.fill(ui, cx, y, cw, chipH, "chip", "hover")
+        D.rect(ui, cx, y, 3, chipH, color)
+        I.draw(ui, icon, cx + T.space.sm, y + floor((chipH - 16) / 2), 16, "text")
+        D.text(ui, text, cx + T.space.sm + 16 + T.space.xs, y + floor((chipH - T.fontH.meta) / 2), "text", "meta")
         cx = cx + cw + T.space.xs
     end
     chip(A.typeInfo(e.type).icon, typeName(e), A.typeInfo(e.type).color)
@@ -900,61 +1049,49 @@ function W:renderDetail(m)
     y = y + chipH + T.space.sm
 
     -- quando / estado
-    local s = localParts(e.start)
     local whenText = fmtWhen(e)
-    if e.dur then whenText = whenText .. "  ·  " .. A.formatDuration(e.dur * 60)
+    if e.dur then whenText = whenText .. sep() .. A.formatDuration(e.dur * 60)
     elseif e.finish and A.dayKey(e.finish) ~= A.dayKey(e.start) then
-        local f = localParts(e.finish)
-        whenText = whenText .. "  -  " .. fmtDate(f)
+        whenText = whenText .. "  -  " .. fmtDate(localParts(e.finish))
     end
-    y = iconLine(self, "clock", whenText, ix, y, iw)
+    y = iconLine(ui, "calendar", whenText, 0, y, w)
     local st, color, sicon = statusText(e)
-    I.draw(self, sicon, ix, y + floor((T.fontH.body - 16) / 2), 16, color)
-    D.text(self, st, ix + 16 + T.space.sm, y, color, "body")
-    y = y + lineH() + T.space.xs
+    y = iconLine(ui, sicon, st, 0, y, w, color, color)
 
     -- onde
     local where = (e.place and e.place ~= "") and e.place or nil
-    if e.x then
-        local coords = string.format("X %d  Y %d", e.x, e.y)
-        where = where and (where .. "  ·  " .. coords) or coords
-    end
-    if where then y = iconLine(self, "map_pin", where, ix, y, iw) end
-    if e.owner then y = iconLine(self, "user", tr("Organizer", e.owner), ix, y, iw) end
+    local coords = e.x and string.format("X %d  Y %d", e.x, e.y) or nil
+    if where then y = iconLine(ui, "map_pin", where, 0, y, w) end
+    if coords then y = iconLine(ui, where and "crosshair" or "map_pin", coords, 0, y, w, where and "label" or "text") end
+    if e.owner then y = iconLine(ui, "user", tr("Organizer", e.owner), 0, y, w) end
     if not e.server then
         local going = #(e.going or {})
         local slots = tonumber(e.slots) or 0
         local text = slots > 0 and tr("Slots", tostring(going), tostring(slots)) or tr("SlotsFree", tostring(going))
-        y = iconLine(self, "users", text, ix, y, iw, (slots > 0 and going >= slots) and "warn" or "text")
+        y = iconLine(ui, "users", text, 0, y, w, (slots > 0 and going >= slots) and "warn" or "text")
     end
-    if e.server then y = iconLine(self, "megaphone", tr("ServerEvent"), ix, y, iw, "label") end
+    if e.server then y = iconLine(ui, "megaphone", tr("ServerEvent"), 0, y, w, "label") end
 
     -- descricao
-    if e.desc and e.desc ~= "" and y + lineH() < bottom then
-        y = y + T.space.xs
-        for _, l in ipairs(wrap(e.desc, iw, "body", 3)) do
-            D.text(self, l, ix, y, "label", "body")
-            y = y + lineH()
-        end
+    if e.desc and e.desc ~= "" then
+        y = drawLines(ui, wrap(e.desc, w, "body"), 0, y + T.space.xs, "label", "body")
     end
-
-    if e.server then return end
+    if e.server then return y end
 
     -- quem vai / talvez
-    local going, maybe = e.going or {}, e.maybe or {}
-    local reserve = (#maybe > 0) and (T.fontH.meta + T.space.xs + lineH() + T.space.sm) or 0
-    if y + T.fontH.meta + lineH() < bottom then
+    local function people(key, names)
         y = y + T.space.sm
-        D.text(self, tr("GoingList", tostring(#going)), ix, y, "label", "meta")
+        D.text(ui, tr(key, tostring(#names)), 0, y, "label", "meta")
         y = y + T.fontH.meta + T.space.xs
-        y = drawNames(self, going, ix, y, iw, bottom - reserve)
+        if #names == 0 then
+            y = drawLines(ui, { tr("Nobody") }, 0, y, "dim", "body")
+        else
+            y = drawLines(ui, wrap(table.concat(names, ", "), w, "body"), 0, y, "text", "body")
+        end
     end
-    if #maybe > 0 and y + T.fontH.meta + lineH() < bottom then
-        y = y + T.space.sm
-        D.text(self, tr("MaybeList", tostring(#maybe)), ix, y, "label", "meta")
-        y = y + T.fontH.meta + T.space.xs
-        drawNames(self, maybe, ix, y, iw, bottom)
-    end
+    people("GoingList", e.going or {})
+    if #(e.maybe or {}) > 0 then people("MaybeList", e.maybe) end
+    return y
 end
 
 -- formulario ----------------------------------------------------------------------------------
@@ -1025,18 +1162,22 @@ function W:renderForm(m)
 
     -- dicas: horario local, limites e o motivo de nao poder criar
     local hy = self.formHintY - T.fontH.meta - T.space.xs
-    D.text(self, tr("Form_LocalTime"), x1, hy, "dim", "meta")
-    hy = hy + T.fontH.meta + T.space.xs
+    local warnY = self.createBtn:getY() - T.space.sm - lineH()
+    local function hint(text)     -- tela baixa demais: a dica some em vez de ficar sob o aviso
+        if hy + T.fontH.meta > warnY then return end
+        D.text(self, D.truncate(text, m.iw - 2 * T.pad, "meta"), x1, hy, "dim", "meta")
+        hy = hy + T.fontH.meta + T.space.xs
+    end
+    hint(tr("Form_LocalTime"))
     local me = Client.me
     if Client.synced and not me.admin then
-        D.text(self, tr("Form_Limits", tostring(me.active or 0), tostring(me.maxActive or 3), tostring(me.maxDays or 30)),
-            x1, hy, "dim", "meta")
-        hy = hy + T.fontH.meta + T.space.xs
+        hint(tr("Form_Limits", tostring(me.active or 0), tostring(me.maxActive or 3), tostring(me.maxDays or 30)))
     end
     local problem = self:formProblem()
     if problem and not self.pending then
-        local by = self.createBtn:getY() + floor((self.createBtn:getHeight() - T.fontH.body) / 2)
-        local maxW = self.clearBtn:getX() - x1 - T.space.md
+        -- linha propria, acima dos botoes: nunca divide espaco com as dicas nem com "Limpar"
+        local by = warnY
+        local maxW = m.iw - 2 * T.pad
         I.draw(self, "info", x1, by + floor((T.fontH.body - 16) / 2), 16, "warn")
         D.text(self, D.truncate(problem, maxW - 16 - T.space.sm, "body"), x1 + 16 + T.space.sm, by, "warn", "body")
     end
@@ -1044,11 +1185,54 @@ end
 
 -- Abrir / fechar ------------------------------------------------------------------------------
 
+--- "x y largura altura" da ultima vez, ou nil.
+local function loadState()
+    if not getFileReader then return nil end
+    local st
+    local ok, err = pcall(function()
+        local f = getFileReader(STATE_FILE, false)
+        if not f then return end
+        local x, y, w, h = tostring(f:readLine() or ""):match("^(%-?%d+) (%-?%d+) (%d+) (%d+)")
+        f:close()
+        if x then st = { x = tonumber(x), y = tonumber(y), w = tonumber(w), h = tonumber(h) } end
+    end)
+    if not ok then print("[RZAgenda] erro ao ler o tamanho da janela (" .. tostring(err) .. ")") end
+    return st
+end
+
+local function stateLine(win)
+    return string.format("%d %d %d %d", floor(win:getX()), floor(win:getY()), floor(win.width), floor(win.height))
+end
+
+--- Grava tamanho e posicao so quando mudaram e o jogador ja soltou o mouse.
+function W:saveState()
+    if not getFileWriter or self.moving then return end
+    local a, b = self.resizeWidget, self.resizeWidget2
+    if (a and a.resizing) or (b and b.resizing) then return end
+    local line = stateLine(self)
+    if line == self.savedState then return end
+    self.savedState = line
+    local ok, err = pcall(function()
+        local f = getFileWriter(STATE_FILE, true, false)
+        if not f then return end
+        f:write(line .. "\n")
+        f:close()
+    end)
+    if not ok then print("[RZAgenda] erro ao gravar o tamanho da janela (" .. tostring(err) .. ")") end
+end
+
 local function create()
     local core = getCore()
-    local w = min(WIN_W, core:getScreenWidth() - 40)
-    local h = min(WIN_H, core:getScreenHeight() - 40)
-    local inst = W:new(floor((core:getScreenWidth() - w) / 2), floor((core:getScreenHeight() - h) / 2), w, h)
+    local sw, sh = core:getScreenWidth(), core:getScreenHeight()
+    local scale = max(1, min(MAX_FONT_SCALE, T.fontH.body / 16))
+    local st = loadState() or {}
+    local inst = W:new(0, 0, WIN_W, WIN_H)
+    local w = max(inst.minimumWidth, min(st.w or floor(WIN_W * scale), sw - SCREEN_MARGIN))
+    local h = max(inst.minimumHeight, min(st.h or floor(WIN_H * scale), sh - SCREEN_MARGIN))
+    inst:setWidth(w); inst:setHeight(h)
+    inst:setX(max(0, min(st.x or floor((sw - w) / 2), sw - w)))
+    inst:setY(max(0, min(st.y or floor((sh - h) / 2), sh - h)))
+    inst.savedState = stateLine(inst)
     inst:initialise()
     inst:addToUIManager()
     W.instance = inst
@@ -1086,5 +1270,6 @@ function W.open(tab, eventId)
 end
 
 function W:close()
+    self:saveState()
     self:setVisible(false)
 end

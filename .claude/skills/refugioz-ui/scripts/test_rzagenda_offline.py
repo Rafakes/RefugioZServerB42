@@ -18,6 +18,7 @@ Requisitos: pip install lupa pillow. Uso: python test_rzagenda_offline.py [--out
 import argparse
 import json
 import pathlib
+import re
 import sys
 import tempfile
 
@@ -419,6 +420,93 @@ eve = (K.REPO / "Contents/mods/REFZ07_EVE/42/media/lua/client/REFZ07_EVE/Client.
 check('RZAgenda.openWindow("calendar")' in eve, "REFZ07_EVE deveria abrir a Agenda na aba Calendario")
 
 
+# tamanho da janela, com a fonte do jogador e em telas diferentes
+def check_resize(outdir):
+    """Fonte grande (26 px, como na tela do dono): nada cortado, nada sobreposto, tamanho lembrado."""
+    lua.execute('''
+      __files = {}
+      __core = getCore
+      getCore = function() return { getScreenWidth = function() return 2560 end, getScreenHeight = function() return 1440 end } end
+      function getFileReader(n) local t = __files[n]; if not t then return nil end
+        return { readLine = function() local r = t; t = nil; return r end, close = function() end } end
+      function getFileWriter(n) return { write = function(_, s) __files[n] = s:gsub("\\n", "") end, close = function() end } end
+    ''')
+    old = (dict(K.FONT_H), dict(K.FONT_W))
+    for (hs, hm, hn, ws, wm, wn) in ((old[0][1], old[0][2], old[0][3], old[1][1], old[1][2], old[1][3]),
+                                     (26, 32, 26, 11, 13, 11)):
+        K.FONT_H.update({1: hs, 2: hm, 3: hn}); K.FONT_W.update({1: ws, 2: wm, 3: wn})
+        lua.execute(f"RZUI.T.fontH.title={hm}; RZUI.T.fontH.section={hm}; RZUI.T.fontH.body={hs}; RZUI.T.fontH.meta={hn}")
+        lua.execute(f"if {W} then {W}:removeFromUIManager() end; {W} = nil; __files = {{}}; RZAgenda.openWindow()")
+        snapshot(admin=True)
+        check(lua.eval(f"{W}.resizable") is True, "janela deveria ser redimensionavel")
+        lua.execute(f'''for _, e in ipairs(RZAgenda.Client.allEvents()) do if e.id == "e1" then
+          e.title = "ENCONTRO DE CARROS (CORRIDA CLANDESTINA)"; e.place = "PISTA DE CORRIDAS IRVINGTON"
+          e.desc = string.rep("VENHA PARTICIPAR DO ENCONTRO ", 6) end end''')
+        sizes = {"min": (lua.eval(f"{W}.minimumWidth"), lua.eval(f"{W}.minimumHeight")),
+                 "padrao": (lua.eval(f"{W}.width"), lua.eval(f"{W}.height")), "grande": (1500, 860)}
+        for name, (w, h) in sizes.items():
+            check(w >= sizes["min"][0] and h >= sizes["min"][1], f"{name} menor que o minimo")
+            lua.execute(f"{W}:setX(10); {W}:setY(10); {W}:setWidth({w}); {W}:setHeight({h})")
+            for tab in ("calendar", "upcoming", "create"):
+                lua.execute(f'{W}.tabBar:setActive("{tab}"); {W}.titleEntry:setText("")')
+                if tab == "calendar":
+                    lua.execute(f'{W}:goToday(); {W}:selectEvent("e1", true)')
+                elif tab == "upcoming":
+                    lua.execute(f'{W}:selectEvent("e1")')
+                frame()
+                o = frame()
+                where = f"fonte {hs}, {name} {w}x{h}, aba {tab}"
+                n = lua.eval(f"#{W}.children")
+                boxes = []
+                for i in range(1, n + 1):
+                    c = lua.eval(f"{W}.children[{i}]")
+                    if not c.visible or c is lua.eval(f"{W}.tabBar") or c.y < lua.eval(f"{W}:titleBarHeight()"):
+                        continue
+                    boxes.append((c.x, c.y, c.width, c.height, c.title))
+                    if c.title:
+                        need = lua.eval("RZUI.Button.fitWidth")(c.title, c.iconName)
+                        check(c.width >= need, f"{where}: botao cortado {c.title} ({c.width} < {need})")
+                for i, a in enumerate(boxes):
+                    check(a[0] >= 0 and a[1] >= 0 and a[0] + a[2] <= w and a[1] + a[3] <= h, f"{where}: fora da janela {a}")
+                    for b in boxes[i + 1:]:
+                        check(a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1],
+                              f"{where}: sobrepostos {a} {b}")
+                if tab == "create":
+                    tx = [(x[2], x[3], len(x[1]) * K.FONT_W[int(x[8])], K.FONT_H[int(x[8])], x[1])
+                          for x in o if x[0] == "text" and x[9] == "l"]
+                    hint = [t for t in tx if t[4].startswith("Data e hora")]
+                    warn = [t for t in tx if "pelo menos 3 letras" in t[4]]
+                    check(len(hint) == 1 and len(warn) == 1, f"{where}: dica e aviso deveriam aparecer")
+                    for i, a in enumerate(tx):
+                        for b in tx[i + 1:]:
+                            check(a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1],
+                                  f"{where}: textos sobrepostos {a[4]!r} / {b[4]!r}")
+                else:
+                    if tab == "calendar":
+                        check(any(x[0] == "text" and re.match(r"\d\d:\d\d( |$)", x[1]) for x in o), f"{where}: hora cortada")
+                    v = f"{W}.detailView"
+                    lua.execute(f"{v}:setScroll(1e9)")
+                    o = frame()
+                    names = [x for x in o if x[0] == "text" and "Fabi" in x[1]]
+                    bottom = lua.eval(f"{v}:absY() + {v}.height")
+                    check(len(names) == 1 and names[0][3] + hs <= bottom + 2, f"{where}: rolar deveria mostrar o fim do detalhe")
+                    lua.execute(f"{v}:setScroll(0)")
+                    o = frame()
+                if hs == 26:
+                    K.SCREEN_W, K.SCREEN_H = 1600, 900
+                    K.rasterize(o, f"fonte26_{name}_{tab}.png", outdir, crop=(0, 0, int(w) + 20, int(h) + 20), scale=1)
+        # tamanho lembrado depois de recriar
+        lua.execute(f"{W}:setWidth(1400); {W}:setHeight(820); {W}:close(); {W}:removeFromUIManager(); {W} = nil; RZAgenda.openWindow()")
+        check((lua.eval(f"{W}.width"), lua.eval(f"{W}.height")) == (1400, 820), "tamanho deveria ser lembrado")
+    # tela baixa com fonte grande: a dica some, o aviso fica
+    lua.execute(f'{W}:setHeight(600); {W}.tabBar:setActive("create"); {W}.titleEntry:setText("")')
+    tx = texts(frame())
+    check(any("pelo menos 3 letras" in t for t in tx) and not any("Data e hora" in t for t in tx), "tela baixa: so o aviso")
+    lua.execute("getCore = __core")
+    K.FONT_H.update(old[0]); K.FONT_W.update(old[1])
+    print("B10) redimensionar: minimo, padrao e grande com 2 fontes; sem corte nem sobreposicao; tamanho lembrado")
+
+
 # previas
 def previews(outdir):
     strings = json.loads((TR / "PTBR" / "UI.json").read_text(encoding="utf-8"))
@@ -460,6 +548,7 @@ def main():
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     previews(a.out)
+    check_resize(a.out)
     print(f"imagens em {a.out}")
     if failures:
         print(f"\n{len(failures)} FALHA(S)")
