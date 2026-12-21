@@ -633,6 +633,12 @@ O **Mega** (`manual = true` em `E.TIERS`) só nasce pelo menu de contexto do adm
   há vaga (`EventMaxActive`, 3) e o cooldown acabou. **Todo evento que começa ou termina reinicia o
   cooldown** (`EventCooldownMinutes`, 60, minutos reais): sem nenhum ativo, abre o 1º; depois do
   cooldown, o 2º; depois, o 3º; cada um que termina adia o próximo. Tudo em tempo real.
+- **Safehouses:** nenhum evento abre (automático, em local marcado ou pelo menu do admin) se houver
+  safehouse no chão onde o grupo ficaria, mais 2 tiles; também não dá para marcar um local ali. Um
+  local marcado antes de a safehouse existir é pulado e aparece como "safehouse" na janela do admin.
+  A patrulha dos bandidos nunca escolhe um tile de safehouse, e quem já está dentro de uma sai
+  andando. **Perseguição não muda:** atrás de um jogador, eles ainda entram (senão a base viraria
+  abrigo no meio da luta). Teste: `python test_safehouse.py`.
 - **Janela do admin** (`NPCZ_31_EventsAdmin`): botão **Eventos** no painel de NPCs (só staff) ou
   menu de contexto → *Gerenciar eventos e locais…*. Mostra o agendador (ligado/pausado, ativos/máximo,
   quando começa o próximo ou por que não começa), a lista de locais (marcar onde estou, iniciar

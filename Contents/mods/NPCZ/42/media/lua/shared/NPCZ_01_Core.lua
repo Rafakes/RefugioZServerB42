@@ -248,6 +248,47 @@ function NPCZ.nearestPlayerDistance(x, y, z)
     return math.sqrt(best)
 end
 
+-- Every safehouse on the server as plain { x1, y1, x2, y2 } (inclusive
+-- tiles, all floors), read at most every SAFEHOUSES_TTL_MS. It comes from the
+-- safehouse list, not the ground, so it answers for unloaded places too.
+local SAFEHOUSES_TTL_MS = 2000
+local safehousesCache, safehousesAt = {}, -1e12
+
+local function safehouseRects()
+    local now = NPCZ.msNow()
+    if now - safehousesAt < SAFEHOUSES_TTL_MS and now >= safehousesAt then return safehousesCache end
+    safehousesAt = now
+    local out = {}
+    local getter = SafeHouse and (SafeHouse.getSafehouseList or SafeHouse.getSafeHouseList)
+    local ok, list = false, nil
+    if getter then ok, list = pcall(getter) end
+    if ok and list then
+        for index = 0, (NPCZ.invoke(list, "size") or 0) - 1 do
+            local house = NPCZ.invoke(list, "get", index)
+            local x, y = tonumber(NPCZ.invoke(house, "getX")), tonumber(NPCZ.invoke(house, "getY"))
+            local w, h = tonumber(NPCZ.invoke(house, "getW")), tonumber(NPCZ.invoke(house, "getH"))
+            if x and y and w and h then
+                out[#out + 1] = { x1 = x, y1 = y, x2 = x + w - 1, y2 = y + h - 1 }
+            end
+        end
+    end
+    safehousesCache = out
+    return out
+end
+
+-- Is any safehouse within `radius` tiles of (x, y)? 0: is the tile in one.
+function NPCZ.safehouseNear(x, y, radius)
+    radius = radius or 0
+    local list = safehouseRects()
+    for index = 1, #list do
+        local rect = list[index]
+        local dx = math.max(rect.x1 - x, 0, x - rect.x2)
+        local dy = math.max(rect.y1 - y, 0, y - rect.y2)
+        if dx * dx + dy * dy <= radius * radius then return true end
+    end
+    return false
+end
+
 function NPCZ.sandbox(name, fallback)
     local vars = SandboxVars and SandboxVars.NPCZ
     if not vars then return fallback end

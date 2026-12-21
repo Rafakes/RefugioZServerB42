@@ -99,7 +99,7 @@ local function nextText(status, spotCount)
     if spotCount == 0 then return "nenhum local marcado", "warn" end
     if (status.active or 0) >= (status.max or 0) then return "limite de eventos ativos atingido", "dim" end
     if (status.freeSpots or 0) == 0 then return "todos os locais estao com evento", "dim" end
-    if (status.readySpots or 0) == 0 then return "aguardando um local livre sem jogadores por perto", "dim" end
+    if (status.readySpots or 0) == 0 then return "aguardando um local livre, sem jogadores nem safehouse por perto", "dim" end
     local minutes = tonumber(status.nextIn) or 0
     if minutes <= 0 then return "iniciando agora...", "good" end
     if minutes >= 60 then
@@ -203,6 +203,7 @@ local function drawSpotRow(list, spot, index, x, y, w, h, selected, hover)
     if distance then meta = meta .. "   a " .. distance .. " m" end
     if spot.by then meta = meta .. "   por " .. tostring(spot.by) end
     local tag, tagColor = "livre", "dim"
+    if spot.safehouse then tag, tagColor = "safehouse", "bad" end
     if spot.event then tag, tagColor = "evento " .. tostring(spot.event), "warn" end
     local main = tostring(spot.name or spot.id) .. "  -  " .. spotTierName(spot)
     drawTwoLine(list, x, y, w, main, tag, tagColor, meta)

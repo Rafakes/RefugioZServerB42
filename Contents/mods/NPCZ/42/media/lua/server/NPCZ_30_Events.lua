@@ -177,6 +177,11 @@ local function spotsAround(x, y, z, radius, count)
     return out
 end
 
+-- The ground a group stands on, plus this many tiles, must be clear of
+-- safehouses for an event to open.
+local SAFEHOUSE_MARGIN = 2
+local SAFEHOUSE_WHY = "safehouse no local ou muito perto"
+
 local DIRS = { "N", "S", "E", "W", "NE", "NW", "SE", "SW" }
 
 -- One inventory entry for a fresh item (NPCZ_07_Items snapshot: the melee
@@ -417,6 +422,9 @@ function E.start(x, y, z, tierIndex, by, opts)
     tierIndex = math.floor(tonumber(tierIndex) or 0)
     if E.tier(tierIndex) == nil then tierIndex = E.randomTier() end
     local tier = E.tier(tierIndex)
+    -- A marked spot's positions reach as far as its own radius.
+    local reach = math.max(tier.camp or 6, positions and E.SPOT_RADIUS or 0)
+    if NPCZ.safehouseNear(x, y, reach + SAFEHOUSE_MARGIN) then return nil, SAFEHOUSE_WHY end
 
     local data = bucket()
     local id = "ev" .. tostring(data.nextId)
@@ -571,10 +579,11 @@ end
 -- EventMaxActive, a spot free of an event AND of players (nobody alive within
 -- AUTO_CLEAR_TILES: a group never pops up in plain sight, nor on the admin
 -- who just marked the spot), the cooldown over -> an event at a random such
--- spot, of the spot's tier (random unless the admin fixed one). Every start
+-- spot with no safehouse on it, of the spot's tier (random unless the admin fixed one). Every start
 -- and every end restarts the cooldown (bucket.nextAutoH, NPCZ real clock).
 
 local SPOT_RADIUS = 8
+E.SPOT_RADIUS = SPOT_RADIUS
 local SPOT_POSITIONS = 16
 local SPOT_MIN_POSITIONS = 3
 local RETRY_HOURS = 1 / 60      -- a start that failed is tried again in a minute
@@ -585,6 +594,12 @@ local AUTO_CLEAR_TILES = 60
 
 local function spotClear(spot)
     return NPCZ.nearestPlayerDistance(spot.x, spot.y, spot.z) > AUTO_CLEAR_TILES
+end
+
+-- A safehouse claimed (or resized) over a spot after it was marked.
+-- Measured for the widest camp an automatic event can have.
+local function spotInSafehouse(spot)
+    return NPCZ.safehouseNear(spot.x, spot.y, SPOT_RADIUS + SAFEHOUSE_MARGIN)
 end
 
 local function spots()
@@ -640,6 +655,7 @@ end
 function E.addSpot(x, y, z, name, by)
     x, y, z = math.floor(tonumber(x) or 0), math.floor(tonumber(y) or 0), math.floor(tonumber(z) or 0)
     if NPCZ.squareAt(x, y, z) == nil then return nil, "chao nao carregado" end
+    if NPCZ.safehouseNear(x, y, SPOT_RADIUS + SAFEHOUSE_MARGIN) then return nil, SAFEHOUSE_WHY end
     local found = {}
     for dx = -SPOT_RADIUS, SPOT_RADIUS do
         for dy = -SPOT_RADIUS, SPOT_RADIUS do
@@ -719,7 +735,7 @@ function E.schedule(now)
     if now < (tonumber(data.nextAutoH) or 0) then return end
     local free = {}
     for id, spot in pairs(spots()) do
-        if eventAt(id) == nil and spotClear(spot) then free[#free + 1] = spot end
+        if eventAt(id) == nil and spotClear(spot) and not spotInSafehouse(spot) then free[#free + 1] = spot end
     end
     if #free == 0 then return end
     local spot = free[1 + NPCZ.rand(#free)]
@@ -737,14 +753,15 @@ function E.adminState()
     local spotRows, free, ready = {}, 0, 0
     for id, spot in pairs(spots()) do
         local ev = eventAt(id)
+        local safehouse = spotInSafehouse(spot)
         if ev == nil then
             free = free + 1
-            if spotClear(spot) then ready = ready + 1 end
+            if not safehouse and spotClear(spot) then ready = ready + 1 end
         end
         spotRows[#spotRows + 1] = {
             id = id, name = spot.name, x = spot.x, y = spot.y, z = spot.z,
             n = #(spot.pos or {}), event = ev and ev.id or nil, by = spot.by,
-            tier = tonumber(spot.tier) or 0,
+            tier = tonumber(spot.tier) or 0, safehouse = safehouse or nil,
         }
     end
     table.sort(spotRows, function(a, b) return string.lower(a.name) < string.lower(b.name) end)

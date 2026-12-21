@@ -46,6 +46,11 @@ local function standable(x, y, z)
     return true
 end
 
+-- Event bandits never walk into somebody's safehouse.
+local function offLimits(record, x, y)
+    return record.meta ~= nil and record.meta.bandit == true and NPCZ.safehouseNear(x, y, 1)
+end
+
 local function rectHolds(rect, z)
     local minZ = tonumber(rect.minZ) or 0
     local maxZ = tonumber(rect.maxZ) or minZ
@@ -93,7 +98,7 @@ function W.pickSpot(record, fromX, fromY, back)
         if x and y then
             local step = math.sqrt(NPCZ.distance2(x, y, fromX, fromY))
             local fits = back or (step >= NPCZ.WANDER_MIN_STEP and step <= NPCZ.WANDER_MAX_STEP)
-            if fits and standable(x, y, z) then
+            if fits and standable(x, y, z) and not offLimits(record, x, y) then
                 return x, y, z
             end
         end
@@ -153,7 +158,8 @@ function W.tick(now)
                 local enRoute = NPCZ.distance2(bx, by, record.x + 0.5, record.y + 0.5) > 4
                 -- Headed somewhere outside their area (it was just redrawn):
                 -- back inside first, fight or no fight, whoever is near.
-                local back = not W.inside(record, record.x, record.y)
+                -- (or a bandit posted where there is a safehouse: out of it).
+                local back = not W.inside(record, record.x, record.y) or offLimits(record, record.x, record.y)
                 if back or (not fighting and not enRoute and not playerTooClose(bx, by, bz)) then
                     local x, y, z = W.pickSpot(record, bx, by, back)
                     if x then
