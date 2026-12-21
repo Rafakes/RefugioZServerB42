@@ -38,6 +38,7 @@ IG_UI_EN = {
 	IGUI_VehicleName93fordF350pdTakahashi = "'93 Ford F-350 Crew Cab PD - Takahashi",
 	IGUI_VehicleNameTrailer87Scamp13Takahashi = "'87 Scamp 13 Trailer - Takahashi",
 	IGUI_VehicleName96lancerEVOTakahashi = "'96 Mitsubishi Lancer EVO IV - Takahashi",
+	IGUI_VehicleNameRZ_BMWM4GT3Forte = "2025 BMW M4 GT3 EVO - Forte",
 	IGUI_VehicleName92nissanGTRAlek = "1992 Nissan Skyline GT-R R32 - Alek",
 	IGUI_VehicleName69miniIJ_Gigi = "'69 Mini Mk2 Italian Job - Gigi",
 	IGUI_VehicleName93chevySilveradoXClongRangerAlek = "'93 Chevrolet Silverado Ranger - Alek",
