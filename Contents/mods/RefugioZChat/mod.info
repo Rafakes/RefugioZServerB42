@@ -1,9 +1,9 @@
 name=RefugioZ Chat
 id=RefugioZChat
-description=A Refugio Z themed chat box. Reskins the in-game chat with the Refugio Z red/black/cream
-description=theme and per-channel tabs (Geral, Local, Global, Faccao, Safehouse, Whisper, Admin) that auto-sort
+description=A Refugio Z themed chat box. Dresses the in-game chat in the RZ_UIKit look (optional, plain look without it)
+description=with per-channel tabs (Geral, Local, Global, Faccao, Safehouse, Whisper, Admin) that auto-sort
 description=messages by channel. Adds an over-head speech bubble for /say and /yell, and an animated
-description="typing..." indicator above nearby players. Wraps vanilla ISChat rather than forking it.
+description="typing..." indicator above nearby players. Mentions are highlighted, each name has its own colour and clicking a name opens Whisper / Mute. Server tags (staff, supporter, faction, ranking), hideable tabs, unread line, remembered mutes. Options in the Mods tab, section "Refugio Z - Chat". Wraps vanilla ISChat rather than forking it.
 author=Rafa
 versionMin=42.0
-modversion=1.0.0
+modversion=1.3.0

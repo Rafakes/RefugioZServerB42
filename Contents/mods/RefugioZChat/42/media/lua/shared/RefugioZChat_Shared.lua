@@ -9,12 +9,13 @@ RefugioZChat = RefugioZChat or {}
 local M = RefugioZChat
 
 M.MODID      = "RefugioZChat"
-M.NET_TYPING = "typing"   -- the one client<->server command this mod sends
+M.NET_TYPING = "typing"   -- "I'm typing", relayed to nearby players
+M.NET_TAGS   = "tags"     -- client: "send me the tags"; server: the tag list
 
 -------------------------------------------------------------------------------
 -- Channels shown as tabs. Each entry:
 --   id        internal key
---   label     what's printed on the tab
+--             (the tab text is the translation UI_RZChat_Tab_<id>)
 --   sendAs    which vanilla chat stream gets activated when the tab is picked
 --   match     set of vanilla ChatType names routed onto this tab (nil = catches
 --             anything not claimed by a more specific channel below)
@@ -23,18 +24,18 @@ M.NET_TYPING = "typing"   -- the one client<->server command this mod sends
 -------------------------------------------------------------------------------
 local function buildChannelList()
     return {
-        { id = "geral",     label = "Geral",     sendAs = "general" },
-        { id = "local",     label = "Local",     sendAs = "say",
+        { id = "geral", sendAs = "general" },
+        { id = "local", sendAs = "say",
           match = { say = true, shout = true, radio = true } },
-        { id = "global",    label = "Global",    sendAs = "general",
+        { id = "global", sendAs = "general",
           match = { general = true } },
-        { id = "faccao",    label = "Faccao",    sendAs = "faction",
+        { id = "faccao", sendAs = "faction",
           match = { faction = true } },
-        { id = "safehouse", label = "Safehouse", sendAs = "safehouse",
+        { id = "safehouse", sendAs = "safehouse",
           match = { safehouse = true } },
-        { id = "whisper",   label = "Whisper",   sendAs = "whisper",
+        { id = "whisper", sendAs = "whisper",
           match = { whisper = true } },
-        { id = "admin",     label = "Admin",     sendAs = "admin",
+        { id = "admin", sendAs = "admin",
           match = { admin = true }, staffOnly = true, hideFromGeral = true },
     }
 end
@@ -51,16 +52,6 @@ M.TYPING_HOLD_MS     = 3500   -- how long dots stay after the last ping
 M.TYPING_PING_EVERY  = 2500   -- min gap between outgoing pings
 
 -------------------------------------------------------------------------------
--- Feature switches. Nothing reads a config file yet -- these are just the
--- flip points a future options screen would hook into.
--------------------------------------------------------------------------------
-local flags = { tabs = true, bubbles = true, typing = true, typingSelf = true }
-function M.tabsOn()       return flags.tabs end
-function M.bubblesOn()    return flags.bubbles end
-function M.typingOn()     return flags.typing end
-function M.typingSelfOn() return flags.typingSelf end
-
--------------------------------------------------------------------------------
 -- Is `player` allowed in the Admin channel? Same capability check the vanilla
 -- admin chat stream itself uses, with an access-level fallback for setups
 -- where the capability isn't present.
@@ -72,19 +63,5 @@ function M.hasChatAdmin(player)
     ok, granted = pcall(function() return getAccessLevel and getAccessLevel() end)
     return ok and (granted == "admin" or granted == "moderator")
 end
-
--------------------------------------------------------------------------------
--- Palette. One fixed set of colours -- no live picker, no persistence, just
--- what the mod draws with.
--------------------------------------------------------------------------------
-M.THEME = {
-    bg       = { r = 0.040, g = 0.035, b = 0.030, a = 0.92 },
-    titlebar = { r = 0.090, g = 0.070, b = 0.058, a = 1.00 },
-    accent   = { r = 0.740, g = 0.130, b = 0.130, a = 1.00 },
-    cream    = { r = 0.890, g = 0.840, b = 0.730, a = 1.00 },
-    blood    = { r = 0.820, g = 0.200, b = 0.180, a = 1.00 },
-    text     = { r = 0.900, g = 0.870, b = 0.800, a = 1.00 },
-    dim      = { r = 0.550, g = 0.500, b = 0.450, a = 1.00 },
-}
 
 return M

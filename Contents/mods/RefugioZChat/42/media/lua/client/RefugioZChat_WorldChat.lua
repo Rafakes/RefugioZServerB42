@@ -13,7 +13,7 @@
     prerender; that's the only entry point this file needs from outside.
 --]]
 
-require "RefugioZChat_Shared"
+require "RefugioZChat_Style"
 require "ISUI/ISRichTextPanel"
 
 local M = RefugioZChat
@@ -125,20 +125,39 @@ local function balloonAbove(player, w, h)
     return sx / zoom - w / 2, sy / zoom - h - bodyH - 21
 end
 
-function Balloon:new(player, text)
+-- kind: "say" | "shout" | "radio". `speaker` is who said it (for a radio
+-- balloon drawn over you, that is someone else).
+local ICON = 16
+
+function Balloon:new(player, text, kind, speaker)
+    kind = kind or "say"
+    local shout = (kind == "shout") and M.opt("bubble_shout")
+    if kind == "radio" then
+        local tag = M.hasIcons and "" or ("[" .. getText("UI_RZChat_Tag_radio") .. "] ")
+        text = tag .. (speaker or "?") .. ": " .. (text or "")
+    end
+    -- The balloon is a rich-text panel: escape < and > so a player can't
+    -- slip in <RGB:..>, <IMAGE:..> or <SIZE:..> codes. The panel turns
+    -- &lt; / &gt; back into the plain characters when drawing.
+    -- (escaped after splitting, so a long word is never cut inside "&lt;")
     local wrapped = (text or ""):gsub("%S+", function(w) return splitLongWord(w, 22) end)
+    wrapped = wrapped:gsub("<", "&lt;"):gsub(">", "&gt;")
 
     local o = ISRichTextPanel:new(0, 0, BALLOON_MAX_W + 16, 30)
     setmetatable(o, self); self.__index = self
     o.player = player
-    o.defaultFont = UIFont.Medium
-    o.marginLeft, o.marginRight, o.marginTop, o.marginBottom = 8, 8, 5, 5
+    o.kind = kind
+    o.shout = shout
+    o.prize = M.prizeColor(speaker)   -- exclusive border from the server, if any
+    o.defaultFont = M.bubbleFont(shout)
+    o.withIcon = (kind == "radio") and M.hasIcons
+    o.marginLeft, o.marginRight, o.marginTop, o.marginBottom = o.withIcon and (8 + ICON + 4) or 8, 8, 5, 5
     o.autosetheight = false
     o.clip = false
     o.background = false
     o.contentTransparency = 1.0
     o.bornAt = getTimestampMs()
-    o.ttl = math.min(12000, math.max(3500, #(text or "") * 90 + 2500))
+    o.ttl = math.min(12000, math.max(3500, #(text or "") * 90 + 2500)) * M.bubbleTime()
     o.text = wrapped
 
     ISUIElement.initialise(o)
@@ -160,40 +179,71 @@ function Balloon:shrinkToFit()
         end
     end
     right = math.max(16, math.min(right, BALLOON_MAX_W))
+    if self.withIcon then bottom = math.max(bottom, ICON) end
     self:setWidth(right + self.marginLeft + self.marginRight)
     self:setHeight(self.marginTop + bottom + self.marginBottom)
 end
 
-function Balloon:step()
+function Balloon:step(above)
     local p = self.player
     if not p or (p.isDead and p:isDead()) then return false end
     local age = getTimestampMs() - self.bornAt
     if age >= self.ttl then return false end
 
-    self.contentTransparency = (age > self.ttl - 800) and ((self.ttl - age) / 800) or 1.0
+    local fade = (age > self.ttl - 800) and ((self.ttl - age) / 800) or 1.0
+    self.contentTransparency = fade
 
-    local x, y = balloonAbove(p, self:getWidth(), self:getHeight())
+    local w, h = self:getWidth(), self:getHeight()
+    local x, y = balloonAbove(p, w, h)
+    if above then y = math.min(y, above:getY() - h - 4) end   -- radio over a talking player: stack
     self:setX(x); self:setY(y)
 
-    local bg = M.THEME.bg
-    self:drawRect(0, 0, self:getWidth(), self:getHeight(), 0.80 * self.contentTransparency, bg.r, bg.g, bg.b)
-    self:drawRectBorder(0, 0, self:getWidth(), self:getHeight(), 0.9 * self.contentTransparency,
-        M.THEME.accent.r, M.THEME.accent.g, M.THEME.accent.b)
+    M.fill(self, 0, 0, w, h, "card", "window", M.bubbleAlpha() * fade)
+    -- Border: an exclusive colour wins, then a shout (red, a detail), then the neutral edge.
+    local edge = self.prize or (self.shout and "accent") or nil
+    if edge then
+        M.outline(self, 0, 0, w, h, "card", edge, fade)
+        M.outline(self, 1, 1, w - 2, h - 2, "card", edge, fade)
+    else
+        M.outline(self, 0, 0, w, h, "card", "border", fade)
+    end
+    if self.withIcon then
+        M.icon(self, "radio", 8, math.floor((h - ICON) / 2), ICON, M.CHANNEL_COLOR.radio, fade)
+    end
     ISRichTextPanel.render(self)
     return true
 end
 
-function W.speak(player, text)
+--- Is `player` close enough and on screen-height to carry a balloon?
+function W.visible(player)
+    local me = getSpecificPlayer(0)
+    if not me or not player then return false end
+    if math.abs(player:getZ() - me:getZ()) >= 1 then return false end
+    return tileDistance(me, player) <= M.SPEECH_RANGE_MAX
+end
+
+function W.speak(player, text, kind, speaker)
     if not player or not text or text == "" then return end
     local uname = player:getUsername()
     if not uname then return end
-    liveBalloons[uname] = Balloon:new(player, text)
+    local slot = (kind == "radio") and (uname .. "#radio") or uname
+    liveBalloons[slot] = Balloon:new(player, text, kind, speaker or uname)
 end
 
 local function drawBalloons()
-    for uname, b in pairs(liveBalloons) do
-        local ok, alive = pcall(function() return b:step() end)
-        if not ok or not alive then liveBalloons[uname] = nil end
+    for slot, b in pairs(liveBalloons) do
+        if b.kind ~= "radio" then
+            local ok, alive = pcall(function() return b:step() end)
+            if not ok or not alive then liveBalloons[slot] = nil end
+        end
+    end
+    -- Radio balloons after the others, so they can sit on top of them.
+    for slot, b in pairs(liveBalloons) do
+        if b.kind == "radio" then
+            local under = liveBalloons[slot:gsub("#radio$", "")]
+            local ok, alive = pcall(function() return b:step(under) end)
+            if not ok or not alive then liveBalloons[slot] = nil end
+        end
     end
 end
 
@@ -291,20 +341,21 @@ local DOT_PILL_W, DOT_PILL_H = 26, 14
 local DOT_SIZE, DOT_GAP, DOT_COUNT = 4, 7, 3
 
 local function drawTypingDots()
-    if not M.typingOn() then return end
-    watchOwnTyping()
+    -- Two separate choices: seeing other people type, and letting them see you.
+    local showOthers, includeSelf = M.typingOn(), M.typingSelfOn()
+    if includeSelf then watchOwnTyping() end
+    if not showOthers and not includeSelf then return end
 
     local now = getTimestampMs()
     local me  = getSpecificPlayer(0)
-    local includeSelf = M.typingSelfOn()
 
     eachNearbyPlayer(includeSelf, function(player, username, dist)
         local isSelf = (me ~= nil and player == me)
         local until_
         if isSelf then
-            if not includeSelf then return end
             until_ = typing.selfUntil
         else
+            if not showOthers then return end
             until_ = typing.others[username]
             if not until_ then return end
             if now >= until_ then typing.others[username] = nil; return end
@@ -325,12 +376,11 @@ local function drawTypingDots()
         end
 
         local canvas = getCanvas()
-        local bg = M.THEME.bg
-        canvas:drawRect(x, y, DOT_PILL_W, DOT_PILL_H, 0.75 * alpha, bg.r, bg.g, bg.b)
+        M.fill(canvas, x, y, DOT_PILL_W, DOT_PILL_H, "chip", "window", 0.80 * alpha)
 
         local firstX = x + (DOT_PILL_W - ((DOT_COUNT - 1) * DOT_GAP + DOT_SIZE)) / 2
         local midY   = y + (DOT_PILL_H - DOT_SIZE) / 2
-        local dc = M.THEME.cream
+        local dc = M.THEME.text
         for i = 1, DOT_COUNT do
             local wave = 0.5 + 0.5 * math.sin((now / 220) - i * 0.9)
             canvas:drawRect(firstX + (i - 1) * DOT_GAP, midY - 2 * wave, DOT_SIZE, DOT_SIZE,

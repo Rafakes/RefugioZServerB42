@@ -11,7 +11,7 @@
 --]]
 
 require "ISUI/ISScrollingListBox"
-require "RefugioZChat_Shared"
+require "RefugioZChat_Style"
 
 local M = RefugioZChat
 RefugioZChat_Log = ISScrollingListBox:derive("RefugioZChat_Log")
@@ -23,14 +23,6 @@ local MAX_KEPT     = 60
 -- from. Falls back to Medium so a bad/unset value never wedges the font.
 local FONT_BY_SIZE = { small = UIFont.Small, medium = UIFont.Medium, large = UIFont.Large }
 
-local SPINE_COLOR = {
-    say = { r = 0.90, g = 0.87, b = 0.80 },  shout     = M.THEME.blood,
-    radio = { r = 0.45, g = 0.65, b = 0.55 }, general   = M.THEME.accent,
-    faction = { r = 0.72, g = 0.60, b = 0.30 }, safehouse = { r = 0.55, g = 0.65, b = 0.85 },
-    admin = M.THEME.blood,
-    whisper = { r = 0.65, g = 0.50, b = 0.75 },
-}
-
 function RefugioZChat_Log:new(x, y, w, h)
     local o = ISScrollingListBox.new(self, x, y, w, h)
     o.font = UIFont.Medium
@@ -39,7 +31,6 @@ function RefugioZChat_Log:new(x, y, w, h)
     o.selectionColor          = { r = 0, g = 0, b = 0, a = 0 }
     o.mouseOverHighlightColor = { r = 1, g = 1, b = 1, a = 0.03 }
     o.lineHgt = getTextManager():getFontFromEnum(o.font):getLineHeight()
-    o.channelLabel = nil   -- set by the caller right after :new(); used for the [Title] tag
     o._sig = nil           -- last-seen (font, timestamp, title) signature from ISChat.instance
     o._layoutGen = 0       -- bumped whenever that signature changes, forcing every row to re-wrap
     return o
@@ -53,7 +44,7 @@ function RefugioZChat_Log:syncDisplaySettings()
     local fontKey = (c and c.chatFont) or "medium"
     local showTimestamp = c and c.showTimestamp or false
     local showTitle = c and c.showTitle or false
-    local sig = tostring(fontKey) .. tostring(showTimestamp) .. tostring(showTitle)
+    local sig = tostring(fontKey) .. tostring(showTimestamp) .. tostring(showTitle) .. M.prefixSig()
     if sig == self._sig then return end
     self._sig = sig
     self.showTimestamp, self.showTitle = showTimestamp, showTitle
@@ -89,23 +80,45 @@ local function wrapRow(font, fullText, maxW)
     return lines
 end
 
--- "[12:34][Geral]Author: " -- timestamp and channel tag are opt-in via the
+-- "[12:34][Local]Author: " -- timestamp and channel tag are opt-in via the
 -- gear menu, author only shows up when the message itself carries one.
+-- The prefix is a list of coloured segments: "[time]" "[tag]" in grey, the
+-- server tags ("[Staff] ", "[TAG] ", "#2 ") in their colours, the author in
+-- the player's colour, then ": ". Also returns where the author's name
+-- starts inside the joined prefix (0 = none).
 local function buildPrefix(self, rec)
-    local prefix = ""
-    if self.showTimestamp and rec.time then prefix = prefix .. "[" .. rec.time .. "]" end
-    if self.showTitle and self.channelLabel then prefix = prefix .. "[" .. self.channelLabel .. "]" end
-    if rec.author and rec.author ~= "" then prefix = prefix .. rec.author end
-    if prefix ~= "" then prefix = prefix .. ": " end
-    return prefix
+    local segs = {}
+    if self.showTimestamp and rec.time then segs[#segs + 1] = { "[" .. rec.time .. "]", "label" } end
+    if self.showTitle and rec.label then segs[#segs + 1] = { "[" .. rec.label .. "]", "label" } end
+    local author = rec.author ~= "" and rec.author or nil
+    if author then
+        local tags = M.tagSegments(author)
+        if #tags > 0 and #segs > 0 then segs[#segs + 1] = { " ", "label" } end
+        for _, t in ipairs(tags) do segs[#segs + 1] = { t[1], t[2] } end
+    end
+    local prefix, authorAt = "", 0
+    for _, seg in ipairs(segs) do prefix = prefix .. seg[1] end
+    if author then
+        authorAt = #prefix + 1
+        segs[#segs + 1] = { author, "author" }
+        prefix = prefix .. author
+    end
+    if prefix ~= "" then
+        segs[#segs + 1] = { ": ", "label" }
+        prefix = prefix .. ": "
+    end
+    return prefix, authorAt, segs
 end
 
 function RefugioZChat_Log:layoutRow(item, rec)
     local maxW = self:contentWidth()
-    local prefix = buildPrefix(self, rec)
+    local prefix, authorAt, segs = buildPrefix(self, rec)
     item._prefixLen = #prefix
+    item._authorAt  = authorAt
+    item._segs      = segs
     item._lines      = wrapRow(self.font, prefix .. (rec.body or ""), maxW)
     item._h          = #item._lines * self.lineHgt + PAD_Y * 2
+    item.height      = item._h   -- rowAt/topOfItem read this
     item._layoutW    = maxW
     item._layoutGen  = self._layoutGen
 end
@@ -119,7 +132,13 @@ function RefugioZChat_Log:doDrawItem(y, item, alt)
     local vy = y + self:getYScroll()
     if vy + h < 0 or vy >= self.height then return y + h end
 
-    local spine = rec.channel and SPINE_COLOR[rec.channel]
+    if rec.unreadFrom and M.unreadLineOn() then   -- "new from here" marker
+        M.fill(self, 0, y, self.width, 1, "chip", "accent")
+    end
+    if rec.mention and M.mentionOn() then
+        M.fill(self, 3, y, self.width - 3, h, "chip", "hover")
+    end
+    local spine = rec.channel and M.CHANNEL_COLOR[rec.channel]
     if spine then self:drawRect(0, y, 3, h, 0.85, spine.r, spine.g, spine.b) end
 
     local bodyColor = rec.color or M.THEME.text
@@ -128,8 +147,7 @@ function RefugioZChat_Log:doDrawItem(y, item, alt)
         if i == 1 and item._prefixLen > 0 and item._prefixLen <= #line then
             local prefixPart = line:sub(1, item._prefixLen)
             local restPart    = line:sub(item._prefixLen + 1)
-            self:drawText(prefixPart, PAD_X, ty, M.THEME.accent.r, M.THEME.accent.g, M.THEME.accent.b, 1.0, self.font)
-            local restX = PAD_X + getTextManager():MeasureStringX(self.font, prefixPart)
+            local restX = self:drawPrefix(item._segs, rec.author, ty)
             self:drawText(restPart, restX, ty, bodyColor.r, bodyColor.g, bodyColor.b, 1.0, self.font)
         else
             self:drawText(line, PAD_X, ty, bodyColor.r, bodyColor.g, bodyColor.b, 1.0, self.font)
@@ -147,7 +165,63 @@ function RefugioZChat_Log:pinnedToBottom()
     return (-self:getYScroll()) >= (overflow - FOLLOW_SLACK)
 end
 
-function RefugioZChat_Log:addMessage(msg, channel)
+-- Draws the prefix segments; returns the x where the message body starts.
+function RefugioZChat_Log:drawPrefix(segs, author, ty)
+    local tm, x = getTextManager(), PAD_X
+    for _, seg in ipairs(segs or {}) do
+        local c = seg[2]
+        if c == "author" then c = M.nameColor(author)
+        elseif c == "label" then c = M.THEME.label end
+        self:drawText(seg[1], x, ty, c.r, c.g, c.b, 1.0, self.font)
+        x = x + tm:MeasureStringX(self.font, seg[1])
+    end
+    return x
+end
+
+-- Called every frame by the window with whether this log is the tab on
+-- screen. Leaving a tab clears its "new from here" line.
+function RefugioZChat_Log:setActive(on)
+    if self.active and not on and self.unreadRec then
+        self.unreadRec.unreadFrom = nil
+        self.unreadRec = nil
+    end
+    self.active = on
+end
+
+-- The author whose name is under (x, y), or nil. `nameOnly` limits the hit
+-- to the name itself on the row's first line; otherwise the whole row counts.
+function RefugioZChat_Log:authorAt(x, y, nameOnly)
+    local row = self:rowAt(x, y)
+    local item = self.items[row]
+    local rec = item and item.item
+    if not rec or not rec.author or not item._lines then return nil end
+    if not nameOnly then return rec.author end
+    local top = self:topOfItem(row) + PAD_Y
+    if item._authorAt == 0 or y < top or y >= top + self.lineHgt then return nil end
+    local line = item._lines[1] or ""
+    if item._prefixLen > #line then return nil end
+    local tm = getTextManager()
+    local x0 = PAD_X + tm:MeasureStringX(self.font, line:sub(1, item._authorAt - 1))
+    local x1 = x0 + tm:MeasureStringX(self.font, rec.author)
+    if x >= x0 and x < x1 then return rec.author end
+    return nil
+end
+
+-- Left click on a name or right click anywhere on a player's line: menu.
+function RefugioZChat_Log:onMouseDown(x, y)
+    local who = self:authorAt(x, y, true)
+    if who and M.onNameClicked then M.onNameClicked(who) end
+    return true
+end
+
+function RefugioZChat_Log:onRightMouseUp(x, y)
+    local who = self:authorAt(x, y, false)
+    if who and M.onNameClicked then M.onNameClicked(who) end
+    return true
+end
+
+-- `channel` is the vanilla ChatType the message came from, not the tab showing it.
+function RefugioZChat_Log:addMessage(msg, channel, mention)
     local author, body, showAuthor = nil, "", false
     if msg.getAuthor    then pcall(function() author = msg:getAuthor() end) end
     if msg.getText      then pcall(function() body = msg:getText() or "" end) end
@@ -157,7 +231,14 @@ function RefugioZChat_Log:addMessage(msg, channel)
         author  = (showAuthor and author ~= "") and author or nil,
         body    = body:gsub("<[Ll][Ii][Nn][Ee]>", " "),
         channel = channel,
+        label   = channel and M.streamLabel(channel) or nil,
+        mention = mention or nil,
     }
+    -- First message that lands while the tab is not on screen: the line goes above it.
+    if not self.active and not self.unreadRec and #self.items > 0 then
+        rec.unreadFrom = true
+        self.unreadRec = rec
+    end
     if msg.getDatetimeStr then pcall(function() rec.time = msg:getDatetimeStr() end) end
     if msg.getTextColor then
         pcall(function()
@@ -171,7 +252,10 @@ function RefugioZChat_Log:addMessage(msg, channel)
     local wasPinned = self:pinnedToBottom()
 
     self:addItem("", rec)
-    while #self.items > MAX_KEPT do self:removeItemByIndex(1) end
+    while #self.items > MAX_KEPT do
+        if self.items[1].item == self.unreadRec then self.unreadRec = nil end
+        self:removeItemByIndex(1)
+    end
     if mine or wasPinned then self._pinToBottom = true end
 end
 

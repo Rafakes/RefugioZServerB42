@@ -17,7 +17,7 @@ Uso: `RZUI.Icons.draw(ui, "wrench", x, y, 16, "label")`. Nome errado ou PNG ause
 | Mecânica | `engine` `battery` `tire` `fuel` `door` `window` `bulb` `seat` `trunk` `brake` `suspension` `exhaust` | categorias e peças do veículo (janela de mecânica) |
 | Equipamento | `figure` `shirt` `hanger` `backpack` `hand` `swap` `eye` `eye_off` `link` `unlink` | painel de equipamento (boneco, roupa, guarda-roupa, mochila, mão, trocar mãos, esconder/mostrar, acoplar/soltar) |
 | Veículo / sistema | `car` `wrench` `gear` | mecânica, configuração |
-| Eventos | `gift` `calendar` `megaphone` `ticket` | recompensa/resgate, calendário, anúncios/atualizações, voucher |
+| Eventos | `gift` `calendar` `megaphone` `radio` `ticket` | recompensa/resgate, calendário, anúncios/atualizações, rádio (balão do chat), voucher |
 | Personagem | `shield` `thermometer` `chart` `scale` `dna` `scissors` `razor` `book` `axe` `skull` `hourglass` `tooth` `claw` `flame` | abas (proteção, temperatura, habilidades), rótulos de informações (peso, traços, cabelo, barba, receitas), cartões (arma favorita, zumbis mortos, tempo de sobrevivência), mordida/arranhão, calor do corpo |
 | Categorias de habilidade | `run` `sword` `crosshair` `hammer` `leaf` `dumbbell` | agilidade, combate, armas de fogo, fabricação, sobrevivência, físico (também condicionamento) |
 | Animais | `paw` `bottle` `egg` `milk` `wool` `male` `female` | ficha do animal (RZ_AnimalInfo): entrada/aba, gestação e fertilidade, ovos, leite, lã, sexo |

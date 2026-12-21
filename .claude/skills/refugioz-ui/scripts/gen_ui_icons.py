@@ -280,6 +280,13 @@ def megaphone(c):
     c.poly([(4, 9.5), (9, 9.5), (17.5, 4.5), (17.5, 19.5), (9, 14.5), (4, 14.5)])
     c.line([(6.5, 15), (8.4, 20.2)], 2.4)
     c.arc((17.5, 12), 3.4, -60, 60, 1.8)
+def radio(c):
+    # walkie-talkie: corpo, antena, grade do alto-falante e botao
+    c.rrect(6.5, 7, 17.5, 22, 2.4)
+    c.line([(9.2, 7.5), (9.2, 1.8)], 2.0)
+    for y in (10.2, 12.6, 15.0):
+        c.line([(9.4, y), (14.6, y)], 1.3, erase=True)
+    c.rrect(10, 17.3, 14, 19.6, 0.8, erase=True)
 def ticket(c):
     c.rrect(2.5, 6.5, 21.5, 17.5, 2.0)
     c.dot((2.5, 12), 2.3, erase=True); c.dot((21.5, 12), 2.3, erase=True)
@@ -433,7 +440,7 @@ ICONS = {
     "unlink": unlink, "hand": hand, "backpack": backpack, "swap": swap,
     "engine": engine, "battery": battery, "tire": tire, "fuel": fuel, "door": door, "window": window,
     "bulb": bulb, "seat": seat, "trunk": trunk, "brake": brake, "suspension": suspension, "exhaust": exhaust,
-    "gift": gift, "calendar": calendar, "megaphone": megaphone, "ticket": ticket,
+    "gift": gift, "calendar": calendar, "megaphone": megaphone, "radio": radio, "ticket": ticket,
     "shield": shield, "thermometer": thermometer, "skull": skull, "hourglass": hourglass, "scale": scale,
     "dna": dna, "scissors": scissors, "razor": razor, "book": book, "axe": axe, "run": run, "sword": sword,
     "hammer": hammer, "crosshair": crosshair, "leaf": leaf, "dumbbell": dumbbell, "tooth": tooth, "claw": claw,

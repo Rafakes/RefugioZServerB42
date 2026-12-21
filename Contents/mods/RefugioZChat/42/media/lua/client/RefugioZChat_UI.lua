@@ -12,20 +12,24 @@
 --]]
 
 require "ISUI/ISPanel"
-require "RefugioZChat_Shared"
+require "ISUI/ISContextMenu"
+require "RefugioZChat_Style"
 require "RefugioZChat_Log"
 
 local M = RefugioZChat
 local CHANNEL_BY_ID = {}
 for _, c in ipairs(M.CHANNELS) do CHANNEL_BY_ID[c.id] = c end
 
-local TITLE = "REFUGIO Z"
-local TAB_ROW_H = 22
-local TAB_PADX  = 10
+-- Row height follows the player's font size, on the kit's 4 px grid.
+local FONT_H    = getTextManager():getFontHeight(UIFont.Small)
+local TAB_ROW_H = math.max(24, math.ceil((FONT_H + 6) / 4) * 4)
+local TAB_PADX  = 8
+local TAB_GAP   = 2
+local UNREAD_DOT = 5
 
 -------------------------------------------------------------------------------
--- Tab strip. A tiny private widget -- five short labels never need more than
--- one row, so there's no wrap-onto-multiple-rows logic to maintain here.
+-- Tab strip. A tiny private widget: one row, and when the window is too narrow
+-- for every label the tabs shrink together and the text is cut with "...".
 -------------------------------------------------------------------------------
 local TabStrip = ISPanel:derive("RZTabStrip")
 
@@ -33,22 +37,36 @@ function TabStrip:new(x, y, w)
     local o = ISPanel.new(self, x, y, w, TAB_ROW_H)
     o.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
     o.borderColor     = { r = 0, g = 0, b = 0, a = 0 }
+    o.ids      = {}
     o.entries  = {}    -- { id, label, x, w }
     o.selected = nil
-    o.unread   = {}    -- id -> true
+    o.unread   = {}    -- id -> true, or "mention" when a line there names you
+    o.alpha    = 1     -- follows the chat window's own fade
     return o
 end
 
 function TabStrip:layout(ids)
-    local font = UIFont.Small
+    self.ids = ids or self.ids
+    self.layoutW = self.width
     local tm = getTextManager()
+    local natural, total = {}, 0
+    for i, id in ipairs(self.ids) do
+        local label = M.channelLabel(CHANNEL_BY_ID[id])
+        natural[i] = { id = id, label = label, w = tm:MeasureStringX(UIFont.Small, label) + TAB_PADX * 2 }
+        total = total + natural[i].w
+    end
+    local room  = self.width - 8 - TAB_GAP * (#natural - 1)
+    local scale = (total > room and total > 0) and math.max(0, room / total) or 1
     local x = 4
     self.entries = {}
-    for _, id in ipairs(ids) do
-        local c = CHANNEL_BY_ID[id]
-        local w = tm:MeasureStringX(font, c.label) + TAB_PADX * 2
-        self.entries[#self.entries + 1] = { id = id, label = c.label, x = x, w = w }
-        x = x + w + 2
+    for i, e in ipairs(natural) do
+        if scale < 1 then
+            e.w = math.floor(e.w * scale)
+            e.label = M.truncate(e.label, e.w - 6)
+        end
+        e.x = x
+        self.entries[i] = e
+        x = x + e.w + TAB_GAP
     end
 end
 
@@ -57,28 +75,32 @@ function TabStrip:select(id)
     self.unread[id] = nil
 end
 
-function TabStrip:markUnread(id)
-    if id ~= self.selected then self.unread[id] = true end
+function TabStrip:markUnread(id, mention)
+    if id == self.selected then return end
+    if mention then self.unread[id] = "mention"
+    elseif not self.unread[id] then self.unread[id] = true end
 end
 
 function TabStrip:prerender()
     ISPanel.prerender(self)
-    local pulse = 0.4 + 0.16 * math.sin(getTimestampMs() / 380)
+    if self.layoutW ~= self.width then self:layout() end
+    local over = self:isMouseOver() and self:getMouseX() or -1
     for _, e in ipairs(self.entries) do
         local isActive = (e.id == self.selected)
+        local unread   = self.unread[e.id]
         if isActive then
-            local tb = M.THEME.titlebar
-            self:drawRect(e.x, 0, e.w, TAB_ROW_H, 1.0, tb.r, tb.g, tb.b)
-        elseif self.unread[e.id] then
-            local ac = M.THEME.accent
-            self:drawRect(e.x, 0, e.w, TAB_ROW_H, pulse, ac.r, ac.g, ac.b)
+            M.fill(self, e.x, 0, e.w, TAB_ROW_H, "top8", "card", self.alpha)
+            M.fill(self, e.x, TAB_ROW_H - 2, e.w, 2, "top8", "accent", self.alpha)
+        elseif over >= e.x and over < e.x + e.w then
+            M.fill(self, e.x, 0, e.w, TAB_ROW_H, "top8", "hover", self.alpha)
         end
-        local c = isActive and M.THEME.cream or M.THEME.dim
-        self:drawTextCentre(e.label, e.x + e.w / 2, (TAB_ROW_H - getTextManager():getFontHeight(UIFont.Small)) / 2,
+        local c = (isActive or unread) and M.THEME.text or M.THEME.label
+        self:drawTextCentre(e.label, e.x + e.w / 2, math.floor((TAB_ROW_H - FONT_H) / 2),
             c.r, c.g, c.b, 1.0, UIFont.Small)
-        if isActive then
-            local a = M.THEME.accent
-            self:drawRect(e.x, TAB_ROW_H - 2, e.w, 2, 1.0, a.r, a.g, a.b)
+        if unread and not isActive then
+            local big = (unread == "mention") and 3 or 0   -- mention: bigger, brighter dot
+            local d = UNREAD_DOT + big
+            M.fill(self, e.x + e.w - d - 1, 3, d, d, "chip", big > 0 and "accentHot" or "accent")
         end
     end
 end
@@ -110,7 +132,6 @@ local function openChannel(def)
     log:initialise()
     log:instantiate()
     log:setVisible(false)
-    log.channelLabel = def.label
     c:addChild(log)
     Chat.logs[def.id] = log
     table.insert(Chat.order, def.id)
@@ -172,20 +193,104 @@ function Chat:pick(id)
     if def and def.sendAs then activateStream(def.sendAs) end
 end
 
-function Chat:next()
-    local n = #self.order
-    if n == 0 then return end
-    local at = 1
-    for i, id in ipairs(self.order) do if id == self.current then at = i; break end end
-    self:pick(self.order[(at % n) + 1])
+-- Tabs the player has not hidden in the options, in order.
+function Chat:visibleTabs()
+    local ids = {}
+    for _, id in ipairs(self.order) do
+        if M.tabShown(id) then ids[#ids + 1] = id end
+    end
+    return ids
 end
 
-local function deliver(id, message)
+function Chat:next()
+    -- With the tabs off the view stays on Geral and only the stream being
+    -- typed into advances (its /command shows up in the text entry). A
+    -- hidden tab is skipped either way.
+    local ids = self:visibleTabs()
+    local n = #ids
+    if n == 0 then return end
+    local from = M.tabsOn() and self.current or self.sendTab or self.current
+    local at = 1
+    for i, id in ipairs(ids) do if id == from then at = i; break end end
+    local id = ids[(at % n) + 1]
+    if M.tabsOn() then self:pick(id); return end
+    self.sendTab = id
+    activateStream(CHANNEL_BY_ID[id].sendAs)
+end
+
+local function deliver(id, message, streamName, mention)
     local log = Chat.logs[id]
     if not log then return end
-    log:addMessage(message, CHANNEL_BY_ID[id] and CHANNEL_BY_ID[id].sendAs)
-    if Chat.strip then Chat.strip:markUnread(id) end
+    log:addMessage(message, streamName, mention)
+    if Chat.strip then Chat.strip:markUnread(id, mention) end
 end
+
+-- Vanilla only swaps a muted player's text inside its own addLineInChat, which
+-- runs after us, so the check has to be made here as well.
+local function isMuted(message)
+    local muted = false
+    pcall(function()
+        local who = message:getAuthor()
+        muted = who ~= nil and win().mutedUsers[who] == true
+    end)
+    return muted
+end
+
+-------------------------------------------------------------------------------
+-- Muted players survive a relog: one username per line in a file of this
+-- mod's own (Zomboid/Lua, or mod_storage/RefugioZChat on newer builds).
+-------------------------------------------------------------------------------
+local MUTED_FILE = "RefugioZChat_Muted.txt"
+
+function Chat:saveMuted()
+    if not M.saveMutedOn() then return end
+    local c = win()
+    if not c or not c.mutedUsers then return end
+    pcall(function()
+        local names = {}
+        for name, on in pairs(c.mutedUsers) do
+            if on then names[#names + 1] = name end
+        end
+        table.sort(names)
+        local file = getFileWriter(MUTED_FILE, true, false)
+        if not file then return end
+        for _, name in ipairs(names) do file:write(name .. "\n") end
+        file:close()
+    end)
+end
+
+function Chat:loadMuted()
+    if not M.saveMutedOn() then return end
+    local c = win()
+    if not c then return end
+    c.mutedUsers = c.mutedUsers or {}
+    pcall(function()
+        local file = getFileReader(MUTED_FILE, false)
+        if not file then return end
+        while true do
+            local line = file:readLine()
+            if not line then break end
+            line = line:match("^%s*(.-)%s*$")
+            if line ~= "" then c.mutedUsers[line] = true end
+        end
+        file:close()
+    end)
+end
+
+-------------------------------------------------------------------------------
+-- Tags: the server pushes the list when it changes; ask once on arrival.
+-------------------------------------------------------------------------------
+function Chat:askTags()
+    if self.askedTags then return end
+    local me = getSpecificPlayer(0)
+    if not me then return end
+    self.askedTags = true
+    pcall(function() sendClientCommand(me, M.MODID, M.NET_TAGS, {}) end)
+end
+
+Events.OnServerCommand.Add(function(module, command, args)
+    if module == M.MODID and command == M.NET_TAGS and args then M.setTags(args.list) end
+end)
 
 -- Work out which tab(s) a ChatMessage belongs on and hand it to each.
 function Chat:route(message)
@@ -201,19 +306,59 @@ function Chat:route(message)
         if c and c:getType() ~= nil then streamName = tostring(c:getType()) end
     end)
 
-    if streamName == "server" then deliver("geral", message); return end
+    local body
+    pcall(function() body = message:getText() end)
+    local mention = M.isMention(speaker, body, streamName)
+    if mention then M.beep() end
 
-    local hit, keepFromGeral = {}, false
+    if streamName == "server" then deliver("geral", message, streamName, mention); return end
+
+    local hit = {}
     for _, def in ipairs(M.CHANNELS) do
         if def.id ~= "geral" and def.match and streamName and def.match[streamName] then
             if def.staffOnly and not self.staff then return end
             hit[#hit + 1] = def
-            if def.hideFromGeral then keepFromGeral = true end
         end
     end
 
-    if not keepFromGeral then deliver("geral", message) end
-    for _, def in ipairs(hit) do deliver(def.id, message) end
+    -- Geral shows it unless the player took that channel out of Geral (in
+    -- the options) while its own tab is still there to show it.
+    local toGeral = #hit == 0
+    for _, def in ipairs(hit) do
+        if M.inGeral(def.id) then toGeral = true end
+    end
+    if toGeral then deliver("geral", message, streamName, mention) end
+    for _, def in ipairs(hit) do deliver(def.id, message, streamName, mention) end
+end
+
+-- Name menu: whisper (opens the box on the Whisper channel with the name
+-- filled in) and the game's own mute toggle.
+local function quoted(name)
+    if name:find(" ", 1, true) then return '"' .. name .. '"' end
+    return name
+end
+
+function Chat:whisper(name)
+    local c = win()
+    if not c then return end
+    c:focus()
+    if M.tabsOn() and self.logs.whisper then
+        self:pick("whisper")
+    else
+        activateStream("whisper")
+    end
+    if c.textEntry then c.textEntry:setText("/whisper " .. quoted(name) .. " ") end
+end
+
+function M.onNameClicked(name)
+    local me = getSpecificPlayer(0)
+    if not name or (me and me:getUsername() == name) then return end
+    local c = win()
+    if not c then return end
+    local menu = ISContextMenu.get(0, getMouseX(), getMouseY())
+    menu:addOption(getText("UI_RZChat_Whisper", name), nil, function() Chat:whisper(name) end)
+    local muted = c.mutedUsers and c.mutedUsers[name]
+    menu:addOption(getText(muted and "UI_Scoreboard_Unmute" or "UI_Scoreboard_Mute"), nil, function() c:mute(name) end)
 end
 
 -- Say/yell lines get a bubble instead of the vanilla plain-text overhead.
@@ -228,8 +373,21 @@ function Chat:handleSpeech(message)
         speaker = message.getAuthor and message:getAuthor()
         body    = message.getText and message:getText()
     end)
-    if streamName ~= "say" and streamName ~= "shout" then return end
     if not speaker or speaker == "" or not body or body == "" then return end
+
+    -- Radio: the game already writes the line over the radio itself. Our
+    -- balloon goes over the speaker when they are close enough to see, and
+    -- otherwise over you (you are the one holding the receiver).
+    if streamName == "radio" then
+        if not M.opt("bubble_radio") or not RefugioZChat_WorldChat then return end
+        local me = getSpecificPlayer(0)
+        if not me or me:getUsername() == speaker then return end
+        local near = getPlayerFromUsername(speaker)
+        local target = (near and RefugioZChat_WorldChat.visible(near)) and near or me
+        pcall(function() RefugioZChat_WorldChat.speak(target, body, "radio", speaker) end)
+        return
+    end
+    if streamName ~= "say" and streamName ~= "shout" then return end
 
     local target
     pcall(function()
@@ -238,7 +396,8 @@ function Chat:handleSpeech(message)
     end)
     pcall(function() message:setOverHeadSpeech(false) end)
     if target and RefugioZChat_WorldChat then
-        pcall(function() RefugioZChat_WorldChat.speak(target, body) end)
+        local kind = (streamName == "shout") and "shout" or "say"
+        pcall(function() RefugioZChat_WorldChat.speak(target, body, kind, speaker) end)
     end
 end
 
@@ -247,10 +406,26 @@ function Chat:paint(c)
     if c.panel    then c.panel:setVisible(false) end
 
     if RefugioZChat_WorldChat then pcall(RefugioZChat_WorldChat.tick) end
+    self:askTags()
     if not self.strip then return end
 
+    local tabs = M.tabsOn()
+    local ids = self:visibleTabs()
+    local sig = table.concat(ids, ",")
+    if sig ~= self.stripSig then
+        self.stripSig = sig
+        self.strip:layout(ids)
+    end
+    if tabs then
+        self.sendTab = nil
+    end
+    if (not tabs or not M.tabShown(self.current)) and self.current ~= "geral" then
+        self.sendTab, self.current = self.current, "geral"
+        self.strip:select("geral")
+    end
+
     local th = c:titleBarHeight()
-    self.strip:setVisible(#self.order > 1)
+    self.strip:setVisible(tabs and #ids > 1)
     self.strip:setX(0); self.strip:setY(th); self.strip:setWidth(c:getWidth())
     local barH = self.strip:isVisible() and TAB_ROW_H or 0
 
@@ -262,6 +437,7 @@ function Chat:paint(c)
         local log = self.logs[id]
         local active = (id == self.current)
         log:setVisible(active)
+        log:setActive(active)
         if active then
             log:setX(2); log:setY(top); log:setWidth(c:getWidth() - 4); log:setHeight(logH)
         end
@@ -274,14 +450,23 @@ end
 local origCreate = ISChat.createChildren
 function ISChat:createChildren()
     origCreate(self)
-    self.backgroundColor = { r = M.THEME.bg.r, g = M.THEME.bg.g, b = M.THEME.bg.b, a = M.THEME.bg.a }
+    local bg, field, edge = M.THEME.window, M.THEME.content, M.THEME.border
+    self.backgroundColor = { r = bg.r, g = bg.g, b = bg.b, a = bg.a }
     self.borderColor = { r = 0, g = 0, b = 0, a = 0 }
     if self.widgetTextureColor then self.widgetTextureColor.a = 0 end
     if self.textEntry then
-        self.textEntry.backgroundColor = { r = M.THEME.bg.r, g = M.THEME.bg.g, b = M.THEME.bg.b, a = 0.65 }
-        self.textEntry.borderColor     = { r = M.THEME.accent.r, g = M.THEME.accent.g, b = M.THEME.accent.b, a = 0.55 }
+        self.textEntry.backgroundColor = { r = field.r, g = field.g, b = field.b, a = field.a }
+        self.textEntry.borderColor     = { r = edge.r, g = edge.g, b = edge.b, a = 0.9 }
     end
     Chat:build(self)
+    Chat:loadMuted()
+end
+
+-- Every mute/unmute (our name menu, the scoreboard...) goes through here.
+local origMute = ISChat.mute
+function ISChat:mute(username)
+    origMute(self, username)
+    Chat:saveMuted()
 end
 
 function ISChat:prerender()
@@ -294,12 +479,21 @@ function ISChat:prerender()
     local th    = self:titleBarHeight()
     local alpha = self:calcAlpha(ISChat.minControlOpaque, ISChat.maxGeneralOpaque, self.fade:fraction())
 
-    self:drawRect(0, th, w, h - th, self.backgroundColor.a, self.backgroundColor.r, self.backgroundColor.g, self.backgroundColor.b)
-    local tb = M.THEME.titlebar
-    self:drawRect(0, 0, w, th, alpha, tb.r, tb.g, tb.b)
-    self:drawRect(0, th - 1, w, 2, alpha, M.THEME.accent.r, M.THEME.accent.g, M.THEME.accent.b)
-    local cr = M.THEME.cream
-    self:drawTextCentre(TITLE, w / 2, 1, cr.r, cr.g, cr.b, alpha, self.titleBarFont)
+    -- backgroundColor.a comes from makeFade: the gear menu's opacity choice.
+    M.fill(self, 0, th, w, h - th, "bot8", "window", self.backgroundColor.a)
+    M.fill(self, 0, 0, w, th, "top8", "title", alpha)
+    M.fill(self, 0, th - 2, w, 2, "top8", "accent", alpha)
+    -- Slow mode: vanilla writes the countdown into self.title; show it, in
+    -- the warning colour, instead of the server name.
+    local slow = self.showSlowModeFeedback and self.title
+    local tx = slow and M.THEME.warn or M.THEME.text
+    self:drawTextCentre(slow or getText("UI_RZChat_Title"), w / 2, 1, tx.r, tx.g, tx.b, slow and 1 or alpha, self.titleBarFont)
+
+    if self.textEntry then   -- red edge only while typing
+        local edge, line = ISChat.focused and M.THEME.accent or M.THEME.border, self.textEntry.borderColor
+        line.r, line.g, line.b = edge.r, edge.g, edge.b
+    end
+    if Chat.strip then Chat.strip.alpha = alpha end
 
     Chat:paint(self)
 end
@@ -307,8 +501,12 @@ end
 local origAddLine = ISChat.addLineInChat
 ISChat.addLineInChat = function(message, tabID)
     if message and Chat.ready then
-        pcall(function() Chat:route(message) end)
-        pcall(function() Chat:handleSpeech(message) end)
+        if not isMuted(message) then
+            pcall(function() Chat:route(message) end)
+            pcall(function() Chat:handleSpeech(message) end)
+        elseif M.onMessageFrom then
+            pcall(function() M.onMessageFrom(message:getAuthor()) end)
+        end
     end
     if origAddLine then return origAddLine(message, tabID) end
 end
