@@ -1,8 +1,11 @@
 """Repinta os aros do BMW M4 GT3 Forte pela geometria da roda (nao por raio).
 
-Uso: python tools/paint_m4forte_rims.py geo.npz
+Uso: python tools/paint_m4forte_rims.py geo.npz [Variante ...]
+Variante: sufixo de RZ_BMWM4GT3Forte<Variante>_Shell.png (padrao: todas). A cor vem do
+final do nome: ...Azul ou ...Vermelho.
 geo.npz: triangulos exportados dos FBX, <Peca>_p (n,3,3) em metros e <Peca>_u (n,3,2).
-As texturas do mod agora sao 1024: para repintar, recupere as de 4096 (git show 76b26c8:...) e reduza no fim.
+As texturas do mod agora sao 1024 (LANCZOS): para repintar, recupere as de 4096 (Azul/Vermelho: git show 76b26c8:...;
+InvAzul/InvVermelho: RZVehicles/notas/Forte/Invertida) e reduza no fim.
 """
 import sys
 from pathlib import Path
@@ -14,6 +17,8 @@ TEX = Path(__file__).resolve().parents[1] / "42/media/textures/Vehicles"
 BASE = (Path(__file__).resolve().parents[5] / "RZVehicles/Contents/mods/RZVehicles"
         / "common/media/textures/Vehicles/RZ_BMWM4GT3_Shell.png")
 geo = np.load(sys.argv[1])
+CORES = {"Azul": (0, 104, 255), "Vermelho": (241, 13, 26)}
+VARIANTES = sys.argv[2:] or ["Azul", "Vermelho", "InvAzul", "InvVermelho"]
 
 
 def components(p):
@@ -74,7 +79,8 @@ print("aro", R.sum(), "conflito pneu/disco", (R & W).sum(), "carroceria", (R & B
 paint = (R & ~W & ~B) | (grow & ~WG & ~B)
 base = np.array(Image.open(BASE).convert("RGB").resize((N, N), Image.NEAREST))
 tone = np.clip(.7 + base[..., :1] / 255 * 2, .74, 1)
-for name, col in (("Azul", (0, 104, 255)), ("Vermelho", (241, 13, 26))):
+for name in VARIANTES:
+    col = next(v for k, v in CORES.items() if name.endswith(k))
     f = TEX / f"RZ_BMWM4GT3Forte{name}_Shell.png"
     a = np.array(Image.open(f))
     old = a.copy()

@@ -30809,6 +30809,14 @@ module Base
 		{
 			texture = Vehicles/RZ_BMWM4GT3ForteVermelho_Shell,
 		}
+		skin
+		{
+			texture = Vehicles/RZ_BMWM4GT3ForteInvAzul_Shell,
+		}
+		skin
+		{
+			texture = Vehicles/RZ_BMWM4GT3ForteInvVermelho_Shell,
+		}
 		textureMask = Vehicles/RZ_BMWM4GT3Forte_Mask,
 		textureLights = Vehicles/RZ_BMWM4GT3_Lights,
 		textureRust = Vehicles/RZ_BMWM4GT3_Rust,
