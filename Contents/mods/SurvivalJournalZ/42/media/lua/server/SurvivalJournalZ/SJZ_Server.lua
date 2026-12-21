@@ -21,6 +21,8 @@ Server.runtime.pendingXPChecks = Server.runtime.pendingXPChecks or {}
 local XP_TRACKING_WARMUP_MS = 2000
 local ACTION_TOKEN_GRACE_MS = 10 * 60 * 1000
 local EPSILON = 0.0001
+-- Skills listed in the overwrite warning; the rest is shown as a count.
+local OVERWRITE_WARNING_ROWS = 8
 local TRAIT_DEFINITIONS_CACHE = false
 local LEDGER_COMPACT_VERSION = 7
 local RECOVERY_LIMIT_MIGRATION_VERSION = 1
@@ -1140,6 +1142,20 @@ local function buildRecordPlan(player, character, journal, context)
         end
     end
 
+    -- Lifestyle hidden skills: a new life starts them at 0 and no trait bonus
+    -- applies, so the character's current total is the progress to store.
+    for _, skill in ipairs(SJZ.getHiddenSkills()) do
+        local total = SJZ.getSkillXP(player, skill)
+        if total > 0 then
+            plan.skills[SJZ.getPerkId(skill)] = {
+                base = total, actual = total, recordMultiplier = 1, mediaBase = 0, mediaActual = 0,
+            }
+            plan.skillCount = plan.skillCount + 1
+            plan.baseTotal = plan.baseTotal + total
+            plan.actualTotal = plan.actualTotal + total
+        end
+    end
+
     if SJZ.getSandbox("RecoverRecipes") then
         local known = getKnownRecipesCached(player, context)
         for recipeId in pairs(known) do
@@ -1154,6 +1170,64 @@ local function buildRecordPlan(player, character, journal, context)
         plan.identical = journalSkillsEqual(journal.skills, plan.skills) and journalRecipesEqual(getJournalRecipes(journal), plan.recipes)
     end
     return plan
+end
+
+-- What the journal would LOSE if this plan were written over it, or nil when
+-- nothing relevant gets worse. A fresh character writing over the journal of
+-- the previous life is the case this exists for: the whole snapshot is replaced
+-- and cannot be undone, so the player has to accept it first (beginAction).
+-- Levels are shown on top of the character's own starting XP, so skills that
+-- start above 0 (Strength, Fitness, profession skills) read as in the game.
+local function buildOverwriteLoss(player, character, journal, plan, context)
+    local includeMedia = SJZ.getSandbox("RecoverTVVHSXP")
+    local rows = {}
+    for perkId, raw in pairs(journal.skills or {}) do
+        local perk = SJZ.getPerkById(perkId)
+        if perk and SJZ.isPerkEligible(perk) then
+            local stored = getJournalSkillData(raw)
+            local savedXP = includeMedia and stored.actual or stored.regularActual
+            local newXP = normalizePositive(plan.skills[perkId] and plan.skills[perkId].actual)
+            local startingXP = normalizePositive(character.startingSkillXP and character.startingSkillXP[perkId])
+            local savedLevel = SJZ.getLevelForXP(perk, startingXP + savedXP)
+            local newLevel = SJZ.getLevelForXP(perk, startingXP + newXP)
+            local lost = savedXP - newXP
+            -- 1% / 1 XP of slack: rounding must not raise the warning.
+            if newLevel < savedLevel or lost > math.max(1, savedXP * 0.01) then
+                rows[#rows + 1] = {
+                    id = perkId,
+                    savedLevel = savedLevel,
+                    newLevel = newLevel,
+                    savedXP = SJZ.round(savedXP, 1),
+                    newXP = SJZ.round(newXP, 1),
+                    lost = lost,
+                }
+            end
+        end
+    end
+
+    local recipeCount = 0
+    if SJZ.getSandbox("RecoverRecipes") then
+        local known = getKnownRecipesCached(player, context)
+        for recipeId, recorded in pairs(getJournalRecipes(journal)) do
+            if recorded and not plan.recipes[recipeId] and not known[recipeId] then
+                recipeCount = recipeCount + 1
+            end
+        end
+    end
+
+    if #rows <= 0 and recipeCount <= 0 then return nil end
+    table.sort(rows, function(a, b)
+        local da, db = a.savedLevel - a.newLevel, b.savedLevel - b.newLevel
+        if da ~= db then return da > db end
+        if a.lost ~= b.lost then return a.lost > b.lost end
+        return a.id < b.id
+    end)
+    local shown = {}
+    for i = 1, math.min(#rows, OVERWRITE_WARNING_ROWS) do
+        rows[i].lost = nil
+        shown[i] = rows[i]
+    end
+    return { skills = shown, skillCount = #rows, recipeCount = recipeCount }
 end
 
 -- currentActual is the XP this life really gained (tracked actual progress),
@@ -1227,14 +1301,18 @@ local function calculateRecovery(player, character, journal, context)
 
                 local currentMultiplier = getMultiplierCached(player, perk, context)
                 local _, _, _, _, currentMediaActual, currentRegularActual = getTrackedProgress(character, perkId)
+                local hidden = SJZ.isHiddenSkill(perk)
+                if hidden then currentRegularActual = SJZ.getSkillXP(player, perk) end
                 if not includeMedia then
                     currentMediaActual = 0
                 end
 
                 local regular = buildRecoveryComponent(stored.regularBase, stored.regularActual, currentRegularActual, currentMultiplier, effectiveFactor)
                 local media = buildRecoveryComponent(storedMediaBase, storedMediaActual, currentMediaActual, currentMultiplier, effectiveFactor)
+                -- Lifestyle only keeps whole XP points for hidden skills.
+                if hidden then regular.grantActual = math.floor(regular.grantActual + EPSILON) end
                 local requestedGrantXP = regular.grantActual + media.grantActual
-                local currentXP = player:getXp():getXP(perk)
+                local currentXP = SJZ.getSkillXP(player, perk)
                 local maxGrantXP = math.max(0, perk:getTotalXpForLevel(10) - currentXP)
                 local scale = requestedGrantXP > EPSILON and math.min(1, maxGrantXP / requestedGrantXP) or 0
                 local grantRegularXP = regular.grantActual * scale
@@ -1254,12 +1332,13 @@ local function calculateRecovery(player, character, journal, context)
                 end
 
                 result.skills[perkId] = {
-                    perk = perk,
+                    -- The snapshot is sent to the client: no Lua functions in it.
+                    perk = not hidden and perk or nil,
                     perkId = perkId,
                     id = perkId,
                     name = tostring(perk:getName()),
                     category = SJZ.getPerkCategory(perk),
-                    currentLevel = player:getPerkLevel(perk),
+                    currentLevel = SJZ.getSkillLevel(player, perk),
                     currentXP = SJZ.round(currentXP, 2),
                     recordedBase = SJZ.round(storedBase, 2),
                     recordedActual = SJZ.round(storedActual, 2),
@@ -1792,6 +1871,23 @@ local function beginAction(player, args, kind)
         local plan = buildRecordPlan(player, character, journal, context)
         count = plan.skillCount + plan.recipeCount
         if count <= 0 or plan.identical then return reject(player, "nothingToRecord", itemId) end
+        local loss = buildOverwriteLoss(player, character, journal, plan, context)
+        if loss then
+            local details = "item=" .. tostring(itemId) .. " uuid=" .. tostring(journal.uuid)
+                .. " lowerSkills=" .. loss.skillCount .. " lostRecipes=" .. loss.recipeCount
+            if args.confirmOverwrite ~= true then
+                local maxUses = getMaxRecoveries(journal)
+                local recovery = calculateRecovery(player, character, journal, context)
+                loss.itemId = item:getID()
+                loss.canRecover = not journal.destroyed and not journal.claims[character.id]
+                    and not journal.writers[character.id]
+                    and not (hasRecoveryLimit(maxUses) and journal.uses >= maxUses)
+                    and recovery.skillCount + recovery.recipeCount > 0
+                audit("Write Journal OVERWRITE WARNING", player, details)
+                return send(player, "confirmOverwrite", loss)
+            end
+            audit("Write Journal OVERWRITE CONFIRMED", player, details)
+        end
     else
         local maxUses = getMaxRecoveries(journal)
         if journal.destroyed or (hasRecoveryLimit(maxUses) and journal.uses >= maxUses) then return reject(player, "exhausted", itemId) end
@@ -1961,6 +2057,11 @@ local function applyExactXP(xp, perk, amount)
 end
 
 local function grantXPExact(player, row)
+    local skill = SJZ.getPerkById(row.id)
+    if SJZ.isHiddenSkill(skill) then
+        return SJZ.setHiddenSkillXP(player, skill, SJZ.getSkillXP(player, skill) + row.grantXP + EPSILON)
+    end
+
     local xp = player:getXp()
     local before = xp:getXP(row.perk)
     local target = before + math.max(0, tonumber(row.grantXP) or 0)
@@ -2028,14 +2129,25 @@ local function commitRecover(player, args)
     Server.runtime.applyingRecovery[runtimeKey] = true
     local actualXP = 0
     local actualSkills = 0
+    local hiddenXP = {}
+    local hiddenLevelsBefore = {}
+    local hasHiddenXP = false
     local learnedRecipes = 0
     local appliedSurvivalTime = false
     local appliedZombieKills = false
     local okApply, applyError = pcall(function()
         for perkId, row in pairs(recovery.skills) do
             if row.grantXP > EPSILON then
+                local skill = SJZ.getPerkById(perkId)
                 local granted = grantXPExact(player, row)
-                if granted > EPSILON then
+                if granted > EPSILON and SJZ.isHiddenSkill(skill) then
+                    -- Its progress is read from the character itself, not tracked.
+                    hiddenXP[perkId] = SJZ.getSkillXP(player, skill)
+                    hiddenLevelsBefore[perkId] = row.currentLevel
+                    hasHiddenXP = true
+                    actualXP = actualXP + granted
+                    actualSkills = actualSkills + 1
+                elseif granted > EPSILON then
                     -- Base keeps the journal's own base/actual ratio (see
                     -- buildRecoveryComponent), never the reader's multiplier.
                     local requestedGrant = math.max(EPSILON, normalizePositive(row.grantXP))
@@ -2117,6 +2229,11 @@ local function commitRecover(player, args)
 
     if isServer() and actualXP > EPSILON and SyncXp then
         pcall(function() SyncXp(player) end)
+    end
+    -- The client owns Lifestyle's hidden skills and keeps pushing its own copy:
+    -- hand it the new totals now, or the next push would undo the recovery.
+    if hasHiddenXP then
+        send(player, "hiddenSkills", { totals = hiddenXP, levelsBefore = hiddenLevelsBefore })
     end
     if isServer() and learnedRecipes > 0 and sendSyncPlayerFields then
         pcall(function() sendSyncPlayerFields(player, 0x00000001) end)

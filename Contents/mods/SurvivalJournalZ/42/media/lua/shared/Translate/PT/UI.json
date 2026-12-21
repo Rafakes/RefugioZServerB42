@@ -18,6 +18,9 @@
   "UI_SurvivalJournalZ_Category_Survivalist": "Sobrevivência",
   "UI_SurvivalJournalZ_Category_Agility": "Agilidade",
   "UI_SurvivalJournalZ_Category_Passive": "Passiva",
+  "UI_SurvivalJournalZ_Hidden_Yoga": "Ioga",
+  "UI_SurvivalJournalZ_Hidden_Inventing": "Invenção",
+  "UI_SurvivalJournalZ_Hidden_PingPong": "Pingue-pongue",
   "UI_SurvivalJournalZ_Category_Other": "Outras",
   "UI_SurvivalJournalZ_Tier_Basic": "Básico",
   "UI_SurvivalJournalZ_Tier_Advanced": "Avançado",
@@ -148,5 +151,17 @@
   "UI_SurvivalJournalZ_Tip_RecoverButton": "Recupera %1 de XP em %2 habilidades e %3 receitas.",
   "UI_SurvivalJournalZ_HelpBooks": "Os livros de habilidade aceleram o ganho de XP enquanto praticas, mas não mudam o bónus que o diário usa na recuperação.",
   "UI_SurvivalJournalZ_Help_ReadTitle": "Ao ler",
-  "UI_SurvivalJournalZ_Ov_LostOnDeath": "Perdido ao morrer: o diário não guarda este valor."
+  "UI_SurvivalJournalZ_Ov_LostOnDeath": "Perdido ao morrer: o diário não guarda este valor.",
+  "UI_SurvivalJournalZ_Overwrite_Title": "ATENÇÃO!",
+  "UI_SurvivalJournalZ_Overwrite_Intro": "Este diário guarda MAIS progresso do que a tua personagem atual tem. Se gravares agora, o conteúdo será substituído e não é possível desfazer.",
+  "UI_SurvivalJournalZ_Overwrite_NotRead": "Ainda não recuperaste este diário com esta personagem! Para receberes o XP guardado, cancela e usa \"Recuperar Tudo\".",
+  "UI_SurvivalJournalZ_Overwrite_ColSaved": "No diário",
+  "UI_SurvivalJournalZ_Overwrite_ColNow": "Vai ficar",
+  "UI_SurvivalJournalZ_Overwrite_Level": "Nível %1 (%2 XP)",
+  "UI_SurvivalJournalZ_Overwrite_More": "e mais %1 habilidades",
+  "UI_SurvivalJournalZ_Overwrite_Recipes": "Receitas que serão apagadas do diário: %1",
+  "UI_SurvivalJournalZ_Overwrite_Question": "Queres mesmo gravar por cima?",
+  "UI_SurvivalJournalZ_Overwrite_Accept": "Gravar por cima",
+  "UI_SurvivalJournalZ_Overwrite_Cancel": "Cancelar",
+  "UI_SurvivalJournalZ_Overwrite_Cancelled": "Gravação cancelada. O diário não foi alterado."
 }

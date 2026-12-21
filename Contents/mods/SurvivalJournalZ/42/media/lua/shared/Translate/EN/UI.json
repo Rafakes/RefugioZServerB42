@@ -18,6 +18,9 @@
   "UI_SurvivalJournalZ_Category_Survivalist": "Survivalist",
   "UI_SurvivalJournalZ_Category_Agility": "Agility",
   "UI_SurvivalJournalZ_Category_Passive": "Passive",
+  "UI_SurvivalJournalZ_Hidden_Yoga": "Yoga",
+  "UI_SurvivalJournalZ_Hidden_Inventing": "Inventing",
+  "UI_SurvivalJournalZ_Hidden_PingPong": "Ping-pong",
   "UI_SurvivalJournalZ_Category_Other": "Other",
   "UI_SurvivalJournalZ_Tier_Basic": "Basic",
   "UI_SurvivalJournalZ_Tier_Advanced": "Advanced",
@@ -148,5 +151,17 @@
   "UI_SurvivalJournalZ_Tip_RecoverButton": "Recovers %1 XP in %2 skills and %3 recipes.",
   "UI_SurvivalJournalZ_HelpBooks": "Skill books speed up XP gain while you practice, but they do not change the bonus the journal uses for recovery.",
   "UI_SurvivalJournalZ_Help_ReadTitle": "When reading",
-  "UI_SurvivalJournalZ_Ov_LostOnDeath": "Lost on death: the journal does not keep this value."
+  "UI_SurvivalJournalZ_Ov_LostOnDeath": "Lost on death: the journal does not keep this value.",
+  "UI_SurvivalJournalZ_Overwrite_Title": "WARNING!",
+  "UI_SurvivalJournalZ_Overwrite_Intro": "This journal holds MORE progress than your current character has. If you record now, its contents will be replaced and this cannot be undone.",
+  "UI_SurvivalJournalZ_Overwrite_NotRead": "You have not recovered this journal with this character yet! To get the saved XP, cancel and use \"Recover All\".",
+  "UI_SurvivalJournalZ_Overwrite_ColSaved": "In the journal",
+  "UI_SurvivalJournalZ_Overwrite_ColNow": "Will become",
+  "UI_SurvivalJournalZ_Overwrite_Level": "Level %1 (%2 XP)",
+  "UI_SurvivalJournalZ_Overwrite_More": "and %1 more skills",
+  "UI_SurvivalJournalZ_Overwrite_Recipes": "Recipes that will be erased from the journal: %1",
+  "UI_SurvivalJournalZ_Overwrite_Question": "Do you really want to overwrite it?",
+  "UI_SurvivalJournalZ_Overwrite_Accept": "Overwrite",
+  "UI_SurvivalJournalZ_Overwrite_Cancel": "Cancel",
+  "UI_SurvivalJournalZ_Overwrite_Cancelled": "Recording cancelled. The journal was not changed."
 }

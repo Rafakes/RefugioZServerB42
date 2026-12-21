@@ -47,6 +47,26 @@ function Text.hasKit()
     return Text.kitReady
 end
 
+--- Quebra o texto em linhas que cabem em maxW px na fonte (UIFont) dada.
+function Text.wrapLines(text, maxW, font)
+    local tm = getTextManager()
+    local lines = {}
+    for paragraph in string.gmatch(tostring(text or "") .. "\n", "([^\n]*)\n") do
+        local current = ""
+        for word in string.gmatch(paragraph, "%S+") do
+            local candidate = current == "" and word or (current .. " " .. word)
+            if current == "" or tm:MeasureStringX(font, candidate) <= maxW then
+                current = candidate
+            else
+                lines[#lines + 1] = current
+                current = word
+            end
+        end
+        lines[#lines + 1] = current
+    end
+    return lines
+end
+
 function Text.formatNumber(value)
     value = tonumber(value) or 0
     if value >= 100000 then return string.format("%.0fk", value / 1000) end

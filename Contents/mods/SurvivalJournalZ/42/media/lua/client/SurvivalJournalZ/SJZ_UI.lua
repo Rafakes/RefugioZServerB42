@@ -86,21 +86,7 @@ local function styleField(field)
 end
 
 local function wrapLines(text, maxW, font)
-    local lines = {}
-    for paragraph in string.gmatch(tostring(text or "") .. "\n", "([^\n]*)\n") do
-        local current = ""
-        for word in string.gmatch(paragraph, "%S+") do
-            local candidate = current == "" and word or (current .. " " .. word)
-            if current == "" or D.textW(candidate, font) <= maxW then
-                current = candidate
-            else
-                lines[#lines + 1] = current
-                current = word
-            end
-        end
-        lines[#lines + 1] = current
-    end
-    return lines
+    return Text.wrapLines(text, maxW, T.font[font or "body"])
 end
 
 local function drawLines(ui, lines, x, y, color, font)

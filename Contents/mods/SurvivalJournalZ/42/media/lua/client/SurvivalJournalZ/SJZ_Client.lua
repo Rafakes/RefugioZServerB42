@@ -34,16 +34,50 @@ function Client.send(command, args, sourcePlayer)
     end
 end
 
+-- Lifestyle only pushes its hidden skills (Yoga, Inventing, Ping-pong) to the
+-- server now and then. Push them through Lifestyle's own command before the
+-- journal reads them, so what is shown and written is never out of date.
+local function pushHiddenSkills(sourcePlayer)
+    local player = sourcePlayer or playerObject()
+    if not player or not isClient() or #SJZ.getHiddenSkills() == 0 then return end
+    local skills = player:getModData().LSHiddenSkills
+    if type(skills) ~= "table" then return end
+    sendClientCommand(player, "LS", "SavePlayerData", { { LSHiddenSkills = skills } })
+end
+
+-- Totals granted by a journal recovery.
+local function applyHiddenSkills(player, totals, levelsBefore)
+    if not player or type(totals) ~= "table" then return end
+    for id, total in pairs(totals) do
+        local skill = SJZ.getPerkById(id)
+        if SJZ.isHiddenSkill(skill) then
+            SJZ.setHiddenSkillXP(player, skill, total)
+            local level = SJZ.getSkillLevel(player, skill)
+            -- Lifestyle's own level-up step: notice, level 9/10 recipes and slot.
+            local onLevelUp = HiddenSkills and HiddenSkills["onLvlUp_" .. skill.hiddenName]
+            if onLevelUp and level > (tonumber(levelsBefore and levelsBefore[id]) or 0) then
+                local ok, err = pcall(onLevelUp, player, level)
+                if not ok then print("[SurvivalJournalZ] hidden skill level-up: " .. tostring(err)) end
+            end
+        end
+    end
+    pushHiddenSkills(player)
+end
+
 function Client.requestState(itemId)
     Client.pendingItemId = itemId
+    pushHiddenSkills()
     Client.send("requestState", { itemId = itemId })
 end
 
-function Client.beginRecord(itemId)
-    Client.send("beginRecord", { itemId = itemId })
+-- confirmOverwrite = true only after the player accepted the overwrite warning.
+function Client.beginRecord(itemId, confirmOverwrite, sourcePlayer)
+    pushHiddenSkills(sourcePlayer)
+    Client.send("beginRecord", { itemId = itemId, confirmOverwrite = confirmOverwrite == true }, sourcePlayer)
 end
 
 function Client.beginRecover(itemId)
+    pushHiddenSkills()
     Client.send("beginRecover", { itemId = itemId })
 end
 
@@ -53,6 +87,7 @@ end
 
 function Client.commitAction(kind, token, sourcePlayer, itemId)
     local command = kind == "record" and "commitRecord" or "commitRecover"
+    pushHiddenSkills(sourcePlayer)
     Client.send(command, { token = token, itemId = itemId }, sourcePlayer)
 end
 
@@ -77,11 +112,34 @@ local function localMessage(text, player)
     if player then HaloTextHelper.addBadText(player, text) end
 end
 
+-- The server refused to start writing without the player's consent: the journal
+-- holds more than this character has.
+local function askOverwrite(args)
+    local player = playerForResponse(args)
+    if not player then return end
+    require "SurvivalJournalZ/SJZ_OverwriteDialog"
+    SJZ_OverwriteDialog.open(player, args, function(accepted)
+        if accepted then
+            Client.beginRecord(args.itemId, true, player)
+            return
+        end
+        local window = SJZ.UI and SJZ.UI.instance
+        if window and window.itemId == args.itemId then
+            window:restoreButtonState()
+            window:setStatus(getText("UI_SurvivalJournalZ_Overwrite_Cancelled"), false)
+        end
+    end)
+end
+
 local function onServerCommand(module, command, args)
     if module ~= SJZ.MODULE then return end
     args = args or {}
     if command == "state" then
         if SJZ.UI and SJZ.UI.instance then SJZ.UI.instance:applyState(args) end
+    elseif command == "hiddenSkills" then
+        applyHiddenSkills(playerForResponse(args), args.totals, args.levelsBefore)
+    elseif command == "confirmOverwrite" then
+        askOverwrite(args)
     elseif command == "actionAccepted" then
         local player = playerForResponse(args)
         if not player then return end

@@ -199,7 +199,104 @@ function SJZ.getPerkList()
     return cache and cache.list or {}
 end
 
+-- Lifestyle's "hidden skills" (Yoga, Inventing, Ping-pong) are not engine perks:
+-- level and XP live in player modData, LSHiddenSkills[name] = { level, xp,
+-- xpForNextLevel }, owned by the client and pushed to the server by Lifestyle's
+-- own "SavePlayerData" command. Each one is wrapped in a perk-like table, so
+-- journals, tooltip and windows treat it as any other skill. Its XP is
+-- cumulative, like engine XP. A wrapper must NEVER be passed to the engine:
+-- use SJZ.getSkillXP / getSkillLevel / setHiddenSkillXP.
+local HIDDEN_KEY = "LSHiddenSkills"
+local HIDDEN_PREFIX = "LSHidden_"
+local HIDDEN_NAMES = { "Yoga", "Inventing", "PingPong" }
+-- XP to leave each level, 0 to 9 (Lifestyle: client/Helper/HSMng.lua).
+local HIDDEN_LEVEL_XP = { 100, 250, 500, 750, 1000, 1250, 1750, 3000, 4000, 9000 }
+
+local function hiddenTotalForLevel(level)
+    local total = 0
+    for i = 1, math.min(level, #HIDDEN_LEVEL_XP) do total = total + HIDDEN_LEVEL_XP[i] end
+    return total
+end
+
+local hiddenList, hiddenById = {}, {}
+for _, name in ipairs(HIDDEN_NAMES) do
+    local id = HIDDEN_PREFIX .. name
+    local skill = { hiddenName = name }
+    function skill:getId() return id end
+    function skill:getName() return getText("UI_SurvivalJournalZ_Hidden_" .. name) end
+    function skill:isPassiv() return false end
+    function skill:getParent() return nil end
+    function skill:getTotalXpForLevel(level) return hiddenTotalForLevel(level) end
+    hiddenList[#hiddenList + 1] = skill
+    hiddenById[id] = skill
+end
+
+local lifestyleActive = nil
+local function isLifestyleActive()
+    if lifestyleActive ~= nil then return lifestyleActive end
+    if not getActivatedMods then return false end
+    lifestyleActive = false
+    local mods = getActivatedMods()
+    for i = 0, mods:size() - 1 do
+        if string.gsub(tostring(mods:get(i)), "\\", "") == "LifestyleHobbies" then lifestyleActive = true end
+    end
+    return lifestyleActive
+end
+
+function SJZ.isHiddenSkill(perk)
+    return type(perk) == "table" and perk.hiddenName ~= nil
+end
+
+function SJZ.getHiddenSkills()
+    return isLifestyleActive() and hiddenList or {}
+end
+
+local function wholeNumber(value, maximum)
+    value = tonumber(value) or 0
+    if not (value > 0) then return 0 end -- also NaN
+    return math.floor(math.min(value, maximum))
+end
+
+local function hiddenEntry(player, perk)
+    local all = player:getModData()[HIDDEN_KEY]
+    local entry = type(all) == "table" and all[perk.hiddenName] or nil
+    if type(entry) ~= "table" then return 0, 0 end
+    local level = wholeNumber(entry[1], 10)
+    if level >= 10 then return 10, 0 end
+    return level, wholeNumber(entry[2], HIDDEN_LEVEL_XP[level + 1])
+end
+
+function SJZ.getSkillXP(player, perk)
+    if not SJZ.isHiddenSkill(perk) then return player:getXp():getXP(perk) end
+    local level, xp = hiddenEntry(player, perk)
+    return hiddenTotalForLevel(level) + xp
+end
+
+function SJZ.getSkillLevel(player, perk)
+    if not SJZ.isHiddenSkill(perk) then return player:getPerkLevel(perk) end
+    return (hiddenEntry(player, perk))
+end
+
+-- Only ever raises the skill. Returns the XP really added.
+function SJZ.setHiddenSkillXP(player, perk, totalXP)
+    local before = SJZ.getSkillXP(player, perk)
+    local total = wholeNumber(totalXP, hiddenTotalForLevel(10))
+    if total <= before then return 0 end
+    local level = SJZ.getLevelForXP(perk, total)
+    local data = player:getModData()
+    if type(data[HIDDEN_KEY]) ~= "table" then data[HIDDEN_KEY] = {} end
+    data[HIDDEN_KEY][perk.hiddenName] = {
+        level,
+        total - hiddenTotalForLevel(level),
+        HIDDEN_LEVEL_XP[math.min(level + 1, #HIDDEN_LEVEL_XP)],
+    }
+    return total - before
+end
+
 function SJZ.getPerkById(perkId)
+    if perkId and hiddenById[tostring(perkId)] then
+        return isLifestyleActive() and hiddenById[tostring(perkId)] or nil
+    end
     local cache = ensurePerkCache()
     if not cache or not perkId then return nil end
     return cache.byId[tostring(perkId)]
@@ -288,7 +385,7 @@ local function hasTrait(character, trait)
 end
 
 function SJZ.getCharacterMultiplier(character, perk)
-    if not character or not perk or not SJZ.getSandbox("NormalizeCharacterBonuses") then
+    if not character or not perk or SJZ.isHiddenSkill(perk) or not SJZ.getSandbox("NormalizeCharacterBonuses") then
         return 1
     end
 
