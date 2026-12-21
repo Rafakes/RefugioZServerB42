@@ -8,15 +8,6 @@ description=Não roube trabalho dos outros, apoia!
 description=
 description=Alguns mods exigem modulos server side.
 description=
-description=[h2]Créditos de modelos 3D (RZVeihcles)[/h2]
-description=[list]
-description=[*][b]Chevrolet Silverado 2018[/b] — modelo "2018 chevrolet silverado centennial edition" por [url=https://sketchfab.com/amogusstrikesback2]amogusstrikesback2[/url] ([url=https://sketchfab.com/3d-models/2018-chevrolet-silverado-centennial-edition-10c645c6477e4052b4ea91563ea539ce]Sketchfab[/url]), licença [url=https://creativecommons.org/licenses/by/4.0/]CC BY 4.0[/url]. Adaptado para o Project Zomboid.
-description=[*][b]BMW M4 GT3 EVO 2025[/b] — modelo "2025 BMW M4 GT3 EVO G82" por [url=https://sketchfab.com/ddiaz-design]Ddiaz Design[/url] ([url=https://sketchfab.com/3d-models/2025-bmw-m4-gt3-evo-g82-113f83dd87064697a5ec2511d280b9d5]Sketchfab[/url]), licença [url=https://creativecommons.org/licenses/by-nc-sa/4.0/]CC BY-NC-SA 4.0[/url]. Adaptado para o Project Zomboid; os arquivos adaptados seguem a mesma licença, sem uso comercial.
-description=[*][b]GMC Motorhome[/b] — modelo "FREE GMC Motorhome reimagined low poly" por [url=https://sketchfab.com/karolmiklas]Karol Miklas[/url] ([url=https://sketchfab.com/3d-models/free-gmc-motorhome-reimagined-low-poly-6hiH0iyDqXqtdD9wbqSbyLLhKmz]Sketchfab[/url]), licença [url=https://creativecommons.org/licenses/by/4.0/]CC BY 4.0[/url]. Adaptado para o Project Zomboid.
-description=[*][b]that DAMN Library[/b] por KI5 / bikinihorst ([url=https://steamcommunity.com/sharedfiles/filedetails/?id=3171167894]Workshop[/url]) — dependência, não incluída.
-description=[/list]
-description=Chevrolet, Silverado, BMW, M4, GT3 e GMC são marcas de seus respectivos titulares. Projeto de fã sem afiliação oficial.
-description=
 description=[url=http://theindiestone.com/forums/index.php/topic/2530-mod-permissions/?p=36479][img]https://i.imgur.com/wvUG1BB.png[/img][/url]
 tags=Build 42;Multiplayer
 visibility=unlisted
