@@ -6,3 +6,4 @@ require "Hooks/DAMN_EnterAnimations";
 DAMN = DAMN or {};
 
 DAMN.EnterAnimations:registerVehicleScript("Base.87fordB700prisonLuz", "basic");
+DAMN.EnterAnimations:registerVehicleScript("Base.87fordB700_Forte", "basic");

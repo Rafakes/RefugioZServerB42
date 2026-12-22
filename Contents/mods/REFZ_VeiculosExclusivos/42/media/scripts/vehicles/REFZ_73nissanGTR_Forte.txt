@@ -1,0 +1,668 @@
+module Base
+{
+	model REFZ_GTR73ForteWheel1L
+	{
+		mesh = vehicles/Vehicles_73nissanGTR_Wheel|gtr73_tire,
+		shader = refz_gtr73_wheel,
+		scale = 0.1,
+	}
+
+	model REFZ_GTR73ForteWheel1R
+	{
+		mesh = vehicles/Vehicles_73nissanGTR_Wheel|gtr73_tire,
+		shader = refz_gtr73_wheel,
+		scale = 0.1,
+        invertX = TRUE,
+	}
+
+    model REFZ_GTR73ForteWheelUL
+	{
+		mesh = vehicles/Vehicles_damnBasic_tires|damn_stock_tire0,
+		shader = refz_gtr73_wheel,
+		scale = 0.092,
+	}
+    model REFZ_GTR73ForteWheelUR
+	{
+		mesh = vehicles/Vehicles_damnBasic_tires|damn_stock_tire0,
+		shader = refz_gtr73_wheel,
+		scale = 0.092,
+        invertX = TRUE,
+	}
+
+	template vehicle REFZ_GTR73ForteTires
+	{
+
+		part TireFrontLeft
+		{
+            model Tire1
+                {
+                    file = REFZ_GTR73ForteWheel1L,
+                }
+
+            model Tire2
+                {
+                    file = REFZ_GTR73ForteWheelUL,
+                }
+
+			area = TireFrontLeft,
+			wheel = FrontLeft,
+			table install
+			{
+				complete = GTR73.InstallComplete.TireFrontLeft,
+				requireInstalled = BrakeFrontLeft;SuspensionFrontLeft,
+			}
+			table uninstall
+			{
+				complete = GTR73.UninstallComplete.TireFrontLeft,
+			}
+
+			lua
+			{
+				create = GTR73.Create.TireFrontLeft,
+				init = GTR73.Init.TireFrontLeft,
+				checkOperate = Vehicles.CheckOperate.Tire,
+				update = Vehicles.Update.Tire,
+			}
+
+		}
+
+		part TireFrontRight
+		{
+            model Tire1
+                {
+                    file = REFZ_GTR73ForteWheel1R,
+                }
+
+            model Tire2
+                {
+                    file = REFZ_GTR73ForteWheelUR,
+                }
+
+			area = TireFrontRight,
+			wheel = FrontRight,
+			table install
+			{
+				complete = GTR73.InstallComplete.TireFrontRight,
+				requireInstalled = BrakeFrontRight;SuspensionFrontRight,
+			}
+			table uninstall
+			{
+				complete = GTR73.UninstallComplete.TireFrontRight,
+			}
+
+			lua
+			{
+				create = GTR73.Create.TireFrontRight,
+				init = GTR73.Init.TireFrontRight,
+				checkOperate = Vehicles.CheckOperate.Tire,
+				update = Vehicles.Update.Tire,
+			}
+		}
+
+		part TireRearLeft
+		{
+            model Tire1
+                {
+                    file = REFZ_GTR73ForteWheel1L,
+                }
+
+            model Tire2
+                {
+                    file = REFZ_GTR73ForteWheelUL,
+                }
+
+			area = TireRearLeft,
+			wheel = RearLeft,
+			table install
+			{
+				complete = GTR73.InstallComplete.TireRearLeft,
+				requireInstalled = BrakeRearLeft;SuspensionRearLeft,
+			}
+			table uninstall
+			{
+				complete = GTR73.UninstallComplete.TireRearLeft,
+			}
+
+			lua
+			{
+				create = GTR73.Create.TireRearLeft,
+				init = GTR73.Init.TireRearLeft,
+				checkOperate = Vehicles.CheckOperate.Tire,
+				update = Vehicles.Update.Tire,
+			}
+		}
+
+		part TireRearRight
+		{
+            model Tire1
+                {
+                    file = REFZ_GTR73ForteWheel1R,
+                }
+
+            model Tire2
+                {
+                    file = REFZ_GTR73ForteWheelUR,
+                }
+
+			area = TireRearRight,
+			wheel = RearRight,
+			table install
+			{
+				complete = GTR73.InstallComplete.TireRearRight,
+				requireInstalled = BrakeRearRight;SuspensionRearRight,
+			}
+			table uninstall
+			{
+				complete = GTR73.UninstallComplete.TireRearRight,
+			}
+
+			lua
+			{
+				create = GTR73.Create.TireRearRight,
+				init = GTR73.Init.TireRearRight,
+				checkOperate = Vehicles.CheckOperate.Tire,
+				update = Vehicles.Update.Tire,
+			}
+		}
+
+
+		part Tire*
+		{
+			category = tire,
+            specificItem = false,
+			itemType = Base.73nissanGTRTire3;damnCraft.SmallTire1,
+            durability = 2,
+			container
+			{
+				capacity = 35,
+				test = Vehicles.ContainerAccess.Tire,
+				contentType = Air,
+			}
+			table install
+			{
+				items
+				{
+					1
+					{
+						type = Base.Jack,
+						count = 1,
+						keep = true,
+					}
+					2
+					{
+						tags = LugWrench,
+						count = 1,
+						keep = true,
+						equip = primary,
+					}
+				}
+				time = 400,
+				skills = Mechanics:1,
+				test = Vehicles.InstallTest.Default,
+			}
+			table uninstall
+			{
+				items
+				{
+					1
+					{
+						type = Base.Jack,
+						count = 1,
+						keep = true,
+					}
+					2
+					{
+						tags = LugWrench,
+						count = 1,
+						keep = true,
+						equip = primary,
+					}
+				}
+				time = 400,
+				skills = Mechanics:1,
+				test = Vehicles.UninstallTest.Default,
+			}
+		}
+	}
+
+	vehicle 73nissanGTR_Forte
+	{
+		mechanicType = 3,
+		offRoadEfficiency = 0.83,
+		engineRepairLevel = 5,
+		playerDamageProtection = 1.3,
+		engineRPMType = firebird,
+
+		model
+		{
+			file = 73nissanGTRBase,
+			scale = 0.9300,
+			offset = 0.0000 0.4516 -0.0430,
+		}
+
+		skin
+		{
+			texture = Vehicles/73nissanGTR_ForteAzul,
+		}
+
+		skin
+		{
+			texture = Vehicles/73nissanGTR_ForteVermelho,
+		}
+
+		textureRust = Vehicles/Vehicles_73nissanGTR_rust,
+		textureMask = Vehicles/Vehicles_73nissanGTR_mask,
+		textureLights = Vehicles/Vehicles_73nissanGTR_lights,
+		textureDamage1Shell = Vehicles/Vehicles_73nissanGTR_damage1,
+		textureDamage2Shell = Vehicles/Vehicles_73nissanGTR_damage2,
+		textureDamage1Overlay = Vehicles/Vehicles_73nissanGTR_blood,
+		textureDamage2Overlay = Vehicles/Vehicles_73nissanGTR_blood,
+
+		sound
+		{
+			engine = VehicleEngineSportsCar,
+			engineStart = VehicleEngineSportsCar,
+			engineTurnOff = VehicleEngineSportsCar,
+			horn = VehicleHornSportsCar,
+			ignitionFail = VehicleIgnitionFailSportsCar,
+		}
+
+		extents = 1.6559 1.1398 4.3656,
+		mass = 715,
+		physicsChassisShape = 1.6559 1.1398 4.3656,
+		centerOfMassOffset = 0.0000 0.6022 0.0323,
+		shadowExtents = 1.6991 4.6765,
+		shadowOffset = -0.0004 0.0617,
+		engineForce = 4650,
+		maxSpeed = 116f,
+		engineLoudness = 82,
+		engineQuality = 90,
+		brakingForce = 70,
+		stoppingMovementForce = 4.2f,
+		rollInfluence = 0.96f,
+		steeringIncrement = 0.04,
+		steeringClamp = 0.3,
+		suspensionStiffness = 36,
+		suspensionCompression = 4.83,
+		suspensionDamping = 3.88,
+		maxSuspensionTravelCm = 14f,
+		suspensionRestLength = 0.20f,
+		wheelFriction = 1.75f,
+		frontEndHealth = 175,
+		rearEndHealth = 160,
+		maxSpeedReverse = 30.0F,
+		seats = 4,
+
+		wheel FrontLeft
+		{
+			front = true,
+			offset = 0.7312 -0.3978 1.4516,
+			radius = 0.29f,
+			width = 0.23f,
+		}
+
+		wheel FrontRight
+		{
+			front = true,
+			offset = -0.7312 -0.3978 1.4516,
+			radius = 0.29f,
+			width = 0.23f,
+		}
+
+		wheel RearLeft
+		{
+			front = false,
+			offset = 0.7312 -0.3978 -1.1613,
+			radius = 0.29f,
+			width = 0.23f,
+		}
+
+		wheel RearRight
+		{
+			front = false,
+			offset = -0.7312 -0.3978 -1.1613,
+			radius = 0.29f,
+			width = 0.23f,
+		}
+
+		template = PassengerSeat4,
+
+		passenger FrontLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+			door = DoorFrontRight,
+			area = SeatFrontRight,
+
+			position inside
+			{
+				offset = -0.3656 -0.1290 -0.0538,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.1183 -0.6774 -0.4301,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontRight,
+			}
+		}
+
+		passenger FrontRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+			door = DoorFrontLeft,
+			area = SeatFrontLeft,
+
+			position inside
+			{
+				offset = 0.3656 -0.1290 -0.0538,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.1290 -0.6774 -0.4194,
+				rotate = 0.0000 0.0000 0.0000,
+				area = SeatFrontLeft,
+			}
+		}
+
+		passenger RearLeft
+		{
+			showPassenger = true,
+			hasRoof = true,
+			door = DoorFrontLeft,
+
+			position inside
+			{
+				offset = 0.3441 -0.1613 -0.7742,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = 1.1290 -0.6667 -0.7097,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		passenger RearRight
+		{
+			showPassenger = true,
+			hasRoof = true,
+			door = DoorFrontRight,
+
+			position inside
+			{
+				offset = -0.3441 -0.1613 -0.7742,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			position outside
+			{
+				offset = -1.1398 -0.6667 -0.6452,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+		}
+
+		area Engine
+		{
+			xywh = 0.0000 2.5591 1.5484 0.6882,
+		}
+
+		area TruckBed
+		{
+			xywh = 0.0000 -2.4946 1.4409 0.6882,
+		}
+
+		area Roofrack
+		{
+			xywh = 0.0000 -0.1290 3.0108 1.7849,
+		}
+
+		area SeatFrontLeft
+		{
+			xywh = 1.2151 0.1828 0.7742 1.2903,
+		}
+
+		area SeatFrontRight
+		{
+			xywh = -1.2151 0.1828 0.7742 1.2903,
+		}
+
+		area SeatRearRight
+		{
+			xywh = -1.2151 -1.0108 0.7742 1.0968,
+		}
+
+		area SeatRearLeft
+		{
+			xywh = 1.2151 -1.0108 0.7742 1.0968,
+		}
+
+		area GasTank
+		{
+			xywh = 1.2581 -1.0108 0.4301 0.4301,
+		}
+
+		area TireFrontLeft
+		{
+			xywh = 1.3441 1.4086 0.4301 0.4301,
+		}
+
+		area TireFrontRight
+		{
+			xywh = -1.3441 1.4086 0.4301 0.4301,
+		}
+
+		area TireRearLeft
+		{
+			xywh = 1.3441 -1.2043 0.4301 0.4301,
+		}
+
+		area TireRearRight
+		{
+			xywh = -1.3441 -1.2043 0.4301 0.4301,
+		}
+
+		template = REFZ_GTR73ForteTires,
+		template = GTR73Seats,
+		template = GTR73EngineDoor,
+		template = GTR73TrunkDoor,
+		template = GTR73Doors,
+		template = GTR73Bumpers,
+		template = GTR73Armor,
+		template = GTR73TrunkCompartment,
+		template = GTR73SpareTire,
+		template = GTR73Roofrack,
+		template = GTR73Spoiler,
+
+		part GloveBox
+		{
+			model Interior
+			{
+				file = 73nissanGTRInterior,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+				scale = 1.0,
+			}
+
+			model INTsymOG
+			{
+				file = 73nissanGTRInteriorSymOG,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+			}
+
+			area = SeatFrontRight,
+			itemType = Base.GloveBox,
+			mechanicRequireKey = true,
+
+			container
+			{
+				capacity = 7,
+				test = Vehicles.ContainerAccess.GloveBox,
+			}
+
+			lua
+			{
+				create = Vehicles.Create.Default,
+			}
+		}
+
+		template = GasTank,
+		template = Muffler,
+
+		part Muffler
+		{
+			model muff
+			{
+				file = 73nissanGTRMuff,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+				scale = 1.0,
+			}
+		}
+
+		part GasTank
+		{
+			container
+			{
+				capacity = 51,
+			}
+
+			install
+			{
+				skills = Mechanics:5,
+				recipes = Intermediate Mechanics,
+			}
+
+			uninstall
+			{
+				skills = Mechanics:5,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Battery,
+
+		part Battery
+		{
+			model huefgBatteryTIS
+			{
+				file = 73nissanGTRBattery,
+				offset = 0.0000 0.0000 0.0000,
+				rotate = 0.0000 0.0000 0.0000,
+				scale = 1.0,
+			}
+		}
+
+		template = Engine,
+
+		part Heater
+		{
+			category = engine,
+
+			lua
+			{
+				update = Vehicles.Update.Heater,
+			}
+		}
+
+		part PassengerCompartment
+		{
+			category = nodisplay,
+
+			lua
+			{
+				update = Vehicles.Update.PassengerCompartment,
+			}
+		}
+
+		template = Brake,
+
+		part Brake*
+		{
+			table install
+			{
+				skills = Mechanics:5,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:5,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Suspension,
+
+		part Suspension*
+		{
+			table install
+			{
+				skills = Mechanics:5,
+				recipes = Intermediate Mechanics,
+			}
+
+			table uninstall
+			{
+				skills = Mechanics:5,
+				recipes = Intermediate Mechanics,
+			}
+		}
+
+		template = Radio,
+		template = Headlight,
+		template = GTR73Windshields,
+		template = GTR73Windows,
+		template = DAMNglobal,
+		template = DAMN73nissanGTR,
+		useChassisPhysicsCollision = false,
+
+		physics box
+		{
+			offset = 0.0000 0.3627 0.0323,
+			extents = 1.6774 0.6452 4.3656,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.9570 -0.2567,
+			extents = 1.3763 0.4086 1.2473,
+			rotate = 0.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.7634 0.5311,
+			extents = 1.3763 0.4086 0.7527,
+			rotate = 39.0000 0.0000 0.0000,
+		}
+
+		physics box
+		{
+			offset = 0.0000 0.7097 -1.4337,
+			extents = 1.3763 0.4731 1.3548,
+			rotate = -20.0000 0.0000 0.0000,
+		}
+
+		attachment trailer
+		{
+			offset = 0.0000 -0.1111 -2.2468,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = -1.0000,
+		}
+
+		attachment trailerfront
+		{
+			offset = 0.0000 -0.1444 2.3808,
+			rotate = 0.0000 0.0000 0.0000,
+			zoffset = 1.0000,
+		}
+	}
+}

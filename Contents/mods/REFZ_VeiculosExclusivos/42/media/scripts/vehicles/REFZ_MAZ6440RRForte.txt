@@ -1,0 +1,426 @@
+module Base
+{
+    /* RZVehicles supplies the meshes. Each part inherits the current Forte skin. */
+    model RZ_MAZ6440RRForte_Body
+    {
+        mesh = vehicles/RZ_MAZ6440RR_Body,
+        shader = damn_vehicle_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_MAZ6440RRForte_Details
+    {
+        mesh = vehicles/RZ_MAZ6440RR_Details,
+        shader = damn_vehicle_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_MAZ6440RRForte_Details2
+    {
+        mesh = vehicles/RZ_MAZ6440RR_Details2,
+        shader = damn_vehicle_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_MAZ6440RRForte_Details3
+    {
+        mesh = vehicles/RZ_MAZ6440RR_Details3,
+        shader = damn_vehicle_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_MAZ6440RRForte_Details4
+    {
+        mesh = vehicles/RZ_MAZ6440RR_Details4,
+        shader = damn_vehicle_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_MAZ6440RRForte_Details5
+    {
+        mesh = vehicles/RZ_MAZ6440RR_Details5,
+        shader = damn_vehicle_shader,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_MAZ6440RRForte_WheelFR
+    {
+        mesh = vehicles/RZ_MAZ6440RR_WheelFR,
+        shader = refz_skin_wheel,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_MAZ6440RRForte_WheelBL
+    {
+        mesh = vehicles/RZ_MAZ6440RR_WheelBL,
+        shader = refz_skin_wheel,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_MAZ6440RRForte_WheelBR
+    {
+        mesh = vehicles/RZ_MAZ6440RR_WheelBR,
+        shader = refz_skin_wheel,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_MAZ6440RRForte_WheelFL
+    {
+        mesh = vehicles/RZ_MAZ6440RR_WheelFL,
+        shader = refz_skin_wheel,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_MAZ6440RRForte_DoorFL
+    {
+        mesh = vehicles/RZ_MAZ6440RR_Parts|door_fl,
+        shader = damn_vehicle_shader,
+        static = FALSE,
+        invertX = FALSE,
+        scale = 0.1,
+        boneWeight = door_fl_bone 1.0,
+    }
+    model RZ_MAZ6440RRForte_DoorFR
+    {
+        mesh = vehicles/RZ_MAZ6440RR_Parts|door_fr,
+        shader = damn_vehicle_shader,
+        static = FALSE,
+        invertX = FALSE,
+        scale = 0.1,
+        boneWeight = door_fr_bone 1.0,
+    }
+    vehicle RZ_MAZ6440RRForte
+    {
+        mechanicType = 2,
+        offRoadEfficiency = 1.1,
+        engineRepairLevel = 7,
+        playerDamageProtection = 0.9,
+        model
+        {
+            file = RZ_MAZ6440RRForte_Body,
+            scale = 1.0,
+            offset = 0.0 0.6 0.0,
+        }
+        skin
+        {
+            texture = Vehicles/RZ_MAZ6440RRForteAzul_Shell,
+        }
+        skin
+        {
+            texture = Vehicles/RZ_MAZ6440RRForteVermelho_Shell,
+        }
+        skin
+        {
+            texture = Vehicles/RZ_MAZ6440RRForteInvAzul_Shell,
+        }
+        skin
+        {
+            texture = Vehicles/RZ_MAZ6440RRForteInvVermelho_Shell,
+        }
+        textureMask = Vehicles/RZ_MAZ6440RR_Mask,
+        textureLights = Vehicles/RZ_MAZ6440RR_Lights,
+        textureRust = Vehicles/RZ_MAZ6440RR_Rust,
+        textureDamage1Shell = Vehicles/RZ_MAZ6440RR_Damage1,
+        textureDamage2Shell = Vehicles/RZ_MAZ6440RR_Damage2,
+        textureDamage1Overlay = Vehicles/RZ_MAZ6440RR_Blood,
+        textureDamage2Overlay = Vehicles/RZ_MAZ6440RR_Blood,
+        sound
+        {
+            engine = VehicleEngineStepVan,
+            engineStart = VehicleEngineStepVan,
+            engineTurnOff = VehicleEngineStepVan,
+            ignitionFail = VehicleIgnitionFailStepVan,
+            horn = VehicleHornVan,
+        }
+        extents = 2.688 3.405 7.24,
+        physicsChassisShape = 2.688 1.71 7.24,
+        centerOfMassOffset = 0.0 0.45 0.0,
+        shadowExtents = 2.688 7.24,
+        shadowOffset = 0.0 0.0,
+        mass = 1150,
+        engineForce = 4800,
+        engineQuality = 95,
+        engineLoudness = 130,
+        maxSpeed = 115,
+        engineRPMType = rz_extended,
+        gearRatioCount = 6,
+        gearRatioR = 3.5,
+        gearRatio1 = 4.11,
+        gearRatio2 = 2.6,
+        gearRatio3 = 1.8,
+        gearRatio4 = 1.35,
+        gearRatio5 = 1.0,
+        gearRatio6 = 0.75,
+        brakingForce = 90,
+        stoppingMovementForce = 2.5,
+        rollInfluence = 0.60,
+        steeringIncrement = 0.034,
+        steeringClamp = 0.27,
+        suspensionStiffness = 85,
+        suspensionCompression = 5.1,
+        suspensionDamping = 4.2,
+        maxSuspensionTravelCm = 10,
+        suspensionRestLength = 0.2,
+        wheelFriction = 1.70,
+        frontEndHealth = 150,
+        rearEndHealth = 150,
+        seats = 2,
+        template = PassengerSeat2,
+        template = Seat/part/SeatFrontLeft,
+        template = Seat/part/SeatFrontRight,
+        template = GloveBox,
+        template = GasTank,
+        template = Battery,
+        template = Engine,
+        template = Muffler,
+        template = EngineDoor,
+        template = Heater,
+        template = Windshield/part/Windshield,
+        template = Windshield/part/WindshieldRear,
+        template = Tire,
+        template = Brake,
+        template = Suspension,
+        template = Radio,
+        template = Headlight,
+        template = Trunk/part/TruckBed,
+        template = TrunkDoor,
+        part TruckBed
+        {
+            container
+            {
+                capacity = 180,
+            }
+        }
+        part GloveBox
+        {
+            model RZ_MAZ6440RRForte_Details
+            {
+                file = RZ_MAZ6440RRForte_Details,
+            }
+            model RZ_MAZ6440RRForte_Details2
+            {
+                file = RZ_MAZ6440RRForte_Details2,
+            }
+            model RZ_MAZ6440RRForte_Details3
+            {
+                file = RZ_MAZ6440RRForte_Details3,
+            }
+            model RZ_MAZ6440RRForte_Details4
+            {
+                file = RZ_MAZ6440RRForte_Details4,
+            }
+            model RZ_MAZ6440RRForte_Details5
+            {
+                file = RZ_MAZ6440RRForte_Details5,
+            }
+        }
+        part PassengerCompartment
+        {
+            category = nodisplay,
+            lua
+            {
+                update = Vehicles.Update.PassengerCompartment,
+            }
+        }
+        area Engine
+        {
+            xywh = 0.0 3.9 2.1 0.8,
+        }
+        area TruckBed
+        {
+            xywh = 0.0 -3.9 2.1 0.8,
+        }
+        area GasTank
+        {
+            xywh = 1.55 -1.1 0.7 0.8,
+        }
+        attachment trailer
+        {
+            offset = 0.0 -0.3 -3.70,
+            rotate = 0.0 0.0 0.0,
+            zoffset = -1.0,
+        }
+        attachment trailerfront
+        {
+            offset = 0.0 -0.3 3.70,
+            rotate = 0.0 0.0 0.0,
+            zoffset = 1.0,
+        }
+        wheel FrontLeft
+        {
+            front = true,
+            offset = 1.061298 -0.599411 2.498089,
+            radius = 0.650617,
+            width = 0.396087,
+        }
+        part TireFrontLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_MAZ6440RRForte_WheelFL,
+            }
+        }
+        area TireFrontLeft
+        {
+            xywh = 1.63 2.4981 0.6 0.7,
+        }
+        wheel FrontRight
+        {
+            front = true,
+            offset = -1.059837 -0.599411 2.498090,
+            radius = 0.650617,
+            width = 0.396087,
+        }
+        part TireFrontRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_MAZ6440RRForte_WheelFR,
+            }
+        }
+        area TireFrontRight
+        {
+            xywh = -1.63 2.4981 0.6 0.7,
+        }
+        wheel RearLeft
+        {
+            front = false,
+            offset = 1.061053 -0.599409 -1.800431,
+            radius = 0.650617,
+            width = 0.396087,
+        }
+        part TireRearLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_MAZ6440RRForte_WheelBL,
+            }
+        }
+        area TireRearLeft
+        {
+            xywh = 1.63 -1.8004 0.6 0.7,
+        }
+        wheel RearRight
+        {
+            front = false,
+            offset = -1.062462 -0.599409 -1.800432,
+            radius = 0.650617,
+            width = 0.396087,
+        }
+        part TireRearRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_MAZ6440RRForte_WheelBR,
+            }
+        }
+        area TireRearRight
+        {
+            xywh = -1.63 -1.8004 0.6 0.7,
+        }
+        template = Door/part/DoorFrontLeft,
+        template = Window/part/WindowFrontLeft,
+        part DoorFrontLeft
+        {
+            model Default
+            {
+                file = RZ_MAZ6440RRForte_DoorFL,
+            }
+            anim Close
+            {
+                anim = rz_maz_door_fl_opening,
+                reverse = TRUE,
+                rate = 1.5,
+            }
+            anim Open
+            {
+                anim = rz_maz_door_fl_opening,
+                rate = 1.0,
+            }
+            anim Closed
+            {
+                anim = rz_maz_door_fl_opening,
+                animate = FALSE,
+            }
+            anim Opened
+            {
+                anim = rz_maz_door_fl_opening,
+                reverse = TRUE,
+                animate = FALSE,
+            }
+        }
+        passenger FrontLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
+            door = DoorFrontLeft,
+            position inside
+            {
+                offset = 0.74 0.68 0.57,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = 1.65 -1.25 0.57,
+                rotate = 0.0 0.0 0.0,
+                area = SeatFrontLeft,
+            }
+        }
+        area SeatFrontLeft
+        {
+            xywh = 1.60 0.57 0.8 1.15,
+        }
+        template = Door/part/DoorFrontRight,
+        template = Window/part/WindowFrontRight,
+        part DoorFrontRight
+        {
+            model Default
+            {
+                file = RZ_MAZ6440RRForte_DoorFR,
+            }
+            anim Close
+            {
+                anim = rz_maz_door_fr_opening,
+                reverse = TRUE,
+                rate = 1.5,
+            }
+            anim Open
+            {
+                anim = rz_maz_door_fr_opening,
+                rate = 1.0,
+            }
+            anim Closed
+            {
+                anim = rz_maz_door_fr_opening,
+                animate = FALSE,
+            }
+            anim Opened
+            {
+                anim = rz_maz_door_fr_opening,
+                reverse = TRUE,
+                animate = FALSE,
+            }
+        }
+        passenger FrontRight
+        {
+            showPassenger = true,
+            hasRoof = true,
+            door = DoorFrontRight,
+            position inside
+            {
+                offset = -0.74 0.68 0.57,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = -1.65 -1.25 0.57,
+                rotate = 0.0 0.0 0.0,
+                area = SeatFrontRight,
+            }
+        }
+        area SeatFrontRight
+        {
+            xywh = -1.60 0.57 0.8 1.15,
+        }
+    }
+}

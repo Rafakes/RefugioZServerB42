@@ -61,12 +61,14 @@ DAMN.Armor:add("Base.87fordB700_Toxico", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_Caravana", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_AqueleScoob", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_CaravanaVermelho", B700.activeArmor);
+DAMN.Armor:add("Base.87fordB700_Forte", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_Acamp", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_MilitarBrasil", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700prisonLuz", B700.activeArmor);
 
 -- 84gageV300 (V300.activeArmor)
 DAMN.Armor:add("Base.84gageV300apcAniver", V300.activeArmor);
+DAMN.Armor:add("Base.84gageV300apcForte", V300.activeArmor);
 
 -- 62daimlerFerret (FER62.activeArmor)
 DAMN.Armor:add("Base.62daimlerFerretMk2REF", FER62.activeArmor);
@@ -122,6 +124,9 @@ DAMN.Armor:add("Base.Trailer87Scamp13Takahashi", KI5CR.activeArmor);
 -- 96lancerEVO (EVO4.activeArmor)
 DAMN.Armor:add("Base.96lancerEVOTakahashi", EVO4.activeArmor);
 
+-- 70dodge (DG70.activeArmor)
+DAMN.Armor:add("Base.70dodgePDAlek", DG70.activeArmor);
+
 -- 69mini (MINI69.activeArmor)
 DAMN.Armor:add("Base.69miniIJ_Gigi", MINI69.activeArmor);
 
@@ -138,5 +143,8 @@ DAMN.Armor:add("Base.78lamboCountachLP400SViceNeon", LP400.activeArmor);
 DAMN.Armor:add("Base.78lamboCountachLP400ScbViceNeon", LP400.activeArmor);
 DAMN.Armor:add("Base.78lamboCountachLP400SMiami", LP400.activeArmor);
 DAMN.Armor:add("Base.78lamboCountachLP400ScbMiami", LP400.activeArmor);
+DAMN.Armor:add("Base.78lamboCountachLP400SHellRiff", LP400.activeArmor);
+DAMN.Armor:add("Base.78lamboCountachLP400ScbHellRiff", LP400.activeArmor);
+DAMN.Armor:add("Base.78lamboCountachLP400ScbReggaeLion", LP400.activeArmor);
 DAMN.Armor:add("Base.78lamboCountachLP400SMiamiGlow", LP400.activeArmor);
 DAMN.Armor:add("Base.78lamboCountachLP400ScbMiamiGlow", LP400.activeArmor);
