@@ -84,11 +84,15 @@ local function isStaff(player)
     return STAFF_ROLES[level] == true
 end
 
--- Same rule as RZ_Apoiador's season pass: a pass role, or an admin grant
--- that has not expired. Read-only; no RZ_Apoiador = nobody is a supporter.
+-- Game roles (Admin panel > Roles, any case) that mark a supporter.
+local SUPPORTER_ROLES = { apoiador = true }
+
+-- A supporter: the game's "Apoiador" role, or the same rule as RZ_Apoiador's
+-- season pass (a pass role, or an admin grant that has not expired).
 local function isSupporter(player, username)
     local cfg = RZ_APOIADOR
     local role = roleName(player)
+    if role and SUPPORTER_ROLES[role] then return true end
     if cfg and role then
         for _, allowed in ipairs(cfg.PassRoleNames or {}) do
             if string.lower(tostring(allowed)) == role then return true end
@@ -159,7 +163,8 @@ local function buildTags()
             if tag then t.f, t.fr, t.fg, t.fb = tag, r, g, b end
             local pos = ranks[string.lower(uname)]
             if pos then t.r = pos end
-            t.c = (pos and PODIUM[pos]) or (t.a and "supporter") or nil
+            -- highlight colour, most important first: staff, top 3, supporter
+            t.c = (t.s and "staff") or (pos and PODIUM[pos]) or (t.a and "supporter") or nil
             if t.s or t.a or t.f or t.r then list[#list + 1] = t end
         end
     end

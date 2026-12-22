@@ -72,7 +72,16 @@ M.CHANNEL_COLOR = {
 
 -- Exclusive colours the server may hand out (by NAME only: a client never
 -- receives raw colour values it would have to trust).
-local PRIZE_COLOR = { gold = "gold", silver = "silver", bronze = "bronze", supporter = "rarityEpic" }
+-- Neon on purpose: fully saturated, so no name colour from the hash below
+-- (soft, 45% saturation) can ever look like a prize.
+M.NEON = {
+    first     = { r = 0.224, g = 1.00, b = 0.078, a = 1 },  -- rzui-lint: ok (premio neon do chat: 1o lugar, verde)
+    silver    = { r = 0.72, g = 0.94, b = 1.00, a = 1 },  -- rzui-lint: ok (premio neon do chat: 2o lugar)
+    bronze    = { r = 1.00, g = 0.50, b = 0.12, a = 1 },  -- rzui-lint: ok (premio neon do chat: 3o lugar)
+    supporter = { r = 1.00, g = 0.84, b = 0.04, a = 1 },  -- rzui-lint: ok (premio neon do chat: apoiador, dourado)
+    staff     = { r = 1.00, g = 0.07, b = 0.16, a = 1 },  -- rzui-lint: ok (premio neon do chat: staff, vermelho vivo)
+}
+local PRIZE_COLOR = { gold = "first", silver = "silver", bronze = "bronze", supporter = "supporter", staff = "staff" }
 
 -------------------------------------------------------------------------------
 -- Drawing. `alpha` multiplies the alpha the colour already has.
@@ -202,7 +211,7 @@ end
 
 title("window")
 tick("tabs", true)
-tick("name_colors", true)
+tick("nick_colors", false)
 tick("unread_line", true)
 tick("save_muted", true)
 
@@ -237,6 +246,7 @@ tick("tag_staff", true)
 tick("tag_supporter", true)
 tick("tag_faction", true)
 tick("tag_rank", true)
+tick("rank_icons", true)
 tick("exclusive_colors", true)
 
 M.tabsOn       = flag("tabs")
@@ -245,7 +255,7 @@ M.typingOn     = flag("typing")       -- dots over OTHER players
 M.typingSelfOn = flag("typing_self")  -- your own dots, for you and for others
 M.mentionOn    = flag("mention")
 M.mentionSound = flag("mention_sound")
-M.nameColorsOn = flag("name_colors")
+M.nameColorsOn = flag("nick_colors")
 M.unreadLineOn = flag("unread_line")
 M.saveMutedOn  = flag("save_muted")
 
@@ -293,7 +303,7 @@ end
 -- A string that changes whenever the tag text in front of names would.
 function M.prefixSig()
     return table.concat({ tostring(M.tagsVersion), tostring(M.opt("tags")), tostring(M.opt("tag_staff")),
-        tostring(M.opt("tag_supporter")), tostring(M.opt("tag_faction")), tostring(M.opt("tag_rank")) }, ",")
+        tostring(M.opt("tag_supporter")), tostring(M.opt("tag_faction")), tostring(M.opt("tag_rank")), tostring(M.opt("rank_icons")) }, ",")
 end
 
 --- Segments { text, color } drawn before `name`, in order.
@@ -301,26 +311,35 @@ function M.tagSegments(name)
     local t = name and M.tags[name]
     if not t or not M.opt("tags") then return {} end
     local out = {}
-    if t.s and M.opt("tag_staff") then out[#out + 1] = { "[" .. getText("UI_RZChat_Tag_staff") .. "]", M.THEME.accentHot } end
-    if t.a and M.opt("tag_supporter") then out[#out + 1] = { "[" .. getText("UI_RZChat_Tag_supporter") .. "]", M.THEME.rarityEpic } end
+    if t.s and M.opt("tag_staff") then out[#out + 1] = { "[" .. getText("UI_RZChat_Tag_staff") .. "]", M.NEON.staff } end
+    if t.a and M.opt("tag_supporter") then out[#out + 1] = { "[" .. getText("UI_RZChat_Tag_supporter") .. "]", M.NEON.supporter } end
     if t.f and t.f ~= "" and M.opt("tag_faction") then
         local fc = (t.fr and { r = t.fr, g = t.fg, b = t.fb }) or M.THEME.label
         out[#out + 1] = { "[" .. t.f .. "]", fc }
     end
     if t.r and M.opt("tag_rank") then
-        local rc = ({ M.THEME.gold, M.THEME.silver, M.THEME.bronze })[t.r] or M.THEME.label
-        out[#out + 1] = { "#" .. tostring(t.r), rc }
+        local rc = ({ M.NEON.first, M.NEON.silver, M.NEON.bronze })[t.r] or M.THEME.label
+        -- top 3: trophy picture in the chat (RefugioZChat_Log), "#n" elsewhere
+        out[#out + 1] = { "#" .. tostring(t.r), rc, rank = (t.r <= 3 and M.opt("rank_icons")) and t.r or nil }
     end
     for _, seg in ipairs(out) do seg[1] = seg[1] .. " " end
     return out
+end
+
+--- Trophy of place 1..3 for a line `size` px tall (24 or 48 px art), or nil.
+local rankTex = {}
+function M.rankTexture(place, size)
+    local file = "media/ui/RefugioZChat/rank_" .. tostring(place) .. "_" .. ((size or 0) > 26 and "48" or "24") .. ".png"
+    if rankTex[file] == nil then rankTex[file] = getTexture(file) or false end
+    return rankTex[file] or nil
 end
 
 --- Exclusive colour of `name` (server-given), or nil.
 function M.prizeColor(name)
     local t = name and M.tags[name]
     if not t or not t.c or not M.opt("tags") or not M.opt("exclusive_colors") then return nil end
-    local token = PRIZE_COLOR[t.c]
-    return token and M.THEME[token] or nil
+    local key = PRIZE_COLOR[t.c]
+    return key and M.NEON[key] or nil
 end
 
 -------------------------------------------------------------------------------
@@ -350,7 +369,9 @@ function M.nameColor(name)
     if c then return c end
     local hash = 7
     for i = 1, #name do hash = (hash * 31 + name:byte(i)) % 1000003 end
-    local hue = 25 + hash % 300                -- 25..324: no red
+    -- 75..274 (green, cyan, blue, violet): no red (the server's accent), and
+    -- no gold, orange or magenta, which belong to the neon prizes above.
+    local hue = 75 + hash % 200
     local r, g, b = hsv(hue, 0.45, 0.95)       -- light and soft: readable on the dark window
     c = { r = r, g = g, b = b, a = 1 }
     nameColors[name] = c

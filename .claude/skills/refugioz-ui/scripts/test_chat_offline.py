@@ -39,6 +39,9 @@ TR = {l: json.loads((ROOT / "shared/Translate" / l / "UI.json").read_text(encodi
 check(set(TR["PTBR"]) == set(TR["PT"]) == set(TR["EN"]), "mesmas chaves nos 3 idiomas")
 lua.globals().__tr = lua.table_from(TR["PTBR"])
 lua.globals().__kit = KIT
+CHATMOD = ROOT.parent.parent
+lua.globals().__chat_tex = lambda p: (CHATMOD / p).exists()
+lua.globals().__chat_root = CHATMOD.as_posix() + "/"
 
 lua.execute(f'''
 next = nil
@@ -166,6 +169,7 @@ function __msg(kind, author, text) local m = {{ text = text, over = true }}
   function m:isShowAuthor() return author ~= nil end
   function m:getTextWithPrefix() return self.text end
   function m:setOverHeadSpeech(v) self.over = v end
+  function m:getTextColor() return {{ getR = function() return 0.35 end, getG = function() return 0.15 end, getB = function() return 0.55 end }} end
   function m:getChat() return {{ getType = function() return kind end }} end
   return m end
 
@@ -200,6 +204,13 @@ function sendServerCommand(a, b, c, d)
   if type(a) == "string" then table.insert(__out, {{ to = "all", cmd = b, args = c }})
   else table.insert(__out, {{ to = a, cmd = c, args = d }}) end
 end
+do local orig = getTexture
+  function getTexture(p) if p:find("^media/ui/RefugioZChat/") then
+    if __chat_tex(p) then return {{ path = __chat_root .. p }} end return nil end return orig(p) end end
+-- como no jogo: MeasureStringX ignora os espacos no fim do texto
+do local orig = getTextManager
+  function getTextManager() local tm = orig(); local m = tm.MeasureStringX
+    tm.MeasureStringX = function(self, f, s) return m(self, f, (s:gsub(" +$", ""))) end; return tm end end
 dofile("{CHAT.as_posix()}")
 require "RefugioZChat_UI"
 require "RefugioZChat_WorldChat"
@@ -226,6 +237,13 @@ def opt(key, val):
     v = str(val).lower() if isinstance(val, bool) else (f'"{val}"' if isinstance(val, str) else val)
     lua.execute(f'local o = PZAPI.ModOptions:getOptions("RefugioZChat"):getOption("rzchat_{key}"); '
                 f'if o.type == "combobox" then o.selected = {v} else o.value = {v} end')
+
+# padrao: nome comum numa cor so (cinza); as variadas ficam na opcao
+lab0 = ev("S.THEME.label")
+check(ev('S.opt("nick_colors")') is False, "cores variadas desligadas por padrao")
+c0 = ev('S.nameColor("qualquer_um")')
+check((c0.r, c0.g, c0.b) == (lab0.r, lab0.g, lab0.b), "nome comum na cor unica (cinza claro)")
+opt("nick_colors", True)   # o resto do teste cobre as cores variadas
 
 
 # 1. silenciar
@@ -300,10 +318,10 @@ if KIT:
     opt("mention", False)
     lua.execute('say("general", "bob", "oi rafa")')
     check(not ev("U.logs['geral'].items[#U.logs['geral'].items].item.mention"), "mencao desligada")
-    opt("mention", True); opt("name_colors", False)
+    opt("mention", True); opt("nick_colors", False)
     c = ev('S.nameColor("bob")'); lab = ev("S.THEME.label")
     check((c.r, c.g, c.b) == (lab.r, lab.g, lab.b), "cor por jogador desligada: cinza")
-    opt("name_colors", True)
+    opt("nick_colors", True)
     opt("tabs", True); draw()
     check(ev("U.strip.visible"), "abas voltam na hora")
     lua.execute("U:next()")
@@ -346,6 +364,13 @@ lab = ev("S.THEME.label")
 for nm in ("bob", "alek", "zeca", "maria", "Kaio", "x"):
     c = ev(f'S.nameColor("{nm}")')
     check(not (c.r > 0.85 and c.g < 0.6 and c.b < 0.6), f"cor de {nm} nao e vermelha")
+import colorsys
+for i in range(300):
+    c = ev(f'S.nameColor("jogador{i}")')
+    hue = colorsys.rgb_to_hsv(c.r, c.g, c.b)[0] * 360
+    if not (74 <= hue <= 275):
+        check(False, f"nick comum fora da faixa verde-azul-violeta (jogador{i}: {hue:.0f} graus)")
+        break
 check(any(o[0] == "text" and o[1] == "bob" and o[4:7] == (c1.r, c1.g, c1.b) for o in ops_geral), "nome desenhado na cor do jogador")
 
 # clique no nome
@@ -448,7 +473,7 @@ function __srvPlayer(name, role, level)
   p.getAccessLevel = function() return level or "None" end
   return p
 end
-__online = { __srvPlayer("rafa", "admin"), __srvPlayer("bob", "Passe"), __srvPlayer("maria", "user"), __srvPlayer("zeca", "user") }
+__online = { __srvPlayer("rafa", "admin"), __srvPlayer("bob", "Passe"), __srvPlayer("maria", "user"), __srvPlayer("zeca", "user"), __srvPlayer("taka", "Apoiador") }
 function getOnlinePlayers() return { size = function() return #__online end, get = function(_, i) return __online[i + 1] end } end
 RZ_APOIADOR = { PassRoleNames = { "Passe" } }
 __md = { grants = { zeca = { expiresAt = os.time() - 10 } } }
@@ -464,9 +489,10 @@ for _, f in ipairs(__ev.OnClientCommand) do f("RefugioZChat", "tags", __online[1
 out = ev("__out")
 check(len(out) == 2 and out[1].to == "all" and out[2].cmd == "tags", f"envia a todos e responde a quem pediu ({len(out)})")
 tags = {t.u: t for t in out[2].args.list.values()}
-check(set(tags) == {"rafa", "bob", "maria"}, f"so quem tem etiqueta ({sorted(tags)})")
-check(tags["rafa"].s and tags["rafa"].r == 2 and tags["rafa"].c == "silver", "staff + #2 prata")
+check(set(tags) == {"rafa", "bob", "maria", "taka"}, f"so quem tem etiqueta ({sorted(tags)})")
+check(tags["rafa"].s and tags["rafa"].r == 2 and tags["rafa"].c == "staff", "staff + #2: a cor de staff vem primeiro")
 check(tags["bob"].a and tags["bob"].f == "LOBO" and tags["bob"].c == "supporter" and not tags["bob"].s, "apoiador pelo cargo + faccao")
+check(tags.get("taka") and tags["taka"].a and tags["taka"].c == "supporter", "apoiador pelo cargo Apoiador do jogo")
 check(tags["maria"].r == 1 and tags["maria"].c == "gold" and abs(tags["maria"].fb - 0.9) < 1e-6, "#1 ouro com a cor da faccao")
 lua.execute('__out = {}; for _, f in ipairs(__ev.OnClientCommand) do f("RefugioZChat", "tags", __online[1], {}) end')
 check(len(ev("__out")) == 0, "pedido repetido em menos de 10 s e ignorado")
@@ -479,19 +505,54 @@ check(len(ev("__out")) == 1 and ev("__out[1].to") == "all", "liberacao manual do
 lua.execute('for _, f in ipairs(__ev.OnServerCommand) do f("RefugioZChat", "tags", __out[1].args) end')
 lua.execute('U:pick("geral"); say("general", "maria", "oi gente"); say("general", "zeca", "valeu")'); draw()
 tx = texts()
-for want in ("[Staff] ", "[Apoiador] ", "[LOBO] ", "#1 "):
+trophies = lambda: [o for o in ops if o[0] == "tex" and "/RefugioZChat/rank_" in o[1]]
+for want in ("[Staff] ", "[Apoiador] ", "[LOBO] "):
     if want == "[Staff] ":
         lua.execute('say("general", "rafa", "teste staff")'); draw(); draw(); tx = texts()   # 2 quadros: rolagem do simulador
     check(want in tx, f"etiqueta {want.strip()} no chat")
-gold = ev("S.THEME.gold")
+gold = ev("S.NEON.first")
+neon = ev("S.NEON")
+check(all(max(neon[k].r, neon[k].g, neon[k].b) - min(neon[k].r, neon[k].g, neon[k].b) >= 0.5 for k in ("first", "bronze", "supporter", "staff")),
+      "premios neon bem mais saturados que os nomes comuns (45%)")
+halo = [o for o in ops if o[0] == "text" and o[1] == "maria" and o[4:7] == (gold.r, gold.g, gold.b) and o[7] < 1]
+check(len(halo) >= 8 and len(halo) % 8 == 0, f"brilho neon em volta do nome premiado ({len(halo)})")
+check(not any(o[0] == "text" and o[1] == "alek" and o[7] < 1 for o in ops), "nome comum sem brilho")
+stf = ev("S.NEON.staff")
+check(any(o[0] == "text" and o[1] == "rafa" and o[4:7] == (stf.r, stf.g, stf.b) and o[7] == 1 for o in ops), "staff com o nome no neon de staff")
+check(any(o[0] == "text" and o[1] == "[Staff] " and o[4:7] == (stf.r, stf.g, stf.b) for o in ops), "etiqueta [Staff] no mesmo neon")
+sup = ev("S.NEON.supporter")
+check(any(o[0] == "text" and o[1] == "[Apoiador] " and o[4:7] == (sup.r, sup.g, sup.b) for o in ops), "etiqueta [Apoiador] no neon do apoiador")
 check(any(o[0] == "text" and o[1] == "maria" and o[4:7] == (gold.r, gold.g, gold.b) for o in ops), "nome do #1 em ouro")
+tr = trophies()
+check(any(o[1].endswith("rank_1_24.png") for o in tr) and any(o[1].endswith("rank_2_24.png") for o in tr), "trofeus do #1 e #2 no chat")
+check(not any(t.startswith("#1") or t.startswith("#2") for t in texts()), "top 3 sem o texto #n quando ha trofeu")
+xs = {o[1]: (o[2], o[4:7]) for o in ops if o[0] == "text"}
+cw = ev("getTextManager():MeasureStringX(C1.chatText and U.logs.geral.font, 'x')")
+fh = ev("getTextManager():getFontHeight(U.logs.geral.font)")
+t1 = next((o for o in tr if o[1].endswith("rank_1_24.png")), None)
+tops = [o for o in ops if o[0] == "text"]
+im = next((i for i, o in enumerate(tops) if o[1] == "maria" and o[7] == 1 and i + 1 < len(tops) and tops[i + 1][1] == ": "), None)
+if t1 and im is not None and im + 2 < len(tops) and tops[im + 1][1] == ": ":
+    name, colon, body = tops[im], tops[im + 1], tops[im + 2]
+    check(t1[4] == fh and t1[5] == fh, "trofeu da altura do texto")
+    check(name[2] - (t1[2] + t1[4]) >= cw - 0.01, "espaco entre o trofeu e o nome")
+    check(body[2] - colon[2] >= 2 * cw - 0.01, "espaco entre ':' e o texto")
+    msgs = ("oi gente", "trouxe gasolina", "alguem vende gasolina?")
+    check(any(m.startswith(body[1].rstrip()) for m in msgs), f"texto da mensagem sem perder letras depois do trofeu ({body[1]})")
+    t = ev("S.THEME.text")
+    check(body[4:7] == (t.r, t.g, t.b), "texto na cor do tema, nao na cor escura do jogo")
+else:
+    check(False, f"linha da maria nao achada: {t1} {[o[1] for o in tops]}")
 if KIT:
     opt("tag_faction", False); draw()
-    check("[LOBO] " not in texts() and "#1 " in texts(), "etiqueta de faccao desligada")
+    check("[LOBO] " not in texts() and trophies(), "etiqueta de faccao desligada")
+    opt("rank_icons", False); draw()
+    check(not trophies() and "#1 " in texts(), "trofeu desligado: volta o #1 em texto")
+    opt("rank_icons", True)
     opt("exclusive_colors", False); draw()
     check(not any(o[0] == "text" and o[1] == "maria" and o[4:7] == (gold.r, gold.g, gold.b) for o in ops), "cores exclusivas desligadas")
     opt("tags", False); draw()
-    check(not any(t in texts() for t in ("[Staff] ", "#1 ", "[Apoiador] ")), "etiquetas desligadas")
+    check(not any(t in texts() for t in ("[Staff] ", "#1 ", "[Apoiador] ")) and not trophies(), "etiquetas desligadas")
     opt("tags", True); opt("tag_faction", True); opt("exclusive_colors", True)
 
 # baloes

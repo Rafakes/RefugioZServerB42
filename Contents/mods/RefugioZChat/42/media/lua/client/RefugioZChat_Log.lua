@@ -64,6 +64,24 @@ end
 -- Greedy word-wrap of "Author: body" into plain lines. Returns the lines and
 -- how many characters of line 1 are the author prefix (drawn in a different
 -- colour by doDrawItem).
+-- The game's MeasureStringX ignores trailing spaces, so "[TAG] " measures as
+-- "[TAG]" and the next piece would touch it. Count those spaces by hand.
+local spaceW = {}
+local function spaceWidth(font)
+    if not spaceW[font] then
+        local tm = getTextManager()
+        spaceW[font] = math.max(1, tm:MeasureStringX(font, "x x") - tm:MeasureStringX(font, "xx"))
+    end
+    return spaceW[font]
+end
+local function textW(font, s)
+    local tm = getTextManager()
+    local body = s:gsub(" +$", "")
+    local n = #s - #body
+    if n == 0 then return tm:MeasureStringX(font, s) end
+    return (body ~= "" and tm:MeasureStringX(font, body) or 0) + n * spaceWidth(font)
+end
+
 local function wrapRow(font, fullText, maxW)
     local tm = getTextManager()
     local lines, cur = {}, ""
@@ -94,7 +112,22 @@ local function buildPrefix(self, rec)
     if author then
         local tags = M.tagSegments(author)
         if #tags > 0 and #segs > 0 then segs[#segs + 1] = { " ", "label" } end
-        for _, t in ipairs(tags) do segs[#segs + 1] = { t[1], t[2] } end
+        for _, t in ipairs(tags) do
+            local seg = { t[1], t[2] }
+            if t.rank then
+                -- Trophy picture as tall as the text. The row keeps its room
+                -- with placeholder "#" (never drawn; spaces would be squeezed
+                -- by the word wrap) so wrapping and the name's click area work.
+                local size = getTextManager():getFontHeight(self.font)
+                local tex = M.rankTexture(t.rank, size)
+                if tex then
+                    local hashW = math.max(1, getTextManager():MeasureStringX(self.font, "#"))
+                    seg.icon, seg.size = tex, size
+                    seg[1] = string.rep("#", math.ceil(size / hashW)) .. " "
+                end
+            end
+            segs[#segs + 1] = seg
+        end
     end
     local prefix, authorAt = "", 0
     for _, seg in ipairs(segs) do prefix = prefix .. seg[1] end
@@ -141,7 +174,10 @@ function RefugioZChat_Log:doDrawItem(y, item, alt)
     local spine = rec.channel and M.CHANNEL_COLOR[rec.channel]
     if spine then self:drawRect(0, y, 3, h, 0.85, spine.r, spine.g, spine.b) end
 
-    local bodyColor = rec.color or M.THEME.text
+    -- Always the theme's text colour: the game's own per-channel colours
+    -- (dark purple for whispers, etc.) are unreadable on this background.
+    -- The channel shows in the spine and the [Channel] tag.
+    local bodyColor = M.THEME.text
     local ty = y + PAD_Y
     for i, line in ipairs(item._lines) do
         if i == 1 and item._prefixLen > 0 and item._prefixLen <= #line then
@@ -165,15 +201,31 @@ function RefugioZChat_Log:pinnedToBottom()
     return (-self:getYScroll()) >= (overflow - FOLLOW_SLACK)
 end
 
+local GLOW = {
+    { -1, 0, 0.32 }, { 1, 0, 0.32 }, { 0, -1, 0.32 }, { 0, 1, 0.32 },
+    { -1, -1, 0.14 }, { 1, -1, 0.14 }, { -1, 1, 0.14 }, { 1, 1, 0.14 },
+}
+
 -- Draws the prefix segments; returns the x where the message body starts.
 function RefugioZChat_Log:drawPrefix(segs, author, ty)
-    local tm, x = getTextManager(), PAD_X
+    local x = PAD_X
     for _, seg in ipairs(segs or {}) do
         local c = seg[2]
         if c == "author" then c = M.nameColor(author)
         elseif c == "label" then c = M.THEME.label end
-        self:drawText(seg[1], x, ty, c.r, c.g, c.b, 1.0, self.font)
-        x = x + tm:MeasureStringX(self.font, seg[1])
+        if seg.icon then
+            local fontH = getTextManager():getFontHeight(self.font)
+            self:drawTextureScaled(seg.icon, x, ty + math.floor((fontH - seg.size) / 2), seg.size, seg.size, 1, 1, 1, 1)
+        else
+            if seg[2] == "author" and M.prizeColor(author) then
+                -- neon: a soft halo of the same colour around a prize name
+                for _, o in ipairs(GLOW) do
+                    self:drawText(seg[1], x + o[1], ty + o[2], c.r, c.g, c.b, o[3], self.font)
+                end
+            end
+            self:drawText(seg[1], x, ty, c.r, c.g, c.b, 1.0, self.font)
+        end
+        x = x + textW(self.font, seg[1])
     end
     return x
 end
@@ -200,9 +252,8 @@ function RefugioZChat_Log:authorAt(x, y, nameOnly)
     if item._authorAt == 0 or y < top or y >= top + self.lineHgt then return nil end
     local line = item._lines[1] or ""
     if item._prefixLen > #line then return nil end
-    local tm = getTextManager()
-    local x0 = PAD_X + tm:MeasureStringX(self.font, line:sub(1, item._authorAt - 1))
-    local x1 = x0 + tm:MeasureStringX(self.font, rec.author)
+    local x0 = PAD_X + textW(self.font, line:sub(1, item._authorAt - 1))
+    local x1 = x0 + textW(self.font, rec.author)
     if x >= x0 and x < x1 then return rec.author end
     return nil
 end
@@ -240,12 +291,6 @@ function RefugioZChat_Log:addMessage(msg, channel, mention)
         self.unreadRec = rec
     end
     if msg.getDatetimeStr then pcall(function() rec.time = msg:getDatetimeStr() end) end
-    if msg.getTextColor then
-        pcall(function()
-            local col = msg:getTextColor()
-            if col then rec.color = { r = col:getR(), g = col:getG(), b = col:getB() } end
-        end)
-    end
 
     local me = getSpecificPlayer(0)
     local mine = me and author and me:getUsername() == author
