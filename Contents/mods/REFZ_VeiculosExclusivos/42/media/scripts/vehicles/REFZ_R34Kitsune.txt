@@ -1,0 +1,409 @@
+module Base
+{
+    model RZ_SkylineR34Kitsune_Details
+    {
+        mesh = vehicles/RZ_SkylineR34_Details,
+        shader = refz_kitsune,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_SkylineR34Kitsune_Details2
+    {
+        mesh = vehicles/RZ_SkylineR34_Details2,
+        shader = refz_kitsune,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_SkylineR34Kitsune_Glass
+    {
+        mesh = vehicles/RZ_SkylineR34_Glass,
+        shader = refz_kitsune,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_SkylineR34Kitsune_Body
+    {
+        mesh = vehicles/RZ_SkylineR34_Body,
+        shader = refz_kitsune,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_SkylineR34Kitsune_WheelFL
+    {
+        mesh = vehicles/RZ_SkylineR34_WheelFL,
+        shader = refz_kitsune_wheel,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_SkylineR34Kitsune_WheelFR
+    {
+        mesh = vehicles/RZ_SkylineR34_WheelFR,
+        shader = refz_kitsune_wheel,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_SkylineR34Kitsune_WheelBL
+    {
+        mesh = vehicles/RZ_SkylineR34_WheelBL,
+        shader = refz_kitsune_wheel,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_SkylineR34Kitsune_WheelBR
+    {
+        mesh = vehicles/RZ_SkylineR34_WheelBR,
+        shader = refz_kitsune_wheel,
+        invertX = FALSE,
+        scale = 0.1,
+    }
+    model RZ_SkylineR34Kitsune_DoorFL
+    {
+        mesh = vehicles/RZ_SkylineR34_Parts|door_fl,
+        shader = refz_kitsune,
+        static = FALSE,
+        invertX = FALSE,
+        scale = 0.1,
+        boneWeight = door_fl_bone 1.0,
+    }
+    model RZ_SkylineR34Kitsune_DoorFR
+    {
+        mesh = vehicles/RZ_SkylineR34_Parts|door_fr,
+        shader = refz_kitsune,
+        static = FALSE,
+        invertX = FALSE,
+        scale = 0.1,
+        boneWeight = door_fr_bone 1.0,
+    }
+    vehicle RZ_SkylineR34Kitsune
+    {
+        mechanicType = 3,
+        offRoadEfficiency = 0.6,
+        engineRepairLevel = 7,
+        playerDamageProtection = 0.9,
+        model
+        {
+            file = RZ_SkylineR34Kitsune_Body,
+            scale = 1.0,
+            offset = 0.0 0.60 0.0,
+        }
+        skin
+        {
+            texture = Vehicles/RZ_SkylineR34Kitsune_Shell,
+        }
+        skin
+        {
+            texture = Vehicles/RZ_SkylineR34KitsuneAzul_Shell,
+        }
+        skin
+        {
+            texture = Vehicles/RZ_SkylineR34Tokyo_Shell,
+        }
+        textureMask = Vehicles/RZ_SkylineR34_Wear,
+        textureLights = Vehicles/RZ_SkylineR34_Wear,
+        textureRust = Vehicles/RZ_SkylineR34_Wear,
+        textureDamage1Shell = Vehicles/RZ_SkylineR34_Wear,
+        textureDamage2Shell = Vehicles/RZ_SkylineR34_Wear,
+        textureDamage1Overlay = Vehicles/RZ_SkylineR34_Wear,
+        textureDamage2Overlay = Vehicles/RZ_SkylineR34_Wear,
+        sound
+        {
+            engine = VehicleEngineSportsCar,
+            engineStart = VehicleEngineSportsCar,
+            engineTurnOff = VehicleEngineSportsCar,
+            ignitionFail = VehicleIgnitionFailSportsCar,
+            horn = VehicleHornSportsCar,
+        }
+        extents = 1.86 1.30 4.62,
+        physicsChassisShape = 1.86 1.02 4.62,
+        centerOfMassOffset = 0.0 0.40 0.0,
+        shadowExtents = 1.86 4.62,
+        shadowOffset = 0.0 0.0,
+        mass = 1560,
+        engineForce = 6650,
+        engineQuality = 95,
+        engineLoudness = 110,
+        maxSpeed = 145,
+        engineRPMType = rz_extended,
+        gearRatioCount = 6,
+        gearRatioR = 3.5,
+        gearRatio1 = 4.11,
+        gearRatio2 = 2.6,
+        gearRatio3 = 1.8,
+        gearRatio4 = 1.35,
+        gearRatio5 = 1.0,
+        gearRatio6 = 0.75,
+        brakingForce = 105,
+        stoppingMovementForce = 2.5,
+        rollInfluence = 0.76,
+        steeringIncrement = 0.04,
+        steeringClamp = 0.30,
+        suspensionStiffness = 52,
+        suspensionCompression = 4.83,
+        suspensionDamping = 3.88,
+        maxSuspensionTravelCm = 8,
+        suspensionRestLength = 0.2,
+        wheelFriction = 1.67,
+        frontEndHealth = 150,
+        rearEndHealth = 150,
+        seats = 2,
+        template = PassengerSeat2,
+        template = Seat/part/SeatFrontLeft,
+        template = Seat/part/SeatFrontRight,
+        template = GloveBox,
+        template = GasTank,
+        template = Battery,
+        template = Engine,
+        template = Muffler,
+        template = EngineDoor,
+        template = Heater,
+        template = Windshield/part/Windshield,
+        template = Windshield/part/WindshieldRear,
+        template = Tire,
+        template = Brake,
+        template = Suspension,
+        template = Radio,
+        template = Headlight,
+        template = Trunk/part/TruckBed,
+        template = TrunkDoor,
+        part TruckBed
+        {
+            container
+            {
+                capacity = 45,
+            }
+        }
+        part GloveBox
+        {
+            model RZ_SkylineR34Kitsune_Details
+            {
+                file = RZ_SkylineR34Kitsune_Details,
+            }
+            model RZ_SkylineR34Kitsune_Details2
+            {
+                file = RZ_SkylineR34Kitsune_Details2,
+            }
+        }
+        part PassengerCompartment
+        {
+            category = nodisplay,
+            lua
+            {
+                update = Vehicles.Update.PassengerCompartment,
+            }
+        }
+        area Engine
+        {
+            xywh = 0.0 2.58 1.7 0.6,
+        }
+        area TruckBed
+        {
+            xywh = 0.0 -2.58 1.7 0.6,
+        }
+        area GasTank
+        {
+            xywh = 1.2 -0.9 0.6 0.6,
+        }
+        attachment trailer
+        {
+            offset = 0.0 -0.3 -2.49,
+            rotate = 0.0 0.0 0.0,
+            zoffset = -1.0,
+        }
+        attachment trailerfront
+        {
+            offset = 0.0 -0.3 2.49,
+            rotate = 0.0 0.0 0.0,
+            zoffset = 1.0,
+        }
+        wheel FrontLeft
+        {
+            front = true,
+            offset = 0.7615 -0.493 1.3695,
+            radius = 0.320,
+            width = 0.301,
+        }
+        part TireFrontLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_SkylineR34Kitsune_WheelFL,
+            }
+        }
+        area TireFrontLeft
+        {
+            xywh = 1.16 1.3695 0.6 0.7,
+        }
+        wheel FrontRight
+        {
+            front = true,
+            offset = -0.7615 -0.493 1.3695,
+            radius = 0.320,
+            width = 0.301,
+        }
+        part TireFrontRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_SkylineR34Kitsune_WheelFR,
+            }
+        }
+        area TireFrontRight
+        {
+            xywh = -1.16 1.3695 0.6 0.7,
+        }
+        wheel RearLeft
+        {
+            front = false,
+            offset = 0.771 -0.4955 -1.296,
+            radius = 0.3195,
+            width = 0.296,
+        }
+        part TireRearLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_SkylineR34Kitsune_WheelBL,
+            }
+        }
+        area TireRearLeft
+        {
+            xywh = 1.16 -1.296 0.6 0.7,
+        }
+        wheel RearRight
+        {
+            front = false,
+            offset = -0.771 -0.4955 -1.296,
+            radius = 0.3195,
+            width = 0.296,
+        }
+        part TireRearRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = RZ_SkylineR34Kitsune_WheelBR,
+            }
+        }
+        area TireRearRight
+        {
+            xywh = -1.16 -1.296 0.6 0.7,
+        }
+        template = Door/part/DoorFrontLeft,
+        template = Window/part/WindowFrontLeft,
+        part DoorFrontLeft
+        {
+            area = SeatFrontRight,
+            model Default
+            {
+                file = RZ_SkylineR34Kitsune_DoorFL,
+            }
+            anim Close
+            {
+                anim = rz_m3_door_fl_opening,
+                reverse = TRUE,
+                rate = 1.5,
+            }
+            anim Open
+            {
+                anim = rz_m3_door_fl_opening,
+                rate = 1.0,
+            }
+            anim Closed
+            {
+                anim = rz_m3_door_fl_opening,
+                animate = FALSE,
+            }
+            anim Opened
+            {
+                anim = rz_m3_door_fl_opening,
+                reverse = TRUE,
+                animate = FALSE,
+            }
+        }
+        passenger FrontLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
+            door = DoorFrontRight,
+            position inside
+            {
+                offset = -0.378 -0.39 -0.08,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = -1.24 -0.813 -0.08,
+                rotate = 0.0 0.0 0.0,
+                area = SeatFrontLeft,
+            }
+        }
+        area SeatFrontLeft
+        {
+            xywh = -1.24 -0.08 0.6 0.9,
+        }
+        template = Door/part/DoorFrontRight,
+        template = Window/part/WindowFrontRight,
+        part DoorFrontRight
+        {
+            area = SeatFrontLeft,
+            model Default
+            {
+                file = RZ_SkylineR34Kitsune_DoorFR,
+            }
+            anim Close
+            {
+                anim = rz_m3_door_fr_opening,
+                reverse = TRUE,
+                rate = 1.5,
+            }
+            anim Open
+            {
+                anim = rz_m3_door_fr_opening,
+                rate = 1.0,
+            }
+            anim Closed
+            {
+                anim = rz_m3_door_fr_opening,
+                animate = FALSE,
+            }
+            anim Opened
+            {
+                anim = rz_m3_door_fr_opening,
+                reverse = TRUE,
+                animate = FALSE,
+            }
+        }
+        passenger FrontRight
+        {
+            showPassenger = true,
+            hasRoof = true,
+            door = DoorFrontLeft,
+            position inside
+            {
+                offset = 0.378 -0.39 -0.08,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = 1.24 -0.813 -0.08,
+                rotate = 0.0 0.0 0.0,
+                area = SeatFrontRight,
+            }
+        }
+        area SeatFrontRight
+        {
+            xywh = 1.24 -0.08 0.6 0.9,
+        }
+        part R34FixedGlass
+        {
+            category = nodisplay,
+            model RZ_SkylineR34Kitsune_Glass
+            {
+                file = RZ_SkylineR34Kitsune_Glass,
+            }
+            lua
+            {
+                init = RZFleetGlass.init,
+            }
+        }
+    }
+}

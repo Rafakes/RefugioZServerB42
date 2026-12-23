@@ -6,3 +6,4 @@ require "Hooks/DAMN_EnterAnimations";
 DAMN = DAMN or {};
 
 DAMN.EnterAnimations:registerVehicleScript("Base.70dodgePDAlek", "low");
+DAMN.EnterAnimations:registerVehicleScript("Base.RZ_Challenger2015Hell", "basic");

@@ -7,3 +7,4 @@ DAMN = DAMN or {};
 
 DAMN.EnterAnimations:registerVehicleScript("Base.87fordB700prisonLuz", "basic");
 DAMN.EnterAnimations:registerVehicleScript("Base.87fordB700_Forte", "basic");
+DAMN.EnterAnimations:registerVehicleScript("Base.87fordB700_RosewoodHogs", "basic");

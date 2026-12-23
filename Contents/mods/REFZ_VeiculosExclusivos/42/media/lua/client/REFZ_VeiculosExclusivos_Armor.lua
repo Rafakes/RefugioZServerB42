@@ -42,6 +42,7 @@ DAMN.Armor:add("Base.ZebraMetroVelho", GEO91.activeArmor);
 
 -- 73nissanGTR (GTR73.activeArmor)
 DAMN.Armor:add("Base.73nissanGTRExclusive", GTR73.activeArmor);
+DAMN.Armor:add("Base.73nissanGTR_Forte", GTR73.activeArmor);
 DAMN.Armor:add("Base.73nissanGTR_RosaCromado", GTR73.activeArmor);
 DAMN.Armor:add("Base.73nissanGTR_COrridaFosoil", GTR73.activeArmor);
 
@@ -64,6 +65,7 @@ DAMN.Armor:add("Base.87fordB700_CaravanaVermelho", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_Forte", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_Acamp", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700_MilitarBrasil", B700.activeArmor);
+DAMN.Armor:add("Base.87fordB700_RosewoodHogs", B700.activeArmor);
 DAMN.Armor:add("Base.87fordB700prisonLuz", B700.activeArmor);
 
 -- 84gageV300 (V300.activeArmor)
@@ -89,6 +91,8 @@ DAMN.Armor:add("Base.92amgeneralM998Neon", M998.activeArmor);
 
 -- 63Type2Van (VAN63.activeArmor)
 DAMN.Armor:add("Base.63Type2VanApocalypseNeon", VAN63.activeArmor);
+DAMN.Armor:add("Base.63Type2VanApocalypseHell", VAN63.activeArmor);
+DAMN.Armor:add("Base.63Type2VanApocalypseRisperidona", VAN63.activeArmor);
 DAMN.Armor:add("Base.63Type2Van_ChronuS_Reggae", VAN63.activeArmor);
 
 -- 63beetle (BTL63.activeArmor)
@@ -137,6 +141,7 @@ DAMN.Armor:add("Base.93chevySilveradoXClongRangerAlek", SUB93.activeArmor);
 DAMN.Armor:add("Base.97bushmasterCyber", BUSH.activeArmor);
 DAMN.Armor:add("Base.97bushmasterCyberMilitar", BUSH.activeArmor);
 DAMN.Armor:add("Base.97bushmasterAlek", BUSH.activeArmor);
+DAMN.Armor:add("Base.97bushmasterHell", BUSH.activeArmor);
 
 -- 78lamboCountach (LP400.activeArmor)
 DAMN.Armor:add("Base.78lamboCountachLP400SViceNeon", LP400.activeArmor);
