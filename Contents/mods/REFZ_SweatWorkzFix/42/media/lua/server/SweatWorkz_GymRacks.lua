@@ -5,10 +5,11 @@
 
   What changes is the cost. The original looked at every object of every square the server loads (two sprite
   name reads and prefix checks per object), several thousand squares a second while players travel. Here:
-    * a square outside a building is skipped (a rack there is never stocked);
+    * the game finds the racks: it matches the sprite of every object it loads in Java (MapObjects), so no Lua
+      runs for a square without one;
+    * a rack outside a building is skipped (it is never stocked);
     * whether a building has a gym room is read once per building;
-    * only squares of gym buildings have their objects looked at, and a sprite name is matched against the
-      rack sheets once, then remembered.
+    * a sprite name is matched against the rack sheets once, then remembered.
   Racks outside gym buildings are no longer flagged swzGymInit. That flag only stops a rack being stocked a
   second time; a rack that leaves its building does so by being picked up and placed again, and placing it
   flags it (OnObjectAdded, below), so nothing can be stocked that the original would not have stocked.
@@ -123,7 +124,22 @@ local function onLoadSquare(sq)
         end
     end
 end
-Events.LoadGridsquare.Add(onLoadSquare)
+
+-- The sheets have 32 and 48 tiles; asking for more costs nothing.
+local LAST_TILE = 127
+local PRIORITY = 5
+
+local function onLoadRack(obj)
+    onLoadSquare(obj:getSquare())
+end
+
+for _, sheets in ipairs({ HR.SHEETS, DR.SHEETS }) do
+    for _, sheet in ipairs(sheets) do
+        for i = 0, LAST_TILE do
+            MapObjects.OnLoadWithSprite(sheet .. i, onLoadRack, PRIORITY)
+        end
+    end
+end
 
 -- a rack a player puts down is never auto-stocked
 local function onObjectAdded(obj)

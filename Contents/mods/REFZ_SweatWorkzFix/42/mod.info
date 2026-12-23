@@ -1,8 +1,8 @@
 name=REFZ - SweatWorkz Load Fix
 id=REFZ_SweatWorkzFix
 author=rafa_
-modversion=1.0.0
+modversion=1.1.0
 versionMin=42.0.0
 require=SweatWorkz
-description=Patch de desempenho para o Project Iron: One Last Rep (SweatWorkz, 3830338118). O mod original olha todos os objetos de todo quadrado que carrega no servidor procurando racks de academia para encher; este patch so olha os quadrados de predios que tem academia e reconhece os racks por um cache do nome do sprite. Os racks continuam sendo enchidos do mesmo jeito. Substitui o arquivo media/lua/server/SweatWorkz_GymRacks.lua do mod original: carregue este mod depois do SweatWorkz e revise o patch quando o SweatWorkz mudar esse arquivo.
+description=Patch de desempenho para o Project Iron: One Last Rep (SweatWorkz, 3830338118). O mod original olha todos os objetos de todo quadrado que carrega no servidor procurando racks de academia para encher; neste patch o proprio jogo aponta os racks (MapObjects) e so os de predios que tem academia sao enchidos. Os racks continuam sendo enchidos do mesmo jeito. Substitui o arquivo media/lua/server/SweatWorkz_GymRacks.lua do mod original: carregue este mod depois do SweatWorkz e revise o patch quando o SweatWorkz mudar esse arquivo.
 poster=
