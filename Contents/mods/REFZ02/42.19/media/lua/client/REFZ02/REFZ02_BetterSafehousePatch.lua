@@ -13,6 +13,7 @@ local MESSAGE_KEY = "IGUI_REFZ02_BetterSafehouse_UserSupporterPrompt"
 local FALLBACK_MESSAGE = "Quer ampliar mais sua base? Seja apoiador"
 local SIDE_PANEL_MIN_WIDTH = 370
 local SIDE_PANEL_PAD = 10
+local WINDOW_PAD = 16
 local PROMPT_TOP_MARGIN = 8
 local PROMPT_BOTTOM_MARGIN = 10
 
@@ -55,21 +56,18 @@ local function getLocalPlayer(panelOrWindow)
     return getPlayer and getPlayer() or nil
 end
 
-local function isUserExpansionActive(panelOrWindow)
+-- Aparece para todo jogador com cargo user, mesmo com a ampliacao de user
+-- desligada no sandbox. Apoiador, staff e admin nao veem.
+local function shouldShowPrompt(panelOrWindow)
     local RSE = BetterSafehouse and BetterSafehouse.Expansion or nil
-    if not RSE then return false end
+    if not RSE or not RSE.getPlayerRoleName or not RSE.isUserRoleName then return false end
     if RSE.isEnabled and not RSE.isEnabled() then return false end
-    if RSE.isUserBorderExpansionEnabled and not RSE.isUserBorderExpansionEnabled() then return false end
 
     local playerObj = getLocalPlayer(panelOrWindow)
-    local safehouse = panelOrWindow and (panelOrWindow.safehouse or (panelOrWindow.parentUI and panelOrWindow.parentUI.safehouse)) or nil
+    if not playerObj then return false end
+    if RSE.isStrictAdmin and RSE.isStrictAdmin(playerObj) then return false end
 
-    if RSE.isPlayerUserBorderExpansionActiveForSafehouse and playerObj and safehouse then
-        return RSE.isPlayerUserBorderExpansionActiveForSafehouse(playerObj, safehouse) == true
-    end
-
-    return RSE.isPlayerUserBorderExpansionActive and playerObj
-        and RSE.isPlayerUserBorderExpansionActive(playerObj) == true
+    return RSE.isUserRoleName(RSE.getPlayerRoleName(playerObj)) == true
 end
 
 local function createPromptLabel(parent, x, y, width)
@@ -109,14 +107,14 @@ local function getPromptFontHeight()
     return 14
 end
 
-local function getSidePanelWidth()
-    local requiredWidth = SIDE_PANEL_MIN_WIDTH
+local function getWidthForPrompt(minWidth, pad)
+    local requiredWidth = minWidth
     if getTextManager and getTextManager() and getTextManager().MeasureStringX then
         local ok, textWidth = pcall(function()
             return getTextManager():MeasureStringX(UIFont.Small, text(MESSAGE_KEY, FALLBACK_MESSAGE))
         end)
         if ok and type(textWidth) == "number" then
-            requiredWidth = math.max(requiredWidth, math.ceil(textWidth) + SIDE_PANEL_PAD * 2)
+            requiredWidth = math.max(requiredWidth, math.ceil(textWidth) + pad * 2)
         end
     end
     return requiredWidth
@@ -132,7 +130,7 @@ local function refreshPrompt(parent)
     else
         label.name = text(MESSAGE_KEY, FALLBACK_MESSAGE)
     end
-    setVisible(label, isUserExpansionActive(parent))
+    setVisible(label, shouldShowPrompt(parent))
 end
 
 local function patchSidePanel()
@@ -144,7 +142,7 @@ local function patchSidePanel()
     local oldInitialise = BSBetterSafehousePanel.initialise
     if oldInitialise then
         BSBetterSafehousePanel.initialise = function(self, ...)
-            self:setWidth(math.max(self.width or 0, getSidePanelWidth()))
+            self:setWidth(getWidthForPrompt(math.max(self.width or 0, SIDE_PANEL_MIN_WIDTH), SIDE_PANEL_PAD))
             local result = oldInitialise(self, ...)
             local contentHeight = self.height or 230
             local promptY = contentHeight + PROMPT_TOP_MARGIN
@@ -198,8 +196,22 @@ local function patchExpansionWindow()
     local oldCreateChildren = BSExpansionSafehouseWindow.createChildren
     if oldCreateChildren then
         BSExpansionSafehouseWindow.createChildren = function(self, ...)
+            if not shouldShowPrompt(self) then
+                return oldCreateChildren(self, ...)
+            end
+
+            -- O layout original usa a largura: alarga antes de criar os filhos.
+            self:setWidth(getWidthForPrompt(self.width or 430, WINDOW_PAD))
             local result = oldCreateChildren(self, ...)
-            createPromptLabel(self, 18, 122, math.max(120, (self.width or 430) - 36))
+
+            -- Linha propria abaixo dos botoes, sem depender do layout do mod.
+            local promptY = self.height
+            createPromptLabel(self, WINDOW_PAD, promptY, self.width - WINDOW_PAD * 2)
+            self:setHeight(promptY + getPromptFontHeight() + PROMPT_BOTTOM_MARGIN)
+            if getCore then
+                self:setX(math.max(0, math.min(self.x, getCore():getScreenWidth() - self.width)))
+                self:setY(math.max(0, math.min(self.y, getCore():getScreenHeight() - self.height)))
+            end
             refreshPrompt(self)
             return result
         end

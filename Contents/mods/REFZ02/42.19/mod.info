@@ -1,7 +1,7 @@
 name=REFZ02
 id=REFZ02
 author=Refugio Z
-modversion=1.0.0
+modversion=1.1.0
 versionMin=42.13.0
 require=BetterSafehouse
-description=Patch client-side para Better Safehouse: mostra aviso de apoiador quando a ampliacao do user esta ativa.
+description=Patch client-side para Better Safehouse: mostra aviso de apoiador para todo jogador comum (cargo user).
