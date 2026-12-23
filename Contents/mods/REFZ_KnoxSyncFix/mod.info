@@ -1,8 +1,8 @@
 name=REFZ - Knox Buildworks Sync Fix
 id=REFZ_KnoxSyncFix
 author=rafa_
-modversion=1.0.0
+modversion=1.1.0
 versionMin=42.0.0
 require=KnoxBuildworks
-description=Patch de multiplayer para o Knox Buildworks (3772269882): blueprints compartilhados passam a ser re-sincronizados quando o jogador entra no raio do blueprint (o cliente original nunca enviava BPRequest) e remove o vazamento de objetos rastreados dos tambores no cliente. Nao altera os arquivos do mod original.
+description=Patch de multiplayer para o Knox Buildworks (3772269882): blueprints compartilhados passam a ser re-sincronizados quando o jogador entra no raio do blueprint (o cliente original nunca enviava BPRequest) e remove o vazamento de objetos rastreados dos tambores no cliente. No servidor, a varredura de objetos de cada quadrado carregado so entrega as rotinas do mod os objetos que elas usam. Substitui o arquivo media/lua/shared/KnoxBuildworks/World/LoadedObjects.lua do mod original: carregue este mod depois do KnoxBuildworks e revise o patch quando o Knox mudar esse arquivo.
 poster=
