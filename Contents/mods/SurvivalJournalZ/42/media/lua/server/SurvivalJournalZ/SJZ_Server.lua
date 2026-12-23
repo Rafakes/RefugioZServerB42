@@ -38,6 +38,9 @@ local ORPHAN_ACCOUNT_TTL_MS = 180 * 24 * 60 * 60 * 1000
 -- were the bulk of the ledger (up to ~25 KB per life). Wait a day before
 -- dropping them so a death/respawn in progress is never touched.
 local ARCHIVE_LIFE_AFTER_MS = 24 * 60 * 60 * 1000
+-- Ledger housekeeping walks every journal and every life. Its shortest
+-- deadline is a day, so once an hour (real time) is plenty.
+local LEDGER_COMPACT_INTERVAL_MS = 60 * 60 * 1000
 
 local function nowMs()
     return tonumber(getTimestampMs()) or 0
@@ -1864,13 +1867,13 @@ local function beginAction(player, args, kind)
     if not ok then return reject(player, envReason, itemId) end
     local context = {}
 
-    local count = 0
+    local recordedSkillCount = 0
     local recoverableSkillCount = 0
     if kind == "record" then
         if journal.adminReleasePending then return reject(player, "adminReleaseMustRecover", itemId) end
         local plan = buildRecordPlan(player, character, journal, context)
-        count = plan.skillCount + plan.recipeCount
-        if count <= 0 or plan.identical then return reject(player, "nothingToRecord", itemId) end
+        recordedSkillCount = plan.skillCount
+        if plan.skillCount + plan.recipeCount <= 0 or plan.identical then return reject(player, "nothingToRecord", itemId) end
         local loss = buildOverwriteLoss(player, character, journal, plan, context)
         if loss then
             local details = "item=" .. tostring(itemId) .. " uuid=" .. tostring(journal.uuid)
@@ -1898,19 +1901,18 @@ local function beginAction(player, args, kind)
         end
         local recovery = calculateRecovery(player, character, journal, context)
         recoverableSkillCount = recovery.skillCount
-        count = recovery.skillCount + recovery.recipeCount
         if not recovery.hasEligibleContent then return reject(player, "nothingToRecover", itemId) end
         if recovery.alreadyKnown then return reject(player, "alreadyKnown", itemId) end
     end
 
+    -- Only skills cost time. Recipes are stored and restored as metadata in the
+    -- same operation: charging for each one made characters who know many
+    -- recipes spend minutes writing, and tens of minutes recovering.
     local seconds
     if kind == "record" then
         local speed = math.max(0.1, tonumber(SJZ.getSandbox("RecordSpeedMultiplier")) or 1)
-        seconds = math.max(3, count * 2 / speed)
+        seconds = math.max(3, recordedSkillCount * 2 / speed)
     else
-        -- Recipes are restored as metadata during the same recovery operation.
-        -- Charging the per-skill duration for every recipe made journals with
-        -- large recipe collections take tens of minutes to recover.
         seconds = math.max(3, recoverableSkillCount * (tonumber(SJZ.getSandbox("ReadSecondsPerSkill")) or 4))
     end
     local token = makeToken(player, item, journal, kind, seconds)
@@ -2171,10 +2173,18 @@ local function commitRecover(player, args)
                 end
             end
         end
+        -- learnRecipe(id) looks for "meta" recipes after EVERY recipe: it walks
+        -- all the craft recipes in the game, searching the player's known list
+        -- for each one. A journal with hundreds of recipes froze the server
+        -- for seconds. Add them without that search (second argument false)
+        -- and run it once at the end for all of them.
         for recipeId in pairs(recovery.recipes) do
-            if player:learnRecipe(recipeId) then
+            if player:learnRecipe(recipeId, false) then
                 learnedRecipes = learnedRecipes + 1
             end
+        end
+        if learnedRecipes > 0 then
+            pcall(function() getScriptManager():checkMetaRecipes(player) end)
         end
         if recovery.survivedHoursGrant > EPSILON then
             player:setHoursSurvived(recovery.survivedHoursGrant)
@@ -2528,7 +2538,10 @@ local function cleanupTokens()
         end
     end
 
-    compactLedger(Server.getLedger())
+    if current - (Server.runtime.lastCompactAtMs or 0) >= LEDGER_COMPACT_INTERVAL_MS then
+        Server.runtime.lastCompactAtMs = current
+        compactLedger(Server.getLedger())
+    end
 end
 
 local function onServerStarted()
