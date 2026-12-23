@@ -12,6 +12,9 @@ local state = {
 }
 local requestCooldowns = {}
 local maintenanceCursor = 1
+-- chunk key -> keys of state.generators in that chunk; nil = rebuild on the next chunk load
+local generatorsByChunk = nil
+local generatorCount = 0
 
 local function nowMs()
     if getTimestampMs then return getTimestampMs() end
@@ -102,6 +105,7 @@ local function broadcastGeneratorStateNearby(x, y, z, enabled, radius, fallbackP
 end
 
 local function persist()
+    generatorsByChunk = nil
     local store = ModData.getOrCreate(REFZ01.STORE_KEY)
     store.generators = {}
     for key, entry in pairs(state.generators or {}) do
@@ -318,21 +322,65 @@ local function maintainInfiniteGenerators()
     end
 end
 
-local function onLoadGridsquare(square)
-    if not square then return end
-    local okX, x = pcall(function() return square:getX() end)
-    local okY, y = pcall(function() return square:getY() end)
-    local okZ, z = pcall(function() return square:getZ() end)
-    if not (okX and okY and okZ) then return end
+-- LoadGridsquare fires for every square the server streams in (thousands a second), so the check
+-- runs once per chunk (LoadChunk, fired after all its squares are loaded) against the generators
+-- grouped by chunk. With no infinite generator in the chunk it costs a couple of calls.
+local CHUNK_SIZE = 8
 
-    local key = REFZ01.keyFromCoords(x, y, z)
-    local entry = key and state.generators[key]
-    if not entry or entry.enabled ~= true then return end
+local function chunkKey(cx, cy)
+    return cx * 100000 + cy
+end
 
-    local generator = REFZ01.findGeneratorOnSquare(square)
-    if not generator then return end
-    setGeneratorInfiniteFlag(generator, true)
-    topUpGenerator(generator)
+local function rebuildGeneratorIndex()
+    generatorsByChunk = {}
+    generatorCount = 0
+    for key, entry in pairs(state.generators) do
+        local ck = chunkKey(math.floor(entry.x / CHUNK_SIZE), math.floor(entry.y / CHUNK_SIZE))
+        local list = generatorsByChunk[ck]
+        if not list then
+            list = {}
+            generatorsByChunk[ck] = list
+        end
+        list[#list + 1] = key
+        generatorCount = generatorCount + 1
+    end
+end
+
+local function anySquareOf(chunk)
+    local square = chunk:getGridSquare(0, 0, 0)
+    if square then return square end
+    for z = chunk:getMinLevel(), chunk:getMaxLevel() do
+        for x = 0, CHUNK_SIZE - 1 do
+            for y = 0, CHUNK_SIZE - 1 do
+                square = chunk:getGridSquare(x, y, z)
+                if square then return square end
+            end
+        end
+    end
+    return nil
+end
+
+local function onLoadChunk(chunk)
+    if not generatorsByChunk then rebuildGeneratorIndex() end
+    if generatorCount == 0 or not chunk then return end
+    local first = anySquareOf(chunk)
+    if not first then return end
+    local cx = math.floor(first:getX() / CHUNK_SIZE)
+    local cy = math.floor(first:getY() / CHUNK_SIZE)
+    local list = generatorsByChunk[chunkKey(cx, cy)]
+    if not list then return end
+
+    for i = 1, #list do
+        local entry = state.generators[list[i]]
+        if entry and entry.enabled == true then
+            local square = chunk:getGridSquare(entry.x - cx * CHUNK_SIZE, entry.y - cy * CHUNK_SIZE, entry.z)
+            local generator = REFZ01.findGeneratorOnSquare(square)
+            if generator then
+                setGeneratorInfiniteFlag(generator, true)
+                topUpGenerator(generator)
+            end
+        end
+    end
 end
 
 local function onObjectRemoved(obj)
@@ -358,8 +406,8 @@ end
 
 Events.OnInitGlobalModData.Add(loadState)
 Events.OnClientCommand.Add(onClientCommand)
-if Events.LoadGridsquare then
-    Events.LoadGridsquare.Add(onLoadGridsquare)
+if Events.LoadChunk then
+    Events.LoadChunk.Add(onLoadChunk)
 end
 if Events.OnObjectAboutToBeRemoved then
     Events.OnObjectAboutToBeRemoved.Add(onObjectRemoved)
