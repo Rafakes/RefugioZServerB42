@@ -581,8 +581,15 @@ function TsT.getItemDisplayName(fullType)
     return fullType:match("%.(.+)") or fullType
 end
 
+-- Windows and HUD widgets ask for the same few icons on every redraw, and each
+-- lookup goes through the aliases and the script manager. Only icons that were
+-- found are kept, so one that is not available yet is looked up again.
+local itemIconCache = {}
+
 function TsT.getItemIconTexture(fullType)
     if not fullType then return nil end
+    local known = itemIconCache[fullType]
+    if known then return known end
     local ok, tex = pcall(function()
         for _, acceptedType in ipairs(collectAcceptedItemTypes(fullType)) do
             local scriptItem = findScriptItemForType(acceptedType)
@@ -597,8 +604,9 @@ function TsT.getItemIconTexture(fullType)
         end
         return nil
     end)
-    if ok then return tex end
-    return nil
+    if not ok then return nil end
+    if tex then itemIconCache[fullType] = tex end
+    return tex
 end
 
 ITEM_ALIASES = {

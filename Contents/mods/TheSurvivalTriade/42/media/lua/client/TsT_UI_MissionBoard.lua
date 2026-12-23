@@ -230,9 +230,7 @@ local function wrapText(text, maxWidth, font)
     return lines
 end
 
-local function ellipsizeText(text, font, maxWidth)
-    text = tostring(text or "")
-    font = font or FONT_BODY
+local function cutText(text, font, maxWidth)
     local tm = getTextManager()
     if tm:MeasureStringX(font, text) <= maxWidth then return text end
     local suffix = "..."
@@ -240,6 +238,42 @@ local function ellipsizeText(text, font, maxWidth)
         text = text:sub(1, #text - 1)
     end
     return text .. suffix
+end
+
+-- Every label of the board goes through here on every redraw, and a cut label
+-- costs one measurement per letter removed. The result only depends on the
+-- three arguments, so it is remembered: font -> width -> text -> what fits.
+-- refreshContent() starts it over, so a new font size or language is picked up
+-- and it never holds more than what the current page shows.
+local ellipsisCache = {}
+
+local function ellipsizeText(text, font, maxWidth)
+    text = tostring(text or "")
+    font = font or FONT_BODY
+    local byWidth = ellipsisCache[font]
+    if not byWidth then
+        byWidth = {}
+        ellipsisCache[font] = byWidth
+    end
+    local byText = byWidth[maxWidth]
+    if not byText then
+        byText = {}
+        byWidth[maxWidth] = byText
+    end
+    local shown = byText[text]
+    if shown == nil then
+        shown = cutText(text, font, maxWidth)
+        byText[text] = shown
+    end
+    return shown
+end
+
+-- The vanilla list calls doDrawItem for EVERY row, also the ones scrolled out
+-- of sight, and a mission row is about 20 draw calls. True when the row at
+-- rowY (list coordinates) is outside what the list shows.
+local function isRowHidden(list, rowY, rowH)
+    local top = rowY + list:getYScroll()
+    return top >= list:getHeight() or top + rowH <= 0
 end
 
 local function fontHeight(font, text)
@@ -1022,6 +1056,7 @@ function TsT_MissionBoard:buildSidebar(pos)
 end
 
 function TsT_MissionBoard:refreshContent()
+    ellipsisCache = {}
     if self.missionList and self.missionList.javaObject then
         missionListScrollY = self.missionList:getYScroll() or 0
     end
@@ -2302,6 +2337,7 @@ function TsT_MissionBoard:renderMissions(cp, pos)
     scroll.selectedKey = selected and selected.key or nil
     scroll.doDrawItem = function(this, rowY, item, alt)
         local row = item.item
+        if isRowHidden(this, rowY, item.height) then return rowY + item.height end
         local w = this:getWidth()
         if row.isHeader then
             local textY = rowY + math.floor((LIST_GROUP_H - fontHeight(FONT_BODY, row.text)) / 2)
@@ -2420,6 +2456,7 @@ function TsT_MissionBoard:renderShop(cp, pos)
     scroll.altBgColor = nil
     scroll.doDrawItem = function(this, y, item, alt)
         local row = item.item
+        if isRowHidden(this, y, item.height) then return y + item.height end
         local w = this:getWidth()
         if row.kind == "tier" then
             drawShopTierHeader(this, row, y, w, SHOP_TIER_HEADER_H)
@@ -2571,6 +2608,7 @@ function TsT_MissionBoard:renderRanking(cp, pos)
     scroll.altBgColor = nil
     scroll.doDrawItem = function(this, y, item, alt)
         local d = item.item
+        if isRowHidden(this, y, RANKING_ROW_H) then return y + RANKING_ROW_H end
         drawRankingRow(this, d, y, this:getWidth(), RANKING_ROW_H, selfName ~= nil and d.username == selfName)
         return y + RANKING_ROW_H
     end
