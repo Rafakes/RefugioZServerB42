@@ -334,10 +334,11 @@ function M.rankTexture(place, size)
     return rankTex[file] or nil
 end
 
---- Exclusive colour of `name` (server-given), or nil.
+--- Exclusive colour of `name` (server-given), or nil. Has its own option: the
+--- colours stay when the tags before the name are switched off.
 function M.prizeColor(name)
     local t = name and M.tags[name]
-    if not t or not t.c or not M.opt("tags") or not M.opt("exclusive_colors") then return nil end
+    if not t or not t.c or not M.opt("exclusive_colors") then return nil end
     local key = PRIZE_COLOR[t.c]
     return key and M.NEON[key] or nil
 end

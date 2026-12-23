@@ -77,7 +77,7 @@
   "UI_RZChat_Opt_typing_self": "Mostrar que estás a escrever",
   "UI_RZChat_Opt_typing_self_tip": "Mostra os pontinhos por cima de ti, para ti e para quem está perto. Desligado, ninguém vê que estás a escrever.",
   "UI_RZChat_Opt_tags": "Etiquetas antes do nome",
-  "UI_RZChat_Opt_tags_tip": "Mostra no chat as etiquetas que o servidor dá a cada jogador. Desligado, desaparece tudo desta secção, incluindo as cores exclusivas.",
+  "UI_RZChat_Opt_tags_tip": "Mostra no chat as etiquetas que o servidor dá a cada jogador. Desligado, desaparecem todas as etiquetas e o troféu, mas as cores exclusivas mantêm-se.",
   "UI_RZChat_Opt_tag_staff": "[Staff]",
   "UI_RZChat_Opt_tag_staff_tip": "Equipa do servidor (admin, moderador...).",
   "UI_RZChat_Opt_tag_supporter": "[Apoiador]",
@@ -89,7 +89,7 @@
   "UI_RZChat_Opt_rank_icons": "Troféu no top 3",
   "UI_RZChat_Opt_rank_icons_tip": "Mostra um troféu de ouro, prata ou bronze com o número no lugar do #1, #2 e #3.",
   "UI_RZChat_Opt_exclusive_colors": "Cores exclusivas",
-  "UI_RZChat_Opt_exclusive_colors_tip": "Nome e borda do balão em ouro, prata ou bronze para o top 3 do Top Jogadores, e em lilás para apoiadores.",
+  "UI_RZChat_Opt_exclusive_colors_tip": "Nome e borda do balão em cor néon: vermelho para a staff, verde, prata e laranja para o top 3 do Top Jogadores, e dourado para os apoiadores. Funciona mesmo com as etiquetas desligadas.",
   "UI_RZChat_Tag_staff": "Staff",
   "UI_RZChat_Tag_supporter": "Apoiador",
   "UI_RZChat_Tag_radio": "Rádio"

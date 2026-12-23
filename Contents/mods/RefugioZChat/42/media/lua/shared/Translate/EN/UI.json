@@ -77,7 +77,7 @@
   "UI_RZChat_Opt_typing_self": "Show that you are typing",
   "UI_RZChat_Opt_typing_self_tip": "Shows the dots over you, for you and for anyone nearby. When off, nobody can see that you are typing.",
   "UI_RZChat_Opt_tags": "Tags before names",
-  "UI_RZChat_Opt_tags_tip": "Shows the tags the server gives each player. When off, everything in this section goes away, exclusive colours included.",
+  "UI_RZChat_Opt_tags_tip": "Shows the tags the server gives each player. When off, all tags and the trophy go away, but the exclusive colours stay.",
   "UI_RZChat_Opt_tag_staff": "[Staff]",
   "UI_RZChat_Opt_tag_staff_tip": "Server staff (admin, moderator...).",
   "UI_RZChat_Opt_tag_supporter": "[Supporter]",
@@ -89,7 +89,7 @@
   "UI_RZChat_Opt_rank_icons": "Trophy for the top 3",
   "UI_RZChat_Opt_rank_icons_tip": "Shows a gold, silver or bronze trophy with the number instead of #1, #2 and #3.",
   "UI_RZChat_Opt_exclusive_colors": "Exclusive colours",
-  "UI_RZChat_Opt_exclusive_colors_tip": "Name and bubble border in gold, silver or bronze for the Top Players top 3, and lilac for supporters.",
+  "UI_RZChat_Opt_exclusive_colors_tip": "Name and bubble border in a neon colour: red for staff, green, silver and orange for the Top Players top 3, and gold for supporters. Works even with the tags off.",
   "UI_RZChat_Tag_staff": "Staff",
   "UI_RZChat_Tag_supporter": "Supporter",
   "UI_RZChat_Tag_radio": "Radio"
