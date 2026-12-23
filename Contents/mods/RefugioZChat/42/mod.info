@@ -6,4 +6,4 @@ description=messages by channel. Adds an over-head speech bubble for /say and /y
 description="typing..." indicator above nearby players. Mentions are highlighted, each name has its own colour and clicking a name opens Whisper / Mute. Server tags (staff, supporter, faction, ranking), hideable tabs, unread line, remembered mutes. Options in the chat gear menu (Customize chat) and in the Mods tab, section "Refugio Z - Chat". Wraps vanilla ISChat rather than forking it.
 author=Rafa
 versionMin=42.0
-modversion=1.5.1
+modversion=1.5.2

@@ -350,6 +350,28 @@ function Chat:whisper(name)
     if c.textEntry then c.textEntry:setText("/whisper " .. quoted(name) .. " ") end
 end
 
+-- A menu opened from the chat can end up under the chat window: the click
+-- that opened it also brings the chat to the front. For a couple of frames
+-- after opening, put the menu (and any open submenu) back on top.
+local menuOnTop = { menu = nil, frames = 0 }
+
+local function raiseMenu(menu, depth)
+    if not menu or depth > 4 or not menu:getIsVisible() then return end
+    menu:bringToTop()
+    if menu.subInstance then raiseMenu(menu.subInstance, depth + 1) end
+end
+
+local function keepMenuOnTop(menu)
+    menuOnTop.menu, menuOnTop.frames = menu, 3
+end
+
+Events.OnPreUIDraw.Add(function()
+    if menuOnTop.frames <= 0 then return end
+    menuOnTop.frames = menuOnTop.frames - 1
+    pcall(raiseMenu, menuOnTop.menu, 0)
+    if menuOnTop.frames <= 0 then menuOnTop.menu = nil end
+end)
+
 function M.onNameClicked(name)
     local me = getSpecificPlayer(0)
     if not name or (me and me:getUsername() == name) then return end
@@ -359,6 +381,7 @@ function M.onNameClicked(name)
     menu:addOption(getText("UI_RZChat_Whisper", name), nil, function() Chat:whisper(name) end)
     local muted = c.mutedUsers and c.mutedUsers[name]
     menu:addOption(getText(muted and "UI_Scoreboard_Unmute" or "UI_Scoreboard_Mute"), nil, function() c:mute(name) end)
+    keepMenuOnTop(menu)
 end
 
 -- Say/yell lines get a bubble instead of the vanilla plain-text overhead.
@@ -545,7 +568,9 @@ function ISChat:onGearButtonClick(...)
     -- Our entry is added even if the game's part fails (another mod), then
     -- that error is raised as before.
     local ok, err = pcall(origGear, self, ...)
-    pcall(M.addCustomizeMenu, getPlayerContextMenu(0))
+    local menu = getPlayerContextMenu(0)
+    pcall(M.addCustomizeMenu, menu)
+    keepMenuOnTop(menu)
     if not ok then error(err, 0) end
 end
 

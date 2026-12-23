@@ -131,7 +131,9 @@ function ISScrollingListBox:rowAt(x, y) local y0 = 0
   for i, v in ipairs(self.items) do if y >= y0 and y < y0 + v.height then return i end y0 = y0 + v.height end return -1 end
 function ISScrollingListBox:topOfItem(n) local y = 0 for k, v in ipairs(self.items) do if k == n then return y end y = y + v.height end return -1 end
 __menu = nil
-function __newMenu() local m = {{ opts = {{}} }}; m.options = m.opts
+function __newMenu() local m = {{ opts = {{}}, raised = 0, visible = true }}; m.options = m.opts
+  function m:bringToTop() self.raised = self.raised + 1 end
+  function m:getIsVisible() return self.visible end
   function m:addOption(name, t, fn) local o = {{ name = name, fn = fn }}; table.insert(self.opts, o); return o end
   function m:getNew() return __newMenu() end
   function m:addSubMenu(o, sub) o.sub = sub end
@@ -655,6 +657,22 @@ if root:
         lua.execute('__textbox.onclick(nil, { internal = "CANCEL", parent = { entry = { getText = function() return "x" end } } })')
         check(ev('S.opt("mention_words")') == "lobo, staff", "engrenagem: Cancelar nao muda")
         opt("mention_words", "")
+
+# The menu must come back on top of the chat after it opens (gear and name).
+def pre_ui(n):
+    for _ in range(n):
+        lua.execute("for _, f in ipairs(__ev.OnPreUIDraw or {}) do f() end")
+lua.execute("ISChat.onGearButtonClick(C1)")
+pre_ui(5)
+check(ev("__menu.raised") >= 1, "engrenagem: menu volta para a frente do chat")
+lua.execute("__menu.raised = 0"); pre_ui(3)
+check(ev("__menu.raised") == 0, "engrenagem: depois de alguns quadros para de puxar o menu")
+lua.execute('RefugioZChat.onNameClicked("maria")')
+pre_ui(5)
+check(ev("__menu.raised") >= 1, "nome: menu volta para a frente do chat")
+lua.execute("ISChat.onGearButtonClick(C1); __menu.visible = false; __menu.raised = 0")
+pre_ui(5)
+check(ev("__menu.raised") == 0, "engrenagem: menu fechado nao volta")
 
 miss = ev("__missing")
 check(len(miss) == 0, "sem chave sem traducao: " + ", ".join(miss.values()))
