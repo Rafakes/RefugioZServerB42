@@ -277,14 +277,18 @@ local function processBackupBatch()
     if not players then return end
     local total = players:size()
     if total <= 0 then backupCursor = 0; return end
+    local batch = {}
     local processed = 0
     while processed < math.min(BACKUP_BATCH_SIZE, total) do
         if backupCursor >= total then backupCursor = 0 end
         local p = players:get(backupCursor)
         backupCursor = backupCursor + 1
         processed = processed + 1
-        if p then snapshotPlayerProgress(p) end
+        if p then batch[#batch + 1] = p end
     end
+    -- B42 has no OnPlayerDisconnect event: this pass is what keeps the mission
+    -- kills of a player who leaves, so it must stay this frequent.
+    TsT.ProgressionManager.saveChangedPlayers(batch)
 end
 
 if not addEventHandler("EveryOneMinute", processBackupBatch) then

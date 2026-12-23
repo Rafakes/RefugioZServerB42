@@ -264,15 +264,32 @@ local function updateRankingSnapshot(player)
     writeRankingEntriesForIdentity(rankings, identity, identityKey, data.advancedProgress)
 end
 
-local function reconcileCompletedMissionFame(data)
-    if type(data) ~= "table" or type(data.advancedProgress) ~= "table" then return false end
-    local earnedByPath = {}
+-- Fame each mission pays: index[pathId][missionId]. Never kept between ticks,
+-- because admins edit missions and rewards while the server runs.
+local function buildMissionFameIndex()
+    local index = {}
     for _, mission in ipairs(TsT.Missions or {}) do
         if mission.pathId and TsT.isAdvancedPath(mission.pathId) then
-            local pathData = data.advancedProgress[mission.pathId]
-            local completed = pathData and pathData.completedMissions
-            if completed and completed[mission.id] == true then
-                earnedByPath[mission.pathId] = (earnedByPath[mission.pathId] or 0) + (tonumber(mission.rewards and mission.rewards.fame) or 0)
+            local fameById = index[mission.pathId]
+            if not fameById then
+                fameById = {}
+                index[mission.pathId] = fameById
+            end
+            fameById[mission.id] = (fameById[mission.id] or 0) + (tonumber(mission.rewards and mission.rewards.fame) or 0)
+        end
+    end
+    return index
+end
+
+-- fameIndex (optional): the result of buildMissionFameIndex() for this tick.
+local function reconcileCompletedMissionFame(data, fameIndex)
+    if type(data) ~= "table" or type(data.advancedProgress) ~= "table" then return false end
+    local earnedByPath = {}
+    for pathId, fameById in pairs(fameIndex or buildMissionFameIndex()) do
+        local pathData = data.advancedProgress[pathId]
+        for missionId, done in pairs(pathData and pathData.completedMissions or {}) do
+            if done == true and fameById[missionId] then
+                earnedByPath[pathId] = (earnedByPath[pathId] or 0) + fameById[missionId]
             end
         end
     end
@@ -297,6 +314,71 @@ function TsT.ProgressionManager.savePlayerData(player, allowRegression)
     writeSnapshot(store, player, buildSnapshot(player, data))
     cachePlayerData(player, data)
     updateRankingSnapshot(player)
+end
+
+-- True when both values hold exactly the same content.
+local function sameContent(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    for k, v in pairs(a) do
+        if not sameContent(v, b[k]) then return false end
+    end
+    for k in pairs(b) do
+        if a[k] == nil then return false end
+    end
+    return true
+end
+
+-- Written by buildSnapshot on top of the player's data.
+local IDENTITY_FIELDS = { username = true, usernameLower = true, steamId = true }
+
+local function storeIsCurrent(saved, data, identity)
+    if type(saved) ~= "table" then return false end
+    for field in pairs(IDENTITY_FIELDS) do
+        if saved[field] ~= identity[field] then return false end
+    end
+    for k, v in pairs(data) do
+        if not IDENTITY_FIELDS[k] and not sameContent(v, saved[k]) then return false end
+    end
+    for k in pairs(saved) do
+        if not IDENTITY_FIELDS[k] and data[k] == nil then return false end
+    end
+    return true
+end
+
+local function rankingIsCurrent(identityKey, identity, data)
+    if data.stage ~= "advanced" then return true end
+    local rankings = ModData.getOrCreate(RANKING_STORE)
+    for _, pathId in ipairs(TsT.AdvancedPathIds) do
+        local entry = rankings[buildRankingKey(identityKey, pathId)]
+        local pathData = data.advancedProgress and data.advancedProgress[pathId] or nil
+        if type(entry) ~= "table" or entry.schema ~= TsT.SCHEMA_ID or entry.pathId ~= pathId
+            or entry.username ~= identity.username or entry.usernameLower ~= identity.usernameLower
+            or entry.steamId ~= identity.steamId
+            or entry.fame ~= (tonumber(pathData and pathData.fame) or 0) then
+            return false
+        end
+    end
+    return true
+end
+
+-- savePlayerData for the periodic backup: writes only the players whose data
+-- differs from what is already stored. A save copies the whole progress several
+-- times and walks the full ranking, and the backup runs every game minute for
+-- every online player, almost always with nothing new. The stored copies
+-- themselves are compared, so no caller has to remember to flag a change.
+function TsT.ProgressionManager.saveChangedPlayers(players)
+    local store = ModData.getOrCreate(PLAYER_STORE)
+    local fameIndex = buildMissionFameIndex()
+    for _, player in ipairs(players) do
+        local data = ensurePlayerData(player)
+        reconcileCompletedMissionFame(data, fameIndex)
+        local primaryKey, identity = getPrimaryStoreKey(player)
+        local current = primaryKey
+            and storeIsCurrent(store[primaryKey], data, identity)
+            and sameContent(data, player:getModData().TsT)
+            and rankingIsCurrent(primaryKey, identity, data)
+        if not current then TsT.ProgressionManager.savePlayerData(player) end
+    end
 end
 
 local function restoreFromStore(player)
