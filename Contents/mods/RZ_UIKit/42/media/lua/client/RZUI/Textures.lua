@@ -24,9 +24,29 @@ local function load(path)
     return t or nil
 end
 
+-- Cantos ja achados: corners[kind][radius][pos] = textura, ou false se nao existe. Cada caixa
+-- arredondada pede ate 8 cantos por quadro; montar o caminho do arquivo (texto novo) em toda
+-- chamada era boa parte do lixo de memoria das janelas.
+local corners = {}
+
 --- Canto arredondado. kind: "f" preenchimento | "o" contorno. pos: "tl" | "tr" | "bl" | "br".
 function Tex.corner(kind, radius, pos)
-    return load(CORNER_PATH .. "c" .. radius .. "_" .. kind .. "_" .. pos .. ".png")
+    local byRadius = corners[kind]
+    if not byRadius then
+        byRadius = {}
+        corners[kind] = byRadius
+    end
+    local byPos = byRadius[radius]
+    if not byPos then
+        byPos = {}
+        byRadius[radius] = byPos
+    end
+    local t = byPos[pos]
+    if t == nil then
+        t = load(CORNER_PATH .. "c" .. radius .. "_" .. kind .. "_" .. pos .. ".png") or false
+        byPos[pos] = t
+    end
+    return t or nil
 end
 
 --- Maior raio com textura que cabe em `maxR`, ou nil se nenhum (< menor raio gerado).
