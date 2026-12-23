@@ -88,8 +88,9 @@ local function chave(x, y, z)
 end
 
 local farmingFeito = false
--- nil = recalcular; false = nada pendente (LoadGridsquare sai cedo)
-local pendentesAtivos = nil
+-- farmPendentes agrupado por chunk (nil = refazer) e quantas posicoes faltam
+local indice = nil
+local pendentes = 0
 -- quadrados carregados com resto de planta a remover no proximo tick
 local fila = {}
 
@@ -140,31 +141,85 @@ local function limparFarming()
         end
     end
 
-    pendentesAtivos = nil
+    indice = nil
     log("Farming: " .. #alvos .. " de " .. total .. " plantas destruidas removidas ("
         .. noChao .. " em area carregada, " .. guardadas .. " ficam para quando a area carregar)")
 end
 
+Events.OnInitGlobalModData.Add(function() indice = nil end)
 Events.OnSGlobalObjectSystemInit.Add(limparFarming)
 -- reserva: se o sistema de farming ainda nao existia no init
 Events.EveryOneMinute.Add(limparFarming)
 
 -- restos de plantas em areas que carregaram depois da limpeza
-local function temPendentes(pend)
-    for _ in pairs(pend) do return true end
-    return false
+--
+-- LoadGridsquare dispara para cada quadrado que o servidor carrega (milhares por segundo). Aqui a
+-- conferencia e uma vez por chunk (LoadChunk, disparado depois de todos os quadrados dele) e as
+-- posicoes pendentes ficam agrupadas por chunk.
+local TAM_CHUNK = 8
+
+local function chaveChunk(cx, cy)
+    return cx * 100000 + cy
 end
 
-Events.LoadGridsquare.Add(function(sq)
-    if pendentesAtivos == false then return end
-    local pend = getEstado().farmPendentes
-    if pendentesAtivos == nil then pendentesAtivos = temPendentes(pend) end
-    if not pendentesAtivos then return end
-    local k = chave(sq:getX(), sq:getY(), sq:getZ())
-    if pend[k] then
-        pend[k] = nil
-        fila[#fila + 1] = sq
+local function montarIndice()
+    indice, pendentes = {}, 0
+    for k in pairs(getEstado().farmPendentes) do
+        -- desfaz chave(x, y, z)
+        local zx = math.floor(k / 100000)
+        local y = k - zx * 100000
+        local z = math.floor(zx / 100000)
+        local x = zx - z * 100000
+        local ck = chaveChunk(math.floor(x / TAM_CHUNK), math.floor(y / TAM_CHUNK))
+        local lista = indice[ck]
+        if not lista then
+            lista = {}
+            indice[ck] = lista
+        end
+        lista[#lista + 1] = { k = k, x = x, y = y, z = z }
+        pendentes = pendentes + 1
     end
+end
+
+local function algumQuadrado(chunk)
+    local sq = chunk:getGridSquare(0, 0, 0)
+    if sq then return sq end
+    for z = chunk:getMinLevel(), chunk:getMaxLevel() do
+        for x = 0, TAM_CHUNK - 1 do
+            for y = 0, TAM_CHUNK - 1 do
+                sq = chunk:getGridSquare(x, y, z)
+                if sq then return sq end
+            end
+        end
+    end
+    return nil
+end
+
+Events.LoadChunk.Add(function(chunk)
+    if not indice then montarIndice() end
+    if pendentes == 0 then return end
+    local primeiro = algumQuadrado(chunk)
+    if not primeiro then return end
+    local cx = math.floor(primeiro:getX() / TAM_CHUNK)
+    local cy = math.floor(primeiro:getY() / TAM_CHUNK)
+    local ck = chaveChunk(cx, cy)
+    local lista = indice[ck]
+    if not lista then return end
+
+    local pend = getEstado().farmPendentes
+    local resto = {}
+    for i = 1, #lista do
+        local p = lista[i]
+        local sq = chunk:getGridSquare(p.x - cx * TAM_CHUNK, p.y - cy * TAM_CHUNK, p.z)
+        if sq then
+            pend[p.k] = nil
+            pendentes = pendentes - 1
+            fila[#fila + 1] = sq
+        else
+            resto[#resto + 1] = p
+        end
+    end
+    indice[ck] = #resto > 0 and resto or nil
 end)
 
 Events.OnTick.Add(function()
@@ -184,5 +239,4 @@ Events.OnTick.Add(function()
             end
         end
     end
-    pendentesAtivos = nil
 end)
